@@ -32,11 +32,19 @@ O app inteiro vai ser redesenhado, UX e UI, por decisão do dono: "algo mais pr�
 - **Jogo:** abas embaixo no celular, topo que encolhe e Regras como busca.
 - **Extras que entram:** favoritos no jogo e o selo de ficha pronta.
 
-**Decisões do teste do protótipo** (rodada 1, 2026-11-26; `docs/ux/teste-dono.md`):
-- **Tela limpa, ajuda opcional.** O selo de iniciante e a sugestão do livro só aparecem com a "Ajuda" ligada, e aí em destaque. Ela começa desligada.
+**Decisões do teste do protótipo** (rodadas 1 e 2, 2026-11-26; `docs/ux/teste-dono.md`):
+- **Tela limpa, ajuda opcional.** A "Ajuda" começa desligada. Ligada, ela ajuda a escolher pelo que já foi escolhido, em destaque e sempre com uma conta feita com números do livro:
+  - na classe, as mais fáceis;
+  - na raça e na sub-raça, o que somam nos atributos que a Construção Rápida sugere para a classe;
+  - nas perícias, o bônus de cada uma;
+  - no equipamento, a CA e o ataque de cada opção.
+- **O nível vem antes da classe.**
 - **Escolheu, vê só o escolhido.** O catálogo vira foco na opção escolhida, com "Trocar".
 - **O fixo é texto; a escolha tem marcador e contador.**
-- **No jogo, Regras é uma aba com a busca no topo,** e as Notas vão ao "⋯". A condição que muda uma jogada aparece na linha dela.
+- **No jogo:**
+  - as abas ficam embaixo;
+  - Regras é uma aba com a busca no topo, e as Notas vão ao "⋯";
+  - a condição que muda uma jogada aparece na linha dela.
 
 3. **Construção:** no branch `grimorio`, publicado **de uma vez** no fim.
 

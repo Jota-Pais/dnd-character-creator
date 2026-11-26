@@ -66,4 +66,48 @@ O caminho do guerreiro humano soldado, contado no Edge a 390 × 844, deu 31 toqu
 | 4 | Marcar Caído e abrir o ataque da Espada Longa. Depois, tirar o Caído | Dá para ver o que o Caído muda no ataque? |
 | 5 | Comparar as abas em cima e embaixo, rolando a aba Ações até o fim | Qual posição e por quê |
 
+### Resultados (2026-11-26)
+
+| # | Toques | O que o dono anotou |
+|---|---|---|
+| 1 | 38 | "o nível tem que ser escolhido antes da classe e não depois." |
+| 2 | 26 | "na ajuda ele não deveria me dar raça e classe boa pra começar e sim ajudar no que escolher, tipo, a classe ok mostrar as mais fáceis, mas raça ele deveria mostrar as que combinariam com aquela classe, mesma coisa pra sub raça e todas as outras coisas" |
+| 3 | 5 | Sem anotação. A contagem provavelmente inclui o caminho até o jogo (sair do criador, "Jogar") |
+| 4 | 7 | Sem anotação |
+| 5 | 0 | Sem resposta. As abas ficaram embaixo, como na rodada 1 |
+
+No fim do teste, a Ajuda estava ligada.
+
+### Decisões do dono
+
+- **O nível vem antes da classe.** Ele decide o que a classe dá e o que ela pede para escolher.
+- **A Ajuda ajuda a escolher pelo que já foi escolhido.** Na classe, mostrar as mais fáceis está certo. Na raça e na sub-raça, a Ajuda mostra as que combinam com a classe, e nas outras etapas o mesmo.
+
+**Como o protótipo leu o "combina"**, a validar na rodada 3. É sempre uma conta com números do livro, nunca opinião:
+- **Raça e sub-raça:** o que somam nos atributos que a Construção Rápida põe em primeiro e em segundo para a classe. Para o guerreiro, isso é Força ou Destreza e, depois, Constituição (PHB p. 84). Em destaque, as que mais somam no primeiro.
+- **Bônus de atributo à escolha** (meio-elfo, humano variante): em destaque, esses mesmos atributos.
+- **Perícias:** o bônus de cada uma no teste (o atributo dela mais a proficiência). Em destaque, as de bônus mais alto.
+- **Idiomas:** quem fala cada um, e os exóticos com a permissão do Mestre (PHB p. 125).
+- **Equipamento:** a CA e o ataque de cada opção com os atributos da pessoa. O livro não sugere equipamento, então nada fica em destaque.
+- **Estilo de luta:** o livro não sugere, e a Ajuda diz isso.
+
+**Abas do jogo: embaixo.** Ficaram assim nas duas rodadas, e era a decisão da pesquisa. A comparação sai do roteiro; o dono pode reabrir a questão.
+
+## Protótipo v4: o que mudou para a rodada 3
+
+| Achado | Mudança |
+|---|---|
+| Nível depois da classe | O nível abre a etapa Classe, acima da lista e acima da classe escolhida |
+| Ajuda genérica | A Ajuda olha o que já foi escolhido, como acima. Em cada raça, uma linha dourada diz o que ela soma ("+2 em Força e +2 em Constituição, como Anão da Montanha") |
+| 38 toques na tarefa 1 | <ul><li>O último atributo entra sozinho quando só sobra um valor.</li><li>A etapa Nome chega com o foco no campo: no celular, o teclado já abre.</li></ul> |
+
+Com isso, o caminho do guerreiro humano soldado, contado no Edge a 390 × 844, deu 29 toques.
+
+## Rodada 3 (protótipo v4)
+
+| # | Tarefa | Meta |
+|---|---|---|
+| 1 | Criar um guerreiro de nível 1 até a ficha pronta, com a Ajuda desligada. Reparar onde ficou o nível | ≤ 32 toques |
+| 2 | Começar outro guerreiro com a Ajuda ligada e ir até o Equipamento, olhando a Raça (o Anão mostra a sub-raça), os Atributos, as Perícias e idiomas e o Equipamento | A Ajuda mostra o que combina com o guerreiro? O que mais ela deveria mostrar? |
+
 **Resultados:** a preencher com o que o dono colar.

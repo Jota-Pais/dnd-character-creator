@@ -22,26 +22,29 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
 
 1. **Personagens:** "Novo personagem" abre a folha, e o toque em **D&D 5e** abre o criador. (2 toques)
 2. **Classe:**
+   - No topo, o nível, que já vem em 1. Ele vem antes da classe (decisão do dono, rodada 2).
    - A lista das classes, sem selo, e uma linha que diz onde está a Ajuda.
    - O toque escolhe, e a etapa passa a mostrar só a classe:
      - o que ela dá ("Você ganha": pontos de vida, resistências, perícias, subclasse e as características de agora);
      - os próximos níveis;
-     - o nível, que já vem em 1;
      - as escolhas de 1º nível (o estilo de luta do guerreiro), com marcador e contador.
    - "Trocar de classe" volta à lista. "Continuar".
    - **Com a Ajuda:** as classes com o selo "Boa para começar" vêm primeiro e em destaque. O selo é do app, não do livro.
 3. **Raça:**
    - A lista. O toque mostra só a raça, com o que ela dá e a sub-raça para escolher, quando houver. O humano já vem com o Padrão marcado.
    - "Continuar".
+   - **Com a Ajuda:** cada raça diz o que soma nos atributos que a Construção Rápida põe em primeiro e em segundo para a classe ("+2 em Força e +2 em Constituição, como Anão da Montanha"). As raças vêm nessa ordem, e as que mais somam no primeiro ficam em destaque, com "Combina com Guerreiro". Na sub-raça, a que soma mais fica em destaque.
 4. **Antecedente:**
    - A lista. O toque mostra só o antecedente, com as perícias, as ferramentas e a característica.
    - "Continuar".
    - **Com a Ajuda:** a sugestão do livro para a classe vem primeiro e em destaque (o Soldado para o guerreiro, PHB p. 84).
 5. **Atributos:**
-   - O método (Arranjo Padrão já marcado) e a distribuição por toque, sem `select`.
+   - O método (Arranjo Padrão já marcado) e a distribuição por toque, sem `select`. Quando sobra um valor, ele entra sozinho no último atributo.
    - O bônus racial à escolha, quando houver (meio-elfo, humano variante).
    - "Continuar".
-   - **Com a Ajuda:** a sugestão do livro, num toque. O botão põe o maior valor em Força e o segundo em Constituição, que é só o que a Construção Rápida diz. Os outros quatro continuam para o jogador distribuir, e tudo segue editável.
+   - **Com a Ajuda:**
+     - **A sugestão do livro, num toque.** O botão põe o maior valor em Força e o segundo em Constituição, que é só o que a Construção Rápida diz. Os outros quatro continuam para o jogador distribuir, e tudo segue editável.
+     - **No bônus racial à escolha,** ficam em destaque os atributos que o livro põe em primeiro e em segundo.
 6. **Perícias, ferramentas e idiomas:**
    - **"Você já tem", em texto:** as perícias e as ferramentas do antecedente e da raça, e os idiomas da raça.
    - **As escolhas agrupadas por fonte,** cada grupo com o contador:
@@ -50,20 +53,24 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
      - "Idioma à escolha (Humano)".
    - Só aparece o que ainda dá para escolher. A perícia que outra fonte já dá sai da lista, com uma linha que diz de onde ela vem.
    - "Continuar".
+   - **Com a Ajuda:**
+     - o bônus de cada perícia ao lado do nome (o atributo dela mais a proficiência), com as de bônus mais alto em destaque;
+     - quem fala cada idioma.
 7. **Magias:** não aparece para o guerreiro.
 8. **Equipamento:**
    - O padrão já marcado, e as opções com o que cada uma dá (dano, CA, propriedades). O livro não recomenda opção, então o app também não.
    - Na arma "à escolha", as de uma mão vêm primeiro quando a opção traz escudo. As de duas mãos continuam na lista, com a nota "não dá para atacar com ela usando o escudo".
    - O item à escolha do antecedente.
    - "Continuar".
+   - **Com a Ajuda:** a CA e o ataque de cada opção com os atributos da pessoa ("Cota de Malha: CA 17 com a Defesa", "+5 para acertar, 1d8 + 3 cortante"), sem destaque.
 9. **Revisão:** as seções com "Alterar". Sem pendência, "Continuar".
-10. **Nome:** o campo e "Concluir ficha" levam à **Ficha pronta** (o selo), com Jogar, Imprimir e Ajustar.
+10. **Nome:** o campo já chega com o foco (no celular, o teclado abre), e "Concluir ficha" leva à **Ficha pronta** (o selo), com Jogar, Imprimir e Ajustar.
 
 **Meta:** ≤ 32 toques, ≤ 6 rolagens, 0 voltas forçadas e 0 telas vazias. Hoje são 47 toques, 18 rolagens, 2 voltas e 2 telas vazias.
 
 **Medido:**
-- O dono fez 61 toques na rodada 1, com o protótipo v2 (`teste-dono.md`).
-- O protótipo v3, no caminho do humano soldado, dá 31 toques.
+- O dono fez 61 toques na rodada 1 (protótipo v2) e 38 na rodada 2 (v3) (`teste-dono.md`).
+- No caminho do humano soldado, o protótipo dá 31 toques na v3 e 29 na v4.
 
 **Desvios e bloqueios**
 

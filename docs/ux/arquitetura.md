@@ -2,7 +2,12 @@
 
 > 2026-11-26, sobre as decisões do dono em `pesquisa.md` (seção 4). É o mapa do app: os lugares, o que mora em cada um, como se anda entre eles e que tipo de recipiente cada coisa usa. Os fluxos passo a passo estão em `fluxos.md`. Tudo aqui é desenho de tela: as regras e os dados não mudam.
 >
-> Revista no mesmo dia com as decisões da rodada 1 do teste do dono (`teste-dono.md`): a Ajuda opcional, o foco no escolhido, o fixo e a escolha com aparências diferentes, e Regras como aba.
+> Revista no mesmo dia com as decisões das rodadas 1 e 2 do teste do dono (`teste-dono.md`):
+> - a Ajuda opcional, que ajuda a escolher pelo que já foi escolhido;
+> - o foco no escolhido;
+> - o fixo e a escolha com aparências diferentes;
+> - o nível antes da classe;
+> - Regras como aba.
 
 ## 1. O mapa
 
@@ -86,11 +91,20 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 - O que a pessoa já tem é texto simples, numa lista de rótulo e valor ("Você ganha", "Você já tem"), sem caixa nem marcador.
 - O que é para escolher tem marcador (círculo para uma opção, quadrado para várias) e, no título do grupo, o contador ("escolha 2", "feito").
 
-**Ajuda (opcional).** Desligada, a etapa não tem selo nem sugestão. Uma linha na etapa Classe diz onde a Ajuda está. Ligada, ela mostra em destaque forte:
-- um aviso dourado no topo da etapa;
-- o selo "Boa para começar" nas classes e raças (é do app, não do livro), que vêm primeiro;
-- **a sugestão do livro com a página, só quando o livro sugere.** A Construção Rápida dá o antecedente, o maior e o segundo atributo e, em algumas classes, as magias iniciais (`docs/regras-construcao-rapida.md`). Onde o livro não sugere, como no equipamento, a Ajuda diz isso;
+**Ajuda (opcional).** Desligada, a etapa não tem selo nem sugestão. Uma linha na etapa Classe diz onde a Ajuda está.
+
+Ligada, ela ajuda a escolher pelo que já foi escolhido (rodada 2), em destaque forte. Cada destaque vem com a conta que o justifica, sempre com números do livro:
+- um aviso dourado no topo da etapa, que diz o critério;
+- **na classe,** o selo "Boa para começar" (é do app, não do livro), e essas classes vêm primeiro;
+- **na raça e na sub-raça,** o que cada uma soma nos atributos que a Construção Rápida da classe põe em primeiro e em segundo. As que mais somam no primeiro vêm primeiro, com "Combina com Guerreiro";
+- **no antecedente e nos atributos,** a sugestão da Construção Rápida, com a página. Ela também dá, em algumas classes, as magias iniciais (`docs/regras-construcao-rapida.md`);
+- **no bônus de atributo à escolha da raça,** os atributos que o livro põe em primeiro e em segundo para a classe;
+- **nas perícias,** o bônus de cada uma no teste, com as de bônus mais alto em destaque;
+- **nos idiomas,** quem fala cada um (PHB p. 125);
+- **no equipamento,** a CA e o ataque de cada opção com os atributos da pessoa, sem destaque, porque o livro não sugere equipamento;
 - uma frase que explica o termo da etapa (o modificador, a perícia).
+
+Onde o livro não sugere (o estilo de luta, o equipamento), a Ajuda diz isso.
 
 **Rodapé fixo**
 - "Voltar" (fantasma) e "Continuar" (ouro, a mesma cor em toda etapa).
@@ -114,9 +128,8 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 - **O painel sai do meio da página,** e isso devolve ~220 px ao conteúdo.
 
 **Abas**
-- Embaixo no celular, ao alcance do polegar: **Ações · Testes · Magia · Estado · Regras** (Magia só para quem conjura).
+- Embaixo no celular, ao alcance do polegar: **Ações · Testes · Magia · Estado · Regras** (Magia só para quem conjura). O dono deixou embaixo nas duas rodadas do protótipo.
 - No computador, abas na lateral e conteúdo em colunas.
-- **A posição embaixo ou em cima fixa** se decide no protótipo.
 
 **O que cada aba tem**
 
@@ -146,7 +159,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 
 | # | Etapa | O que mora nela |
 |---|---|---|
-| 1 | Classe | <ul><li>A classe e o nível.</li><li>"Adicionar classe" (multiclasse), com a divisão de níveis.</li><li>A subclasse, quando o nível a alcança.</li><li>As escolhas de classe por nível, em seções recolhíveis com contador: estilo de luta, opções de progressão, invocações.</li></ul> |
+| 1 | Classe | <ul><li>O nível primeiro (decisão do dono, rodada 2), depois a classe.</li><li>"Adicionar classe" (multiclasse), com a divisão de níveis.</li><li>A subclasse, quando o nível a alcança.</li><li>As escolhas de classe por nível, em seções recolhíveis com contador: estilo de luta, opções de progressão, invocações.</li></ul> |
 | 2 | Raça | A raça e a sub-raça (e o ancestral do draconato). Só isso: as escolhas que a raça abre vão às etapas donas delas |
 | 3 | Antecedente | O antecedente, a característica dele e a especialidade opcional (1d8) |
 | 4 | Atributos | <ul><li>O método e a distribuição. Com a Ajuda ligada, a sugestão da Construção Rápida: só o maior e o segundo valor, que é o que o livro diz.</li><li>O bônus racial à escolha: meio-elfo, humano variante.</li><li>Os incrementos de nível e os talentos, incluindo o do humano variante, numa seção "Aprimoramentos" que só aparece quando há.</li></ul> |
@@ -201,7 +214,7 @@ O histórico do navegador continua de fora, por decisão já registrada no CLAUD
 
 - Os fluxos completos, com o caminho feliz e os bloqueios: criar, editar, jogar, conta.
 - **Os esboços em baixa fidelidade** das telas-chave, e o protótipo navegável que o dono testa (B4):
-  - a posição das abas do jogo, embaixo ou em cima fixa (a rodada 1 não decidiu: a tarefa estava mal escrita);
+  - a posição das abas do jogo (ficou embaixo);
   - a folha "Falta nesta etapa";
   - a Revisão como "conferir respostas";
   - a etapa de perícias por fonte;

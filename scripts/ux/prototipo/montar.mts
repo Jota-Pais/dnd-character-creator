@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { CLASSES, CLASS_PRESENTATION, ROLES, FIGHTING_STYLES } from '../../../packages/rules/src/systems/dnd5e/utils/classUtils'
 import { RACES, RACE_PRESENTATION, SKILLS, LANGUAGES } from '../../../packages/rules/src/systems/dnd5e/utils/raceUtils'
 import { BACKGROUNDS, getToolName, getToolsByCategory } from '../../../packages/rules/src/systems/dnd5e/utils/backgroundUtils'
-import { formatWeaponSummary, formatArmorSummary } from '../../../packages/rules/src/systems/dnd5e/utils/weaponFormat'
+import { formatWeaponSummary, formatArmorSummary, DAMAGE_TYPE_PT } from '../../../packages/rules/src/systems/dnd5e/utils/weaponFormat'
 import * as eq from '../../../packages/rules/src/systems/dnd5e/utils/equipmentUtils'
 import progressionFeatures from '../../../packages/rules/src/systems/dnd5e/data/class-progression-features.json'
 
@@ -76,7 +76,23 @@ const fighterEquipment = fighter.startingEquipment.choices.map((choice: Loose) =
   }),
   weaponPicks: option.find(item => item.kind === 'weapon-filter')?.picks ?? 0,
   hasShield: option.some(item => item.id === 'shield'),
+  // Para a Ajuda calcular a CA e o ataque de cada opção com os atributos da pessoa.
+  weaponIds: option.filter(item => item.id && eq.getWeaponById(item.id)).map(item => item.id as string),
+  armorId: option.find(item => item.id && item.id !== 'shield' && eq.getArmorById(item.id))?.id ?? null,
 })))
+// Os números das tabelas de armas e de armaduras do livro (cap. 5), sem conta pronta: a conta depende dos atributos.
+const diceText = (d: Loose | null | undefined) => (d ? `${d.dice}d${d.sides}` : null)
+const hasProp = (w: Loose, kind: string) => (w.properties ?? []).some((p: Loose) => p.kind === kind)
+const weapons = Object.fromEntries(['simple', 'martial'].flatMap(category => eq.getWeaponsForFilter({ category } as never) as Loose[]).map(w => [w.id, {
+  name: w.name, dice: diceText(w.damage), type: w.damageType ? (DAMAGE_TYPE_PT as Loose)[w.damageType] : null,
+  ranged: w.weaponType === 'ranged', finesse: hasProp(w, 'finesse'),
+  versatile: diceText((w.properties ?? []).find((p: Loose) => p.kind === 'versatile')?.alternateDamage),
+}]))
+const armorIds = [...new Set((fighterEquipment.flat() as Loose[]).map(o => o.armorId).filter(Boolean))] as string[]
+const armors = Object.fromEntries(armorIds.map(id => {
+  const a: Loose = eq.getArmorById(id)!
+  return [id, { name: a.name, base: a.acBase, dex: a.dexModifier, strength: a.strengthRequirement }]
+}))
 const martial = (eq.getWeaponsForFilter({ category: 'martial' } as never) as Loose[]).map(w => ({
   id: w.id, name: w.name, ranged: w.weaponType === 'ranged', twoHanded: (w.properties ?? []).some((p: Loose) => p.kind === 'two-handed'),
   summary: formatWeaponSummary(w as never),
@@ -84,7 +100,7 @@ const martial = (eq.getWeaponsForFilter({ category: 'martial' } as never) as Loo
 const data = JSON.stringify({
   skills: Object.fromEntries((SKILLS as Loose[]).map(s => [s.id, s.name])),
   languages: (LANGUAGES as readonly Loose[]).map(l => ({ id: l.id, name: l.name, exotic: Boolean(l.exotic) })),
-  classes, fightingStyles, races, backgrounds, fighterEquipment, martial, tools,
+  classes, fightingStyles, races, backgrounds, fighterEquipment, martial, tools, weapons, armors,
 })
 
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8')

@@ -104,6 +104,8 @@ button { cursor: pointer; }
 .help-banner p { margin: 0; }
 .opt.suggested { border: 2px solid var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
 .tag-sug { justify-self: start; display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--on-accent); background: var(--accent); padding: 2px 8px; border-radius: 6px; }
+.pick.suggested { border: 2px solid var(--accent); background: var(--accent-soft); }
+.opt-line.help-line, .help-line { color: var(--accent); font-weight: 500; }
 
 .callout { border: 1px solid var(--warning); background: var(--warning-soft); border-radius: var(--r-card); padding: 12px 14px; display: grid; gap: 8px; }
 .callout p { margin: 0; }
@@ -272,6 +274,9 @@ const ABIL_NAME = { STR: 'Força', DEX: 'Destreza', CON: 'Constituição', INT: 
 const SIZE = { Medium: 'Médio', Small: 'Pequeno' }
 const ARRAY = [15, 14, 13, 12, 10, 8]
 const TOOL_CHOICE = { artisan: 'uma ferramenta de artesão', 'musical-instrument': 'um instrumento musical', 'gaming-set': 'um conjunto de jogos' }
+const SKILL_ABILITY = { athletics: 'STR', acrobatics: 'DEX', 'sleight-of-hand': 'DEX', stealth: 'DEX', arcana: 'INT', history: 'INT', investigation: 'INT', nature: 'INT', religion: 'INT', 'animal-handling': 'WIS', insight: 'WIS', medicine: 'WIS', perception: 'WIS', survival: 'WIS', deception: 'CHA', intimidation: 'CHA', performance: 'CHA', persuasion: 'CHA' }
+// Quem fala cada idioma: a coluna "Falado por" das tabelas de idiomas (PHB p. 125). No app, vai para os dados, com teste.
+const SPEAKERS = { common: 'humanos', dwarvish: 'anões', elvish: 'elfos', giant: 'ogros, gigantes', gnomish: 'gnomos', goblin: 'goblinoides', halfling: 'halflings', orc: 'orcs', abyssal: 'demônios', celestial: 'celestiais', 'deep-speech': 'devoradores de mente, observadores', draconic: 'dragões, draconatos', infernal: 'diabos', primordial: 'elementais', sylvan: 'criaturas feéricas', undercommon: 'comerciantes do Subterrâneo' }
 const mod = v => Math.floor((v - 10) / 2)
 const signed = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const meters = feet => (feet * 0.3).toLocaleString('pt-BR') + ' m'
@@ -332,6 +337,8 @@ const RULE_GROUPS = ['Ações em combate', 'Condições', 'Da sua ficha', 'Desca
 const CONDITIONS = ['Caído', 'Agarrado', 'Amedrontado', 'Envenenado', 'Cego', 'Atordoado']
 
 /* ---------- Estado ---------- */
+// A rodada do roteiro: cada uma guarda os resultados à parte no navegador.
+const ROUND = 3
 const store = {
   get(key, fallback) { try { const v = localStorage.getItem('proto-grimorio:' + key); return v ? JSON.parse(v) : fallback } catch { return fallback } },
   set(key, value) { try { localStorage.setItem('proto-grimorio:' + key, JSON.stringify(value)) } catch { /* sem armazenamento: segue só nesta aba */ } },
@@ -345,7 +352,7 @@ const S = {
   layer: null, toast: null,
   tabsPos: store.get('tabs', 'bottom'),
   play: newPlay(), undo: [],
-  task: { active: null, taps: 0, results: store.get('results-r2', {}), notes: store.get('notes-r2', {}) },
+  task: { active: null, taps: 0, results: store.get(`results-r${ROUND}`, {}), notes: store.get(`notes-r${ROUND}`, {}) },
   copyText: null, copyMsg: null,
 }
 
@@ -353,11 +360,12 @@ const S = {
 // Escolha (com marcador) ou, com ind: false, uma ação que só leva adiante (sem marcador).
 const opt = ({ role = 'radio', checked, act, id, name, line = '', extra = '', cls = '', ind = true }) =>
   `<button class="opt ${cls}" ${ind ? `role="${role}" aria-checked="${!!checked}"` : ''} data-act="${act}" data-id="${esc(id)}">${ind ? '<span class="ind" aria-hidden="true"></span>' : ''}<span class="opt-body"><span class="opt-name">${name}</span>${line ? `<span class="opt-line">${line}</span>` : ''}${extra}</span></button>`
-const pick = ({ role = 'checkbox', checked, act, id, name, disabled }) =>
-  `<button class="pick" role="${role}" aria-checked="${!!checked}" data-act="${act}" data-id="${esc(id)}" ${disabled ? 'aria-disabled="true"' : ''}><span class="ind" aria-hidden="true"></span>${name}</button>`
+const pick = ({ role = 'checkbox', checked, act, id, name, disabled, cls = '' }) =>
+  `<button class="pick ${cls}" role="${role}" aria-checked="${!!checked}" data-act="${act}" data-id="${esc(id)}" ${disabled ? 'aria-disabled="true"' : ''}><span class="ind" aria-hidden="true"></span>${name}</button>`
 const gain = rows => `<dl class="gain">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
 const choiceHead = (title, count, total) => `<div class="group-head"><h3>${title}</h3><span class="counter ${count >= total ? 'done' : ''}">${count >= total ? 'feito' : `escolha ${total - count}`}</span></div>`
 const helpBanner = text => S.help ? `<div class="help-banner"><p><b>Ajuda ligada.</b> ${text}</p></div>` : ''
+const helpLine = text => text ? `<span class="opt-line help-line">${esc(text)}</span>` : ''
 
 /* ---------- Etapas do criador ---------- */
 const cls = () => byId(DATA.classes, S.draft.classId)
@@ -405,6 +413,75 @@ function toggleChoice(list, id, max) {
 }
 // Trocar a raça ou a sub-raça limpa o que ela deixava escolher (no app, a escolha que sobra vira pendência; aqui, simplificado).
 function resetRaceChoices(d) { d.raceAbilities = []; d.raceSkills = []; d.raceTool = null; d.languages = []; d.skills = d.skills.filter(s => !grantedSkills().includes(s)) }
+
+/* ---------- Ajuda: o que combina com o que já foi escolhido ----------
+   Tudo sai de número do livro: a Construção Rápida da classe (o maior e o segundo atributo), os bônus da raça,
+   o bônus de proficiência e as tabelas de armas e armaduras. Nada de opinião: a tela mostra a conta. */
+const quick = () => QUICK[S.draft.classId] ?? null
+const prof = () => 2 + Math.floor((S.draft.level - 1) / 4)
+const orNames = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} ou ${list[list.length - 1]}` : list[0]
+const norNames = list => list.length > 1 ? `${list.slice(0, -1).join(', ')} nem ${list[list.length - 1]}` : list[0]
+const allScored = () => ABIL.every(a => finalScore(a) != null)
+// O quanto uma raça com a sub-raça aumenta o maior e o segundo atributo da Construção Rápida (o bônus à escolha conta onde pode ir).
+function abilityFit(parts, q) {
+  const fixed = {}
+  parts.flatMap(p => p.bonuses).forEach(b => { fixed[b.ability] = (fixed[b.ability] ?? 0) + b.value })
+  const choice = parts.flatMap(p => p.choices).find(c => c.kind === 'ability')
+  let free = choice?.count ?? 0
+  const best = (abilities, skip) => {
+    let top = null
+    for (const a of abilities) {
+      if (a === skip) continue
+      const viaChoice = free > 0 && !!choice && abilityChoiceOptions(choice).includes(a) && !(fixed[a] > 0)
+      const v = (fixed[a] ?? 0) + (viaChoice ? choice.value ?? 1 : 0)
+      if (!top || v > top.v) top = { a, v, viaChoice }
+    }
+    if (top?.viaChoice) free--
+    return top
+  }
+  const first = best(q.first), second = best(q.second, first?.a)
+  return { first, second, score: (first?.v ?? 0) * 10 + (second?.v ?? 0) }
+}
+// As combinações de uma raça: cada sub-raça, ou a opção de base e a variante, ou a raça sozinha.
+function raceCandidates(r) {
+  if (r.baseOption) return [{ parts: [r], sub: null }, ...r.subraces.map(s => ({ parts: [s], sub: s }))]
+  if (r.subraces.length) return r.subraces.map(s => ({ parts: [r, s], sub: s }))
+  return [{ parts: [r], sub: null }]
+}
+function raceFit(r, q) {
+  const all = raceCandidates(r).map(c => ({ sub: c.sub, fit: abilityFit(c.parts, q) }))
+  const top = all.reduce((x, y) => (y.fit.score > x.fit.score ? y : x))
+  // A sub-raça só é citada quando muda a conta.
+  return { ...top.fit, sub: all.some(c => c.fit.score !== top.fit.score) ? top.sub : null }
+}
+function fitText(fit, q) {
+  const part = x => x && x.v > 0 ? `${signed(x.v)} em ${ABIL_NAME[x.a]}${x.viaChoice ? ' (à sua escolha)' : ''}` : null
+  const bits = [part(fit.first), part(fit.second)].filter(Boolean)
+  if (!bits.length) return `Não aumenta ${norNames([...q.first, ...q.second].map(a => ABIL_NAME[a]))}.`
+  return `${bits.join(' e ')}${fit.sub ? `, como ${fit.sub.name}` : ''}.`
+}
+// O bônus da perícia no teste: o modificador do atributo dela mais a proficiência.
+const skillBonus = s => mod(finalScore(SKILL_ABILITY[s])) + prof()
+// O ataque de uma arma com os atributos de agora: à distância usa Destreza; acuidade, a maior entre Força e Destreza.
+function attackOf(wid) {
+  const w = DATA.weapons[wid], str = finalScore('STR'), dex = finalScore('DEX')
+  if (!w?.dice || str == null || dex == null) return null
+  const m = mod(w.ranged || (w.finesse && dex > str) ? dex : str)
+  const archery = w.ranged && S.draft.styleId === 'archery' ? 2 : 0
+  const dmg = dice => m === 0 ? dice : `${dice} ${m > 0 ? '+' : '−'} ${Math.abs(m)}`
+  return `${signed(m + prof() + archery)} para acertar, ${dmg(w.dice)} ${w.type}${w.versatile ? ` (${dmg(w.versatile)} a duas mãos)` : ''}`
+}
+// A CA de uma armadura com a Destreza de agora (e a Defesa, se for o estilo).
+function armorHelp(aid) {
+  const a = DATA.armors[aid], dex = finalScore('DEX'), str = finalScore('STR')
+  if (!a || dex == null) return null
+  const ac = a.base + (a.dex === 'full' ? mod(dex) : a.dex === 'none' ? 0 : Math.min(2, mod(dex))) + (S.draft.styleId === 'defense' ? 1 : 0)
+  const strength = a.strength && str != null && str < a.strength ? `; pede Força ${a.strength}, e sem ela o deslocamento cai 3 m` : ''
+  return `CA ${ac}${S.draft.styleId === 'defense' ? ' com a Defesa' : ''}${strength}`
+}
+function optionHelp(o) {
+  return [o.armorId && armorHelp(o.armorId), o.hasShield && 'escudo: +2 na CA', ...o.weaponIds.map(id => { const t = attackOf(id); return t && `${DATA.weapons[id].name}: ${t}` })].filter(Boolean).join(' · ')
+}
 
 function pending(stepId) {
   const d = S.draft, c = cls(), out = []
@@ -483,7 +560,11 @@ function act(name, el) {
       // Toque num atributo: ele recebe o maior valor do arranjo que sobrou. Tocar de novo devolve o valor.
       if (d.assign[id] != null) { delete d.assign[id]; d.order = d.order.filter(a => a !== id); return }
       const used = Object.values(d.assign), next = ARRAY.find(v => !used.includes(v))
-      if (next != null) { d.assign[id] = next; d.order.push(id) }
+      if (next == null) return
+      d.assign[id] = next; d.order.push(id)
+      // Sobrou um atributo e um valor: o último vai sozinho (só ao dar valor; ao devolver um, nada se preenche).
+      const left = ABIL.filter(a => d.assign[a] == null)
+      if (left.length === 1) { d.assign[left[0]] = ARRAY.find(v => !Object.values(d.assign).includes(v)); d.order.push(left[0]) }
     },
     quick: () => { const q = QUICK[d.classId], first = el.dataset.first || q.first[0], second = q.second[0]; d.assign = { [first]: 15 }; d.order = [first]; if (second !== first) { d.assign[second] = 14; d.order.push(second) } },
     clearAbil: () => { d.assign = {}; d.order = [] },
@@ -615,9 +696,13 @@ function vCreator() {
 
 function sClasse() {
   const d = S.draft, c = cls()
+  // O nível vem antes da classe (decisão do dono, rodada 2): ele decide o que a classe dá e o que ela pede para escolher.
+  const levelRow = `<div class="card row"><div class="grow"><b>Nível</b><div class="small">Personagem novo começa no 1º, a menos que o Mestre diga outro.</div></div>
+    <button class="btn" data-act="level" data-delta="-1" aria-label="Diminuir o nível">−</button><b class="num" style="min-width:28px;text-align:center">${d.level}</b><button class="btn" data-act="level" data-delta="1" aria-label="Aumentar o nível">+</button></div>`
   if (!c || S.browse.classe) {
     const list = S.help ? [...DATA.classes].sort((a, b) => Number(b.beginner) - Number(a.beginner)) : DATA.classes
     return `
+    ${levelRow}
     <div><h2 class="title">Escolha a classe</h2><p class="lead">A classe define o que você faz no grupo e como luta.</p></div>
     ${S.help ? helpBanner('As classes destacadas são as mais simples para quem nunca jogou. Toque numa para ver tudo o que ela faz.') : '<p class="meta" style="margin:0">Primeira vez jogando? Toque em Ajuda, no topo.</p>'}
     <div class="list" role="radiogroup" aria-label="Classes" ${!c ? 'data-pending-target tabindex="-1"' : ''}>${list.map(k => opt({
@@ -628,11 +713,10 @@ function sClasse() {
   const now = c.features.filter(f => f.level <= d.level), later = c.features.filter(f => f.level > d.level)
   const choosesStyle = c.styles && c.styles.level <= d.level
   return `
+  ${levelRow}
   <div class="focus-head"><h2 class="title">${c.name}</h2><button class="link" data-act="browse" data-id="classe">Trocar de classe</button></div>
   <p class="lead">${esc(c.desc)}</p>
   ${S.help && c.beginner ? helpBanner(`${c.name} é das classes mais simples para começar.`) : ''}
-  <div class="card row"><div class="grow"><b>Nível</b><div class="small">Personagem novo começa no 1º</div></div>
-    <button class="btn" data-act="level" data-delta="-1" aria-label="Diminuir o nível">−</button><b class="num" style="min-width:28px;text-align:center">${d.level}</b><button class="btn" data-act="level" data-delta="1" aria-label="Aumentar o nível">+</button></div>
   <section class="group"><p class="eyebrow">Você ganha</p>${gain([
     ['Pontos de vida', `${c.hitDie} + Constituição no 1º nível; d${c.hitDie} a cada nível depois`],
     ['Resistências', `testes de ${c.saves.map(a => ABIL_NAME[a]).join(' e ')}`],
@@ -644,6 +728,7 @@ function sClasse() {
   ${later.length ? `<section class="group"><p class="eyebrow">Nos próximos níveis</p><ul class="feats later">${later.map(f => `<li>${f.level}º nível: ${esc(f.name)}</li>`).join('')}</ul></section>` : ''}
   ${choosesStyle ? `
   <section class="group" ${!d.styleId ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead('Estilo de Luta', d.styleId ? 1 : 0, 1)}
+    ${helpBanner('O livro não sugere estilo. Cada um vale numa situação, que o texto dele diz: escolha pelo jeito que você quer lutar.')}
     <div class="list" role="radiogroup" aria-label="Estilo de Luta">${c.styles.ids.map(sid => { const s = byId(DATA.fightingStyles, sid); return opt({ checked: d.styleId === sid, act: 'pickStyle', id: sid, name: s.name, line: esc(s.desc) }) }).join('')}</div></section>` : ''}`
 }
 
@@ -651,13 +736,22 @@ function sRaca() {
   const d = S.draft, r = race()
   const bonus = list => list.length === 6 && list.every(b => b.value === list[0].value) ? `${signed(list[0].value)} em todos` : list.map(b => `${ABIL_NAME[b.ability]} ${signed(b.value)}`).join(', ')
   if (!r || S.browse.raca) {
-    const list = S.help ? [...DATA.races].sort((a, b) => Number(b.beginner) - Number(a.beginner)) : DATA.races
+    // Com a Ajuda e a classe escolhida: as raças que mais aumentam o atributo que o livro põe em primeiro para a classe.
+    const q = quick(), c = cls()
+    const fits = S.help && q ? Object.fromEntries(DATA.races.map(k => [k.id, raceFit(k, q)])) : null
+    const maxFirst = fits ? Math.max(...Object.values(fits).map(f => f.first?.v ?? 0)) : 0
+    const strong = id => !!fits && maxFirst > 0 && fits[id].first?.v === maxFirst
+    const list = fits ? [...DATA.races].sort((a, b) => fits[b.id].score - fits[a.id].score)
+      : S.help ? [...DATA.races].sort((a, b) => Number(b.beginner) - Number(a.beginner)) : DATA.races
     return `
     <div><h2 class="title">Escolha a raça</h2><p class="lead">A raça dá bônus de atributo, deslocamento e talentos de nascença.</p></div>
-    ${helpBanner('As raças destacadas são as mais simples para começar.')}
+    ${fits ? helpBanner(`Em destaque, as raças que mais aumentam ${orNames(q.first.map(a => ABIL_NAME[a]))}, o atributo que o livro põe em primeiro para ${c.name} (PHB p. ${q.page}). Embaixo de cada raça, o que ela soma nos atributos de ${c.name}.`)
+      : helpBanner('As raças destacadas são as mais simples para começar. Escolha a classe antes, e a Ajuda mostra as que combinam com ela.')}
     <div class="list" role="radiogroup" aria-label="Raças" ${!r ? 'data-pending-target tabindex="-1"' : ''}>${list.map(k => opt({
       checked: d.raceId === k.id, act: 'pickRace', id: k.id, name: k.name, line: esc(k.desc),
-      cls: S.help && k.beginner ? 'suggested' : '', extra: S.help && k.beginner ? '<span class="tag-sug">Boa para começar</span>' : '',
+      cls: (fits ? strong(k.id) : S.help && k.beginner) ? 'suggested' : '',
+      extra: fits ? `<span class="opt-line help-line">${fitText(fits[k.id], q)}</span>${strong(k.id) ? `<span class="tag-sug">Combina com ${c.name}</span>` : ''}`
+        : S.help && k.beginner ? '<span class="tag-sug">Boa para começar</span>' : '',
     })).join('')}</div>`
   }
   // "Você ganha" acompanha a sub-raça marcada; os traços que só repetem uma linha da lista (idiomas, aumento de atributo) ficam de fora.
@@ -666,6 +760,13 @@ function sRaca() {
   const traits = parts.flatMap(p => p.traits).filter(t => !['Idiomas', 'Aumento no Valor de Habilidade'].includes(t.name))
   const chosenLater = choices.some(c => ['ability', 'skill', 'tool', 'language'].includes(c.kind))
   const outOfProto = choices.filter(c => c.kind === 'feat' || c.kind === 'cantrip').map(c => c.kind === 'feat' ? 'o talento' : 'o truque')
+  // Com a Ajuda: o que cada sub-raça soma nos atributos que o livro sugere para a classe, e a que soma mais em destaque.
+  const q = quick()
+  const subFits = S.help && q && r.subraces.length ? raceCandidates(r).map(c => ({ id: c.sub?.id ?? '', fit: abilityFit(c.parts, q) })) : null
+  const topSub = subFits ? Math.max(...subFits.map(x => x.fit.score)) : 0
+  const subDiffers = !!subFits && subFits.some(x => x.fit.score !== topSub)
+  const subStrong = id => subDiffers && subFits.find(x => x.id === id)?.fit.score === topSub
+  const subHelp = id => { const f = subFits?.find(x => x.id === id)?.fit; return f ? `<span class="opt-line help-line">${fitText(f, q)}</span>${subStrong(id) ? `<span class="tag-sug">Combina com ${cls().name}</span>` : ''}` : '' }
   return `
   <div class="focus-head"><h2 class="title">${r.name}</h2><button class="link" data-act="browse" data-id="raca">Trocar de raça</button></div>
   <p class="lead">${esc(r.desc)}</p>
@@ -681,9 +782,10 @@ function sRaca() {
     ${traits.length ? `<ul class="feats">${traits.map(t => `<li><b>${esc(t.name)}.</b> ${esc(t.summary)}</li>`).join('')}</ul>` : ''}</section>
   ${r.subraces.length ? `
   <section class="group" ${!r.baseOption && !d.subraceId ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(r.baseOption ? 'Variação' : 'Sub-raça', r.baseOption || d.subraceId ? 1 : 0, 1)}
+    ${subFits ? helpBanner(subDiffers ? `Em destaque, a que mais soma nos atributos que o livro sugere para ${cls().name}.` : `As opções somam o mesmo nos atributos que o livro sugere para ${cls().name}: escolha pelos traços.`) : ''}
     <div class="list" role="radiogroup" aria-label="Sub-raça">
-      ${r.baseOption ? opt({ checked: !d.subraceId, act: 'pickSub', id: '', name: esc(r.baseOption.name ?? r.name), line: bonus(r.bonuses) }) : ''}
-      ${r.subraces.map(s => opt({ checked: d.subraceId === s.id, act: 'pickSub', id: s.id, name: s.name, line: [bonus(s.bonuses), s.traits.map(t => t.name).join(', ')].filter(Boolean).join(' · ') || 'bônus à escolha' })).join('')}
+      ${r.baseOption ? opt({ checked: !d.subraceId, act: 'pickSub', id: '', name: esc(r.baseOption.name ?? r.name), line: bonus(r.bonuses), cls: subStrong('') ? 'suggested' : '', extra: subHelp('') }) : ''}
+      ${r.subraces.map(s => opt({ checked: d.subraceId === s.id, act: 'pickSub', id: s.id, name: s.name, line: [bonus(s.bonuses), s.traits.map(t => t.name).join(', ')].filter(Boolean).join(' · ') || 'bônus à escolha', cls: subStrong(s.id) ? 'suggested' : '', extra: subHelp(s.id) })).join('')}
     </div></section>` : ''}
   ${chosenLater ? '<p class="note">O que a raça deixa escolher fica nas etapas Atributos e Perícias e idiomas.</p>' : ''}
   ${outOfProto.length ? `<p class="note">No protótipo, ${outOfProto.join(' e ')} da raça fica${outOfProto.length > 1 ? 'm' : ''} de fora.</p>` : ''}`
@@ -729,7 +831,8 @@ function sAtributos() {
   </div>
   ${used.length ? '<button class="link" data-act="clearAbil">Recomeçar a distribuição</button>' : ''}
   ${ach ? `<section class="group" ${d.raceAbilities.length < ach.count ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Bônus da raça (${race().name}): +${ach.value ?? 1} em ${ach.count}`, d.raceAbilities.length, ach.count)}
-    <div class="picks" role="group" aria-label="Bônus da raça">${abilityChoiceOptions(ach).map(a => pick({ checked: d.raceAbilities.includes(a), act: 'raceAbil', id: a, name: ABIL_NAME[a], disabled: !d.raceAbilities.includes(a) && d.raceAbilities.length >= ach.count })).join('')}</div></section>` : ''}`
+    ${S.help && q ? helpBanner(`Em destaque, os atributos que o livro põe em primeiro e em segundo para ${cls().name} (PHB p. ${q.page}).`) : ''}
+    <div class="picks" role="group" aria-label="Bônus da raça">${abilityChoiceOptions(ach).map(a => pick({ checked: d.raceAbilities.includes(a), act: 'raceAbil', id: a, name: ABIL_NAME[a], disabled: !d.raceAbilities.includes(a) && d.raceAbilities.length >= ach.count, cls: S.help && q && (q.first.includes(a) || q.second.includes(a)) ? 'suggested' : '' })).join('')}</div></section>` : ''}`
 }
 
 function sPericias() {
@@ -740,29 +843,36 @@ function sPericias() {
   const hidden = c.skills.from.filter(s => grantedSkills().includes(s))
   const hiddenFrom = hidden.map(s => b.skills.includes(s) ? b.name : r.name).filter((x, i, all) => all.indexOf(x) === i)
   const radio = n => n === 1 ? 'radio' : 'checkbox'
+  // Com a Ajuda e os atributos distribuídos: o bônus de cada perícia ao lado do nome, e as de bônus mais alto em destaque.
+  const scored = S.help && allScored()
+  const skillName = s => scored ? `${DATA.skills[s]} <span class="num">${signed(skillBonus(s))}</span>` : DATA.skills[s]
+  const topBonus = list => scored && list.length ? Math.max(...list.map(skillBonus)) : null
+  const topClass = topBonus(classSkillOptions()), topRace = topBonus(raceSkillOptions())
+  const langName = l => S.help ? `${l.name} <span class="meta">· ${SPEAKERS[l.id] ?? ''}${l.exotic ? ' · exótico' : ''}</span>` : l.name + (l.exotic ? ' · exótico' : '')
   const skillsHad = [b.skills.length && b.skills.map(s => DATA.skills[s]).join(', ') + from(b.name), raceFixedSkills().length && raceFixedSkills().map(s => DATA.skills[s]).join(', ') + from(r.name)].filter(Boolean)
   const toolsHad = [b.tools.length && b.tools.join(', ') + from(b.name), raceFixedTools().length && raceFixedTools().join(', ') + from(r.name)].filter(Boolean)
   // Cada ferramenta vem de uma fonte só, como as perícias.
   const toolTaken = t => b.tools.includes(t) || raceFixedTools().includes(t)
   return `
   <div><h2 class="title">Perícias e idiomas</h2><p class="lead">Perícias, ferramentas e idiomas de todas as fontes: o que você já tem e o que falta escolher.</p></div>
-  ${S.help ? helpBanner('Perícia é aquilo em que você é treinado: no teste dela, você soma o bônus de proficiência (+2 no 1º nível).') : ''}
+  ${S.help ? helpBanner(`Perícia é aquilo em que você é treinado: no teste dela, você soma o bônus de proficiência (${signed(prof())}). ${scored ? 'O número ao lado de cada uma é o bônus que ela teria, com o atributo dela. Em destaque, as de bônus mais alto.' : 'Distribua os atributos antes, e a Ajuda mostra o bônus de cada perícia.'}`) : ''}
   <section class="group"><p class="eyebrow">Você já tem</p>${gain([
     ['Perícias', skillsHad.join('; ')],
     toolsHad.length && ['Ferramentas', toolsHad.join('; ')],
     ['Idiomas', r ? raceLanguages().map(languageName).join(', ') + from(r.name) : 'Comum'],
   ])}</section>
   <section class="group" ${d.skills.length < c.skills.count ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Perícias da classe (${c.name})`, d.skills.length, c.skills.count)}
-    <div class="picks" role="group" aria-label="Perícias da classe">${classSkillOptions().map(s => pick({ checked: d.skills.includes(s), act: 'skill', id: s, name: DATA.skills[s], disabled: !d.skills.includes(s) && d.skills.length >= c.skills.count })).join('')}</div>
+    <div class="picks" role="group" aria-label="Perícias da classe">${classSkillOptions().map(s => pick({ checked: d.skills.includes(s), act: 'skill', id: s, name: skillName(s), disabled: !d.skills.includes(s) && d.skills.length >= c.skills.count, cls: scored && skillBonus(s) === topClass ? 'suggested' : '' })).join('')}</div>
     ${hidden.length ? `<p class="meta" style="margin:0">${hidden.map(s => DATA.skills[s]).join(' e ')} não aparece${hidden.length > 1 ? 'm' : ''}: já ${hidden.length > 1 ? 'vêm' : 'vem'} do ${hiddenFrom.map(esc).join(' e do ')}.</p>` : ''}</section>
   ${rsk ? `<section class="group" ${d.raceSkills.length < rsk.count ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Perícia${rsk.count > 1 ? 's' : ''} da raça (${esc(r.name)})`, d.raceSkills.length, rsk.count)}
-    <div class="picks" role="${rsk.count === 1 ? 'radiogroup' : 'group'}" aria-label="Perícias da raça">${raceSkillOptions().map(s => pick({ role: radio(rsk.count), checked: d.raceSkills.includes(s), act: 'raceSkill', id: s, name: DATA.skills[s], disabled: rsk.count > 1 && !d.raceSkills.includes(s) && d.raceSkills.length >= rsk.count })).join('')}</div></section>` : ''}
+    <div class="picks" role="${rsk.count === 1 ? 'radiogroup' : 'group'}" aria-label="Perícias da raça">${raceSkillOptions().map(s => pick({ role: radio(rsk.count), checked: d.raceSkills.includes(s), act: 'raceSkill', id: s, name: skillName(s), disabled: rsk.count > 1 && !d.raceSkills.includes(s) && d.raceSkills.length >= rsk.count, cls: scored && skillBonus(s) === topRace ? 'suggested' : '' })).join('')}</div></section>` : ''}
   ${rtool ? `<section class="group" ${!d.raceTool ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Ferramenta da raça (${esc(r.name)})`, d.raceTool ? 1 : 0, 1)}
     <div class="picks" role="radiogroup" aria-label="Ferramenta da raça">${rtool.from.filter(t => !toolTaken(t) && t !== d.tool).map(t => pick({ role: 'radio', checked: d.raceTool === t, act: 'raceTool', id: t, name: t })).join('')}</div></section>` : ''}
   ${tch ? `<section class="group" ${!d.tool ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Ferramenta do antecedente (${esc(b.name)}): ${toolLabel(tch)}`, d.tool ? 1 : 0, 1)}
     <div class="picks" role="radiogroup" aria-label="Ferramenta do antecedente">${(DATA.tools[tch.from] ?? []).filter(t => !toolTaken(t) && t !== d.raceTool).map(t => pick({ role: 'radio', checked: d.tool === t, act: 'tool', id: t, name: t })).join('')}</div></section>` : ''}
   ${langMax ? `<section class="group" ${d.languages.length < langMax ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Idioma${langMax > 1 ? 's' : ''} à escolha (${[racialLanguageCount() && r.name, bgLanguageCount() && b.name].filter(Boolean).map(esc).join(' e ')})`, d.languages.length, langMax)}
-    <div class="picks" role="${langMax === 1 ? 'radiogroup' : 'group'}" aria-label="Idiomas à escolha">${DATA.languages.filter(l => l.id !== 'common' && !raceLanguages().includes(l.id)).map(l => pick({ role: radio(langMax), checked: d.languages.includes(l.id), act: 'lang', id: l.id, name: l.name + (l.exotic ? ' · exótico' : ''), disabled: langMax > 1 && !d.languages.includes(l.id) && d.languages.length >= langMax })).join('')}</div></section>` : ''}`
+    ${helpBanner('Ao lado de cada idioma, quem o fala. Os exóticos precisam da permissão do Mestre (PHB p. 125).')}
+    <div class="picks" role="${langMax === 1 ? 'radiogroup' : 'group'}" aria-label="Idiomas à escolha">${DATA.languages.filter(l => l.id !== 'common' && !raceLanguages().includes(l.id)).map(l => pick({ role: radio(langMax), checked: d.languages.includes(l.id), act: 'lang', id: l.id, name: langName(l), disabled: langMax > 1 && !d.languages.includes(l.id) && d.languages.length >= langMax })).join('')}</div></section>` : ''}`
 }
 
 function sMagias() { return `<div><h2 class="title">Magias</h2><p class="lead">Truques e magias de ${cls().name.toLowerCase()}.</p></div><div class="empty">A etapa de magias fica fora deste protótipo. Siga em frente.</div>` }
@@ -774,14 +884,14 @@ function sEquipamento() {
   const weapons = [...DATA.martial].sort((x, y) => hasShield ? Number(x.twoHanded) - Number(y.twoHanded) : 0)
   return `
   <div><h2 class="title">Equipamento</h2><p class="lead">O equipamento inicial da classe e do antecedente. Cada opção mostra o que dá.</p></div>
-  ${S.help ? helpBanner('O livro não sugere equipamento: compare pelo que cada opção dá (dano, CA).') : ''}
+  ${S.help ? helpBanner(allScored() ? 'O livro não sugere equipamento. Em dourado, o que cada opção dá com os seus atributos: a CA e o ataque (o bônus para acertar e o dano).' : 'O livro não sugere equipamento. Distribua os atributos antes, e a Ajuda mostra a CA e o ataque de cada opção.') : ''}
   <div class="picks" role="radiogroup" aria-label="Como se equipar">${pick({ role: 'radio', checked: true, act: 'none', id: 'standard', name: 'Equipamento inicial' })}${pick({ role: 'radio', checked: false, act: 'notInProto', id: 'gold', name: 'Comprar com ouro' })}</div>
   ${DATA.fighterEquipment.map((options, g) => `
   <section class="group" ${d.equip[g] === null ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Escolha ${g + 1} de ${DATA.fighterEquipment.length}`, d.equip[g] !== null ? 1 : 0, 1)}
-    <div class="list" role="radiogroup" aria-label="Escolha ${g + 1}">${options.map((o, i) => opt({ checked: d.equip[g] === i, act: 'equip', id: `${g}:${i}`, name: esc(o.label), line: o.details.map(esc).join(' · ') })).join('')}</div>
+    <div class="list" role="radiogroup" aria-label="Escolha ${g + 1}">${options.map((o, i) => opt({ checked: d.equip[g] === i, act: 'equip', id: `${g}:${i}`, name: esc(o.label), line: o.details.map(esc).join(' · '), extra: S.help ? helpLine(optionHelp(o)) : '' })).join('')}</div>
     ${g === 1 && d.equip[1] !== null ? `
     <div class="group" ${d.weapons.length < weaponPicks() ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(weaponPicks() > 1 ? 'Armas marciais' : 'Arma marcial', d.weapons.length, weaponPicks())}
-      <div class="list" role="${weaponPicks() === 1 ? 'radiogroup' : 'group'}" aria-label="Armas marciais">${weapons.map(w => opt({ role: weaponPicks() === 1 ? 'radio' : 'checkbox', checked: d.weapons.includes(w.id), act: 'weapon', id: w.id, name: w.name, line: esc(w.summary), extra: hasShield && w.twoHanded ? '<span class="opt-line" style="color:var(--warning)">Não dá para atacar com ela usando o escudo.</span>' : '' })).join('')}</div></div>` : ''}
+      <div class="list" role="${weaponPicks() === 1 ? 'radiogroup' : 'group'}" aria-label="Armas marciais">${weapons.map(w => opt({ role: weaponPicks() === 1 ? 'radio' : 'checkbox', checked: d.weapons.includes(w.id), act: 'weapon', id: w.id, name: w.name, line: esc(w.summary), extra: (S.help ? helpLine(attackOf(w.id)) : '') + (hasShield && w.twoHanded ? '<span class="opt-line" style="color:var(--warning)">Não dá para atacar com ela usando o escudo.</span>' : '') })).join('')}</div></div>` : ''}
   </section>`).join('')}
   ${(b?.itemChoices ?? []).map((ic, i) => `<section class="group" ${!d.bgItems[i] ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`${esc(ic.label)} (${esc(b.name)})`, d.bgItems[i] ? 1 : 0, 1)}
     <div class="picks" role="radiogroup" aria-label="${esc(ic.label)}">${ic.options.map(o => pick({ role: 'radio', checked: d.bgItems[i] === o.id, act: 'bgItem', id: `${i}:${o.id}`, name: esc(o.name) })).join('')}</div></section>`).join('')}`
@@ -894,8 +1004,7 @@ function tAcoes() {
   <section class="group"><p class="eyebrow">Reação</p><div class="card" style="padding-block:0">${ruleLine('opportunity')}</div></section>`
 }
 function tTestes() {
-  const prof = BORIN.prof
-  const skillAbility = { athletics: 'STR', acrobatics: 'DEX', 'sleight-of-hand': 'DEX', stealth: 'DEX', arcana: 'INT', history: 'INT', investigation: 'INT', nature: 'INT', religion: 'INT', 'animal-handling': 'WIS', insight: 'WIS', medicine: 'WIS', perception: 'WIS', survival: 'WIS', deception: 'CHA', intimidation: 'CHA', performance: 'CHA', persuasion: 'CHA' }
+  const prof = BORIN.prof, skillAbility = SKILL_ABILITY
   return `
   <section class="group"><p class="eyebrow">Atributos</p><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${ABIL.map(a => `<div class="stat"><b>${signed(mod(BORIN.scores[a]))}</b><span>${ABIL_NAME[a]} ${BORIN.scores[a]}</span></div>`).join('')}</div></section>
   <section class="group"><p class="eyebrow">Testes de resistência</p><div class="card" style="padding-block:0">${ABIL.map(a => { const v = mod(BORIN.scores[a]) + (BORIN.saves.includes(a) ? prof : 0); return `<div class="line"><span>${ABIL_NAME[a]}${BORIN.saves.includes(a) ? ' <span class="badge">proficiente</span>' : ''}</span><span class="formula">1d20 ${signed(v)}</span></div>` }).join('')}</div></section>
@@ -970,22 +1079,18 @@ function vLayer() {
 }
 function vToast() { return S.toast ? `<div class="toast" style="bottom:${S.view === 'play' ? 84 : 128}px" role="status"><span>${esc(S.toast.text)}</span>${S.toast.undoable ? '<button data-act="undo">Desfazer</button>' : ''}</div>` : '' }
 
-/* ---------- Roteiro de teste (rodada 2) ---------- */
+/* ---------- Roteiro de teste (rodada 3) ---------- */
 const TASKS = [
-  { id: 'a', text: 'Crie um guerreiro de nível 1 até a ficha pronta, com a Ajuda desligada.', goal: 'Meta: até 32 toques (rodada 1: 61; hoje no app: 47).' },
-  { id: 'b', text: 'Comece outro personagem e toque em Ajuda, no topo do criador. Veja a Classe, o Antecedente e os Atributos com ela ligada.', goal: 'O destaque ajuda? A tela fica limpa com ela desligada?' },
-  { id: 'c', text: 'No jogo do Borin, ache a regra de Agarrar.', goal: 'Meta: até 3 toques (rodada 1: 10).' },
-  { id: 'd', text: 'Marque a condição Caído e abra o ataque da Espada Longa. Depois tire o Caído.', goal: 'Dá para ver o que o Caído muda no ataque?' },
-  { id: 'e', text: 'Abas do jogo: toque em "Em cima" logo abaixo destas tarefas, volte ao jogo e role a aba Ações até o fim. Depois toque em "Embaixo" e faça o mesmo.', goal: 'Qual posição você prefere, e por quê?' },
+  { id: 'a', text: 'Crie um guerreiro de nível 1 até a ficha pronta, com a Ajuda desligada. Repare onde ficou o nível.', goal: 'Meta: até 32 toques (rodada 1: 61; rodada 2: 38).' },
+  { id: 'b', text: 'Comece outro guerreiro com a Ajuda ligada e vá até o Equipamento. Olhe a Raça (escolha Anão para ver a sub-raça), os Atributos, as Perícias e idiomas e o Equipamento.', goal: 'A Ajuda mostra o que combina com o guerreiro? O que mais ela deveria mostrar?' },
 ]
 function vPanel() {
   const T = S.task
   return `
-  <h2>Roteiro de teste · rodada 2</h2>
-  <p class="small" style="margin:0">O que mudou desde a rodada 1: a tela fica limpa e a ajuda só aparece quando você liga; escolheu, vê só o escolhido; o que já é seu é texto, o que é para escolher tem marcador e contador; Regras virou aba com busca; o Caído muda o ataque. Inicie uma tarefa: o protótipo conta os seus toques até "Terminei".</p>
+  <h2>Roteiro de teste · rodada ${ROUND}</h2>
+  <p class="small" style="margin:0">O que mudou desde a rodada 2: o nível vem antes da classe; a Ajuda olha o que você já escolheu (a raça e a sub-raça que combinam com a classe, o bônus de cada perícia, quem fala cada idioma, a CA e o ataque de cada equipamento), sempre com a conta do livro; o último atributo entra sozinho; o Nome já abre com o teclado. As abas do jogo ficam embaixo, como você deixou. Inicie uma tarefa: o protótipo conta os seus toques até "Terminei".</p>
   ${TASKS.map((t, i) => { const r = T.results[t.id]; const active = T.active === t.id; return `
   <div class="task" data-state="${active ? 'active' : r != null ? 'done' : 'idle'}"><p><b>${i + 1}.</b> ${t.text}</p><p class="meta">${t.goal}${r != null ? ` · Seu resultado: <b style="color:var(--ink)">${r} toques</b>` : ''}</p>
-    ${t.id === 'e' ? `<div class="picks" role="radiogroup" aria-label="Posição das abas">${pick({ role: 'radio', checked: S.tabsPos === 'top', act: 'tabsPos', id: 'top', name: 'Em cima' })}${pick({ role: 'radio', checked: S.tabsPos === 'bottom', act: 'tabsPos', id: 'bottom', name: 'Embaixo' })}</div>` : ''}
     <div class="row">${active ? `<span class="grow small">Contando: ${T.taps} toques</span><button class="btn btn-primary" data-panel="stop">Terminei</button>` : `<button class="btn" data-panel="start" data-id="${t.id}">${r != null ? 'Refazer' : 'Iniciar'}</button>`}</div>
     <textarea aria-label="Anotação da tarefa ${i + 1}" data-note="${t.id}" placeholder="O que travou, o que gostou…">${esc(T.notes[t.id] ?? '')}</textarea></div>` }).join('')}
   <button class="btn btn-primary" data-panel="copy">Copiar resultados</button>
@@ -1000,8 +1105,8 @@ function vPill() { const T = S.task; if (!T.active) return ''; const i = TASKS.f
 let lastScreenKey = ''
 const screenKey = () => S.view + ':' + (S.view === 'creator' ? S.step + (S.browse[S.step] ? '+lista' : '') : S.view === 'play' ? S.play.tab : '')
 function render() {
-  const scroller = document.getElementById('scroller'), key = screenKey()
-  const keepScroll = key === lastScreenKey && !wantTop ? scroller.scrollTop : 0
+  const scroller = document.getElementById('scroller'), key = screenKey(), arrived = key !== lastScreenKey
+  const keepScroll = !arrived && !wantTop ? scroller.scrollTop : 0
   const active = document.activeElement, focusedId = active?.id, focusedAct = active?.dataset?.act, focusedDataId = active?.dataset?.id
   scroller.innerHTML = S.view === 'gallery' ? vGallery() : S.view === 'creator' ? vCreator() : S.view === 'ready' ? vReady() : vPlay()
   document.getElementById('overlay').innerHTML = vLayer() + vToast() + vPill()
@@ -1010,6 +1115,8 @@ function render() {
   scroller.scrollTop = keepScroll; wantTop = false; lastScreenKey = key
   const again = (focusedId && document.getElementById(focusedId)) || (focusedAct && document.querySelector(`#device [data-act="${focusedAct}"]${focusedDataId ? `[data-id="${CSS.escape(focusedDataId)}"]` : ''}`))
   if (again && again !== document.body) again.focus({ preventScroll: true })
+  // A etapa Nome só tem o campo: ao chegar nela, ele já recebe o foco (no celular, o teclado abre no mesmo toque).
+  if (arrived && S.view === 'creator' && S.step === 'nome' && !S.layer) document.getElementById('char-name')?.focus({ preventScroll: true })
   if (S.layer?.kind === 'sheet' && !document.querySelector('.sheet')?.contains(document.activeElement)) document.querySelector('.sheet input, .sheet textarea, .sheet button')?.focus({ preventScroll: true })
   updateCompact()
 }
@@ -1027,7 +1134,7 @@ function updateCompact() {
 const device = document.getElementById('device'), panel = document.getElementById('test-panel')
 document.getElementById('scroller').addEventListener('scroll', updateCompact, { passive: true })
 device.addEventListener('click', e => {
-  if (e.target.closest('[data-panel="stop"]')) { const T = S.task; T.results[T.active] = T.taps; T.active = null; store.set('results-r2', T.results); render(); return }
+  if (e.target.closest('[data-panel="stop"]')) { const T = S.task; T.results[T.active] = T.taps; T.active = null; store.set(`results-r${ROUND}`, T.results); render(); return }
   if (S.task.active) S.task.taps += 1
   const el = e.target.closest('[data-act]')
   if (el && el.getAttribute('aria-disabled') !== 'true') act(el.dataset.act, el)
@@ -1047,9 +1154,9 @@ panel.addEventListener('click', e => {
   const b = e.target.closest('[data-panel]'); if (!b) return
   const T = S.task
   if (b.dataset.panel === 'start') { T.active = b.dataset.id; T.taps = 0; panel.classList.remove('open') }
-  if (b.dataset.panel === 'stop') { T.results[T.active] = T.taps; T.active = null; store.set('results-r2', T.results) }
+  if (b.dataset.panel === 'stop') { T.results[T.active] = T.taps; T.active = null; store.set(`results-r${ROUND}`, T.results) }
   if (b.dataset.panel === 'copy') {
-    const lines = ['Protótipo Grimório: resultados do roteiro, rodada 2', `Abas do jogo no fim do teste: ${S.tabsPos === 'bottom' ? 'embaixo' : 'em cima'}`, `Ajuda: ${S.help ? 'ligada' : 'desligada'} no fim do teste`]
+    const lines = [`Protótipo Grimório: resultados do roteiro, rodada ${ROUND}`, `Ajuda: ${S.help ? 'ligada' : 'desligada'} no fim do teste`]
     TASKS.forEach((t, i) => { lines.push(`${i + 1}. ${t.text}`, `   Toques: ${T.results[t.id] ?? 'não feita'} (${t.goal})`); if (T.notes[t.id]) lines.push(`   Anotação: ${T.notes[t.id]}`) })
     const text = lines.join('\n')
     S.copyText = null; S.copyMsg = null
@@ -1060,7 +1167,7 @@ panel.addEventListener('click', e => {
   if (b.dataset.panel === 'reset') { S.view = 'gallery'; S.draft = newDraft(); S.created = []; S.play = newPlay(); S.undo = []; S.browse = {}; closeLayer() }
   render()
 })
-panel.addEventListener('input', e => { const id = e.target.dataset.note; if (id) { S.task.notes[id] = e.target.value; store.set('notes-r2', S.task.notes) } })
+panel.addEventListener('input', e => { const id = e.target.dataset.note; if (id) { S.task.notes[id] = e.target.value; store.set(`notes-r${ROUND}`, S.task.notes) } })
 document.getElementById('test-toggle').addEventListener('click', () => panel.classList.toggle('open'))
 render()
 </script>

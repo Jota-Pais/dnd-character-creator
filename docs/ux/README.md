@@ -10,8 +10,8 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
 | A2. Avaliação heurística | `avaliacao-heuristica.md` | Feito em 2026-11-26 |
 | A3. Construção Rápida | `../regras-construcao-rapida.md` | Feito em 2026-11-26 |
 | Comparação com outros apps e guias | `referencias.md` | Feito em 2026-11-26 |
-| A4. Ouvir a turma | `kit-pesquisa-turma.md` (o roteiro); as anotações voltam do dono | Esperando as conversas |
-| A5. Síntese | `pesquisa.md` | Depois da A4 |
+| A4. Os relatos da turma | `../playtest-feedback.md` (34 relatos de uso). Sem questionário nem sessão: o testador é o dono | Lido em 2026-11-26 |
+| A5. Síntese | `pesquisa.md` | Feito em 2026-11-26; esperando a aprovação do dono |
 
 **Portão:** o dono aprova a síntese antes da Fase B.
 

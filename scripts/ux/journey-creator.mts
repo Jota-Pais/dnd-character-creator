@@ -4,7 +4,7 @@
 //
 // Segue a Construção Rápida do guerreiro (PHB p. 84: Força, depois Constituição; antecedente Soldado), como
 // um iniciante que leu a sugestão do livro. O tempo que o roteiro leva é de máquina, sem valor de pesquisa:
-// o tempo de gente sai das sessões com a turma.
+// o tempo de gente aparece no teste do dono sobre o protótipo (Fase B).
 //
 // Precisa do site e da API locais (npm run dev:api:local; npm run dev -- --port 5199 --strictPort).
 // Uso (da raiz): node node_modules/tsx/dist/cli.mjs scripts/ux/journey-creator.mts

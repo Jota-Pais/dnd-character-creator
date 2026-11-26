@@ -13,7 +13,7 @@
   - **campos digitados;**
   - **rolagens:** o próximo controle estava fora da tela, ou atrás do rodapé fixo do criador;
   - **telas:** cada etapa que aparece, contando as repetidas.
-- **É o piso, não a média.** O roteiro segue o caminho mais curto que a tela permite, como quem já sabe o que quer. Gente de verdade lê, explora e erra. Tempo, hesitação e dúvida vêm das sessões com a turma (A4).
+- **É o piso, não a média.** O roteiro segue o caminho mais curto que a tela permite, como quem já sabe o que quer. Gente de verdade lê, explora e erra, então o número real é maior. Tempo e hesitação aparecem no teste do dono sobre o protótipo (Fase B) e nos relatos da turma (`docs/playtest-feedback.md`).
 
 ## Criar um guerreiro humano de nível 1 (o iniciante)
 
@@ -72,7 +72,7 @@ São **cerca de 37 decisões depois do básico**, e uns 50 no total, com nome, n
 
 ## Ordem Paranormal
 
-Não há roteiro. Uma das sessões (A4) é de um jogador experiente montando um agente com itens modificados e amaldiçoados, que é o caso dos relatos F12 a F21.
+Não há roteiro. O caso experiente do Ordem (um agente com itens modificados e amaldiçoados, os relatos F12 a F21) entra no teste do dono sobre o protótipo.
 
 Nas fotos aparecem:
 - **10 etapas;**

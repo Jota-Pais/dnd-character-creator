@@ -1,6 +1,6 @@
 # Avaliação heurística (redesenho, Fase A, passo A2)
 
-> Feita em 2026-11-26 no app de hoje, sobre as fotos de `scripts/ux/shots.mts` (celular 390 × 844 e computador 1280 × 800), as jornadas medidas (`docs/ux/jornadas.md`) e a árvore acessível de cada etapa. Uma pessoa só avaliou, então a lista complementa as sessões com a turma (A4), não as substitui.
+> Feita em 2026-11-26 no app de hoje, sobre as fotos de `scripts/ux/shots.mts` (celular 390 × 844 e computador 1280 × 800), as jornadas medidas (`docs/ux/jornadas.md`) e a árvore acessível de cada etapa. Uma pessoa só avaliou, então a lista se soma aos relatos da turma (`docs/playtest-feedback.md`) e ao teste do dono, que valida o desenho na Fase B.
 
 **Heurísticas de Nielsen**
 

@@ -10,8 +10,10 @@ Toda decisão de produto e design serve a esse objetivo: guiar o iniciante sem t
 
 O app inteiro vai ser redesenhado, UX e UI, por decisão do dono: "algo mais prático e profissional", com pesquisa antes do retrabalho. O plano tem três fases, cada uma com portão de aprovação do dono:
 
-1. **Pesquisa:** jornadas medidas, avaliação heurística, Construção Rápida do PHB e sessões com a turma. A síntese fica em `docs/ux/`.
-2. **Desenho:** arquitetura de informação, fluxos, esboços, protótipo testado com a turma e o visual.
+1. **Pesquisa:** jornadas medidas, avaliação heurística, Construção Rápida do PHB, comparação com outros apps e os relatos da turma em `docs/playtest-feedback.md`. A síntese fica em `docs/ux/`.
+2. **Desenho:** arquitetura de informação, fluxos, esboços, protótipo testado pelo dono e o visual.
+
+**O testador é o dono** (decisão de 2026-11-26). A turma não faz questionário nem sessão de teste: é usuária, e o que ela relata em uso entra em `docs/playtest-feedback.md`.
 3. **Construção:** no branch `grimorio`, publicado **de uma vez** no fim.
 
 Decisões tomadas:

@@ -3,15 +3,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Protótipo de estrutura do redesenho (Fase B4): um celular no centro, o roteiro de teste ao lado.
-   Tema único, escuro (decisão do dono): os tokens são os do padrão Grimório (ponto de partida). */
+/* Protótipo de estrutura do redesenho (Fase B4), versão 3: um celular no centro, o roteiro de teste ao lado.
+   Tema único, escuro (decisão do dono), com os tokens do padrão Grimório como ponto de partida.
+   Regras da v3 (teste do dono, 2026-11-26): tela limpa por padrão e a ajuda só quando a pessoa liga;
+   escolheu, vê só o escolhido; o que é seu é texto simples, o que é para escolher tem marcador e contador. */
 :root {
   --canvas: #15120E; --surface: #1E1A14; --raised: #26211A; --sunken: #100D0A;
   --line: #3A3226; --line-strong: #7A6A52;
   --ink: #EFE6D6; --ink-muted: #B5A58C; --ink-faint: #988A74;
   --accent: #D9A441; --accent-soft: rgba(217, 164, 65, 0.12); --on-accent: #15120E;
-  --danger: #E0705C; --danger-soft: rgba(224, 112, 92, 0.12);
-  --success: #7FB685; --warning: #D9894A; --warning-soft: rgba(217, 137, 74, 0.12); --info: #8FB3D9;
+  --danger: #E0705C; --success: #7FB685; --warning: #D9894A; --warning-soft: rgba(217, 137, 74, 0.12);
   --font-title: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --r-chip: 6px; --r-ctl: 10px; --r-card: 14px;
@@ -32,23 +33,20 @@ button { cursor: pointer; }
 #overlay > * { pointer-events: auto; }
 @media (min-width: 900px) { #device { border-inline: 1px solid var(--line); } }
 
-/* Barra do topo */
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--canvas); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; gap: 8px; min-height: 56px; }
 .topbar h1 { font: 600 22px/1.2 var(--font-title); margin: 0; flex: 1; min-width: 0; }
 .mark { width: 28px; height: 28px; color: var(--accent); flex: none; }
 .icon-btn { min-width: 44px; min-height: 44px; border-radius: var(--r-ctl); background: transparent; border: 1px solid transparent; display: inline-grid; place-items: center; color: var(--ink-muted); }
 .icon-btn:hover { background: var(--surface); color: var(--ink); }
-.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-strong); display: grid; place-items: center; font-weight: 600; color: var(--ink); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line-strong); display: grid; place-items: center; font-weight: 600; color: var(--ink); flex: none; }
 
-/* Texto */
-.page { padding: 16px; display: grid; gap: 16px; flex: 1; align-content: start; }
+.page { padding: 16px; display: grid; gap: 18px; flex: 1; align-content: start; }
 .eyebrow { font: 600 12px/1.4 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); margin: 0; }
-.title { font: 600 24px/1.25 var(--font-title); margin: 0; text-wrap: balance; }
+.title { font: 600 26px/1.2 var(--font-title); margin: 0; text-wrap: balance; }
 .lead { color: var(--ink-muted); margin: 0; font-size: 15px; }
 .small { font-size: 14px; color: var(--ink-muted); }
 .meta { font-size: 13px; color: var(--ink-faint); }
 
-/* Botões */
 .btn { min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); border: 1px solid var(--line-strong); background: transparent; font-weight: 500; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn:hover { background: var(--surface); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -58,54 +56,75 @@ button { cursor: pointer; }
 .btn-block { width: 100%; }
 .link { background: none; border: 0; color: var(--accent); padding: 0; min-height: 44px; font-weight: 500; }
 
-/* Cartões e listas */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px; }
-.choice { width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: grid; gap: 4px; position: relative; }
-.choice:hover { border-color: var(--line-strong); }
-.choice[aria-pressed="true"], .choice[aria-checked="true"] { border-color: var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
-.choice[aria-pressed="true"]::after, .choice[aria-checked="true"]::after { content: ""; position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315120E' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat; }
-@media (prefers-reduced-motion: no-preference) { .choice[aria-pressed="true"], .choice[aria-checked="true"] { animation: acender .32s ease-out; } }
-@keyframes acender { from { box-shadow: 0 0 0 0 rgba(217,164,65,.45); } to { box-shadow: 0 0 0 10px rgba(217,164,65,0); } }
-.choice-name { font-weight: 600; font-size: 16px; padding-right: 28px; }
-.choice-line { font-size: 14px; color: var(--ink-muted); }
-.choice .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .list { display: grid; gap: 8px; }
 .row { display: flex; align-items: center; gap: 10px; }
 .row > .grow { flex: 1; min-width: 0; }
-.divider { height: 1px; background: var(--line); border: 0; margin: 0; }
 
-.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--r-chip); background: var(--raised); color: var(--ink-muted); }
-.badge-accent { background: var(--accent-soft); color: var(--accent); }
-.badge-warning { background: var(--warning-soft); color: var(--warning); }
-.badge-ok { color: var(--success); background: rgba(127,182,133,.12); }
-
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
-.chip[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.chip[aria-disabled="true"] { opacity: .55; cursor: default; }
-
+/* Escolha: sempre com marcador (círculo = uma; quadrado = várias) e contador no título do grupo */
+.opt { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.opt:hover { border-color: var(--line-strong); }
+.opt[aria-checked="true"] { border-color: var(--accent); }
+.ind { flex: none; width: 20px; height: 20px; margin-top: 2px; border: 2px solid var(--line-strong); border-radius: 50%; }
+[role="checkbox"] > .ind { border-radius: 5px; }
+[aria-checked="true"] > .ind { border-color: var(--accent); background: var(--accent); }
+.opt[role="radio"][aria-checked="true"] > .ind { box-shadow: inset 0 0 0 4px var(--surface); }
+.pick[role="radio"][aria-checked="true"] > .ind { box-shadow: inset 0 0 0 4px var(--canvas); }
+[role="checkbox"][aria-checked="true"] > .ind { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315120E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/13px no-repeat; }
+@media (prefers-reduced-motion: no-preference) { [aria-checked="true"] > .ind { animation: acender .32s ease-out; } }
+@keyframes acender { from { box-shadow: 0 0 0 0 rgba(217,164,65,.5); } to { box-shadow: 0 0 0 8px rgba(217,164,65,0); } }
+.opt-body { display: grid; gap: 2px; min-width: 0; }
+.opt-name { font-weight: 600; }
+.opt-line { font-size: 14px; color: var(--ink-muted); }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { min-height: 44px; padding: 0 12px 0 10px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: transparent; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.pick > .ind { margin-top: 0; width: 18px; height: 18px; }
+.pick[aria-checked="true"] { border-color: var(--accent); }
+.pick[aria-disabled="true"] { opacity: .5; cursor: default; }
 .group { display: grid; gap: 10px; }
 .group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.group-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
-.counter { font-size: 13px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.group-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.counter { font-size: 13px; color: var(--warning); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .counter.done { color: var(--success); }
+
+/* O que é seu: texto simples, sem caixa nem marcador */
+.gain { margin: 0; display: grid; gap: 8px; }
+.gain > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; }
+.gain dt { color: var(--ink-faint); font-size: 14px; }
+.gain dd { margin: 0; }
+.feats { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.feats li { font-size: 15px; }
+.feats li b { font-weight: 600; }
+.feats.later li { color: var(--ink-muted); font-size: 14px; }
+
+/* Ajuda (só quando ligada): destaque forte */
+.help-btn { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-muted); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.help-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.help-banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--r-card); padding: 12px 14px; display: grid; gap: 6px; }
+.help-banner p { margin: 0; }
+.opt.suggested { border: 2px solid var(--accent); background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface); }
+.tag-sug { justify-self: start; display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--on-accent); background: var(--accent); padding: 2px 8px; border-radius: 6px; }
 
 .callout { border: 1px solid var(--warning); background: var(--warning-soft); border-radius: var(--r-card); padding: 12px 14px; display: grid; gap: 8px; }
 .callout p { margin: 0; }
 .note { border-left: 2px solid var(--line-strong); padding: 2px 0 2px 10px; color: var(--ink-muted); font-size: 14px; margin: 0; }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--r-chip); background: var(--raised); color: var(--ink-muted); }
+.badge-ok { color: var(--success); background: rgba(127,182,133,.12); }
+.badge-warning { background: var(--warning-soft); color: var(--warning); }
 
 /* Criador */
 .wiz-head { position: sticky; top: 0; z-index: 20; background: var(--canvas); padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
 .wiz-head .row { gap: 4px; }
 .step-title { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 6px 8px; border-radius: var(--r-ctl); display: grid; }
 .step-title:hover { background: var(--surface); }
-.step-title strong { font: 600 20px/1.2 var(--font-title); }
+.step-title strong { font: 600 20px/1.2 var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .step-title span { font-size: 13px; color: var(--ink-faint); }
 .progress { height: 3px; background: var(--line); margin-top: 6px; }
 .progress i { display: block; height: 100%; background: var(--accent); transition: width .3s ease-out; }
 .wiz-foot { position: sticky; bottom: 0; z-index: 20; background: var(--canvas); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; margin-top: auto; }
 .wiz-foot .pending { font-size: 14px; color: var(--warning); margin: 0; }
 .wiz-foot .row { justify-content: space-between; }
+.focus-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 
 .abil { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px 12px; align-items: center; }
 .abil-row { display: contents; }
@@ -121,22 +140,16 @@ button { cursor: pointer; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 8px 6px; text-align: center; min-width: 0; }
 .stat b { display: block; font: 600 22px/1.1 var(--font-title); font-variant-numeric: lining-nums tabular-nums; }
 .stat span { font-size: 12px; color: var(--ink-faint); }
-
 .review-sec { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .review-sec:last-child { border-bottom: 0; }
 .review-sec .row { justify-content: space-between; }
 .review-sec h3 { margin: 0; font-size: 15px; }
 .review-sec p { margin: 0; color: var(--ink-muted); font-size: 14px; }
 
-/* Ficha pronta */
 .ready { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 16px; padding: 32px 24px; }
 .seal { width: 132px; height: 132px; color: var(--accent); }
-@media (prefers-reduced-motion: no-preference) {
-  .seal { animation: carimbo .7s cubic-bezier(.2,0,0,1) both; }
-  .seal .shine { animation: brilho 1.2s .5s ease-out both; }
-}
+@media (prefers-reduced-motion: no-preference) { .seal { animation: carimbo .7s cubic-bezier(.2,0,0,1) both; } }
 @keyframes carimbo { 0% { transform: scale(1.6) rotate(-12deg); opacity: 0; } 60% { transform: scale(.94) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
-@keyframes brilho { from { opacity: .9; } to { opacity: 0; } }
 .ornament { display: flex; align-items: center; gap: 10px; color: var(--line-strong); width: 160px; }
 .ornament::before, .ornament::after { content: ""; flex: 1; height: 1px; background: currentColor; }
 
@@ -155,35 +168,35 @@ button { cursor: pointer; }
 .hp-btns { display: flex; gap: 6px; }
 .hp-btns .btn { min-width: 48px; padding: 0 12px; font-size: 18px; }
 .vital-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.play-head.compact .vitals { grid-template-columns: 1fr; padding-bottom: 8px; }
+.chip { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.chip.warn { border-color: var(--warning); color: var(--warning); }
+.play-head.compact .vitals { padding-bottom: 8px; }
 .play-head.compact .stats, .play-head.compact .vital-chips .extra { display: none; }
 .play-head.compact .hp-num { font-size: 22px; }
-
 .tabs { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); background: var(--canvas); border-top: 1px solid var(--line); z-index: 25; }
 .tabs.bottom { position: sticky; bottom: 0; padding-bottom: env(safe-area-inset-bottom, 0px); margin-top: auto; }
 .tabs.top { position: sticky; top: var(--head-h, 0px); border-top: 0; border-bottom: 1px solid var(--line); }
 .tabs button { min-height: 56px; background: none; border: 0; color: var(--ink-faint); display: grid; place-items: center; gap: 2px; font-size: 12px; font-weight: 500; padding: 6px 2px; }
 .tabs button svg { width: 22px; height: 22px; }
 .tabs button[aria-selected="true"] { color: var(--accent); }
-.tabs.top button { min-height: 48px; }
-
 .line { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0; min-height: 52px; }
 .line:last-child { border-bottom: 0; }
 .line b { font-weight: 600; }
-.line .formula { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 500; }
+.line .formula { font-variant-numeric: tabular-nums; font-weight: 500; }
 .line .sub { grid-column: 1 / -1; font-size: 13px; color: var(--ink-faint); }
 .star { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink-faint); display: grid; place-items: center; }
 .star[aria-pressed="true"] { color: var(--accent); }
 .turn { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .turn button { min-height: 52px; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; font-size: 13px; line-height: 1.2; }
-.turn button[aria-pressed="true"] { border-color: var(--line-strong); background: var(--raised); color: var(--ink-faint); text-decoration: line-through; }
+.turn button[aria-pressed="true"] { background: var(--raised); color: var(--ink-faint); text-decoration: line-through; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; border-bottom: 1px solid var(--line); }
+.switch-row:last-child { border-bottom: 0; }
 .switch { width: 46px; height: 28px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--sunken); position: relative; }
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink-faint); transition: transform .2s ease-out; }
 .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
 .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--on-accent); }
 
-/* Camadas: folha, menu, diálogo, aviso */
+/* Camadas */
 .backdrop { position: absolute; inset: 0; background: rgba(8, 6, 4, .6); }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 86%; background: var(--raised); border-radius: 18px 18px 0 0; border-top: 1px solid var(--line-strong); display: flex; flex-direction: column; box-shadow: 0 -12px 40px rgba(0,0,0,.5); }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: subir .24s cubic-bezier(.05,.7,.1,1); } }
@@ -199,9 +212,9 @@ button { cursor: pointer; }
 .dialog { position: absolute; left: 16px; right: 16px; top: 30%; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--r-card); padding: 18px; display: grid; gap: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.6); }
 .dialog h2 { margin: 0; font: 600 20px/1.2 var(--font-title); }
 .dialog p { margin: 0; color: var(--ink-muted); }
-.toast { position: absolute; left: 12px; right: 12px; bottom: 84px; background: var(--ink); color: var(--canvas); border-radius: var(--r-ctl); padding: 8px 8px 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.toast { position: absolute; left: 12px; right: 12px; background: var(--ink); color: var(--canvas); border-radius: var(--r-ctl); padding: 8px 8px 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 .toast span { flex: 1; }
-.toast button { background: none; border: 0; color: #8a5a00; font-weight: 600; min-height: 40px; padding: 0 10px; }
+.toast button { background: none; border: 0; color: #7a5200; font-weight: 600; min-height: 40px; padding: 0 10px; }
 
 /* Roteiro de teste */
 #test-panel { width: 340px; flex: none; height: 100%; overflow-y: auto; padding: 20px 16px; border-inline-start: 1px solid var(--line); background: var(--sunken); display: grid; gap: 14px; align-content: start; }
@@ -216,13 +229,13 @@ button { cursor: pointer; }
 @media (max-width: 899px) {
   #test-panel { position: fixed; inset: 0; width: auto; z-index: 100; display: none; }
   #test-panel.open { display: grid; }
-  #test-toggle { display: block; position: fixed; z-index: 90; left: 0; top: 46%; writing-mode: vertical-rl; transform: rotate(180deg); background: var(--accent); color: var(--on-accent); border: 0; border-radius: 10px 0 0 10px; padding: 12px 5px; font-weight: 600; font-size: 12px; min-width: 26px; opacity: .92; }
+  /* A aba do roteiro cabe na margem de 16 px: não cobre o texto das telas em teste. */
+  #test-toggle { display: block; position: fixed; z-index: 90; left: 0; top: 46%; writing-mode: vertical-rl; transform: rotate(180deg); background: var(--accent); color: var(--on-accent); border: 0; border-radius: 6px 0 0 6px; padding: 10px 1px; width: 14px; line-height: 12px; font-weight: 600; font-size: 10px; opacity: .85; }
 }
 input[type="text"], input[inputmode], textarea.field { width: 100%; min-height: 48px; background: var(--sunken); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); padding: 0 14px; font-size: 16px; }
-textarea.field { padding: 12px 14px; min-height: 120px; }
+textarea.field { padding: 12px 14px; min-height: 140px; }
 label.field-label { display: grid; gap: 6px; font-size: 14px; color: var(--ink-muted); }
 .empty { text-align: center; color: var(--ink-faint); padding: 18px; border: 1px dashed var(--line); border-radius: var(--r-card); font-size: 14px; }
-.hidden-sm { }
 </style>
 
 <div id="stage">
@@ -256,14 +269,17 @@ const QUICK = {
 const ABIL = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA']
 const ABIL_SHORT = { STR: 'FOR', DEX: 'DES', CON: 'CON', INT: 'INT', WIS: 'SAB', CHA: 'CAR' }
 const ABIL_NAME = { STR: 'Força', DEX: 'Destreza', CON: 'Constituição', INT: 'Inteligência', WIS: 'Sabedoria', CHA: 'Carisma' }
+const SIZE = { Medium: 'Médio', Small: 'Pequeno' }
 const ARRAY = [15, 14, 13, 12, 10, 8]
-// O conjunto de jogos à escolha, como o app lista na etapa (tools.json).
-const GAMING_SETS = ['Baralho de Cartas', 'Conjunto de Dados', 'Jogo dos Três Dragões', 'Xadrez do Dragão']
+const TOOL_CHOICE = { artisan: 'uma ferramenta de artesão', 'musical-instrument': 'um instrumento musical', 'gaming-set': 'um conjunto de jogos' }
 const mod = v => Math.floor((v - 10) / 2)
 const signed = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 const meters = feet => (feet * 0.3).toLocaleString('pt-BR') + ' m'
 const byId = (list, id) => list.find(x => x.id === id)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const lower = s => s.charAt(0).toLowerCase() + s.slice(1)
+const clip = (s, n) => s.length > n ? s.slice(0, s.lastIndexOf(' ', n)) + '…' : s
 
 /* ---------- Ícones (traço fino) ---------- */
 const ICON = {
@@ -271,8 +287,8 @@ const ICON = {
   back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
   close: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
-  search: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   undo: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2"/></svg>',
+  help: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5"/><path d="M12 17.2v.1"/></svg>',
   star: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
   starOn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
   d20: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l8.5 5v9L12 21.5 3.5 16.5v-9z"/><path d="M12 2.5L7 12h10z M7 12l5 9.5 5-9.5 M3.5 7.5L7 12 M20.5 7.5L17 12 M3.5 16.5L7 12 M20.5 16.5L17 12"/></svg>',
@@ -280,7 +296,7 @@ const ICON = {
   actions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 19L17 7M14 5l5 5M4 16l4 4"/></svg>',
   checks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5l8.5 5v9L12 21.5 3.5 16.5v-9z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
   state: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',
-  notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>',
+  rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
 }
 
 /* ---------- A ficha de exemplo do jogo: Borin, humano guerreiro 1 (Soldado) ---------- */
@@ -295,21 +311,24 @@ const BORIN = {
     { id: 'unarmed', name: 'Golpe desarmado', hit: 5, dmg: '4 concussão', note: 'Dano: 1 + Força.', from: [['Força', 3], ['Proficiência', 2]], dmgFrom: [['1 do golpe', 1], ['Força', 3]] },
   ],
 }
-// Textos curtos do Livro do Jogador para a busca do protótipo.
+// Textos curtos do Livro do Jogador para a aba Regras do protótipo.
 const RULES = [
-  { id: 'grapple', name: 'Agarrar', kind: 'Ação em combate', text: 'Dentro da ação Atacar, troque um dos ataques por um teste de Força (Atletismo) contra Força (Atletismo) ou Destreza (Acrobacia) do alvo. Se você vencer, o alvo fica Agarrado.' },
-  { id: 'shove', name: 'Empurrar (encontrão)', kind: 'Ação em combate', text: 'Dentro da ação Atacar, troque um ataque por um teste de Força (Atletismo) contra Força (Atletismo) ou Destreza (Acrobacia) do alvo. Se vencer, você derruba o alvo (Caído) ou o empurra 1,5 m.' },
-  { id: 'dodge', name: 'Esquivar', kind: 'Ação em combate', text: 'Até o início do seu próximo turno, ataques contra você têm desvantagem se você puder ver o atacante, e você tem vantagem nos testes de resistência de Destreza.' },
-  { id: 'dash', name: 'Disparada', kind: 'Ação em combate', text: 'Você ganha deslocamento extra igual ao seu deslocamento, neste turno.' },
-  { id: 'disengage', name: 'Desengajar', kind: 'Ação em combate', text: 'Seu movimento não provoca ataques de oportunidade pelo resto do turno.' },
-  { id: 'help', name: 'Ajudar', kind: 'Ação em combate', text: 'Um aliado tem vantagem no próximo teste de habilidade da tarefa, ou no próximo ataque contra uma criatura a até 1,5 m de você, antes do início do seu próximo turno.' },
-  { id: 'opportunity', name: 'Ataque de oportunidade', kind: 'Reação', text: 'Quando uma criatura hostil que você vê sai do seu alcance, use a reação para fazer um ataque corpo a corpo contra ela.' },
-  { id: 'second-wind', name: 'Retomar o Fôlego', kind: 'Guerreiro, 1º nível', text: 'Ação bônus: recupere 1d10 + seu nível de guerreiro em PV. Uma vez; volta num descanso curto ou longo.' },
-  { id: 'defense', name: 'Estilo de Luta: Defesa', kind: 'Guerreiro, 1º nível', text: 'Enquanto estiver vestindo armadura, você recebe +1 na CA.' },
-  { id: 'prone', name: 'Caído', kind: 'Condição', text: 'Você só pode rastejar, a menos que se levante. Desvantagem nas jogadas de ataque. Ataques contra você têm vantagem se o atacante estiver a até 1,5 m; senão, desvantagem.' },
-  { id: 'chain-mail', name: 'Cota de Malha', kind: 'Armadura pesada', text: 'CA 16 · Força 13, desvantagem em Furtividade.' },
+  { id: 'grapple', name: 'Agarrar', kind: 'Ações em combate', text: 'Dentro da ação Atacar, troque um dos ataques por um teste de Força (Atletismo) contra Força (Atletismo) ou Destreza (Acrobacia) do alvo. Se você vencer, o alvo fica Agarrado.' },
+  { id: 'shove', name: 'Empurrar (encontrão)', kind: 'Ações em combate', text: 'Dentro da ação Atacar, troque um ataque por um teste de Força (Atletismo) contra Força (Atletismo) ou Destreza (Acrobacia) do alvo. Se vencer, você derruba o alvo (Caído) ou o empurra 1,5 m.' },
+  { id: 'dodge', name: 'Esquivar', kind: 'Ações em combate', text: 'Até o início do seu próximo turno, ataques contra você têm desvantagem se você puder ver o atacante, e você tem vantagem nos testes de resistência de Destreza.' },
+  { id: 'dash', name: 'Disparada', kind: 'Ações em combate', text: 'Você ganha deslocamento extra igual ao seu deslocamento, neste turno.' },
+  { id: 'disengage', name: 'Desengajar', kind: 'Ações em combate', text: 'Seu movimento não provoca ataques de oportunidade pelo resto do turno.' },
+  { id: 'help', name: 'Ajudar', kind: 'Ações em combate', text: 'Um aliado tem vantagem no próximo teste de habilidade da tarefa, ou no próximo ataque contra uma criatura a até 1,5 m de você, antes do início do seu próximo turno.' },
+  { id: 'opportunity', name: 'Ataque de oportunidade', kind: 'Ações em combate', text: 'Reação: quando uma criatura hostil que você vê sai do seu alcance, faça um ataque corpo a corpo contra ela.' },
+  { id: 'prone', name: 'Caído', kind: 'Condições', text: 'Você só pode rastejar, a menos que se levante. Desvantagem nas jogadas de ataque. Ataques contra você têm vantagem se o atacante estiver a até 1,5 m; senão, desvantagem.' },
+  { id: 'grappled', name: 'Agarrado', kind: 'Condições', text: 'Seu deslocamento vira 0 e não recebe bônus. A condição acaba se quem agarra ficar incapacitado ou se um efeito tirar você do alcance dele.' },
+  { id: 'second-wind', name: 'Retomar o Fôlego', kind: 'Da sua ficha', text: 'Ação bônus: recupere 1d10 + seu nível de guerreiro em PV. Uma vez; volta num descanso curto ou longo.' },
+  { id: 'defense', name: 'Estilo de Luta: Defesa', kind: 'Da sua ficha', text: 'Enquanto estiver vestindo armadura, você recebe +1 na CA.' },
+  { id: 'chain-mail', name: 'Cota de Malha', kind: 'Da sua ficha', text: 'Armadura pesada. CA 16 · Força 13, desvantagem em Furtividade.' },
   { id: 'short-rest', name: 'Descanso curto', kind: 'Descanso', text: 'Pelo menos 1 hora. Gaste Dados de Vida para recuperar PV: para cada um, role o dado e some o modificador de Constituição.' },
+  { id: 'long-rest', name: 'Descanso longo', kind: 'Descanso', text: 'Pelo menos 8 horas. Você recupera todos os PV e metade dos Dados de Vida.' },
 ]
+const RULE_GROUPS = ['Ações em combate', 'Condições', 'Da sua ficha', 'Descanso']
 const CONDITIONS = ['Caído', 'Agarrado', 'Amedrontado', 'Envenenado', 'Cego', 'Atordoado']
 
 /* ---------- Estado ---------- */
@@ -317,17 +336,28 @@ const store = {
   get(key, fallback) { try { const v = localStorage.getItem('proto-grimorio:' + key); return v ? JSON.parse(v) : fallback } catch { return fallback } },
   set(key, value) { try { localStorage.setItem('proto-grimorio:' + key, JSON.stringify(value)) } catch { /* sem armazenamento: segue só nesta aba */ } },
 }
-const newDraft = () => ({ classId: null, level: 1, styleId: null, raceId: null, subraceId: null, bgId: null, assign: {}, order: [], skills: [], tool: null, languages: [], equip: [null, null, null, null], weapons: [], bgItem: null, name: '' })
+const newDraft = () => ({ classId: null, level: 1, styleId: null, raceId: null, subraceId: null, bgId: null, assign: {}, order: [], raceAbilities: [], skills: [], raceSkills: [], tool: null, raceTool: null, languages: [], equip: [null, null, null, null], weapons: [], bgItems: {}, name: '' })
+const newPlay = () => ({ tab: 'acoes', hp: BORIN.hpMax, conditions: [], favorites: [], turn: {}, secondWind: 1, hitDice: 1, notes: '', rulesQ: '' })
 const S = {
-  view: 'gallery', step: 'classe', returnToReview: false,
+  view: 'gallery', step: 'classe', returnToReview: false, browse: {},
+  help: store.get('help', false),
   draft: newDraft(), created: [],
-  layer: null, // { kind: 'sheet'|'menu'|'dialog', ... }
-  toast: null,
+  layer: null, toast: null,
   tabsPos: store.get('tabs', 'bottom'),
-  play: { tab: 'acoes', hp: BORIN.hpMax, conditions: [], favorites: [], turn: {}, secondWind: 1, hitDice: 1, notes: '', log: [] },
-  undo: [],
-  task: { active: null, taps: 0, results: store.get('results', {}), notes: store.get('notes', {}) },
+  play: newPlay(), undo: [],
+  task: { active: null, taps: 0, results: store.get('results-r2', {}), notes: store.get('notes-r2', {}) },
+  copyText: null, copyMsg: null,
 }
+
+/* ---------- Peças de tela ---------- */
+// Escolha (com marcador) ou, com ind: false, uma ação que só leva adiante (sem marcador).
+const opt = ({ role = 'radio', checked, act, id, name, line = '', extra = '', cls = '', ind = true }) =>
+  `<button class="opt ${cls}" ${ind ? `role="${role}" aria-checked="${!!checked}"` : ''} data-act="${act}" data-id="${esc(id)}">${ind ? '<span class="ind" aria-hidden="true"></span>' : ''}<span class="opt-body"><span class="opt-name">${name}</span>${line ? `<span class="opt-line">${line}</span>` : ''}${extra}</span></button>`
+const pick = ({ role = 'checkbox', checked, act, id, name, disabled }) =>
+  `<button class="pick" role="${role}" aria-checked="${!!checked}" data-act="${act}" data-id="${esc(id)}" ${disabled ? 'aria-disabled="true"' : ''}><span class="ind" aria-hidden="true"></span>${name}</button>`
+const gain = rows => `<dl class="gain">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
+const choiceHead = (title, count, total) => `<div class="group-head"><h3>${title}</h3><span class="counter ${count >= total ? 'done' : ''}">${count >= total ? 'feito' : `escolha ${total - count}`}</span></div>`
+const helpBanner = text => S.help ? `<div class="help-banner"><p><b>Ajuda ligada.</b> ${text}</p></div>` : ''
 
 /* ---------- Etapas do criador ---------- */
 const cls = () => byId(DATA.classes, S.draft.classId)
@@ -338,28 +368,49 @@ const STEP_DEFS = [
   { id: 'raca', name: 'Raça' },
   { id: 'antecedente', name: 'Antecedente' },
   { id: 'atributos', name: 'Atributos' },
-  { id: 'pericias', name: 'Perícias, ferramentas e idiomas' },
+  { id: 'pericias', name: 'Perícias e idiomas' },
   { id: 'magias', name: 'Magias', when: () => cls()?.caster },
   { id: 'equipamento', name: 'Equipamento' },
   { id: 'revisao', name: 'Revisão' },
   { id: 'nome', name: 'Nome' },
 ]
 const steps = () => STEP_DEFS.filter(s => !s.when || s.when())
-
-function racialLanguageCount() {
-  const r = race(); if (!r) return 0
+// A raça com a sub-raça escolhida. A opção de base (o Humano Padrão) vale sozinha, e a variante a substitui.
+function raceParts() {
+  const r = race(); if (!r) return []
   const sub = r.subraces.find(s => s.id === S.draft.subraceId)
-  const fromRace = sub && r.baseOption ? (sub.choices.find(c => c.kind === 'language')?.count ?? 0) : (r.choices.find(c => c.kind === 'language')?.count ?? 0)
-  return fromRace
+  return sub && r.baseOption ? [sub] : [r, ...(sub ? [sub] : [])]
 }
-function bgLanguageCount() { return bg()?.choices.filter(c => c.kind === 'language').reduce((n, c) => n + c.count, 0) ?? 0 }
-function bgToolChoice() { return bg()?.choices.find(c => c.kind === 'tool-choice') ?? null }
+const raceBonuses = () => raceParts().flatMap(p => p.bonuses)
+const raceChoice = kind => raceParts().flatMap(p => p.choices).find(c => c.kind === kind) ?? null
+const raceFixedSkills = () => raceParts().flatMap(p => p.skills)
+const raceFixedTools = () => raceParts().flatMap(p => p.tools)
+const raceLanguages = () => race()?.languages ?? []
+const racialLanguageCount = () => raceChoice('language')?.count ?? 0
+const bgLanguageCount = () => bg()?.choices.filter(c => c.kind === 'language-choice').reduce((n, c) => n + c.count, 0) ?? 0
+const bgToolChoice = () => bg()?.choices.find(c => c.kind === 'tool-choice') ?? null
+const toolLabel = ch => TOOL_CHOICE[ch.from] ?? 'uma ferramenta'
+const abilityChoiceOptions = ch => ch.from === 'any-except-charisma' ? ABIL.filter(a => a !== 'CHA') : ABIL
+const languageName = id => byId(DATA.languages, id)?.name ?? id
+function weaponPicks() { if (cls()?.id !== 'fighter') return 0; const i = S.draft.equip[1]; return i === null ? 0 : DATA.fighterEquipment[1][i].weaponPicks }
+// Cada perícia vem de uma fonte só: a lista da classe não mostra o que o antecedente e a raça já dão, nem o que se escolheu na raça.
+const grantedSkills = () => [...(bg()?.skills ?? []), ...raceFixedSkills()]
+function classSkillOptions() { const c = cls(); return c ? c.skills.from.filter(s => !grantedSkills().includes(s) && !S.draft.raceSkills.includes(s)) : [] }
+const raceSkillOptions = () => Object.keys(DATA.skills).filter(s => !grantedSkills().includes(s) && !S.draft.skills.includes(s))
+// O toque numa escolha com limite, como o toggleChoice do app: a de 1 troca a marcada; a de N marca até o limite.
+function toggleChoice(list, id, max) {
+  if (list.includes(id)) return max === 1 ? list : list.filter(x => x !== id)
+  if (list.length < max) return [...list, id]
+  return max === 1 ? [id] : list
+}
+// Trocar a raça ou a sub-raça limpa o que ela deixava escolher (no app, a escolha que sobra vira pendência; aqui, simplificado).
+function resetRaceChoices(d) { d.raceAbilities = []; d.raceSkills = []; d.raceTool = null; d.languages = []; d.skills = d.skills.filter(s => !grantedSkills().includes(s)) }
 
 function pending(stepId) {
   const d = S.draft, c = cls(), out = []
   if (stepId === 'classe') {
     if (!c) out.push('Escolher a classe')
-    else if (c.styles && c.styles.level <= d.level && !d.styleId) out.push('Escolher o Estilo de Luta (0/1)')
+    else if (c.styles && c.styles.level <= d.level && !d.styleId) out.push('Escolher o Estilo de Luta')
   }
   if (stepId === 'raca') {
     const r = race()
@@ -367,10 +418,18 @@ function pending(stepId) {
     else if (r.subraces.length && !r.baseOption && !d.subraceId) out.push(`Escolher a sub-raça de ${r.name}`)
   }
   if (stepId === 'antecedente' && !bg()) out.push('Escolher o antecedente')
-  if (stepId === 'atributos') { const left = ABIL.filter(a => d.assign[a] == null).length; if (left) out.push(`Distribuir ${left} ${left === 1 ? 'valor' : 'valores'} do arranjo`) }
+  if (stepId === 'atributos') {
+    const left = ABIL.filter(a => d.assign[a] == null).length
+    if (left) out.push(`Distribuir ${left} ${left === 1 ? 'valor' : 'valores'} do arranjo`)
+    const ach = raceChoice('ability'), n = ach ? ach.count - d.raceAbilities.length : 0
+    if (n > 0) out.push(`Escolher ${n === 1 ? '1 atributo' : `${n} atributos`} do bônus da raça`)
+  }
   if (stepId === 'pericias') {
     if (c) { const n = c.skills.count - d.skills.length; if (n > 0) out.push(`Escolher mais ${n} ${n === 1 ? 'perícia' : 'perícias'} da classe`) }
-    if (bgToolChoice() && !d.tool) out.push(`Escolher ${toolLabel(bgToolChoice())} (${bg().name})`)
+    const rsk = raceChoice('skill'), rn = rsk ? rsk.count - d.raceSkills.length : 0
+    if (rn > 0) out.push(`Escolher mais ${rn} ${rn === 1 ? 'perícia' : 'perícias'} da raça`)
+    if (raceChoice('tool') && !d.raceTool) out.push('Escolher a ferramenta da raça')
+    if (bgToolChoice() && !d.tool) out.push(`Escolher ${toolLabel(bgToolChoice())}`)
     const langs = racialLanguageCount() + bgLanguageCount() - d.languages.length
     if (langs > 0) out.push(`Escolher mais ${langs} ${langs === 1 ? 'idioma' : 'idiomas'}`)
   }
@@ -378,68 +437,66 @@ function pending(stepId) {
     const missing = d.equip.filter(x => x === null).length
     if (missing) out.push(`Escolher ${missing} ${missing === 1 ? 'opção' : 'opções'} de equipamento`)
     const picks = weaponPicks() - d.weapons.length
-    if (picks > 0) out.push(`Escolher ${picks === 1 ? 'a arma marcial' : `${picks} armas marciais`}`)
-    if (bg()?.itemChoices.length && !d.bgItem) out.push(`Escolher ${bg().itemChoices[0].label} (${bg().name})`)
+    if (picks > 0) out.push(picks === 1 ? 'Escolher a arma marcial' : `Escolher ${picks} armas marciais`)
+    bg()?.itemChoices.forEach((ic, i) => { if (!d.bgItems[i]) out.push(`Escolher ${lower(ic.label)}`) })
   }
   if (stepId === 'nome' && !d.name.trim()) out.push('Dar um nome ao personagem')
   return out
 }
-const allPending = () => steps().filter(s => s.id !== 'revisao').flatMap(s => pending(s.id).map(text => ({ step: s.id, stepName: s.name, text })))
-const toolLabel = ch => ch.from === 'gaming-set' ? 'um conjunto de jogos' : ch.from === 'musical-instrument' ? 'um instrumento musical' : ch.from === 'artisan-tools' ? 'uma ferramenta de artesão' : 'uma ferramenta'
-function weaponPicks() { const c = cls(); if (c?.id !== 'fighter') return 0; const i = S.draft.equip[1]; return i === null ? 0 : DATA.fighterEquipment[1][i].weaponPicks }
-
+// O que falta nas etapas; com beforeReview, só nas que vêm antes da Revisão (o Nome vem depois dela).
+function allPending(beforeReview = false) {
+  const list = steps(), cut = beforeReview ? list.findIndex(s => s.id === 'revisao') : list.length
+  return list.slice(0, cut).filter(s => s.id !== 'revisao').flatMap(s => pending(s.id).map(text => ({ step: s.id, stepName: s.name, text })))
+}
 function finalScore(a) {
   const base = S.draft.assign[a]; if (base == null) return null
-  const r = race(); if (!r) return base
-  const sub = r.subraces.find(s => s.id === S.draft.subraceId)
-  const bonuses = sub && r.baseOption ? sub.bonuses : [...r.bonuses, ...(sub?.bonuses ?? [])]
-  return base + bonuses.filter(b => b.ability === a).reduce((n, b) => n + b.value, 0)
+  const ach = raceChoice('ability'), chosen = ach && S.draft.raceAbilities.includes(a) ? (ach.value ?? 1) : 0
+  return base + raceBonuses().filter(b => b.ability === a).reduce((n, b) => n + b.value, 0) + chosen
 }
 
 /* ---------- Ações ---------- */
 function act(name, el) {
   const d = S.draft, id = el?.dataset.id
   const A = {
-    // galeria
     newCharacter: () => openSheet('novo'),
-    newDnd: () => { S.draft = newDraft(); S.step = 'classe'; S.returnToReview = false; S.view = 'creator'; closeLayer() },
-    newOrdem: () => toast('No protótipo, o criador do Ordem segue o mesmo molde do D&D (fora deste teste).'),
-    rowMenu: () => openMenu('row', el, { id }),
+    newDnd: () => { S.draft = newDraft(); S.step = 'classe'; S.returnToReview = false; S.browse = {}; S.view = 'creator'; closeLayer(); scrollTop() },
+    newOrdem: () => { closeLayer(); toast('No protótipo, o criador do Ordem segue o mesmo molde (fora deste teste).') },
+    rowMenu: () => openMenu('row', el, { rowId: id }),
     account: () => openMenu('account', el),
-    play: () => { S.view = 'play'; S.play.tab = S.play.tab || 'acoes'; closeLayer() },
-    continueChar: () => { const c = S.created.find(x => x.key === id); if (c) S.draft = c.draft; S.view = 'creator'; S.step = 'revisao'; closeLayer() },
-    editChar: () => { const c = S.created.find(x => x.key === id); if (c) S.draft = c.draft; else S.draft = { ...newDraft(), classId: 'fighter', styleId: 'defense', raceId: 'human', bgId: 'soldier', assign: { STR: 15, DEX: 13, CON: 14, INT: 10, WIS: 12, CHA: 8 }, skills: ['perception', 'survival'], tool: 'Conjunto de Dados', languages: ['dwarvish'], equip: [0, 0, 0, 0], weapons: ['longsword'], bgItem: 'bone-dice', name: 'Borin' }; S.view = 'creator'; S.step = 'revisao'; closeLayer() },
+    playMenu: () => openMenu('play', el),
+    play: () => { S.view = 'play'; closeLayer(); scrollTop() },
+    editChar: () => { const c = S.created.find(x => x.key === id); S.draft = c ? c.draft : { ...newDraft(), classId: 'fighter', styleId: 'defense', raceId: 'human', bgId: 'soldier', assign: { STR: 15, DEX: 13, CON: 14, INT: 10, WIS: 12, CHA: 8 }, skills: ['perception', 'survival'], tool: 'Conjunto de Dados', languages: ['dwarvish'], equip: [0, 0, 0, 0], weapons: ['longsword'], bgItems: { 0: 'bone-dice' }, name: 'Borin' }; S.browse = {}; S.view = 'creator'; S.step = 'revisao'; closeLayer(); scrollTop() },
     notInProto: () => { closeLayer(); toast('Fora do protótipo.') },
-    askDelete: () => { const target = el.dataset.name; S.layer = { kind: 'dialog', id: 'delete', name: target } },
-    confirmDelete: () => { closeLayer(); toast(`${S.layer?.name ?? 'Ficha'} excluída. (No protótipo, nada é apagado.)`) },
-    gallery: () => { S.view = 'gallery'; closeLayer() },
+    askDelete: () => { S.layer = { kind: 'dialog', name: el.dataset.name } },
+    confirmDelete: () => { const n = S.layer?.name; closeLayer(); toast(`${n} excluída. (No protótipo, nada é apagado.)`) },
+    gallery: () => { S.view = 'gallery'; closeLayer(); scrollTop() },
     // criador
-    pickClass: () => { if (d.classId !== id) { d.classId = id; d.styleId = null; d.skills = []; d.equip = [null, null, null, null]; d.weapons = [] } },
-    classInfo: () => openSheet('classInfo', { cid: id }),
+    help: () => { S.help = !S.help; store.set('help', S.help) },
+    browse: () => { S.browse[id] = true; scrollTop() },
+    pickClass: () => { if (d.classId !== id) { d.classId = id; d.styleId = null; d.skills = []; d.equip = [null, null, null, null]; d.weapons = [] } S.browse.classe = false; scrollTop() },
     pickStyle: () => { d.styleId = id },
     level: () => { d.level = Math.max(1, Math.min(20, d.level + Number(el.dataset.delta))) },
-    pickRace: () => { if (d.raceId !== id) { d.raceId = id; d.subraceId = null; d.languages = [] } },
-    pickSub: () => { d.subraceId = id || null; d.languages = [] },
-    pickBg: () => { if (d.bgId !== id) { d.bgId = id; d.tool = null; d.bgItem = null; d.languages = []; d.skills = d.skills.filter(s => !bg().skills.includes(s)) } },
+    pickRace: () => { if (d.raceId !== id) { d.raceId = id; d.subraceId = null; resetRaceChoices(d) } S.browse.raca = false; scrollTop() },
+    pickSub: () => { if (d.subraceId !== (id || null)) { d.subraceId = id || null; resetRaceChoices(d) } },
+    pickBg: () => { if (d.bgId !== id) { d.bgId = id; d.tool = null; d.bgItems = {}; d.languages = []; d.skills = d.skills.filter(s => !grantedSkills().includes(s)); d.raceSkills = d.raceSkills.filter(s => !grantedSkills().includes(s)) } S.browse.antecedente = false; scrollTop() },
     abil: () => {
       // Toque num atributo: ele recebe o maior valor do arranjo que sobrou. Tocar de novo devolve o valor.
       if (d.assign[id] != null) { delete d.assign[id]; d.order = d.order.filter(a => a !== id); return }
       const used = Object.values(d.assign), next = ARRAY.find(v => !used.includes(v))
       if (next != null) { d.assign[id] = next; d.order.push(id) }
     },
-    quick: () => {
-      const q = QUICK[d.classId]; const first = el.dataset.first || q.first[0]; const second = q.second[0]
-      d.assign = {}; d.order = []
-      d.assign[first] = 15; d.order.push(first)
-      if (second !== first) { d.assign[second] = 14; d.order.push(second) }
-    },
+    quick: () => { const q = QUICK[d.classId], first = el.dataset.first || q.first[0], second = q.second[0]; d.assign = { [first]: 15 }; d.order = [first]; if (second !== first) { d.assign[second] = 14; d.order.push(second) } },
     clearAbil: () => { d.assign = {}; d.order = [] },
-    skill: () => { const c = cls(); if (d.skills.includes(id)) d.skills = d.skills.filter(s => s !== id); else if (d.skills.length < c.skills.count) d.skills.push(id); else { d.skills.shift(); d.skills.push(id) } },
-    tool: () => { d.tool = d.tool === id ? null : id },
-    lang: () => { const max = racialLanguageCount() + bgLanguageCount(); if (d.languages.includes(id)) d.languages = d.languages.filter(l => l !== id); else if (d.languages.length < max) d.languages.push(id); else if (max === 1) d.languages = [id] },
-    equip: () => { const [g, o] = id.split(':').map(Number); d.equip[g] = o; if (g === 1) d.weapons = [] },
-    weapon: () => { const max = weaponPicks(); if (d.weapons.includes(id)) d.weapons = d.weapons.filter(w => w !== id); else if (d.weapons.length < max) d.weapons.push(id); else if (max === 1) d.weapons = [id] },
-    bgItem: () => { d.bgItem = id },
+    // Escolha de 1 é rádio: outra opção troca a marcada, e tocar a marcada não a desmarca. A de N para no limite.
+    raceAbil: () => { d.raceAbilities = toggleChoice(d.raceAbilities, id, raceChoice('ability').count) },
+    skill: () => { d.skills = toggleChoice(d.skills, id, cls().skills.count) },
+    raceSkill: () => { d.raceSkills = toggleChoice(d.raceSkills, id, raceChoice('skill').count) },
+    raceTool: () => { d.raceTool = id },
+    tool: () => { d.tool = id },
+    lang: () => { d.languages = toggleChoice(d.languages, id, racialLanguageCount() + bgLanguageCount()) },
+    equip: () => { const [g, o] = id.split(':').map(Number); if (g === 1 && d.equip[1] !== o) d.weapons = []; d.equip[g] = o },
+    weapon: () => { d.weapons = toggleChoice(d.weapons, id, weaponPicks()) },
+    bgItem: () => { const [i, o] = id.split(':'); d.bgItems[i] = o },
     stepsList: () => openSheet('steps'),
     goStep: () => { S.step = id; S.returnToReview = false; closeLayer(); scrollTop() },
     alter: () => { S.step = id; S.returnToReview = true; scrollTop() },
@@ -455,26 +512,33 @@ function act(name, el) {
       if (missing.length) { openSheet('falta', { items: missing }); return }
       advance()
     },
-    resolveNow: () => { closeLayer(); requestAnimationFrame(() => { const t = document.querySelector('[data-pending-target]'); t?.scrollIntoView({ block: 'center', behavior: 'smooth' }); t?.focus?.() }) },
+    resolveNow: () => { closeLayer(); requestAnimationFrame(() => { const t = document.querySelector('[data-pending-target]'); t?.scrollIntoView({ block: 'center', behavior: 'smooth' }); t?.focus?.({ preventScroll: true }) }) },
     skipForNow: () => { closeLayer(); advance() },
     conclude: () => {
-      if (allPending().length) { S.step = 'revisao'; scrollTop(); toast(`Falta resolver ${allPending().length} ${allPending().length === 1 ? 'coisa' : 'coisas'} antes de concluir.`); return }
-      const key = 'c' + Date.now(); S.created.unshift({ key, draft: structuredClone(d) }); S.view = 'ready'; scrollTop()
+      const here = pending(S.step)
+      if (here.length) { openSheet('falta', { items: here }); return }
+      const n = allPending().length
+      if (n) { S.step = 'revisao'; scrollTop(); toast(`Falta resolver ${n === 1 ? '1 coisa' : `${n} coisas`} antes de concluir.`); return }
+      S.created.unshift({ key: 'c' + Date.now(), draft: structuredClone(d) }); S.view = 'ready'; scrollTop()
     },
-    adjust: () => { S.view = 'creator'; S.step = 'revisao'; S.returnToReview = false },
+    adjust: () => { S.view = 'creator'; S.step = 'revisao'; S.returnToReview = false; scrollTop() },
     print: () => toast('A impressão abre a prévia da ficha (fora do protótipo).'),
     // jogo
     tab: () => { S.play.tab = id; scrollTop() },
     hpEntry: () => openSheet('hp', { mode: el.dataset.mode }),
     hpApply: () => {
-      const input = document.getElementById('hp-value'); const n = parseInt((input?.value ?? '').replace(/[^0-9]/g, ''), 10)
+      const input = document.getElementById('hp-value'), n = parseInt((input?.value ?? '').replace(/[^0-9]/g, ''), 10)
       if (!n) { input?.focus(); return }
-      remember(); const mode = S.layer.mode
-      const before = S.play.hp
-      S.play.hp = mode === 'dano' ? Math.max(0, S.play.hp - n) : Math.min(BORIN.hpMax, S.play.hp + n)
-      closeLayer(); toast(mode === 'dano' ? `Borin tomou ${n} de dano: ${before} → ${S.play.hp} PV.` : `Borin curou ${n}: ${before} → ${S.play.hp} PV.`, true)
+      remember(); const before = S.play.hp, dmg = S.layer.mode === 'dano'
+      S.play.hp = dmg ? Math.max(0, S.play.hp - n) : Math.min(BORIN.hpMax, S.play.hp + n)
+      closeLayer(); toast(dmg ? `Borin tomou ${n} de dano: ${before} → ${S.play.hp} PV.` : `Borin curou ${n}: ${before} → ${S.play.hp} PV.`, true)
     },
     attack: () => openSheet('attack', { aid: id }),
+    attackUse: () => {
+      const a = byId(BORIN.attacks, id), used = S.play.turn.action
+      remember(); S.play.turn.action = true; closeLayer()
+      toast(used ? `Atacou com ${a.name}. A ação deste turno já estava usada: o app avisa, mas não impede.` : `Atacou com ${a.name}: a ação do turno foi marcada.`, true)
+    },
     rule: () => openSheet('rule', { rid: id }),
     inner: () => { S.layer.stack.push({ view: el.dataset.view, id }) },
     innerBack: () => { S.layer.stack.pop() },
@@ -482,14 +546,13 @@ function act(name, el) {
     turn: () => { S.play.turn[id] = !S.play.turn[id] },
     newTurn: () => { remember(); S.play.turn = {}; toast('Novo turno: ação, bônus, movimento e reação de volta.', true) },
     cond: () => { remember(); const c = S.play.conditions; S.play.conditions = c.includes(id) ? c.filter(x => x !== id) : [...c, id] },
-    search: () => openSheet('search', { q: '' }),
+    notes: () => openSheet('notas'),
     rest: () => openSheet('rest'),
     restShort: () => { closeLayer(); remember(); S.play.secondWind = 1; toast('Descanso curto concluído: Retomar o Fôlego voltou.', true) },
     restLong: () => { closeLayer(); remember(); S.play.hp = BORIN.hpMax; S.play.secondWind = 1; S.play.hitDice = 1; S.play.conditions = []; toast('Descanso longo concluído: PV cheios.', true) },
     secondWind: () => { if (!S.play.secondWind) { toast('Retomar o Fôlego já foi usado: volta num descanso curto ou longo.'); return } remember(); S.play.secondWind = 0; S.play.turn.bonus = true; toast('Retomar o Fôlego usado: role 1d10 + 1 e cure com o "+" do topo.', true) },
     undo: () => { const prev = S.undo.pop(); if (prev) { S.play = prev; toast('Desfeito.') } },
     closeLayer: () => closeLayer(),
-    // roteiro de teste
     tabsPos: () => { S.tabsPos = id; store.set('tabs', id) },
   }
   A[name]?.()
@@ -498,20 +561,17 @@ function act(name, el) {
 function advance() { const list = steps(), i = list.findIndex(s => s.id === S.step); if (i < list.length - 1) { S.step = list[i + 1].id; scrollTop() } }
 function remember() { S.undo.push(structuredClone(S.play)); if (S.undo.length > 30) S.undo.shift() }
 function openSheet(id, extra = {}) { S.layer = { kind: 'sheet', id, stack: [], ...extra } }
-function openMenu(id, el, extra = {}) { const r = el.getBoundingClientRect(), d = document.getElementById('device').getBoundingClientRect(); S.layer = { kind: 'menu', id, top: r.bottom - d.top + 4, right: d.right - r.right, ...extra } }
+function openMenu(id, el, extra = {}) { const r = el.getBoundingClientRect(), dv = document.getElementById('device').getBoundingClientRect(); S.layer = { kind: 'menu', id, top: r.bottom - dv.top + 4, right: dv.right - r.right, ...extra } }
 function closeLayer() { S.layer = null }
 let toastTimer
 function toast(text, undoable = false) { S.toast = { text, undoable }; clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = null; render() }, 5000) }
 let wantTop = false
 function scrollTop() { wantTop = true }
 
-/* ---------- Telas ---------- */
+/* ---------- Galeria ---------- */
 function vGallery() {
   const rows = [
-    ...S.created.map(c => {
-      const k = byId(DATA.classes, c.draft.classId), r = byId(DATA.races, c.draft.raceId)
-      return { key: c.key, name: c.draft.name || 'Sem nome', line: `${r?.name ?? '—'} · ${k?.name ?? '—'} · nível ${c.draft.level}`, system: 'dnd', ready: true, own: true }
-    }),
+    ...S.created.map(c => ({ key: c.key, name: c.draft.name || 'Sem nome', line: `${byId(DATA.races, c.draft.raceId)?.name ?? '—'} · ${byId(DATA.classes, c.draft.classId)?.name ?? '—'} · nível ${c.draft.level}`, system: 'dnd', ready: true })),
     { key: 'borin', name: 'Borin', line: BORIN.line, system: 'dnd', ready: true },
     { key: 'lia', name: 'Agente Lia', line: 'Combatente · NEX 5%', system: 'ordem', ready: false, missing: 'Falta escolher 2 coisas' },
   ]
@@ -519,36 +579,35 @@ function vGallery() {
   <header class="topbar"><span class="mark">${ICON.mark}</span><h1>Personagens</h1>
     <button class="avatar" data-act="account" aria-label="Conta: jota@exemplo.com">J</button></header>
   <main class="page">
-    <div class="callout" role="status"><p><b>Versão nova pronta.</b> Ela entra quando você tocar em Atualizar.</p><div><button class="btn" data-act="notInProto">Atualizar agora</button></div></div>
-    <p class="eyebrow">D&amp;D 5e e Ordem Paranormal</p>
     <div class="list">${rows.map(row => `
       <div class="card row">
         <div class="avatar" aria-hidden="true" style="border-color:${row.system === 'dnd' ? 'var(--accent)' : '#C2524A'};color:${row.system === 'dnd' ? 'var(--accent)' : '#C2524A'}">${row.system === 'dnd' ? ICON.d20 : ICON.sigil}</div>
-        <div class="grow"><div style="font-weight:600">${esc(row.name)}</div><div class="small">${esc(row.line)}</div>
-          <div class="meta">${row.ready ? '<span class="badge badge-ok">Pronta</span>' : `<span class="badge badge-warning">${row.missing}</span>`}</div></div>
-        ${row.system === 'dnd' && row.ready ? `<button class="btn btn-primary" data-act="play" data-id="${row.key}">Jogar</button>` : `<button class="btn" data-act="notInProto">Continuar</button>`}
+        <div class="grow"><div style="font-weight:600">${esc(row.name)}</div><div class="small">${esc(row.line)}</div>${row.ready ? '' : `<div class="meta" style="color:var(--warning)">${row.missing}</div>`}</div>
+        ${row.system === 'dnd' && row.ready ? `<button class="btn btn-primary" data-act="play">Jogar</button>` : `<button class="btn" data-act="notInProto">Continuar</button>`}
         <button class="icon-btn" data-act="rowMenu" data-id="${row.key}" aria-label="Mais ações: ${esc(row.name)}">${ICON.more}</button>
       </div>`).join('')}</div>
   </main>
-  <div class="wiz-foot"><button class="btn btn-primary btn-block" data-act="newCharacter">＋ Novo personagem</button></div>`
+  <div class="wiz-foot"><button class="btn btn-primary btn-block" data-act="newCharacter">Novo personagem</button></div>`
 }
 
+/* ---------- Criador ---------- */
 function vCreator() {
   const list = steps(), i = Math.max(0, list.findIndex(s => s.id === S.step)), step = list[i]
   const done = list.filter(s => s.id !== 'revisao' && pending(s.id).length === 0).length
   const missing = pending(step.id)
   const body = { classe: sClasse, raca: sRaca, antecedente: sAntecedente, atributos: sAtributos, pericias: sPericias, magias: sMagias, equipamento: sEquipamento, revisao: sRevisao, nome: sNome }[step.id]()
-  const primary = S.returnToReview ? 'Voltar à Revisão' : step.id === 'nome' ? 'Concluir ficha' : step.id === 'revisao' ? 'Continuar' : 'Continuar'
+  const primary = S.returnToReview ? 'Voltar à Revisão' : step.id === 'nome' ? 'Concluir ficha' : 'Continuar'
   return `
   <header class="wiz-head">
     <div class="row"><button class="icon-btn" data-act="back" aria-label="Voltar">${ICON.back}</button>
-      <button class="step-title" data-act="stepsList" aria-label="Etapas da criação: ${step.name}, ${i + 1} de ${list.length}"><strong>${step.name}</strong><span>${i + 1} de ${list.length} · toque para ver as etapas</span></button>
+      <button class="step-title" data-act="stepsList" aria-label="Etapas: ${step.name}, ${i + 1} de ${list.length}"><strong>${step.name}</strong><span>${i + 1} de ${list.length}</span></button>
+      <button class="help-btn" data-act="help" aria-pressed="${S.help}">${ICON.help}Ajuda</button>
       <button class="icon-btn" data-act="gallery" aria-label="Fechar e voltar aos personagens">${ICON.close}</button></div>
     <div class="progress"><i style="width:${Math.round((done / (list.length - 1)) * 100)}%"></i></div>
   </header>
   <main class="page">${body}</main>
   <footer class="wiz-foot">
-    ${missing.length && step.id !== 'revisao' ? `<p class="pending" id="pending-hint">Falta: ${esc(missing[0].charAt(0).toLowerCase() + missing[0].slice(1))}</p>` : ''}
+    ${missing.length && step.id !== 'revisao' ? `<p class="pending" id="pending-hint">Falta: ${esc(lower(missing[0]))}</p>` : ''}
     <div class="row"><button class="btn btn-ghost" data-act="back">Voltar</button>
       <button class="btn btn-primary" data-act="${step.id === 'nome' && !S.returnToReview ? 'conclude' : 'next'}" ${missing.length && step.id !== 'revisao' ? 'aria-describedby="pending-hint"' : ''}>${primary}</button></div>
   </footer>`
@@ -556,63 +615,111 @@ function vCreator() {
 
 function sClasse() {
   const d = S.draft, c = cls()
-  const sorted = [...DATA.classes].sort((a, b) => Number(b.beginner) - Number(a.beginner))
+  if (!c || S.browse.classe) {
+    const list = S.help ? [...DATA.classes].sort((a, b) => Number(b.beginner) - Number(a.beginner)) : DATA.classes
+    return `
+    <div><h2 class="title">Escolha a classe</h2><p class="lead">A classe define o que você faz no grupo e como luta.</p></div>
+    ${S.help ? helpBanner('As classes destacadas são as mais simples para quem nunca jogou. Toque numa para ver tudo o que ela faz.') : '<p class="meta" style="margin:0">Primeira vez jogando? Toque em Ajuda, no topo.</p>'}
+    <div class="list" role="radiogroup" aria-label="Classes" ${!c ? 'data-pending-target tabindex="-1"' : ''}>${list.map(k => opt({
+      checked: d.classId === k.id, act: 'pickClass', id: k.id, name: k.name, line: esc(k.desc),
+      cls: S.help && k.beginner ? 'suggested' : '', extra: S.help && k.beginner ? '<span class="tag-sug">Boa para começar</span>' : '',
+    })).join('')}</div>`
+  }
+  const now = c.features.filter(f => f.level <= d.level), later = c.features.filter(f => f.level > d.level)
+  const choosesStyle = c.styles && c.styles.level <= d.level
   return `
-  <div><h2 class="title">Que tipo de herói você quer ser?</h2><p class="lead">A classe define o que você faz no grupo e como luta.</p></div>
+  <div class="focus-head"><h2 class="title">${c.name}</h2><button class="link" data-act="browse" data-id="classe">Trocar de classe</button></div>
+  <p class="lead">${esc(c.desc)}</p>
+  ${S.help && c.beginner ? helpBanner(`${c.name} é das classes mais simples para começar.`) : ''}
   <div class="card row"><div class="grow"><b>Nível</b><div class="small">Personagem novo começa no 1º</div></div>
     <button class="btn" data-act="level" data-delta="-1" aria-label="Diminuir o nível">−</button><b class="num" style="min-width:28px;text-align:center">${d.level}</b><button class="btn" data-act="level" data-delta="1" aria-label="Aumentar o nível">+</button></div>
-  <div class="list" role="radiogroup" aria-label="Classes" ${!c ? 'data-pending-target tabindex="-1"' : ''}>${sorted.map(k => `
-    <button class="choice" role="radio" aria-checked="${d.classId === k.id}" data-act="pickClass" data-id="${k.id}">
-      <span class="choice-name">${k.name}</span><span class="choice-line">${esc(k.desc)}</span>
-      <span class="meta">${k.beginner ? '<span class="badge badge-accent">Bom para iniciantes</span>' : ''}<span class="badge">d${k.hitDie} de vida</span>${k.roles.map(r => `<span class="badge">${r}</span>`).join('')}</span>
-    </button>`).join('')}</div>
-  ${c ? `<button class="link" data-act="classInfo" data-id="${c.id}">Ver o que ${c.name.toLowerCase()} faz agora e nos próximos níveis</button>` : ''}
-  ${c?.styles && c.styles.level <= d.level ? `
-  <section class="group" ${!d.styleId ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Estilo de Luta</h3><span class="counter ${d.styleId ? 'done' : ''}">${d.styleId ? 1 : 0}/1</span></div>
-    <div class="list" role="radiogroup" aria-label="Estilo de Luta">${c.styles.ids.map(sid => { const s = byId(DATA.fightingStyles, sid); return `
-      <button class="choice" role="radio" aria-checked="${d.styleId === sid}" data-act="pickStyle" data-id="${sid}"><span class="choice-name">${s.name}</span><span class="choice-line">${esc(s.desc)}</span></button>` }).join('')}</div></section>` : ''}
-  ${c ? `<p class="note">Subclasse: no ${c.subclassLevel}º nível${c.subclassLevel <= d.level ? '' : ', quando o personagem chegar lá'}.</p>` : ''}`
+  <section class="group"><p class="eyebrow">Você ganha</p>${gain([
+    ['Pontos de vida', `${c.hitDie} + Constituição no 1º nível; d${c.hitDie} a cada nível depois`],
+    ['Resistências', `testes de ${c.saves.map(a => ABIL_NAME[a]).join(' e ')}`],
+    ['Perícias', `${c.skills.count} à escolha, na etapa Perícias e idiomas`],
+    ['Subclasse', `escolhida no ${c.subclassLevel}º nível`],
+    c.caster && ['Magia', 'conjura; as magias se escolhem na etapa Magias'],
+  ])}
+    ${now.length ? `<ul class="feats">${now.map(f => `<li><b>${esc(f.name)}.</b> ${esc(f.summary)}${choosesStyle && f.name === 'Estilo de Luta' ? ' <span class="meta">Escolha abaixo.</span>' : ''}</li>`).join('')}</ul>` : ''}</section>
+  ${later.length ? `<section class="group"><p class="eyebrow">Nos próximos níveis</p><ul class="feats later">${later.map(f => `<li>${f.level}º nível: ${esc(f.name)}</li>`).join('')}</ul></section>` : ''}
+  ${choosesStyle ? `
+  <section class="group" ${!d.styleId ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead('Estilo de Luta', d.styleId ? 1 : 0, 1)}
+    <div class="list" role="radiogroup" aria-label="Estilo de Luta">${c.styles.ids.map(sid => { const s = byId(DATA.fightingStyles, sid); return opt({ checked: d.styleId === sid, act: 'pickStyle', id: sid, name: s.name, line: esc(s.desc) }) }).join('')}</div></section>` : ''}`
 }
 
 function sRaca() {
   const d = S.draft, r = race()
-  const sorted = [...DATA.races].sort((a, b) => Number(b.beginner) - Number(a.beginner))
-  const bonus = list => list.map(b => `${ABIL_SHORT[b.ability]} ${signed(b.value)}`).join(' · ')
+  const bonus = list => list.length === 6 && list.every(b => b.value === list[0].value) ? `${signed(list[0].value)} em todos` : list.map(b => `${ABIL_NAME[b.ability]} ${signed(b.value)}`).join(', ')
+  if (!r || S.browse.raca) {
+    const list = S.help ? [...DATA.races].sort((a, b) => Number(b.beginner) - Number(a.beginner)) : DATA.races
+    return `
+    <div><h2 class="title">Escolha a raça</h2><p class="lead">A raça dá bônus de atributo, deslocamento e talentos de nascença.</p></div>
+    ${helpBanner('As raças destacadas são as mais simples para começar.')}
+    <div class="list" role="radiogroup" aria-label="Raças" ${!r ? 'data-pending-target tabindex="-1"' : ''}>${list.map(k => opt({
+      checked: d.raceId === k.id, act: 'pickRace', id: k.id, name: k.name, line: esc(k.desc),
+      cls: S.help && k.beginner ? 'suggested' : '', extra: S.help && k.beginner ? '<span class="tag-sug">Boa para começar</span>' : '',
+    })).join('')}</div>`
+  }
+  // "Você ganha" acompanha a sub-raça marcada; os traços que só repetem uma linha da lista (idiomas, aumento de atributo) ficam de fora.
+  const parts = raceParts(), choices = parts.flatMap(p => p.choices)
+  const ach = choices.find(c => c.kind === 'ability'), lch = choices.find(c => c.kind === 'language')
+  const traits = parts.flatMap(p => p.traits).filter(t => !['Idiomas', 'Aumento no Valor de Habilidade'].includes(t.name))
+  const chosenLater = choices.some(c => ['ability', 'skill', 'tool', 'language'].includes(c.kind))
+  const outOfProto = choices.filter(c => c.kind === 'feat' || c.kind === 'cantrip').map(c => c.kind === 'feat' ? 'o talento' : 'o truque')
   return `
-  <div><h2 class="title">De que povo você vem?</h2><p class="lead">A raça dá bônus de atributo, deslocamento e alguns talentos de nascença.</p></div>
-  <div class="list" role="radiogroup" aria-label="Raças" ${!r ? 'data-pending-target tabindex="-1"' : ''}>${sorted.map(k => `
-    <button class="choice" role="radio" aria-checked="${d.raceId === k.id}" data-act="pickRace" data-id="${k.id}">
-      <span class="choice-name">${k.name}</span><span class="choice-line">${esc(k.desc)}</span>
-      <span class="meta">${k.beginner ? '<span class="badge badge-accent">Bom para iniciantes</span>' : ''}<span class="badge">${bonus(k.bonuses) || 'bônus à escolha'}</span><span class="badge">${meters(k.speed)}</span>${k.darkvision ? `<span class="badge">visão no escuro ${meters(k.darkvision)}</span>` : ''}</span>
-    </button>`).join('')}</div>
-  ${r && r.subraces.length ? `
-  <section class="group" ${!r.baseOption && !d.subraceId ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>${r.baseOption ? 'Variação' : 'Sub-raça'}</h3><span class="counter ${r.baseOption || d.subraceId ? 'done' : ''}">${r.baseOption || d.subraceId ? 1 : 0}/1</span></div>
+  <div class="focus-head"><h2 class="title">${r.name}</h2><button class="link" data-act="browse" data-id="raca">Trocar de raça</button></div>
+  <p class="lead">${esc(r.desc)}</p>
+  <section class="group"><p class="eyebrow">Você ganha</p>${gain([
+    ['Atributos', [bonus(raceBonuses()), ach && `+${ach.value ?? 1} em ${ach.count} à sua escolha`].filter(Boolean).join('; ')],
+    ['Deslocamento', meters(r.speed)],
+    ['Visão no escuro', r.darkvision ? meters(r.darkvision) : 'não tem'],
+    ['Idiomas', [r.languages.map(languageName).join(' e '), lch && `mais ${lch.count} à sua escolha`].filter(Boolean).join(', ')],
+    raceFixedSkills().length && ['Perícias', raceFixedSkills().map(s => DATA.skills[s]).join(', ')],
+    raceFixedTools().length && ['Ferramentas', raceFixedTools().join(', ')],
+    r.size !== 'Medium' && ['Tamanho', SIZE[r.size] ?? r.size],
+  ])}
+    ${traits.length ? `<ul class="feats">${traits.map(t => `<li><b>${esc(t.name)}.</b> ${esc(t.summary)}</li>`).join('')}</ul>` : ''}</section>
+  ${r.subraces.length ? `
+  <section class="group" ${!r.baseOption && !d.subraceId ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(r.baseOption ? 'Variação' : 'Sub-raça', r.baseOption || d.subraceId ? 1 : 0, 1)}
     <div class="list" role="radiogroup" aria-label="Sub-raça">
-      ${r.baseOption ? `<button class="choice" role="radio" aria-checked="${!d.subraceId}" data-act="pickSub" data-id=""><span class="choice-name">${esc(r.baseOption.name ?? r.name)}</span><span class="choice-line">${bonus(r.bonuses)}</span></button>` : ''}
-      ${r.subraces.map(s => `<button class="choice" role="radio" aria-checked="${d.subraceId === s.id}" data-act="pickSub" data-id="${s.id}"><span class="choice-name">${s.name}</span><span class="choice-line">${bonus(s.bonuses) || 'bônus à escolha (fora do protótipo)'}</span></button>`).join('')}
+      ${r.baseOption ? opt({ checked: !d.subraceId, act: 'pickSub', id: '', name: esc(r.baseOption.name ?? r.name), line: bonus(r.bonuses) }) : ''}
+      ${r.subraces.map(s => opt({ checked: d.subraceId === s.id, act: 'pickSub', id: s.id, name: s.name, line: [bonus(s.bonuses), s.traits.map(t => t.name).join(', ')].filter(Boolean).join(' · ') || 'bônus à escolha' })).join('')}
     </div></section>` : ''}
-  ${r ? '<p class="note">Idiomas e perícias que a raça deixa escolher ficam na etapa Perícias, ferramentas e idiomas.</p>' : ''}`
+  ${chosenLater ? '<p class="note">O que a raça deixa escolher fica nas etapas Atributos e Perícias e idiomas.</p>' : ''}
+  ${outOfProto.length ? `<p class="note">No protótipo, ${outOfProto.join(' e ')} da raça fica${outOfProto.length > 1 ? 'm' : ''} de fora.</p>` : ''}`
 }
 
 function sAntecedente() {
-  const d = S.draft, q = QUICK[d.classId]
-  const sorted = [...DATA.backgrounds].sort((a, b) => Number(b.id === q?.bg) - Number(a.id === q?.bg))
+  const d = S.draft, q = QUICK[d.classId], b = bg()
+  if (!b || S.browse.antecedente) {
+    const list = S.help && q ? [...DATA.backgrounds].sort((x, y) => Number(y.id === q.bg) - Number(x.id === q.bg)) : DATA.backgrounds
+    return `
+    <div><h2 class="title">Escolha o antecedente</h2><p class="lead">O que você fazia antes da aventura: dá perícias, ferramentas ou idiomas e uma característica.</p></div>
+    ${S.help && q ? helpBanner(`O livro sugere ${byId(DATA.backgrounds, q.bg).name} para ${cls().name} (PHB p. ${q.page}).`) : ''}
+    <div class="list" role="radiogroup" aria-label="Antecedentes" ${!b ? 'data-pending-target tabindex="-1"' : ''}>${list.map(x => opt({
+      checked: d.bgId === x.id, act: 'pickBg', id: x.id, name: x.name, line: `${esc(x.desc)} ${x.skills.map(s => DATA.skills[s]).join(', ')}.`,
+      cls: S.help && x.id === q?.bg ? 'suggested' : '', extra: S.help && x.id === q?.bg ? '<span class="tag-sug">Sugestão do livro</span>' : '',
+    })).join('')}</div>`
+  }
   return `
-  <div><h2 class="title">O que você fazia antes da aventura?</h2><p class="lead">O antecedente dá 2 perícias, ferramentas ou idiomas e uma característica.</p></div>
-  <div class="list" role="radiogroup" aria-label="Antecedentes" ${!bg() ? 'data-pending-target tabindex="-1"' : ''}>${sorted.map(b => `
-    <button class="choice" role="radio" aria-checked="${d.bgId === b.id}" data-act="pickBg" data-id="${b.id}">
-      <span class="choice-name">${b.name}</span><span class="choice-line">${esc(b.desc)} Característica: ${esc(b.feature)}.</span>
-      <span class="meta">${b.id === q?.bg ? `<span class="badge badge-accent">Sugestão do livro para ${cls().name} (p. ${q.page})</span>` : ''}${b.skills.map(s => `<span class="badge">${DATA.skills[s]}</span>`).join('')}</span>
-    </button>`).join('')}</div>`
+  <div class="focus-head"><h2 class="title">${b.name}</h2><button class="link" data-act="browse" data-id="antecedente">Trocar de antecedente</button></div>
+  <p class="lead">${esc(b.desc)}</p>
+  ${S.help && q?.bg === b.id ? helpBanner(`É o antecedente que o livro sugere para ${cls().name}.`) : ''}
+  <section class="group"><p class="eyebrow">Você ganha</p>${gain([
+    ['Perícias', b.skills.map(s => DATA.skills[s]).join(', ')],
+    b.tools.length && ['Ferramentas', b.tools.join(', ')],
+    ['Característica', `<b>${esc(b.feature)}.</b> ${esc(b.featureSummary)}`],
+  ])}</section>
+  ${bgToolChoice() || bgLanguageCount() || b.itemChoices.length ? '<p class="note">O que o antecedente deixa escolher (ferramenta, idioma, item) fica nas etapas Perícias e idiomas e Equipamento.</p>' : ''}`
 }
 
 function sAtributos() {
-  const d = S.draft, q = QUICK[d.classId], used = Object.values(d.assign)
+  const d = S.draft, q = QUICK[d.classId], used = Object.values(d.assign), ach = raceChoice('ability')
   return `
-  <div><h2 class="title">Seus atributos</h2><p class="lead">Arranjo padrão: toque nos atributos do mais importante para o menos. Cada toque dá o maior valor que sobrou.</p></div>
-  <div class="chips" role="radiogroup" aria-label="Método"><button class="chip" role="radio" aria-checked="true">Arranjo padrão</button><button class="chip" role="radio" aria-checked="false" data-act="notInProto">Compra de pontos</button><button class="chip" role="radio" aria-checked="false" data-act="notInProto">Rolagem</button></div>
-  ${q ? `<div class="card" style="display:grid;gap:8px"><b>Sugestão do livro para ${cls().name}</b><p class="small" style="margin:0">Maior valor em ${q.first.map(a => ABIL_NAME[a]).join(' ou ')}, segundo em ${q.second.map(a => ABIL_NAME[a]).join(' ou ')} (PHB p. ${q.page}). O resto é com você.</p>
-    <div class="row" style="flex-wrap:wrap">${q.first.length > 1 ? q.first.map(a => `<button class="btn" data-act="quick" data-first="${a}">Usar: ${ABIL_NAME[a]} primeiro</button>`).join('') : `<button class="btn" data-act="quick">Usar a sugestão</button>`}</div></div>` : ''}
+  <div><h2 class="title">Atributos</h2><p class="lead">Toque nos atributos do mais importante para o menos: cada toque dá o maior valor que sobrou.</p></div>
+  <div class="picks" role="radiogroup" aria-label="Método">${pick({ role: 'radio', checked: true, act: 'none', id: 'standard', name: 'Arranjo padrão' })}${pick({ role: 'radio', checked: false, act: 'notInProto', id: 'points', name: 'Compra de pontos' })}${pick({ role: 'radio', checked: false, act: 'notInProto', id: 'roll', name: 'Rolagem' })}</div>
+  ${S.help && q ? `<div class="help-banner"><p><b>Ajuda ligada.</b> O livro sugere o maior valor em ${q.first.map(a => ABIL_NAME[a]).join(' ou ')} e o segundo em ${q.second.map(a => ABIL_NAME[a]).join(' ou ')} (PHB p. ${q.page}).</p><p class="small">O modificador, na última coluna, é o que soma nas jogadas.</p>
+    <div class="row" style="flex-wrap:wrap">${q.first.length > 1 ? q.first.map(a => `<button class="btn btn-primary" data-act="quick" data-first="${a}">${ABIL_NAME[a]} primeiro</button>`).join('') : `<button class="btn btn-primary" data-act="quick">Usar a sugestão</button>`}</div></div>` : ''}
   <div class="pool" aria-label="Valores do arranjo; os riscados já foram usados">${ARRAY.map(v => `<span class="${used.includes(v) ? 'used' : ''}">${v}</span>`).join('')}</div>
   <div class="abil" ${ABIL.some(a => d.assign[a] == null) ? 'data-pending-target tabindex="-1"' : ''}>
     <span class="meta">Atributo</span><span class="meta">Base</span><span class="meta">Final</span><span class="meta">Mod.</span>
@@ -621,30 +728,44 @@ function sAtributos() {
       <span class="val num">${d.assign[a] ?? '—'}</span><span class="val num">${f ?? '—'}</span><span class="mod num">${f == null ? '—' : signed(mod(f))}</span></div>` }).join('')}
   </div>
   ${used.length ? '<button class="link" data-act="clearAbil">Recomeçar a distribuição</button>' : ''}
-  <p class="note">A seção Aprimoramentos (incrementos e talentos) aparece aqui quando o nível ou a raça der.</p>`
+  ${ach ? `<section class="group" ${d.raceAbilities.length < ach.count ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Bônus da raça (${race().name}): +${ach.value ?? 1} em ${ach.count}`, d.raceAbilities.length, ach.count)}
+    <div class="picks" role="group" aria-label="Bônus da raça">${abilityChoiceOptions(ach).map(a => pick({ checked: d.raceAbilities.includes(a), act: 'raceAbil', id: a, name: ABIL_NAME[a], disabled: !d.raceAbilities.includes(a) && d.raceAbilities.length >= ach.count })).join('')}</div></section>` : ''}`
 }
 
 function sPericias() {
-  const d = S.draft, c = cls(), b = bg(), tch = bgToolChoice()
-  if (!c || !b) return `<div><h2 class="title">Perícias, ferramentas e idiomas</h2></div><div class="callout"><p>Esta etapa junta o que a classe, a raça e o antecedente dão. Falta escolher ${!c ? 'a classe' : 'o antecedente'} antes.</p><div><button class="btn" data-act="goStep" data-id="${!c ? 'classe' : 'antecedente'}">Ir para ${!c ? 'Classe' : 'Antecedente'}</button></div></div>`
+  const d = S.draft, c = cls(), b = bg(), r = race(), tch = bgToolChoice(), rsk = raceChoice('skill'), rtool = raceChoice('tool')
+  if (!c || !b) return `<div><h2 class="title">Perícias e idiomas</h2></div><div class="callout"><p>Esta etapa junta o que a classe, a raça e o antecedente dão. Falta escolher ${!c ? 'a classe' : 'o antecedente'} antes.</p><div><button class="btn" data-act="goStep" data-id="${!c ? 'classe' : 'antecedente'}">Ir para ${!c ? 'Classe' : 'Antecedente'}</button></div></div>`
+  const from = name => ` <span class="meta">(${esc(name)})</span>`
   const langMax = racialLanguageCount() + bgLanguageCount()
-  const langs = DATA.languages.filter(l => l.id !== 'common')
+  const hidden = c.skills.from.filter(s => grantedSkills().includes(s))
+  const hiddenFrom = hidden.map(s => b.skills.includes(s) ? b.name : r.name).filter((x, i, all) => all.indexOf(x) === i)
+  const radio = n => n === 1 ? 'radio' : 'checkbox'
+  const skillsHad = [b.skills.length && b.skills.map(s => DATA.skills[s]).join(', ') + from(b.name), raceFixedSkills().length && raceFixedSkills().map(s => DATA.skills[s]).join(', ') + from(r.name)].filter(Boolean)
+  const toolsHad = [b.tools.length && b.tools.join(', ') + from(b.name), raceFixedTools().length && raceFixedTools().join(', ') + from(r.name)].filter(Boolean)
+  // Cada ferramenta vem de uma fonte só, como as perícias.
+  const toolTaken = t => b.tools.includes(t) || raceFixedTools().includes(t)
   return `
-  <div><h2 class="title">Perícias, ferramentas e idiomas</h2><p class="lead">Tudo o que a classe, a raça e o antecedente dão, num lugar só. O que já é seu aparece marcado.</p></div>
-  <section class="group" ${d.skills.length < c.skills.count ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Da classe (${c.name}): escolha ${c.skills.count}</h3><span class="counter ${d.skills.length === c.skills.count ? 'done' : ''}">${d.skills.length}/${c.skills.count}</span></div>
-    <div class="chips" role="group" aria-label="Perícias da classe">${c.skills.from.map(s => b.skills.includes(s)
-      ? `<button class="chip" role="checkbox" aria-checked="true" aria-disabled="true" title="Já vem do antecedente">${DATA.skills[s]} · ${b.name}</button>`
-      : `<button class="chip" role="checkbox" aria-checked="${d.skills.includes(s)}" data-act="skill" data-id="${s}">${DATA.skills[s]}</button>`).join('')}</div></section>
-  <section class="group"><div class="group-head"><h3>Do antecedente (${b.name})</h3><span class="counter done">fixas</span></div>
-    <div class="chips">${b.skills.map(s => `<span class="chip" aria-checked="true" role="note">${DATA.skills[s]}</span>`).join('')}${b.tools.map(t => `<span class="chip">${t}</span>`).join('')}</div></section>
-  ${tch ? `<section class="group" ${!d.tool ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Ferramenta (${b.name}): ${toolLabel(tch)}</h3><span class="counter ${d.tool ? 'done' : ''}">${d.tool ? 1 : 0}/1</span></div>
-    <div class="chips" role="radiogroup" aria-label="Ferramenta">${(tch.from === 'gaming-set' ? GAMING_SETS : ['(lista completa no app)']).map(t => `<button class="chip" role="radio" aria-checked="${d.tool === t}" data-act="tool" data-id="${esc(t)}">${t}</button>`).join('')}</div></section>` : ''}
-  <section class="group" ${d.languages.length < langMax ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Idiomas${langMax ? `: escolha ${langMax}` : ''}</h3><span class="counter ${d.languages.length === langMax ? 'done' : ''}">${langMax ? `${d.languages.length}/${langMax}` : 'fixos'}</span></div>
-    <p class="small" style="margin:0">Comum, que todo personagem fala.${racialLanguageCount() ? ` ${race().name}: +${racialLanguageCount()} à escolha.` : ''}${bgLanguageCount() ? ` ${b.name}: +${bgLanguageCount()} à escolha.` : ''}</p>
-    ${langMax ? `<div class="chips" role="group" aria-label="Idiomas">${langs.map(l => `<button class="chip" role="checkbox" aria-checked="${d.languages.includes(l.id)}" data-act="lang" data-id="${l.id}">${l.name}${l.exotic ? ' · exótico' : ''}</button>`).join('')}</div>` : ''}</section>`
+  <div><h2 class="title">Perícias e idiomas</h2><p class="lead">Perícias, ferramentas e idiomas de todas as fontes: o que você já tem e o que falta escolher.</p></div>
+  ${S.help ? helpBanner('Perícia é aquilo em que você é treinado: no teste dela, você soma o bônus de proficiência (+2 no 1º nível).') : ''}
+  <section class="group"><p class="eyebrow">Você já tem</p>${gain([
+    ['Perícias', skillsHad.join('; ')],
+    toolsHad.length && ['Ferramentas', toolsHad.join('; ')],
+    ['Idiomas', r ? raceLanguages().map(languageName).join(', ') + from(r.name) : 'Comum'],
+  ])}</section>
+  <section class="group" ${d.skills.length < c.skills.count ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Perícias da classe (${c.name})`, d.skills.length, c.skills.count)}
+    <div class="picks" role="group" aria-label="Perícias da classe">${classSkillOptions().map(s => pick({ checked: d.skills.includes(s), act: 'skill', id: s, name: DATA.skills[s], disabled: !d.skills.includes(s) && d.skills.length >= c.skills.count })).join('')}</div>
+    ${hidden.length ? `<p class="meta" style="margin:0">${hidden.map(s => DATA.skills[s]).join(' e ')} não aparece${hidden.length > 1 ? 'm' : ''}: já ${hidden.length > 1 ? 'vêm' : 'vem'} do ${hiddenFrom.map(esc).join(' e do ')}.</p>` : ''}</section>
+  ${rsk ? `<section class="group" ${d.raceSkills.length < rsk.count ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Perícia${rsk.count > 1 ? 's' : ''} da raça (${esc(r.name)})`, d.raceSkills.length, rsk.count)}
+    <div class="picks" role="${rsk.count === 1 ? 'radiogroup' : 'group'}" aria-label="Perícias da raça">${raceSkillOptions().map(s => pick({ role: radio(rsk.count), checked: d.raceSkills.includes(s), act: 'raceSkill', id: s, name: DATA.skills[s], disabled: rsk.count > 1 && !d.raceSkills.includes(s) && d.raceSkills.length >= rsk.count })).join('')}</div></section>` : ''}
+  ${rtool ? `<section class="group" ${!d.raceTool ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Ferramenta da raça (${esc(r.name)})`, d.raceTool ? 1 : 0, 1)}
+    <div class="picks" role="radiogroup" aria-label="Ferramenta da raça">${rtool.from.filter(t => !toolTaken(t) && t !== d.tool).map(t => pick({ role: 'radio', checked: d.raceTool === t, act: 'raceTool', id: t, name: t })).join('')}</div></section>` : ''}
+  ${tch ? `<section class="group" ${!d.tool ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Ferramenta do antecedente (${esc(b.name)}): ${toolLabel(tch)}`, d.tool ? 1 : 0, 1)}
+    <div class="picks" role="radiogroup" aria-label="Ferramenta do antecedente">${(DATA.tools[tch.from] ?? []).filter(t => !toolTaken(t) && t !== d.raceTool).map(t => pick({ role: 'radio', checked: d.tool === t, act: 'tool', id: t, name: t })).join('')}</div></section>` : ''}
+  ${langMax ? `<section class="group" ${d.languages.length < langMax ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Idioma${langMax > 1 ? 's' : ''} à escolha (${[racialLanguageCount() && r.name, bgLanguageCount() && b.name].filter(Boolean).map(esc).join(' e ')})`, d.languages.length, langMax)}
+    <div class="picks" role="${langMax === 1 ? 'radiogroup' : 'group'}" aria-label="Idiomas à escolha">${DATA.languages.filter(l => l.id !== 'common' && !raceLanguages().includes(l.id)).map(l => pick({ role: radio(langMax), checked: d.languages.includes(l.id), act: 'lang', id: l.id, name: l.name + (l.exotic ? ' · exótico' : ''), disabled: langMax > 1 && !d.languages.includes(l.id) && d.languages.length >= langMax })).join('')}</div></section>` : ''}`
 }
 
-function sMagias() { return `<div><h2 class="title">Magias</h2><p class="lead">Truques e magias de ${cls().name.toLowerCase()}, com a sugestão do livro quando houver.</p></div><div class="empty">A etapa de magias fica fora deste protótipo. Siga em frente.</div>` }
+function sMagias() { return `<div><h2 class="title">Magias</h2><p class="lead">Truques e magias de ${cls().name.toLowerCase()}.</p></div><div class="empty">A etapa de magias fica fora deste protótipo. Siga em frente.</div>` }
 
 function sEquipamento() {
   const d = S.draft, c = cls(), b = bg()
@@ -653,18 +774,17 @@ function sEquipamento() {
   const weapons = [...DATA.martial].sort((x, y) => hasShield ? Number(x.twoHanded) - Number(y.twoHanded) : 0)
   return `
   <div><h2 class="title">Equipamento</h2><p class="lead">O equipamento inicial da classe e do antecedente. Cada opção mostra o que dá.</p></div>
-  <div class="chips" role="radiogroup" aria-label="Como se equipar"><button class="chip" role="radio" aria-checked="true">Equipamento inicial</button><button class="chip" role="radio" aria-checked="false" data-act="notInProto">Comprar com ouro</button></div>
+  ${S.help ? helpBanner('O livro não sugere equipamento: compare pelo que cada opção dá (dano, CA).') : ''}
+  <div class="picks" role="radiogroup" aria-label="Como se equipar">${pick({ role: 'radio', checked: true, act: 'none', id: 'standard', name: 'Equipamento inicial' })}${pick({ role: 'radio', checked: false, act: 'notInProto', id: 'gold', name: 'Comprar com ouro' })}</div>
   ${DATA.fighterEquipment.map((options, g) => `
-  <section class="group" ${d.equip[g] === null ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Escolha ${g + 1} de ${DATA.fighterEquipment.length}</h3><span class="counter ${d.equip[g] !== null ? 'done' : ''}">${d.equip[g] !== null ? 1 : 0}/1</span></div>
-    <div class="list" role="radiogroup" aria-label="Escolha ${g + 1}">${options.map((o, i) => `
-      <button class="choice" role="radio" aria-checked="${d.equip[g] === i}" data-act="equip" data-id="${g}:${i}"><span class="choice-name">${esc(o.label)}</span>${o.details.map(t => `<span class="choice-line">${esc(t)}</span>`).join('')}</button>`).join('')}</div>
+  <section class="group" ${d.equip[g] === null ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`Escolha ${g + 1} de ${DATA.fighterEquipment.length}`, d.equip[g] !== null ? 1 : 0, 1)}
+    <div class="list" role="radiogroup" aria-label="Escolha ${g + 1}">${options.map((o, i) => opt({ checked: d.equip[g] === i, act: 'equip', id: `${g}:${i}`, name: esc(o.label), line: o.details.map(esc).join(' · ') })).join('')}</div>
     ${g === 1 && d.equip[1] !== null ? `
-    <div class="group" style="margin-top:4px" ${d.weapons.length < weaponPicks() ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Arma marcial à escolha</h3><span class="counter ${d.weapons.length === weaponPicks() ? 'done' : ''}">${d.weapons.length}/${weaponPicks()}</span></div>
-      <div class="list" role="group" aria-label="Armas marciais">${weapons.map(w => `
-        <button class="choice" role="checkbox" aria-checked="${d.weapons.includes(w.id)}" data-act="weapon" data-id="${w.id}"><span class="choice-name">${w.name}</span><span class="choice-line">${esc(w.summary)}</span>${hasShield && w.twoHanded ? '<span class="choice-line" style="color:var(--warning)">Não dá para atacar com ela usando o escudo.</span>' : ''}</button>`).join('')}</div></div>` : ''}
+    <div class="group" ${d.weapons.length < weaponPicks() ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(weaponPicks() > 1 ? 'Armas marciais' : 'Arma marcial', d.weapons.length, weaponPicks())}
+      <div class="list" role="${weaponPicks() === 1 ? 'radiogroup' : 'group'}" aria-label="Armas marciais">${weapons.map(w => opt({ role: weaponPicks() === 1 ? 'radio' : 'checkbox', checked: d.weapons.includes(w.id), act: 'weapon', id: w.id, name: w.name, line: esc(w.summary), extra: hasShield && w.twoHanded ? '<span class="opt-line" style="color:var(--warning)">Não dá para atacar com ela usando o escudo.</span>' : '' })).join('')}</div></div>` : ''}
   </section>`).join('')}
-  ${b?.itemChoices.length ? `<section class="group" ${!d.bgItem ? 'data-pending-target tabindex="-1"' : ''}><div class="group-head"><h3>Do antecedente (${b.name}): ${esc(b.itemChoices[0].label)}</h3><span class="counter ${d.bgItem ? 'done' : ''}">${d.bgItem ? 1 : 0}/1</span></div>
-    <div class="chips" role="radiogroup">${b.itemChoices[0].options.map(o => `<button class="chip" role="radio" aria-checked="${d.bgItem === o.id}" data-act="bgItem" data-id="${o.id}">${o.name}</button>`).join('')}</div></section>` : ''}`
+  ${(b?.itemChoices ?? []).map((ic, i) => `<section class="group" ${!d.bgItems[i] ? 'data-pending-target tabindex="-1"' : ''}>${choiceHead(`${esc(ic.label)} (${esc(b.name)})`, d.bgItems[i] ? 1 : 0, 1)}
+    <div class="picks" role="radiogroup" aria-label="${esc(ic.label)}">${ic.options.map(o => pick({ role: 'radio', checked: d.bgItems[i] === o.id, act: 'bgItem', id: `${i}:${o.id}`, name: esc(o.name) })).join('')}</div></section>`).join('')}`
 }
 
 function fighterNumbers() {
@@ -680,20 +800,21 @@ function fighterNumbers() {
 }
 
 function sRevisao() {
-  const d = S.draft, c = cls(), r = race(), b = bg(), list = allPending(), n = fighterNumbers()
+  const d = S.draft, c = cls(), r = race(), b = bg(), list = allPending(true), n = fighterNumbers()
   const sub = r?.subraces.find(s => s.id === d.subraceId)
+  const skillNames = [...grantedSkills(), ...d.skills, ...d.raceSkills].map(s => DATA.skills[s])
   const sec = (step, title, text) => `<div class="review-sec"><div class="row"><h3>${title}</h3><button class="link" data-act="alter" data-id="${step}">Alterar</button></div><p>${text}</p></div>`
   return `
   <div><h2 class="title">Revisão</h2><p class="lead">Confira tudo. "Alterar" leva à etapa e volta para cá.</p></div>
-  ${list.length ? `<div class="callout" role="status"><p><b>Falta ${list.length === 1 ? '1 coisa' : `${list.length} coisas`} para concluir</b></p>${list.map(p => `<div class="row"><span class="grow small">${esc(p.stepName)}: ${esc(p.text.charAt(0).toLowerCase() + p.text.slice(1))}</span><button class="btn" data-act="goStep" data-id="${p.step}">Resolver</button></div>`).join('')}</div>` : '<p class="badge badge-ok" style="justify-self:start">Tudo escolhido</p>'}
+  ${list.length ? `<div class="callout" role="status"><p><b>Falta ${list.length === 1 ? '1 coisa' : `${list.length} coisas`}</b></p>${list.map(p => `<div class="row"><span class="grow small">${esc(p.stepName)}: ${esc(lower(p.text))}</span><button class="btn" data-act="goStep" data-id="${p.step}">Resolver</button></div>`).join('')}</div>` : ''}
   <div class="card"><div style="font:600 22px var(--font-title)">${esc(d.name || 'Sem nome ainda')}</div><div class="small">${r?.name ?? '—'} · ${c?.name ?? '—'} · nível ${d.level}</div>
     ${n ? `<div class="stats" style="margin-top:12px"><div class="stat"><b>${n.hp}</b><span>PV</span></div><div class="stat"><b>${n.ac}</b><span>CA</span></div><div class="stat"><b>${signed(n.init)}</b><span>Iniciativa</span></div><div class="stat"><b>${n.speed}</b><span>Desloc.</span></div></div>` : ''}</div>
   <div class="card" style="padding-block:0">
     ${sec('classe', 'Classe', c ? `${c.name}, nível ${d.level}${d.styleId ? ` · ${byId(DATA.fightingStyles, d.styleId).name}` : ''}` : 'Falta escolher')}
-    ${sec('raca', 'Raça', r ? `${r.name}${sub ? ` (${sub.name})` : r.baseOption ? ` (${r.baseOption.name ?? 'padrão'})` : ''}` : 'Falta escolher')}
+    ${sec('raca', 'Raça', r ? (sub?.name ?? r.baseOption?.name ?? r.name) : 'Falta escolher')}
     ${sec('antecedente', 'Antecedente', b ? b.name : 'Falta escolher')}
     ${sec('atributos', 'Atributos', ABIL.map(a => `${ABIL_SHORT[a]} ${finalScore(a) ?? '—'}`).join(' · '))}
-    ${sec('pericias', 'Perícias, ferramentas e idiomas', [...(b ? b.skills.map(s => DATA.skills[s]) : []), ...d.skills.map(s => DATA.skills[s]), d.tool, ...d.languages.map(l => byId(DATA.languages, l)?.name)].filter(Boolean).join(', ') || 'Falta escolher')}
+    ${sec('pericias', 'Perícias e idiomas', [...skillNames, ...(b?.tools ?? []), ...raceFixedTools(), d.tool, d.raceTool, ...raceLanguages().map(languageName), ...d.languages.map(languageName)].filter(Boolean).map(esc).join(', ') || 'Falta escolher')}
     ${sec('equipamento', 'Equipamento', c?.id === 'fighter' ? [...d.equip.map((o, g) => o === null ? null : DATA.fighterEquipment[g][o].label), ...d.weapons.map(w => byId(DATA.martial, w)?.name)].filter(Boolean).join(', ') || 'Falta escolher' : 'Equipamento inicial da classe')}
   </div>`
 }
@@ -711,7 +832,7 @@ function vReady() {
     <svg class="seal" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="2 5"/>
       <path d="M38 34h34a6 6 0 0 1 6 6v46H44a6 6 0 0 1-6-6z" fill="var(--canvas)"/><path d="M38 80a6 6 0 0 1 6-6h34"/>
-      <path d="M58 42l7 9-7 9-7-9z" fill="currentColor"/><circle class="shine" cx="60" cy="60" r="56" stroke="var(--ink)" stroke-width="1" opacity="0"/></svg>
+      <path d="M58 42l7 9-7 9-7-9z" fill="currentColor"/></svg>
     <p class="eyebrow">Ficha pronta</p>
     <h1 class="title" style="font-size:30px">${esc(d.name)}</h1>
     <div class="ornament" aria-hidden="true">◆</div>
@@ -726,43 +847,43 @@ function vReady() {
 }
 
 /* ---------- Jogo ---------- */
+const prone = () => S.play.conditions.includes('Caído')
 function vPlay() {
-  const p = S.play, pct = Math.round((p.hp / BORIN.hpMax) * 100), band = p.hp === 0 ? 'low' : pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'ok'
-  const tabs = [['acoes', 'Ações', ICON.actions], ['testes', 'Testes', ICON.checks], ['estado', 'Estado', ICON.state], ['notas', 'Notas', ICON.notes]]
+  const p = S.play, pct = Math.round((p.hp / BORIN.hpMax) * 100), band = pct <= 25 ? 'low' : pct <= 50 ? 'mid' : 'ok'
+  const tabs = [['acoes', 'Ações', ICON.actions], ['testes', 'Testes', ICON.checks], ['estado', 'Estado', ICON.state], ['regras', 'Regras', ICON.rules]]
   const tabsHtml = `<nav class="tabs ${S.tabsPos}" role="tablist" aria-label="Seções da ficha" style="--n:${tabs.length}">${tabs.map(([id, label, icon]) => `<button role="tab" aria-selected="${p.tab === id}" data-act="tab" data-id="${id}">${icon}<span>${label}</span></button>`).join('')}</nav>`
-  const content = { acoes: tAcoes, testes: tTestes, estado: tEstado, notas: tNotas }[p.tab]()
+  const content = { acoes: tAcoes, testes: tTestes, estado: tEstado, regras: tRegras }[p.tab]()
   return `
   <header class="play-head" id="play-head">
     <div class="bar"><button class="icon-btn" data-act="gallery" aria-label="Voltar aos personagens">${ICON.back}</button><h1>${BORIN.name}</h1>
-      <button class="icon-btn" data-act="search" aria-label="Buscar na ficha">${ICON.search}</button>
-      <button class="icon-btn" data-act="undo" aria-label="Desfazer" ${S.undo.length ? '' : 'aria-disabled="true"'}>${ICON.undo}</button></div>
+      <button class="icon-btn" data-act="undo" aria-label="Desfazer" ${S.undo.length ? '' : 'aria-disabled="true"'}>${ICON.undo}</button>
+      <button class="icon-btn" data-act="playMenu" aria-label="Mais: notas e configurações">${ICON.more}</button></div>
     <div class="vitals">
       <div class="hp"><span class="hp-num num">${p.hp}<small> / ${BORIN.hpMax} PV</small></span><div class="meter" data-band="${band}" role="meter" aria-valuemin="0" aria-valuemax="${BORIN.hpMax}" aria-valuenow="${p.hp}" aria-label="Pontos de vida"><i style="width:${pct}%"></i></div>
         <div class="hp-btns"><button class="btn" data-act="hpEntry" data-mode="dano" aria-label="Dano">−</button><button class="btn" data-act="hpEntry" data-mode="cura" aria-label="Cura">+</button></div></div>
       <div class="stats"><div class="stat"><b>${BORIN.ac}</b><span>CA</span></div><div class="stat"><b>${meters(BORIN.speed)}</b><span>Desloc.</span></div><div class="stat"><b>${signed(BORIN.init)}</b><span>Iniciativa</span></div><div class="stat"><b>${BORIN.passive}</b><span>Percepção</span></div></div>
-      <div class="vital-chips">${p.conditions.map(c => `<button class="chip" data-act="cond" data-id="${c}" aria-label="Tirar ${c}">${c} ✕</button>`).join('')}<button class="chip extra" data-act="rest">Descanso · Dados de Vida ${p.hitDice}/1</button></div>
+      <div class="vital-chips">${p.conditions.map(c => `<button class="chip warn" data-act="cond" data-id="${c}" aria-label="Tirar a condição ${c}">${c} ✕</button>`).join('')}<button class="chip extra" data-act="rest">Descanso · Dados de Vida ${p.hitDice}/1</button></div>
     </div>
   </header>
   ${S.tabsPos === 'top' ? tabsHtml : ''}
   <main class="page">${content}</main>
   ${S.tabsPos === 'bottom' ? tabsHtml : ''}`
 }
-function favId(kind, id) { return `${kind}:${id}` }
+const favId = (kind, id) => `${kind}:${id}`
+function starBtn(f, label) { const on = S.play.favorites.includes(f); return `<button class="star" data-act="fav" data-id="${f}" aria-pressed="${on}" aria-label="${on ? 'Tirar dos favoritos' : 'Fixar nos favoritos'}: ${label}">${on ? ICON.starOn : ICON.star}</button>` }
 function attackLine(a) {
-  const f = favId('atk', a.id), on = S.play.favorites.includes(f)
-  return `<div class="row" style="border-bottom:1px solid var(--line)"><button class="line grow" style="border:0" data-act="attack" data-id="${a.id}"><b>${a.name}</b><span class="formula">${signed(a.hit)} · ${a.dmg}</span><span class="sub">Toque para ver o que rolar e de onde vem</span></button>
-    <button class="star" data-act="fav" data-id="${f}" aria-pressed="${on}" aria-label="${on ? 'Tirar dos favoritos' : 'Fixar nos favoritos'}: ${a.name}">${on ? ICON.starOn : ICON.star}</button></div>`
+  return `<div class="row" style="border-bottom:1px solid var(--line)"><button class="line grow" style="border:0" data-act="attack" data-id="${a.id}"><b>${a.name}</b><span class="formula">${prone() ? '<span class="badge badge-warning">desvantagem</span> ' : ''}${signed(a.hit)} · ${a.dmg}</span><span class="sub">Toque para ver o que rolar e de onde vem</span></button>${starBtn(favId('atk', a.id), a.name)}</div>`
 }
 function ruleLine(id, label) {
-  const f = favId('rule', id), on = S.play.favorites.includes(f), rule = byId(RULES, id)
-  return `<div class="row" style="border-bottom:1px solid var(--line)"><button class="line grow" style="border:0" data-act="rule" data-id="${id}"><b>${label ?? rule.name}</b><span class="sub">${esc(rule.text.slice(0, 80))}…</span></button>
-    <button class="star" data-act="fav" data-id="${f}" aria-pressed="${on}" aria-label="${on ? 'Tirar dos favoritos' : 'Fixar nos favoritos'}: ${rule.name}">${on ? ICON.starOn : ICON.star}</button></div>`
+  const rule = byId(RULES, id)
+  return `<div class="row" style="border-bottom:1px solid var(--line)"><button class="line grow" style="border:0" data-act="rule" data-id="${id}"><b>${label ?? rule.name}</b><span class="sub">${esc(clip(rule.text, 80))}</span></button>${starBtn(favId('rule', id), rule.name)}</div>`
 }
 function tAcoes() {
   const p = S.play
   const favs = p.favorites.map(f => { const [kind, id] = f.split(':'); return kind === 'atk' ? attackLine(byId(BORIN.attacks, id)) : ruleLine(id) }).join('')
   const box = (id, label) => `<button aria-pressed="${!!p.turn[id]}" data-act="turn" data-id="${id}">${label}</button>`
   return `
+  ${prone() ? '<div class="callout"><p><b>Caído.</b> Desvantagem nas jogadas de ataque. Levantar-se custa metade do deslocamento.</p></div>' : ''}
   <section class="group"><div class="group-head"><h3>Favoritos</h3></div>${favs ? `<div class="card" style="padding-block:0">${favs}</div>` : '<div class="empty">Toque na ★ de uma ação para fixá-la aqui.</div>'}</section>
   <section class="group"><div class="group-head"><h3>Neste turno</h3><button class="link" data-act="newTurn">Novo turno</button></div><div class="turn">${box('action', 'Ação')}${box('bonus', 'Bônus')}${box('move', 'Movimento<br><span class="meta">9 m</span>')}${box('reaction', 'Reação')}</div></section>
   <section class="group"><p class="eyebrow">Ação</p><div class="card" style="padding-block:0">
@@ -774,23 +895,30 @@ function tAcoes() {
 }
 function tTestes() {
   const prof = BORIN.prof
-  const skills = Object.entries(DATA.skills)
   const skillAbility = { athletics: 'STR', acrobatics: 'DEX', 'sleight-of-hand': 'DEX', stealth: 'DEX', arcana: 'INT', history: 'INT', investigation: 'INT', nature: 'INT', religion: 'INT', 'animal-handling': 'WIS', insight: 'WIS', medicine: 'WIS', perception: 'WIS', survival: 'WIS', deception: 'CHA', intimidation: 'CHA', performance: 'CHA', persuasion: 'CHA' }
   return `
   <section class="group"><p class="eyebrow">Atributos</p><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">${ABIL.map(a => `<div class="stat"><b>${signed(mod(BORIN.scores[a]))}</b><span>${ABIL_NAME[a]} ${BORIN.scores[a]}</span></div>`).join('')}</div></section>
   <section class="group"><p class="eyebrow">Testes de resistência</p><div class="card" style="padding-block:0">${ABIL.map(a => { const v = mod(BORIN.scores[a]) + (BORIN.saves.includes(a) ? prof : 0); return `<div class="line"><span>${ABIL_NAME[a]}${BORIN.saves.includes(a) ? ' <span class="badge">proficiente</span>' : ''}</span><span class="formula">1d20 ${signed(v)}</span></div>` }).join('')}</div></section>
-  <section class="group"><p class="eyebrow">Perícias</p><div class="card" style="padding-block:0">${skills.map(([id, name]) => { const a = skillAbility[id] ?? 'STR', on = BORIN.skills.includes(id), v = mod(BORIN.scores[a]) + (on ? prof : 0); return `<div class="line"><span>${name} <span class="meta">${ABIL_SHORT[a]}</span>${on ? ' <span class="badge">proficiente</span>' : ''}</span><span class="formula">1d20 ${signed(v)}</span></div>` }).join('')}</div></section>`
+  <section class="group"><p class="eyebrow">Perícias</p><div class="card" style="padding-block:0">${Object.entries(DATA.skills).map(([id, name]) => { const a = skillAbility[id] ?? 'STR', on = BORIN.skills.includes(id), v = mod(BORIN.scores[a]) + (on ? prof : 0); return `<div class="line"><span>${name} <span class="meta">${ABIL_SHORT[a]}</span>${on ? ' <span class="badge">proficiente</span>' : ''}</span><span class="formula">1d20 ${signed(v)}</span></div>` }).join('')}</div></section>`
 }
 function tEstado() {
   const p = S.play
   return `
   <section class="group"><p class="eyebrow">Condições</p><div class="card" style="padding-block:0">${CONDITIONS.map(c => `<div class="switch-row"><span>${c}</span><button class="switch" role="switch" aria-checked="${p.conditions.includes(c)}" aria-label="${c}" data-act="cond" data-id="${c}"></button></div>`).join('')}</div></section>
-  <section class="group"><p class="eyebrow">Descansos</p><div class="row"><button class="btn grow" data-act="rest">Descanso curto ou longo</button></div><p class="small" style="margin:0">Dados de Vida: ${p.hitDice}/1 (d10)</p></section>
-  <section class="group"><p class="eyebrow">Equipamento vestido</p><div class="card" style="display:grid;gap:4px"><span>Cota de Malha <span class="meta">· CA 16</span></span><span>Escudo <span class="meta">· +2</span></span><span class="small">Estilo Defesa: +1 com armadura. CA ${BORIN.ac}.</span></div></section>
-  <section class="group"><p class="eyebrow">Bolsa</p><div class="card" style="display:grid;gap:4px"><span>Virotes ×20</span><span>Pacote de Aventureiro</span><span>Dados de Osso · Insígnia · Troféu</span><span class="small">10 po</span></div></section>`
+  <section class="group"><p class="eyebrow">Descansos</p><button class="btn" data-act="rest">Descanso curto ou longo</button><p class="small" style="margin:0">Dados de Vida: ${p.hitDice}/1 (d10)</p></section>
+  <section class="group"><p class="eyebrow">Equipamento vestido</p>${gain([['Armadura', 'Cota de Malha · CA 16'], ['Escudo', '+2'], ['Defesa', '+1 com armadura'], ['CA', String(BORIN.ac)]])}</section>
+  <section class="group"><p class="eyebrow">Bolsa</p>${gain([['Munição', 'Virotes ×20'], ['Pacotes', 'Pacote de Aventureiro'], ['Outros', 'Dados de Osso, Insígnia, Troféu'], ['Dinheiro', '10 po']])}</section>`
 }
-function tNotas() {
-  return `<label class="field-label" for="notes">Anotações da sessão<textarea id="notes" class="field" placeholder="O nome da taverna, a dívida com o anão…">${esc(S.play.notes)}</textarea></label><p class="small">O histórico de rolagens e os dados do app ficam aqui (fora do protótipo).</p>`
+function rulesList(q) {
+  const term = fold(q)
+  const hits = RULES.filter(r => !term || fold(`${r.name} ${r.kind} ${r.text}`).includes(term))
+  if (!hits.length) return '<div class="empty">Nada encontrado.</div>'
+  return RULE_GROUPS.map(g => { const items = hits.filter(r => r.kind === g); return items.length ? `<section class="group"><p class="eyebrow">${g}</p><div class="card" style="padding-block:0">${items.map(r => ruleLine(r.id)).join('')}</div></section>` : '' }).join('')
+}
+function tRegras() {
+  return `
+  <label class="field-label" for="rules-q">Buscar regra, ação ou condição<input id="rules-q" type="text" autocomplete="off" value="${esc(S.play.rulesQ)}" placeholder="Ex.: agarrar, caído, descanso"></label>
+  <div id="rules-results" class="group">${rulesList(S.play.rulesQ)}</div>`
 }
 
 /* ---------- Camadas ---------- */
@@ -799,9 +927,11 @@ function vLayer() {
   if (!L) return ''
   if (L.kind === 'menu') {
     const pos = `style="top:${L.top}px;right:${Math.max(8, L.right)}px"`
-    if (L.id === 'account') return `<div class="backdrop" style="background:transparent" data-act="closeLayer"></div><div class="menu" role="menu" ${pos}><div class="info">jota@exemplo.com<br><span style="color:var(--success)">Em dia</span></div><button role="menuitem" data-act="notInProto">Importar ficha</button><button role="menuitem" data-act="notInProto">Exportar todas</button><button role="menuitem" class="danger" data-act="notInProto">Sair</button></div>`
-    const name = L.id === 'lia' ? 'Agente Lia' : L.id === 'borin' ? 'Borin' : (S.created.find(c => c.key === L.id)?.draft.name || 'Sem nome')
-    return `<div class="backdrop" style="background:transparent" data-act="closeLayer"></div><div class="menu" role="menu" ${pos}><button role="menuitem" data-act="${L.id === 'lia' ? 'notInProto' : 'editChar'}" data-id="${L.id}">Editar ficha</button><button role="menuitem" data-act="notInProto">Imprimir / PDF</button><button role="menuitem" data-act="notInProto">Duplicar</button><button role="menuitem" data-act="notInProto">Exportar</button><button role="menuitem" class="danger" data-act="askDelete" data-name="${esc(name)}">Excluir</button></div>`
+    const shade = '<div class="backdrop" style="background:transparent" data-act="closeLayer"></div>'
+    if (L.id === 'account') return `${shade}<div class="menu" role="menu" ${pos}><div class="info">jota@exemplo.com<br><span style="color:var(--success)">Em dia</span></div><button role="menuitem" data-act="notInProto">Importar ficha</button><button role="menuitem" data-act="notInProto">Exportar todas</button><button role="menuitem" class="danger" data-act="notInProto">Sair</button></div>`
+    if (L.id === 'play') return `${shade}<div class="menu" role="menu" ${pos}><button role="menuitem" data-act="notes">Notas da sessão</button><button role="menuitem" data-act="notInProto">Dados do app e tela acesa</button></div>`
+    const name = L.rowId === 'lia' ? 'Agente Lia' : L.rowId === 'borin' ? 'Borin' : (S.created.find(c => c.key === L.rowId)?.draft.name || 'Sem nome')
+    return `${shade}<div class="menu" role="menu" ${pos}><button role="menuitem" data-act="${L.rowId === 'lia' ? 'notInProto' : 'editChar'}" data-id="${L.rowId}">Editar ficha</button><button role="menuitem" data-act="notInProto">Imprimir / PDF</button><button role="menuitem" data-act="notInProto">Duplicar</button><button role="menuitem" data-act="notInProto">Exportar</button><button role="menuitem" class="danger" data-act="askDelete" data-name="${esc(name)}">Excluir</button></div>`
   }
   if (L.kind === 'dialog') return `<div class="backdrop"></div><div class="dialog" role="alertdialog" aria-labelledby="dlg-title"><h2 id="dlg-title">Excluir ${esc(L.name)}?</h2><p>A ficha e o que foi jogado nela somem deste aparelho e da sua conta.</p><div class="row" style="justify-content:flex-end"><button class="btn btn-ghost" data-act="closeLayer">Manter</button><button class="btn btn-danger" data-act="confirmDelete">Excluir personagem</button></div></div>`
   const top = L.stack[L.stack.length - 1]
@@ -809,137 +939,128 @@ function vLayer() {
   let inner = ''
   if (top?.view === 'from') {
     const a = byId(BORIN.attacks, top.id)
-    inner = head('De onde vem', true) + `<div class="sheet-body"><b>${a.name}: ataque ${signed(a.hit)}</b><div class="card" style="padding-block:0">${a.from.map(([k, v]) => `<div class="line"><span>${k}</span><span class="formula">${signed(v)}</span></div>`).join('')}</div><b>Dano: ${a.dmg}</b><div class="card" style="padding-block:0">${a.dmgFrom.map(([k, v]) => `<div class="line"><span>${k}</span><span class="formula">${signed(v)}</span></div>`).join('')}</div></div>`
-  } else if (top?.view === 'rule') {
-    const r = byId(RULES, top.id)
-    inner = head(r.name, true) + `<div class="sheet-body"><p class="eyebrow">${r.kind}</p><p style="margin:0">${esc(r.text)}</p></div>`
+    inner = head('De onde vem', true) + `<div class="sheet-body"><b>${a.name}: ataque ${signed(a.hit)}</b>${gain(a.from.map(([k, v]) => [k, signed(v)]))}<b>Dano: ${a.dmg}</b>${gain(a.dmgFrom.map(([k, v]) => [k, signed(v)]))}${prone() ? '<p class="small" style="margin:0;color:var(--warning)">Caído não muda o número: muda o jeito de rolar (desvantagem).</p>' : ''}</div>`
   } else if (L.id === 'novo') {
-    inner = head('Novo personagem') + `<div class="sheet-body"><button class="choice" data-act="newDnd"><span class="choice-name">D&amp;D 5e</span><span class="choice-line">Fantasia medieval, com as regras do Livro do Jogador de 2014.</span></button><button class="choice" data-act="newOrdem"><span class="choice-name">Ordem Paranormal</span><span class="choice-line">Investigação e horror paranormal, com as regras do livro de Ordem.</span></button></div>`
+    inner = head('Novo personagem') + `<div class="sheet-body">${opt({ ind: false, act: 'newDnd', id: 'dnd', name: 'D&amp;D 5e', line: 'Fantasia medieval, com as regras do Livro do Jogador de 2014.' })}${opt({ ind: false, act: 'newOrdem', id: 'ordem', name: 'Ordem Paranormal', line: 'Investigação e horror paranormal, com as regras do livro de Ordem.' })}</div>`
   } else if (L.id === 'steps') {
-    const list = steps()
-    inner = head('Etapas') + `<div class="sheet-body"><div class="list">${list.map((s, i) => { const miss = pending(s.id).length; const state = s.id === S.step ? '<span class="badge badge-accent">atual</span>' : s.id === 'revisao' ? '' : miss ? `<span class="badge badge-warning">falta ${miss}</span>` : '<span class="badge badge-ok">feita</span>'; return `<button class="choice" data-act="goStep" data-id="${s.id}"><span class="row"><span class="grow"><b>${i + 1}. ${s.name}</b></span>${state}</span></button>` }).join('')}</div><p class="note">Etapa que não se aplica ao personagem não aparece (Magias, para quem não conjura).</p></div>`
+    inner = head('Etapas') + `<div class="sheet-body"><div class="list">${steps().map((s, i) => { const miss = pending(s.id).length; const state = s.id === S.step ? '<span class="badge">atual</span>' : s.id === 'revisao' ? '' : miss ? `<span class="badge badge-warning">falta ${miss}</span>` : '<span class="badge badge-ok">feita</span>'; return `<button class="opt" data-act="goStep" data-id="${s.id}" style="align-items:center"><span class="opt-body" style="flex:1"><span class="opt-name">${i + 1}. ${s.name}</span></span>${state}</button>` }).join('')}</div><p class="note">Etapa que não se aplica ao personagem não aparece (Magias, para quem não conjura).</p></div>`
   } else if (L.id === 'falta') {
-    inner = head('Falta nesta etapa') + `<div class="sheet-body"><ul style="margin:0;padding-left:20px;display:grid;gap:6px">${L.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="btn btn-primary btn-block" data-act="resolveNow">Resolver agora</button><button class="btn btn-block" data-act="skipForNow">Deixar para depois</button><p class="meta" style="margin:0">O que ficar para depois aparece na lista de etapas e na Revisão.</p></div>`
-  } else if (L.id === 'classInfo') {
-    const k = byId(DATA.classes, L.cid) ?? cls()
-    inner = head(k.name) + `<div class="sheet-body"><p style="margin:0">${esc(k.desc)}</p><div class="card" style="display:grid;gap:4px"><span><b>Dado de vida:</b> d${k.hitDie}</span><span><b>Atributo principal:</b> ${k.primary.map(a => ABIL_NAME[a]).join(' ou ')}</span><span><b>Resistências:</b> ${k.saves.map(a => ABIL_NAME[a]).join(' e ')}</span><span><b>Perícias:</b> ${k.skills.count} de ${k.skills.from.length} da lista</span><span><b>Subclasse:</b> no ${k.subclassLevel}º nível</span>${k.caster ? '<span><b>Conjura magias</b></span>' : ''}</div><p class="note">No app, aqui entram as características de cada nível, com o que vem depois.</p></div>`
+    const last = steps()[steps().length - 1].id === S.step
+    inner = head('Falta nesta etapa') + `<div class="sheet-body"><ul style="margin:0;padding-left:20px;display:grid;gap:6px">${L.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="btn btn-primary btn-block" data-act="resolveNow">Resolver agora</button>${last ? '' : '<button class="btn btn-block" data-act="skipForNow">Deixar para depois</button><p class="meta" style="margin:0">O que ficar para depois aparece na lista de etapas e na Revisão.</p>'}</div>`
   } else if (L.id === 'hp') {
     inner = head(L.mode === 'dano' ? 'Dano' : 'Cura') + `<div class="sheet-body"><label class="field-label" for="hp-value">Quanto?<input id="hp-value" inputmode="numeric" autocomplete="off" placeholder="0"></label><button class="btn btn-primary btn-block" data-act="hpApply">Aplicar</button><button class="link" data-act="notInProto">PV temporários e PV máximo</button></div>`
   } else if (L.id === 'attack') {
     const a = byId(BORIN.attacks, L.aid) ?? BORIN.attacks[0]
-    inner = head(a.name) + `<div class="sheet-body"><p class="eyebrow">O que rolar</p><div class="card" style="display:grid;gap:6px"><span><b>Ataque:</b> <span class="num">1d20 ${signed(a.hit)}</span></span><span><b>Dano:</b> <span class="num">${a.dmg}</span></span><span class="small">${esc(a.note)}</span><span class="small">Crítico (20 natural): role os dados de dano duas vezes.</span></div><button class="btn btn-block" data-act="inner" data-view="from" data-id="${a.id}">De onde vem o ${signed(a.hit)}</button></div>`
+    inner = head(a.name) + `<div class="sheet-body"><p class="eyebrow">O que rolar</p>
+      ${prone() ? '<div class="callout"><p><b>Caído: desvantagem.</b> Role 2d20 e use o menor.</p></div>' : ''}
+      ${gain([['Ataque', `<span class="num">${prone() ? '2d20 (o menor)' : '1d20'} ${signed(a.hit)}</span>`], ['Dano', `<span class="num">${a.dmg}</span>`], ['Crítico', 'no 20 natural: role os dados de dano duas vezes']])}
+      <p class="small" style="margin:0">${esc(a.note)}</p>
+      <button class="btn btn-primary btn-block" data-act="attackUse" data-id="${a.id}">Atacar (gasta a ação do turno)</button>
+      <p class="meta" style="margin:0">Os dados você rola na mesa. O app diz o que rolar e marca a ação.</p>
+      <button class="btn btn-block" data-act="inner" data-view="from" data-id="${a.id}">De onde vem o ${signed(a.hit)}</button></div>`
   } else if (L.id === 'rule') {
     const r = byId(RULES, L.rid)
     inner = head(r.name) + `<div class="sheet-body"><p class="eyebrow">${r.kind}</p><p style="margin:0">${esc(r.text)}</p></div>`
-  } else if (L.id === 'search') {
-    inner = head('Buscar na ficha') + `<div class="sheet-body"><label class="field-label" for="search-q">Regras, ações, condições, itens<input id="search-q" type="text" autocomplete="off" value="${esc(L.q ?? '')}" placeholder="Ex.: agarrar, caído, descanso"></label><div class="list" id="search-results" aria-live="polite">${searchResults(L.q)}</div></div>`
+  } else if (L.id === 'notas') {
+    inner = head('Notas da sessão') + `<div class="sheet-body"><label class="field-label" for="notes">Anotações<textarea id="notes" class="field" placeholder="O nome da taverna, a dívida com o anão…">${esc(S.play.notes)}</textarea></label><p class="meta" style="margin:0">O histórico de rolagens também fica aqui (fora do protótipo).</p></div>`
   } else if (L.id === 'rest') {
-    inner = head('Descanso') + `<div class="sheet-body"><button class="choice" data-act="restShort"><span class="choice-name">Descanso curto</span><span class="choice-line">Pelo menos 1 hora. Gaste Dados de Vida para recuperar PV. Retomar o Fôlego volta.</span></button><button class="choice" data-act="restLong"><span class="choice-name">Descanso longo</span><span class="choice-line">Pelo menos 8 horas. PV cheios e metade dos Dados de Vida de volta.</span></button></div>`
+    inner = head('Descanso') + `<div class="sheet-body">${opt({ ind: false, act: 'restShort', id: 'short', name: 'Descanso curto', line: 'Pelo menos 1 hora. Gaste Dados de Vida para recuperar PV. Retomar o Fôlego volta.' })}${opt({ ind: false, act: 'restLong', id: 'long', name: 'Descanso longo', line: 'Pelo menos 8 horas. PV cheios e metade dos Dados de Vida de volta.' })}</div>`
   }
-  return `<div class="backdrop" data-act="closeLayer"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${L.id}">${inner}</div>`
+  return `<div class="backdrop" data-act="closeLayer"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(L.id)}">${inner}</div>`
 }
-const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-function searchResults(q) {
-  const term = fold(q)
-  const hits = RULES.filter(r => !term || fold(`${r.name} ${r.kind} ${r.text}`).includes(term))
-  return hits.map(r => `<button class="choice" data-act="inner" data-view="rule" data-id="${r.id}"><span class="choice-name">${r.name}</span><span class="choice-line">${r.kind}</span></button>`).join('') || '<div class="empty">Nada encontrado.</div>'
-}
-function vToast() { return S.toast ? `<div class="toast" style="bottom:${S.view === 'creator' || S.view === 'gallery' ? 128 : 84}px" role="status"><span>${esc(S.toast.text)}</span>${S.toast.undoable ? '<button data-act="undo">Desfazer</button>' : ''}</div>` : '' }
+function vToast() { return S.toast ? `<div class="toast" style="bottom:${S.view === 'play' ? 84 : 128}px" role="status"><span>${esc(S.toast.text)}</span>${S.toast.undoable ? '<button data-act="undo">Desfazer</button>' : ''}</div>` : '' }
 
-/* ---------- Roteiro de teste ---------- */
+/* ---------- Roteiro de teste (rodada 2) ---------- */
 const TASKS = [
-  { id: 't1', text: 'Crie um guerreiro de nível 1, de qualquer raça, até a ficha pronta.', goal: 'Meta: até 32 toques (hoje: 47).' },
-  { id: 't2', text: 'Pela Revisão de uma ficha (⋯ › Editar ficha), troque o antecedente e volte.', goal: 'O "Alterar" leva e traz de volta?' },
-  { id: 't3', text: 'No jogo do Borin: tome 7 de dano.', goal: 'Meta: 3 toques.' },
-  { id: 't4', text: 'Veja o que rolar para atacar com a Espada Longa e de onde vem o +5.', goal: 'Meta: até 3 toques.' },
-  { id: 't5', text: 'Fixe a Besta Leve nos favoritos.', goal: 'Meta: 1 toque.' },
-  { id: 't6', text: 'Ache a regra de Agarrar.', goal: 'Meta: 2 toques e a digitação.' },
-  { id: 't7', text: 'Marque a condição Caído e depois tire.', goal: 'Meta: 2 toques cada.' },
-  { id: 't8', text: 'Troque as abas para "em cima" (aqui embaixo) e repita a tarefa 4. Qual posição você preferiu?', goal: 'Anote a preferência.' },
+  { id: 'a', text: 'Crie um guerreiro de nível 1 até a ficha pronta, com a Ajuda desligada.', goal: 'Meta: até 32 toques (rodada 1: 61; hoje no app: 47).' },
+  { id: 'b', text: 'Comece outro personagem e toque em Ajuda, no topo do criador. Veja a Classe, o Antecedente e os Atributos com ela ligada.', goal: 'O destaque ajuda? A tela fica limpa com ela desligada?' },
+  { id: 'c', text: 'No jogo do Borin, ache a regra de Agarrar.', goal: 'Meta: até 3 toques (rodada 1: 10).' },
+  { id: 'd', text: 'Marque a condição Caído e abra o ataque da Espada Longa. Depois tire o Caído.', goal: 'Dá para ver o que o Caído muda no ataque?' },
+  { id: 'e', text: 'Abas do jogo: toque em "Em cima" logo abaixo destas tarefas, volte ao jogo e role a aba Ações até o fim. Depois toque em "Embaixo" e faça o mesmo.', goal: 'Qual posição você prefere, e por quê?' },
 ]
 function vPanel() {
   const T = S.task
   return `
-  <h2>Roteiro de teste</h2>
-  <p class="small" style="margin:0">Protótipo de <b>estrutura</b> (Fase B4): a ordem das etapas, as folhas, a Revisão e o jogo. O visual final vem depois. Inicie uma tarefa: o protótipo conta os seus toques até "Terminei".</p>
-  <div class="group"><b>Abas do jogo</b><div class="chips" role="radiogroup"><button class="chip" role="radio" aria-checked="${S.tabsPos === 'bottom'}" data-act="tabsPos" data-id="bottom">Embaixo</button><button class="chip" role="radio" aria-checked="${S.tabsPos === 'top'}" data-act="tabsPos" data-id="top">Em cima (fixas)</button></div></div>
+  <h2>Roteiro de teste · rodada 2</h2>
+  <p class="small" style="margin:0">O que mudou desde a rodada 1: a tela fica limpa e a ajuda só aparece quando você liga; escolheu, vê só o escolhido; o que já é seu é texto, o que é para escolher tem marcador e contador; Regras virou aba com busca; o Caído muda o ataque. Inicie uma tarefa: o protótipo conta os seus toques até "Terminei".</p>
   ${TASKS.map((t, i) => { const r = T.results[t.id]; const active = T.active === t.id; return `
   <div class="task" data-state="${active ? 'active' : r != null ? 'done' : 'idle'}"><p><b>${i + 1}.</b> ${t.text}</p><p class="meta">${t.goal}${r != null ? ` · Seu resultado: <b style="color:var(--ink)">${r} toques</b>` : ''}</p>
+    ${t.id === 'e' ? `<div class="picks" role="radiogroup" aria-label="Posição das abas">${pick({ role: 'radio', checked: S.tabsPos === 'top', act: 'tabsPos', id: 'top', name: 'Em cima' })}${pick({ role: 'radio', checked: S.tabsPos === 'bottom', act: 'tabsPos', id: 'bottom', name: 'Embaixo' })}</div>` : ''}
     <div class="row">${active ? `<span class="grow small">Contando: ${T.taps} toques</span><button class="btn btn-primary" data-panel="stop">Terminei</button>` : `<button class="btn" data-panel="start" data-id="${t.id}">${r != null ? 'Refazer' : 'Iniciar'}</button>`}</div>
     <textarea aria-label="Anotação da tarefa ${i + 1}" data-note="${t.id}" placeholder="O que travou, o que gostou…">${esc(T.notes[t.id] ?? '')}</textarea></div>` }).join('')}
   <button class="btn btn-primary" data-panel="copy">Copiar resultados</button>
   <p class="small" role="status" style="margin:0;color:var(--success)">${S.copyMsg ?? ''}</p>
   ${S.copyText ? `<label class="field-label" for="copy-box">Não deu para copiar sozinho: selecione o texto abaixo e copie.<textarea id="copy-box" readonly>${esc(S.copyText)}</textarea></label>` : ''}
   <button class="btn" data-panel="reset">Recomeçar o protótipo</button>
-  <p class="meta">Os resultados e anotações ficam só neste navegador. "Copiar resultados" junta tudo num texto para colar na conversa.</p>`
+  <p class="meta">Os resultados e anotações ficam só neste navegador.</p>`
 }
 function vPill() { const T = S.task; if (!T.active) return ''; const i = TASKS.findIndex(t => t.id === T.active); return `<div id="task-pill"><span>Tarefa ${i + 1} · ${T.taps} toques</span><button data-panel="stop">Terminei</button></div>` }
 
 /* ---------- Render ---------- */
 let lastScreenKey = ''
-function screenKey() { return S.view + ':' + (S.view === 'creator' ? S.step : S.view === 'play' ? S.play.tab : '') }
+const screenKey = () => S.view + ':' + (S.view === 'creator' ? S.step + (S.browse[S.step] ? '+lista' : '') : S.view === 'play' ? S.play.tab : '')
 function render() {
   const scroller = document.getElementById('scroller'), key = screenKey()
   const keepScroll = key === lastScreenKey && !wantTop ? scroller.scrollTop : 0
-  const focusedId = document.activeElement?.id, focusedAct = document.activeElement?.dataset?.act, focusedDataId = document.activeElement?.dataset?.id
+  const active = document.activeElement, focusedId = active?.id, focusedAct = active?.dataset?.act, focusedDataId = active?.dataset?.id
   scroller.innerHTML = S.view === 'gallery' ? vGallery() : S.view === 'creator' ? vCreator() : S.view === 'ready' ? vReady() : vPlay()
   document.getElementById('overlay').innerHTML = vLayer() + vToast() + vPill()
   const panelEl = document.getElementById('test-panel')
-  if (!panelEl.contains(document.activeElement) || document.activeElement.tagName !== 'TEXTAREA') panelEl.innerHTML = vPanel()
+  if (!(panelEl.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) panelEl.innerHTML = vPanel()
   scroller.scrollTop = keepScroll; wantTop = false; lastScreenKey = key
-  const again = (focusedId && document.getElementById(focusedId)) || (focusedAct && document.querySelector(`[data-act="${focusedAct}"]${focusedDataId ? `[data-id="${CSS.escape(focusedDataId)}"]` : ''}`))
+  const again = (focusedId && document.getElementById(focusedId)) || (focusedAct && document.querySelector(`#device [data-act="${focusedAct}"]${focusedDataId ? `[data-id="${CSS.escape(focusedDataId)}"]` : ''}`))
   if (again && again !== document.body) again.focus({ preventScroll: true })
-  if (S.layer?.kind === 'sheet' && !document.querySelector('.sheet').contains(document.activeElement)) document.querySelector('.sheet input, .sheet button')?.focus({ preventScroll: true })
+  if (S.layer?.kind === 'sheet' && !document.querySelector('.sheet')?.contains(document.activeElement)) document.querySelector('.sheet input, .sheet textarea, .sheet button')?.focus({ preventScroll: true })
   updateCompact()
 }
+// O topo do jogo encolhe ao rolar. A folga entre os dois limites evita o tremor: encolher diminui a página e puxaria a rolagem de volta.
+let compact = false
 function updateCompact() {
   const head = document.getElementById('play-head'); if (!head) return
-  const scroller = document.getElementById('scroller')
-  head.classList.toggle('compact', scroller.scrollTop > 60)
+  const scroller = document.getElementById('scroller'), top = scroller.scrollTop
+  if (top > 80) compact = true; else if (top < 8) compact = false
+  head.classList.toggle('compact', compact)
   scroller.style.setProperty('--head-h', head.offsetHeight + 'px')
 }
 
 /* ---------- Eventos ---------- */
+const device = document.getElementById('device'), panel = document.getElementById('test-panel')
 document.getElementById('scroller').addEventListener('scroll', updateCompact, { passive: true })
-document.getElementById('device').addEventListener('click', e => {
-  if (S.task.active && !e.target.closest('#task-pill')) { S.task.taps += 1 }
+device.addEventListener('click', e => {
+  if (e.target.closest('[data-panel="stop"]')) { const T = S.task; T.results[T.active] = T.taps; T.active = null; store.set('results-r2', T.results); render(); return }
+  if (S.task.active) S.task.taps += 1
   const el = e.target.closest('[data-act]')
-  if (el && !el.closest('#test-panel') && el.getAttribute('aria-disabled') !== 'true') act(el.dataset.act, el)
+  if (el && el.getAttribute('aria-disabled') !== 'true') act(el.dataset.act, el)
   else if (S.task.active) { const pill = document.getElementById('task-pill'); if (pill) pill.firstElementChild.textContent = `Tarefa ${TASKS.findIndex(t => t.id === S.task.active) + 1} · ${S.task.taps} toques` }
 })
-document.getElementById('device').addEventListener('input', e => {
-  if (e.target.id === 'char-name') { S.draft.name = e.target.value; const foot = document.querySelector('.wiz-foot'); if (foot) { const p = foot.querySelector('.pending'); if (p && S.draft.name.trim()) p.remove() } }
+device.addEventListener('input', e => {
+  if (e.target.id === 'char-name') { S.draft.name = e.target.value; if (S.draft.name.trim()) document.querySelector('.wiz-foot .pending')?.remove() }
   if (e.target.id === 'notes') S.play.notes = e.target.value
-  if (e.target.id === 'search-q') { S.layer.q = e.target.value; document.getElementById('search-results').innerHTML = searchResults(S.layer.q) }
+  if (e.target.id === 'rules-q') { S.play.rulesQ = e.target.value; document.getElementById('rules-results').innerHTML = rulesList(S.play.rulesQ) }
 })
-document.getElementById('device').addEventListener('keydown', e => {
+device.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.layer) { if (S.layer.stack?.length) S.layer.stack.pop(); else closeLayer(); render() }
   if (e.key === 'Enter' && e.target.id === 'hp-value') act('hpApply')
 })
-const panel = document.getElementById('test-panel')
 panel.addEventListener('click', e => {
+  const actEl = e.target.closest('[data-act]'); if (actEl) { act(actEl.dataset.act, actEl); return }
   const b = e.target.closest('[data-panel]'); if (!b) return
   const T = S.task
   if (b.dataset.panel === 'start') { T.active = b.dataset.id; T.taps = 0; panel.classList.remove('open') }
-  if (b.dataset.panel === 'stop') { T.results[T.active] = T.taps; T.active = null; store.set('results', T.results) }
+  if (b.dataset.panel === 'stop') { T.results[T.active] = T.taps; T.active = null; store.set('results-r2', T.results) }
   if (b.dataset.panel === 'copy') {
-    const lines = ['Protótipo Grimório: resultados do roteiro', `Abas do jogo escolhidas no painel: ${S.tabsPos === 'bottom' ? 'embaixo' : 'em cima'}`]
-    TASKS.forEach((t, i) => {
-      lines.push(`${i + 1}. ${t.text}`, `   Toques: ${T.results[t.id] ?? 'não feita'} (${t.goal})`)
-      if (T.notes[t.id]) lines.push(`   Anotação: ${T.notes[t.id]}`)
-    })
+    const lines = ['Protótipo Grimório: resultados do roteiro, rodada 2', `Abas do jogo no fim do teste: ${S.tabsPos === 'bottom' ? 'embaixo' : 'em cima'}`, `Ajuda: ${S.help ? 'ligada' : 'desligada'} no fim do teste`]
+    TASKS.forEach((t, i) => { lines.push(`${i + 1}. ${t.text}`, `   Toques: ${T.results[t.id] ?? 'não feita'} (${t.goal})`); if (T.notes[t.id]) lines.push(`   Anotação: ${T.notes[t.id]}`) })
     const text = lines.join('\n')
-    S.copyText = null
+    S.copyText = null; S.copyMsg = null
     const copied = navigator.clipboard?.writeText(text)
     if (copied) copied.then(() => { S.copyMsg = 'Copiado. Agora é só colar na conversa.'; render() }, () => { S.copyText = text; render(); document.getElementById('copy-box')?.select() })
     else { S.copyText = text; render(); document.getElementById('copy-box')?.select(); return }
   }
-  if (b.dataset.panel === 'reset') { S.view = 'gallery'; S.draft = newDraft(); S.created = []; S.play = { tab: 'acoes', hp: BORIN.hpMax, conditions: [], favorites: [], turn: {}, secondWind: 1, hitDice: 1, notes: '', log: [] }; S.undo = []; closeLayer() }
+  if (b.dataset.panel === 'reset') { S.view = 'gallery'; S.draft = newDraft(); S.created = []; S.play = newPlay(); S.undo = []; S.browse = {}; closeLayer() }
   render()
 })
-panel.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) act(el.dataset.act, el) })
-panel.addEventListener('input', e => { const id = e.target.dataset.note; if (id) { S.task.notes[id] = e.target.value; store.set('notes', S.task.notes) } })
-document.getElementById('overlay').addEventListener('click', e => { if (e.target.closest('[data-panel="stop"]')) { const T = S.task; T.results[T.active] = T.taps; T.active = null; store.set('results', T.results); render() } })
+panel.addEventListener('input', e => { const id = e.target.dataset.note; if (id) { S.task.notes[id] = e.target.value; store.set('notes-r2', S.task.notes) } })
 document.getElementById('test-toggle').addEventListener('click', () => panel.classList.toggle('open'))
 render()
 </script>

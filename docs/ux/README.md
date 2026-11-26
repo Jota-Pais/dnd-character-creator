@@ -21,8 +21,8 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
 |---|---|---|
 | B1. Arquitetura de informação | `arquitetura.md` | Feito em 2026-11-26 |
 | B2. Fluxos | `fluxos.md` | Feito em 2026-11-26 |
-| B3. Esboços | Dentro do protótipo | Próximo |
-| B4. Protótipo testado pelo dono | Protótipo navegável | Próximo |
+| B3. Esboços | Dentro do protótipo | Feito em 2026-11-26 |
+| B4. Protótipo testado pelo dono | Protótipo navegável (fonte em `scripts/ux/prototipo/`; publicado no claude.ai, com o link com o dono), com roteiro de 8 tarefas e contador de toques | Publicado em 2026-11-26; esperando o teste do dono |
 | B5. Visual Grimório | Telas em alta fidelidade | Depois do B4 |
 | B6. O padrão escrito | DESIGN.md reescrito | Depois do B5 |
 
@@ -39,3 +39,5 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
    | `node node_modules/tsx/dist/cli.mjs scripts/ux/shots.mts` | Tira as fotos das telas | `.ux/shots/`, fora do git |
    | `node node_modules/tsx/dist/cli.mjs scripts/ux/journey-creator.mts` | Mede a jornada do guerreiro de nível 1 | No terminal |
    | `node node_modules/tsx/dist/cli.mjs scripts/ux/journey-play.mts` | Mede as tarefas de mesa | No terminal |
+
+**O protótipo** não precisa de servidor. `node node_modules/tsx/dist/cli.mjs scripts/ux/prototipo/montar.mts` gera `.ux/prototipo-grimorio.html`, uma página só, com os dados do app embutidos. Ela é publicada para o dono testar.

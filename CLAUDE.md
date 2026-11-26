@@ -6,6 +6,24 @@ Qualquer pessoa que decida jogar D&D — mesmo pela primeira vez — deve conseg
 
 Toda decisão de produto e design serve a esse objetivo: guiar o iniciante sem tirar dele o controle, esconder a complexidade das regras (mas nunca as escolhas) e tornar a criação um momento divertido — não uma lição de casa.
 
+## Redesenho em curso: Grimório (desde 2026-11-26)
+
+O app inteiro vai ser redesenhado, UX e UI, por decisão do dono: "algo mais prático e profissional", com pesquisa antes do retrabalho. O plano tem três fases, cada uma com portão de aprovação do dono:
+
+1. **Pesquisa:** jornadas medidas, avaliação heurística, Construção Rápida do PHB e sessões com a turma. A síntese fica em `docs/ux/`.
+2. **Desenho:** arquitetura de informação, fluxos, esboços, protótipo testado com a turma e o visual.
+3. **Construção:** no branch `grimorio`, publicado **de uma vez** no fim.
+
+Decisões tomadas:
+- **Nome:** o app passa a se chamar **Grimório**. Entra com a construção, pelo `core/brand.ts`; até lá a tela diz "Criador de Ficha".
+- **Visual:** "Grimório refinado, mais minimalista", com um tema só (escuro).
+- **Sistemas:** um padrão só; cada sistema muda apenas o emblema.
+
+**Enquanto durar:**
+- Nenhuma tela nova ou mexida de tela entra na `main`. Ela espera o redesenho ou vai direto ao branch `grimorio`.
+- Regra, API, dados e correções continuam entrando na `main` normalmente.
+- O padrão visual e as regras de código das seções abaixo (cores, componentes, acessibilidade) valem para o app de hoje até a construção substituí-los.
+
 ## Arquitetura
 
 - **Front e back separados, com banco e login** (decisão do dono de 2026-11-21; ver "Conta e sincronização" abaixo e `docs/servidor-e-sincronizacao.md`): o site (`apps/web`, SPA) e a API (`apps/api`, Express + Prisma + Postgres), com o contrato entre os dois num pacote (`packages/contracts`). A mesma pessoa vê as suas fichas em qualquer aparelho, e o dono tem um banco com as fichas criadas

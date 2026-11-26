@@ -15,6 +15,19 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
 
 **Portão:** passou em 2026-11-26. A Fase B começa.
 
+## Fase B — Desenho
+
+| Passo | Documento | Estado |
+|---|---|---|
+| B1. Arquitetura de informação | `arquitetura.md` | Feito em 2026-11-26 |
+| B2. Fluxos | `fluxos.md` | Feito em 2026-11-26 |
+| B3. Esboços | Dentro do protótipo | Próximo |
+| B4. Protótipo testado pelo dono | Protótipo navegável | Próximo |
+| B5. Visual Grimório | Telas em alta fidelidade | Depois do B4 |
+| B6. O padrão escrito | DESIGN.md reescrito | Depois do B5 |
+
+**Portão:** o dono aprova o protótipo testado e as telas finais. Só então começa o código.
+
 ## Como rodar os roteiros
 
 1. Subir a API: `npm run dev:api:local`.

@@ -11,9 +11,9 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
 | A3. Construção Rápida | `../regras-construcao-rapida.md` | Feito em 2026-11-26 |
 | Comparação com outros apps e guias | `referencias.md` | Feito em 2026-11-26 |
 | A4. Os relatos da turma | `../playtest-feedback.md` (34 relatos de uso). Sem questionário nem sessão: o testador é o dono | Lido em 2026-11-26 |
-| A5. Síntese | `pesquisa.md` | Feito em 2026-11-26; esperando a aprovação do dono |
+| A5. Síntese | `pesquisa.md` | Aprovada em 2026-11-26, com as decisões do dono (seção 4) |
 
-**Portão:** o dono aprova a síntese antes da Fase B.
+**Portão:** passou em 2026-11-26. A Fase B começa.
 
 ## Como rodar os roteiros
 

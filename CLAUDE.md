@@ -14,6 +14,23 @@ O app inteiro vai ser redesenhado, UX e UI, por decisão do dono: "algo mais pr�
 2. **Desenho:** arquitetura de informação, fluxos, esboços, protótipo testado pelo dono e o visual.
 
 **O testador é o dono** (decisão de 2026-11-26). A turma não faz questionário nem sessão de teste: é usuária, e o que ela relata em uso entra em `docs/playtest-feedback.md`.
+
+**Decisões de experiência que fecharam a pesquisa** (2026-11-26; `docs/ux/pesquisa.md`, seção 4):
+- **Criação:** sem criação rápida, só o Passo a passo.
+- **Nova ordem do criador do D&D:**
+  1. Classe
+  2. Raça
+  3. Antecedente
+  4. Atributos (e Aprimoramentos)
+  5. Perícias, ferramentas e idiomas, numa etapa só
+  6. Magias
+  7. Equipamento
+  8. Revisão
+  9. Nome
+
+  A etapa vazia não aparece, e o "Continuar" avisa na hora o que falta.
+- **Jogo:** abas embaixo no celular, topo que encolhe e Regras como busca.
+- **Extras que entram:** favoritos no jogo e o selo de ficha pronta.
 3. **Construção:** no branch `grimorio`, publicado **de uma vez** no fim.
 
 Decisões tomadas:

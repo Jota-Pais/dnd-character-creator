@@ -59,7 +59,6 @@ Ordem por impacto na visão do produto (uma ficha em poucos minutos, com control
 | Medida (celular) | Hoje | Meta |
 |---|---|---|
 | Guerreiro humano de nível 1, Passo a passo | 47 toques, 18 rolagens, 13 telas, 2 voltas, 2 telas vazias | ≤ 32 toques, ≤ 6 rolagens, 0 voltas forçadas, 0 telas vazias |
-| Guerreiro humano de nível 1, Rápido | — | ≤ 12 toques |
 | Pendência avisada | Só na Revisão | Na etapa, no toque em "Continuar" |
 | Botão principal | Muda de cor; reprova o contraste em 6 classes | Uma cor só, ≥ 4,5:1 em todas as etapas |
 | Na mesa, com a aba certa aberta | 1 a 2 rolagens por tarefa | 0 rolagens para dano, cura, o que rolar e conjurar |
@@ -67,13 +66,27 @@ Ordem por impacto na visão do produto (uma ficha em poucos minutos, com control
 | Conjurar | 3 toques a partir da aba | 2 toques a partir da aba (Conjurar + nível) |
 | Alvos de toque | Glifos de 35 px | Todos ≥ 44 px |
 
-## 4. Decisões para o dono
+## 4. Decisões do dono (2026-11-26) — fecham a Fase A
 
-1. Criação Rápida no nível 1, pelo livro (C1).
-2. A nova ordem das etapas do D&D, com perícias, ferramentas e idiomas numa etapa só (C2).
-3. "Continuar" que avisa na hora, com "Deixar para depois" (C5).
-4. No jogo: abas embaixo (testadas no protótipo), cabeçalho que encolhe e Regras como busca (J1, J2, J6).
-5. Os extras: toques finais e "Surpreenda-me" agora; favoritos depois (C7, C10, J3).
-6. As metas da seção 3.
+| Tema | Decisão |
+|---|---|
+| Criação Rápida (C1) | **Não.** Só o Passo a passo. Sem o Rápido, o "Surpreenda-me" (C10) também sai. A Construção Rápida digitalizada continua útil como recomendação dentro do Passo a passo (C4: "Recomendado para começar", com a fonte do livro) |
+| Ordem das etapas do D&D (C2) | **A nova ordem**, na seguinte sequência: <ol><li>Classe</li><li>Raça</li><li>Antecedente</li><li>Atributos (+ Aprimoramentos, se houver)</li><li>Perícias, ferramentas e idiomas</li><li>Magias (só quem conjura)</li><li>Equipamento</li><li>Revisão</li><li>Nome</li></ol>Etapa sem nada a fazer não aparece. Cada etapa mostra o que falta. Como os toques finais ficaram de fora, a última etapa é só o nome |
+| Jogo (J1, J2, J6) | **Reorganizar:** abas embaixo no celular (4 ou 5, testadas contra "em cima fixas" no protótipo), topo que encolhe para uma linha ao rolar, Regras como busca dentro da ficha |
+| Extras | **Entram:** favoritos no jogo (J3) e ficha pronta com selo (C6). **Ficam de fora:** os toques finais (C7) e o "Surpreenda-me" (C10) |
 
-Aprovadas, a Fase B começa pela arquitetura de informação e pelos fluxos, já com estas decisões.
+**Seguem como recomendado na seção 2**, porque o dono não pediu mudança:
+- "Continuar" que avisa na hora o que falta, com "Resolver agora" e "Deixar para depois" (C5);
+- etapas que se contam e somem quando vazias (C3);
+- decisão informada nos catálogos (C4);
+- níveis acima do 1º em seções (C8);
+- jargão explicado ao lado (C9);
+- número na linha com marca de efeito (J4);
+- agir de dentro da folha, sem empilhar (J5);
+- PV sempre alcançável (J7);
+- galeria enxuta (G1);
+- "Novo personagem" escolhendo o sistema (G2).
+
+**As metas da seção 3 valem sem a linha do Rápido.** Os favoritos são um campo novo no estado de jogo, então `PLAY_STATE_SYNC_SCHEMA` sobe.
+
+A Fase B começa pela arquitetura de informação e pelos fluxos, com estas decisões.

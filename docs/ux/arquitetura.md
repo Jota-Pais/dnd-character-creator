@@ -1,6 +1,8 @@
 # Arquitetura de informação (redesenho, Fase B, passo B1)
 
 > 2026-11-26, sobre as decisões do dono em `pesquisa.md` (seção 4). É o mapa do app: os lugares, o que mora em cada um, como se anda entre eles e que tipo de recipiente cada coisa usa. Os fluxos passo a passo estão em `fluxos.md`. Tudo aqui é desenho de tela: as regras e os dados não mudam.
+>
+> Revista no mesmo dia com as decisões da rodada 1 do teste do dono (`teste-dono.md`): a Ajuda opcional, o foco no escolhido, o fixo e a escolha com aparências diferentes, e Regras como aba.
 
 ## 1. O mapa
 
@@ -15,7 +17,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
    │                   │
    │                   └── Ficha pronta (o selo) ── Jogar · Imprimir · Ajustar
    │
-   ├── Jogo (D&D) ── Ações · Testes · Magia · Estado · Notas ── busca · folhas
+   ├── Jogo (D&D) ── Ações · Testes · Magia · Estado · Regras ── ⋯ (Notas) · folhas
    │
    └── Impressão (prévia) ── Imprimir / Salvar PDF
 ```
@@ -65,6 +67,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 - ← volta pelo caminho desta visita.
 - O título da etapa ("Antecedente") e "3 de 8", com uma barra fina de progresso.
 - **Tocar no título abre a lista de etapas (folha):** cada etapa com o estado (feita, "falta 2", atual). A etapa que não se aplica não aparece.
+- **"Ajuda"**, desligada por padrão. A preferência fica no aparelho.
 
 **No computador**
 - A lista de etapas fica na lateral, sempre à vista, com o mesmo estado.
@@ -73,7 +76,21 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 **Corpo de cada etapa**
 - Uma linha do que ela dá ("Seu antecedente dá 2 perícias e uma característica").
 - O conteúdo: um catálogo, uma distribuição de números ou escolhas agrupadas por fonte.
-- **Nos catálogos, a sugestão do livro com a fonte**, só quando o livro sugere. A Construção Rápida dá o antecedente, o maior e o segundo atributo e, em algumas classes, as magias iniciais da classe escolhida (`docs/regras-construcao-rapida.md`). Sem sugestão do livro, não há "recomendado". A exceção é o selo "Bom para iniciantes" das classes e raças, que já existe e é do app.
+- **O catálogo vira foco depois da escolha.** A lista aparece até a escolha. Depois, a etapa mostra só a opção escolhida:
+  - o nome e "Trocar", que volta à lista;
+  - o que ela dá ("Você ganha");
+  - o que vem nos próximos níveis;
+  - as escolhas que ela abre na própria etapa (o estilo de luta, a sub-raça).
+
+**O fixo e a escolha têm aparências diferentes**
+- O que a pessoa já tem é texto simples, numa lista de rótulo e valor ("Você ganha", "Você já tem"), sem caixa nem marcador.
+- O que é para escolher tem marcador (círculo para uma opção, quadrado para várias) e, no título do grupo, o contador ("escolha 2", "feito").
+
+**Ajuda (opcional).** Desligada, a etapa não tem selo nem sugestão. Uma linha na etapa Classe diz onde a Ajuda está. Ligada, ela mostra em destaque forte:
+- um aviso dourado no topo da etapa;
+- o selo "Boa para começar" nas classes e raças (é do app, não do livro), que vêm primeiro;
+- **a sugestão do livro com a página, só quando o livro sugere.** A Construção Rápida dá o antecedente, o maior e o segundo atributo e, em algumas classes, as magias iniciais (`docs/regras-construcao-rapida.md`). Onde o livro não sugere, como no equipamento, a Ajuda diz isso;
+- uma frase que explica o termo da etapa (o modificador, a perícia).
 
 **Rodapé fixo**
 - "Voltar" (fantasma) e "Continuar" (ouro, a mesma cor em toda etapa).
@@ -87,7 +104,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 ### Jogo (D&D)
 
 **Topo**
-- ← Personagens, o nome, a busca (🔍, vira ícone), desfazer e as configurações.
+- ← Personagens, o nome, desfazer e o "⋯" (Notas da sessão e as configurações).
 - **Os números:** o PV com a barra, CA, deslocamento, iniciativa, percepção passiva, inspiração e descanso, mais os chips de efeito, condição e concentração.
 - **Ao rolar, o topo encolhe para uma linha:** o PV com a barra, a CA e os chips. Um toque o abre de novo.
 
@@ -97,7 +114,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 - **O painel sai do meio da página,** e isso devolve ~220 px ao conteúdo.
 
 **Abas**
-- Embaixo no celular, ao alcance do polegar: **Ações · Testes · Magia · Estado · Notas** (Magia só para quem conjura).
+- Embaixo no celular, ao alcance do polegar: **Ações · Testes · Magia · Estado · Regras** (Magia só para quem conjura).
 - No computador, abas na lateral e conteúdo em colunas.
 - **A posição embaixo ou em cima fixa** se decide no protótipo.
 
@@ -109,9 +126,13 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 | **Testes** | Atributos, resistências e perícias |
 | **Magia** | Espaços e grimório |
 | **Estado** | Efeitos ativos, condições, exaustão, concentração, descansos, equipamento vestido, bolsa e recursos |
-| **Notas** | Nota livre e histórico de rolagens |
+| **Regras** | A busca no topo, e as regras agrupadas (ações em combate, condições, as da sua ficha, descanso) |
 
-**Regras viram busca.** A lupa procura regras, magias, ações, itens e características em toda a ficha, e abre a folha do resultado.
+**Notas da sessão** (a nota livre e o histórico de rolagens) ficam no "⋯" do topo, numa folha.
+
+**Regras é uma aba com busca.** Na rodada 1, a lupa no topo passou despercebida. A busca procura regras, magias, ações, itens e características em toda a ficha, e abre a folha do resultado.
+
+**A condição mostra o que muda na jogada.** O Caído põe "desvantagem" na linha de cada ataque, e a folha do ataque diz como rolar ("Role 2d20 e use o menor"). A folha também tem "Atacar", que marca a ação do turno. Os dados continuam na mesa: o app diz o que rolar.
 
 **Favoritos.** A ★ na linha de qualquer ação, ataque, magia ou teste a fixa no topo de Ações. Fica no estado de jogo, por ficha, e sincroniza.
 
@@ -128,9 +149,9 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 | 1 | Classe | <ul><li>A classe e o nível.</li><li>"Adicionar classe" (multiclasse), com a divisão de níveis.</li><li>A subclasse, quando o nível a alcança.</li><li>As escolhas de classe por nível, em seções recolhíveis com contador: estilo de luta, opções de progressão, invocações.</li></ul> |
 | 2 | Raça | A raça e a sub-raça (e o ancestral do draconato). Só isso: as escolhas que a raça abre vão às etapas donas delas |
 | 3 | Antecedente | O antecedente, a característica dele e a especialidade opcional (1d8) |
-| 4 | Atributos | <ul><li>O método e a distribuição, com a sugestão da Construção Rápida: só o maior e o segundo valor, que é o que o livro diz.</li><li>O bônus racial à escolha: meio-elfo, humano variante.</li><li>Os incrementos de nível e os talentos, incluindo o do humano variante, numa seção "Aprimoramentos" que só aparece quando há.</li></ul> |
+| 4 | Atributos | <ul><li>O método e a distribuição. Com a Ajuda ligada, a sugestão da Construção Rápida: só o maior e o segundo valor, que é o que o livro diz.</li><li>O bônus racial à escolha: meio-elfo, humano variante.</li><li>Os incrementos de nível e os talentos, incluindo o do humano variante, numa seção "Aprimoramentos" que só aparece quando há.</li></ul> |
 | 5 | Perícias, ferramentas e idiomas | **Tudo o que dá perícia, ferramenta ou idioma, junto e agrupado por fonte:** <ul><li>a classe e cada classe da multiclasse;</li><li>a raça;</li><li>o antecedente;</li><li>a subclasse;</li><li>o talento.</li></ul>As já dadas aparecem como fixas, e a especialização também mora aqui. Como todas as fontes já foram escolhidas, a perícia repetida não acontece no caminho comum |
-| 6 | Magias | Só quem conjura: truques e magias por classe, mais o truque da raça e o da subclasse, com o "Recomendado" da Construção Rápida |
+| 6 | Magias | Só quem conjura: truques e magias por classe, mais o truque da raça e o da subclasse. Com a Ajuda ligada, as magias que a Construção Rápida sugere |
 | 7 | Equipamento | <ul><li>O método: padrão ou riqueza.</li><li>No padrão, as opções da classe com o que cada uma dá (dano, CA, propriedades), sem recomendação, porque o livro não recomenda.</li><li>A arma "à escolha": com escudo, as de uma mão vêm primeiro, e as de duas mãos ficam com a nota de que não se ataca com elas usando o escudo.</li><li>Os itens à escolha do antecedente (os Dados de Osso ou o Baralho do Soldado).</li></ul> |
 | 8 | Revisão | <ul><li>"Conferir respostas": uma seção por etapa, com "Alterar".</li><li>As pendências no topo, com "Resolver".</li><li>Os números em grade, sem estourar.</li><li>As seções longas fechadas.</li></ul> |
 | 9 | Nome | "Como seu personagem se chama?", e "Concluir ficha" leva à ficha pronta |
@@ -157,9 +178,9 @@ O mesmo molde: etapa vazia não aparece, as perícias ficam numa etapa só e o n
 | Recipiente | Usado para | Regra |
 |---|---|---|
 | **Tela** | Entrar, Personagens, cada etapa do criador, Ficha pronta, Jogo, Impressão | Lugar para onde se vai. Tem "←" e entra na pilha do voltar |
-| **Folha** (de baixo para cima no celular, centralizada no computador) | <ul><li>Novo personagem.</li><li>A lista de etapas.</li><li>"Falta nesta etapa".</li><li>O detalhe da opção no celular.</li><li>No jogo: a entrada de PV, receita e "de onde vem", regra, Conjurar, Descanso, resultado da busca.</li></ul> | Ação rápida sobre o que está na tela, com "Fechar" visível. **Nunca uma folha sobre outra:** o próximo passo abre dentro da mesma folha, com "←" interno (receita → de onde vem → regra) |
+| **Folha** (de baixo para cima no celular, centralizada no computador) | <ul><li>Novo personagem.</li><li>A lista de etapas.</li><li>"Falta nesta etapa".</li><li>No jogo: a entrada de PV, receita e "de onde vem", regra, Conjurar, Descanso, resultado da busca, Notas da sessão.</li></ul>O detalhe da opção do catálogo não é folha: é a própria etapa, em foco no escolhido | Ação rápida sobre o que está na tela, com "Fechar" visível. **Nunca uma folha sobre outra:** o próximo passo abre dentro da mesma folha, com "←" interno (receita → de onde vem → regra) |
 | **Diálogo** | Excluir ficha; sair com alterações não enviadas; Nova sessão (apagar o histórico) | Só o que não se desfaz, com botões de verbo ("Excluir personagem" / "Manter") |
-| **Menu** | O "⋯" da ficha, a conta | Só ações secundárias, poucas |
+| **Menu** | O "⋯" da ficha, o "⋯" do jogo, a conta | Só ações secundárias, poucas |
 | **Aviso** (pé da tela) | O resultado de uma ação, com "Desfazer"; avisos de regra do jogo | Não rouba o foco e nunca é o único caminho para uma ação |
 
 ## 5. A pilha do voltar
@@ -180,7 +201,8 @@ O histórico do navegador continua de fora, por decisão já registrada no CLAUD
 
 - Os fluxos completos, com o caminho feliz e os bloqueios: criar, editar, jogar, conta.
 - **Os esboços em baixa fidelidade** das telas-chave, e o protótipo navegável que o dono testa (B4):
-  - a posição das abas do jogo, embaixo ou em cima fixa;
+  - a posição das abas do jogo, embaixo ou em cima fixa (a rodada 1 não decidiu: a tarefa estava mal escrita);
   - a folha "Falta nesta etapa";
   - a Revisão como "conferir respostas";
-  - a etapa de perícias por fonte.
+  - a etapa de perícias por fonte;
+  - desde a rodada 1, a Ajuda opcional, o foco no escolhido e a aba Regras.

@@ -18,28 +18,37 @@
 
 ## F2. Criar uma ficha de D&D de nível 1 (o caminho do iniciante)
 
+A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela ligada vem em cada etapa.
+
 1. **Personagens:** "Novo personagem" abre a folha, e o toque em **D&D 5e** abre o criador. (2 toques)
 2. **Classe:**
-   - As classes com o selo "Bom para iniciantes" vêm primeiro. O selo já existe hoje e é do app, não do livro.
-   - O detalhe abre numa folha, com o que a classe faz agora e nos próximos níveis.
-   - O toque no cartão escolhe. O nível já vem em 1.
-   - As escolhas de 1º nível da classe (o estilo de luta do guerreiro) aparecem logo abaixo, com contador.
+   - A lista das classes, sem selo, e uma linha que diz onde está a Ajuda.
+   - O toque escolhe, e a etapa passa a mostrar só a classe:
+     - o que ela dá ("Você ganha": pontos de vida, resistências, perícias, subclasse e as características de agora);
+     - os próximos níveis;
+     - o nível, que já vem em 1;
+     - as escolhas de 1º nível (o estilo de luta do guerreiro), com marcador e contador.
+   - "Trocar de classe" volta à lista. "Continuar".
+   - **Com a Ajuda:** as classes com o selo "Boa para começar" vêm primeiro e em destaque. O selo é do app, não do livro.
+3. **Raça:**
+   - A lista. O toque mostra só a raça, com o que ela dá e a sub-raça para escolher, quando houver. O humano já vem com o Padrão marcado.
    - "Continuar".
-3. **Raça:** o cartão, e a sub-raça quando houver. "Continuar".
 4. **Antecedente:**
-   - O "Recomendado para a sua classe" vem primeiro: o Soldado para o guerreiro, pela Construção Rápida.
-   - O toque escolhe. "Continuar".
+   - A lista. O toque mostra só o antecedente, com as perícias, as ferramentas e a característica.
+   - "Continuar".
+   - **Com a Ajuda:** a sugestão do livro para a classe vem primeiro e em destaque (o Soldado para o guerreiro, PHB p. 84).
 5. **Atributos:**
    - O método (Arranjo Padrão já marcado) e a distribuição por toque, sem `select`.
-   - "Usar a sugestão do livro" põe o maior valor em Força e o segundo em Constituição, num toque: é só o que a Construção Rápida diz. Os outros quatro continuam para o jogador distribuir, e tudo segue editável.
-   - O bônus racial à escolha, quando houver. "Continuar".
+   - O bônus racial à escolha, quando houver (meio-elfo, humano variante).
+   - "Continuar".
+   - **Com a Ajuda:** a sugestão do livro, num toque. O botão põe o maior valor em Força e o segundo em Constituição, que é só o que a Construção Rápida diz. Os outros quatro continuam para o jogador distribuir, e tudo segue editável.
 6. **Perícias, ferramentas e idiomas:**
-   - **Agrupadas por fonte:**
-     - "Da classe: escolha 2";
-     - "Do antecedente: Atletismo, Intimidação (já suas)";
-     - "Do antecedente: um conjunto de jogos";
-     - "Da raça: 1 idioma".
-   - Só aparece o que ainda dá para escolher; a perícia que outra fonte já dá vem como fixa.
+   - **"Você já tem", em texto:** as perícias e as ferramentas do antecedente e da raça, e os idiomas da raça.
+   - **As escolhas agrupadas por fonte,** cada grupo com o contador:
+     - "Perícias da classe (Guerreiro): escolha 2";
+     - "Ferramenta do antecedente (Soldado): um conjunto de jogos";
+     - "Idioma à escolha (Humano)".
+   - Só aparece o que ainda dá para escolher. A perícia que outra fonte já dá sai da lista, com uma linha que diz de onde ela vem.
    - "Continuar".
 7. **Magias:** não aparece para o guerreiro.
 8. **Equipamento:**
@@ -52,13 +61,18 @@
 
 **Meta:** ≤ 32 toques, ≤ 6 rolagens, 0 voltas forçadas e 0 telas vazias. Hoje são 47 toques, 18 rolagens, 2 voltas e 2 telas vazias.
 
+**Medido:**
+- O dono fez 61 toques na rodada 1, com o protótipo v2 (`teste-dono.md`).
+- O protótipo v3, no caminho do humano soldado, dá 31 toques.
+
 **Desvios e bloqueios**
 
 | Situação | Comportamento |
 |---|---|
 | "Continuar" com algo faltando | Abre a folha **"Falta nesta etapa"** (por exemplo, "Escolha mais 1 idioma"), com "Resolver agora" (fecha a folha e leva o foco ao item) e "Deixar para depois" (avança). A etapa fica marcada "falta 1" na lista de etapas |
 | Pular de etapa | Pela lista de etapas, a qualquer momento. A navegação continua livre (F19), e nada se perde |
-| "Concluir ficha" com pendência | Leva à Revisão, com as pendências no topo e um "Resolver" que vai direto a cada uma |
+| "Concluir ficha" sem nome | Abre "Falta nesta etapa" só com "Resolver agora": o Nome é a última etapa, então não há o que deixar para depois |
+| "Concluir ficha" com pendência em outra etapa | Leva à Revisão, com as pendências no topo e um "Resolver" que vai direto a cada uma |
 | Trocar algo que já tinha escolha dependente (outra classe com outras perícias) | As escolhas que deixam de valer não somem em silêncio: viram pendência com motivo, como hoje (CLAUDE.md, "Proficiência repetida") |
 
 ## F3. Criar uma ficha acima do nível 1, ou multiclasse
@@ -113,7 +127,8 @@ Os mesmos desvios do F2 valem aqui. O equipamento do Ordem é o caso mais denso 
 | Conjurar | Na aba Magia, "Conjurar" na magia, o nível na folha, "Conjurar" | 2 + o nível / 3 |
 | Pôr uma condição | No chip "＋ condição" do topo ou na aba Estado, a condição | 2 / 2, sem rolagem |
 | Descansar | "Descanso" no topo, curto ou longo, "Concluir" | 3 / 2 + rolagens |
-| Achar uma regra | A lupa, digitar, o resultado | 2 + a digitação / sem busca hoje |
+| Achar uma regra | A aba Regras e o resultado na lista; ou a busca no topo dela, para digitar | 2 / sem busca hoje (no protótipo v2, com a lupa no topo: 10) |
+| Atacar | A linha do ataque e "Atacar" na folha, que marca a ação do turno. Uma condição que muda o ataque (Caído) já aparece na linha | 2 / — |
 | Fixar um favorito | A ★ na linha | 1 / — |
 | Desfazer | "↶" no topo ou "Desfazer" no aviso | 1 / 1 |
 

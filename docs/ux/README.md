@@ -22,7 +22,7 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
 | B1. Arquitetura de informação | `arquitetura.md` | Feito em 2026-11-26 |
 | B2. Fluxos | `fluxos.md` | Feito em 2026-11-26 |
 | B3. Esboços | Dentro do protótipo | Feito em 2026-11-26 |
-| B4. Protótipo testado pelo dono | Protótipo navegável (fonte em `scripts/ux/prototipo/`; publicado no claude.ai, com o link com o dono), com roteiro de 8 tarefas e contador de toques | Publicado em 2026-11-26; esperando o teste do dono |
+| B4. Protótipo testado pelo dono | Protótipo navegável (fonte em `scripts/ux/prototipo/`; publicado no claude.ai, sempre no mesmo link, que o dono tem), com o roteiro de tarefas e o contador de toques. As rodadas, os resultados e as decisões: `teste-dono.md` | Rodada 1 feita em 2026-11-26. A versão 3 foi publicada no mesmo dia e espera a rodada 2 |
 | B5. Visual Grimório | Telas em alta fidelidade | Depois do B4 |
 | B6. O padrão escrito | DESIGN.md reescrito | Depois do B5 |
 

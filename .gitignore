@@ -17,6 +17,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Fotos e saídas dos roteiros de UX (scripts/ux): material de pesquisa, regenerado a cada rodada
+.ux/
+
 # Extrações brutas de livros (cache local — texto de PDF, não editar/commitar; regenerar com pdf-parse se sumir)
 docs/_book-extracts/
 

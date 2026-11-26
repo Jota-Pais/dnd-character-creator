@@ -867,8 +867,11 @@ function vPanel() {
   <div class="task" data-state="${active ? 'active' : r != null ? 'done' : 'idle'}"><p><b>${i + 1}.</b> ${t.text}</p><p class="meta">${t.goal}${r != null ? ` · Seu resultado: <b style="color:var(--ink)">${r} toques</b>` : ''}</p>
     <div class="row">${active ? `<span class="grow small">Contando: ${T.taps} toques</span><button class="btn btn-primary" data-panel="stop">Terminei</button>` : `<button class="btn" data-panel="start" data-id="${t.id}">${r != null ? 'Refazer' : 'Iniciar'}</button>`}</div>
     <textarea aria-label="Anotação da tarefa ${i + 1}" data-note="${t.id}" placeholder="O que travou, o que gostou…">${esc(T.notes[t.id] ?? '')}</textarea></div>` }).join('')}
+  <button class="btn btn-primary" data-panel="copy">Copiar resultados</button>
+  <p class="small" role="status" style="margin:0;color:var(--success)">${S.copyMsg ?? ''}</p>
+  ${S.copyText ? `<label class="field-label" for="copy-box">Não deu para copiar sozinho: selecione o texto abaixo e copie.<textarea id="copy-box" readonly>${esc(S.copyText)}</textarea></label>` : ''}
   <button class="btn" data-panel="reset">Recomeçar o protótipo</button>
-  <p class="meta">Os resultados e anotações ficam só neste navegador. Me mande um print ou copie o texto.</p>`
+  <p class="meta">Os resultados e anotações ficam só neste navegador. "Copiar resultados" junta tudo num texto para colar na conversa.</p>`
 }
 function vPill() { const T = S.task; if (!T.active) return ''; const i = TASKS.findIndex(t => t.id === T.active); return `<div id="task-pill"><span>Tarefa ${i + 1} · ${T.taps} toques</span><button data-panel="stop">Terminei</button></div>` }
 
@@ -919,6 +922,18 @@ panel.addEventListener('click', e => {
   const T = S.task
   if (b.dataset.panel === 'start') { T.active = b.dataset.id; T.taps = 0; panel.classList.remove('open') }
   if (b.dataset.panel === 'stop') { T.results[T.active] = T.taps; T.active = null; store.set('results', T.results) }
+  if (b.dataset.panel === 'copy') {
+    const lines = ['Protótipo Grimório: resultados do roteiro', `Abas do jogo escolhidas no painel: ${S.tabsPos === 'bottom' ? 'embaixo' : 'em cima'}`]
+    TASKS.forEach((t, i) => {
+      lines.push(`${i + 1}. ${t.text}`, `   Toques: ${T.results[t.id] ?? 'não feita'} (${t.goal})`)
+      if (T.notes[t.id]) lines.push(`   Anotação: ${T.notes[t.id]}`)
+    })
+    const text = lines.join('\n')
+    S.copyText = null
+    const copied = navigator.clipboard?.writeText(text)
+    if (copied) copied.then(() => { S.copyMsg = 'Copiado. Agora é só colar na conversa.'; render() }, () => { S.copyText = text; render(); document.getElementById('copy-box')?.select() })
+    else { S.copyText = text; render(); document.getElementById('copy-box')?.select(); return }
+  }
   if (b.dataset.panel === 'reset') { S.view = 'gallery'; S.draft = newDraft(); S.created = []; S.play = { tab: 'acoes', hp: BORIN.hpMax, conditions: [], favorites: [], turn: {}, secondWind: 1, hitDice: 1, notes: '', log: [] }; S.undo = []; closeLayer() }
   render()
 })

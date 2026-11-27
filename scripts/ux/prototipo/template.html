@@ -5,7 +5,9 @@
 <style>
 /* Protótipo de estrutura do redesenho (Fase B4), versão 5, a final: um celular no centro.
    Os testes com o dono terminaram em 2026-11-26 (docs/ux/teste-dono.md), e o roteiro de teste saiu da página.
-   Tema único, escuro (decisão do dono), com os tokens do padrão Grimório como ponto de partida.
+   Tema único, escuro (decisão do dono). Em 2026-11-27 o dono aprovou a estrutura e recusou as cores de base
+   (marrom quente): a barra "Cores para escolher" troca a paleta inteira, e sai quando ele escolher (passo B5).
+   Toda cor vem de um token; a paleta escolhida só reescreve os tokens.
    Regras que os testes fixaram:
    - a tela fica limpa, e a Ajuda só aparece quando a pessoa liga; ligada, ela mostra o que combina com o que já
      foi escolhido, com a conta do livro;
@@ -16,8 +18,14 @@
   --canvas: #15120E; --surface: #1E1A14; --raised: #26211A; --sunken: #100D0A;
   --line: #3A3226; --line-strong: #7A6A52;
   --ink: #EFE6D6; --ink-muted: #B5A58C; --ink-faint: #988A74;
-  --accent: #D9A441; --accent-soft: rgba(217, 164, 65, 0.12); --on-accent: #15120E;
-  --danger: #E0705C; --success: #7FB685; --warning: #D9894A; --warning-soft: rgba(217, 137, 74, 0.12);
+  --accent: #D9A441; --accent-hover: #E6B45A; --on-accent: #15120E;
+  --danger: #E0705C; --success: #7FB685; --warning: #D9894A; --info: #8FB3D9;
+  --inverse-accent: #7A5200; --ordem: #C2524A;
+  /* Derivados: o fundo de 12% de cada estado e a cortina das camadas seguem a paleta sozinhos. */
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+  --scrim: color-mix(in srgb, var(--sunken) 72%, transparent);
   --font-title: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --r-chip: 6px; --r-ctl: 10px; --r-card: 14px;
@@ -31,8 +39,8 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 
-#stage { height: 100%; display: flex; justify-content: center; gap: 24px; }
-#device { position: relative; width: 100%; max-width: 430px; height: 100%; overflow: hidden; background: var(--canvas); }
+#stage { height: 100%; display: flex; flex-direction: column; align-items: center; }
+#device { position: relative; width: 100%; max-width: 430px; flex: 1; min-height: 0; overflow: hidden; background: var(--canvas); }
 #scroller { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
 #overlay { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
 #overlay > * { pointer-events: auto; }
@@ -55,7 +63,7 @@ button { cursor: pointer; }
 .btn { min-height: 44px; padding: 0 16px; border-radius: var(--r-ctl); border: 1px solid var(--line-strong); background: transparent; font-weight: 500; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn:hover { background: var(--surface); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-.btn-primary:hover { background: #E6B45A; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn-ghost { border-color: transparent; color: var(--ink-muted); }
 .btn-danger { border-color: var(--danger); color: var(--danger); }
 .btn-block { width: 100%; }
@@ -75,9 +83,13 @@ button { cursor: pointer; }
 [aria-checked="true"] > .ind { border-color: var(--accent); background: var(--accent); }
 .opt[role="radio"][aria-checked="true"] > .ind { box-shadow: inset 0 0 0 4px var(--surface); }
 .pick[role="radio"][aria-checked="true"] > .ind { box-shadow: inset 0 0 0 4px var(--canvas); }
-[role="checkbox"][aria-checked="true"] > .ind { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315120E' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/13px no-repeat; }
+/* O visto é uma máscara pintada com a cor sobre o destaque: segue a paleta, que uma imagem com a cor fixa não seguiria. */
+[role="checkbox"][aria-checked="true"] > .ind { position: relative; }
+[role="checkbox"][aria-checked="true"] > .ind::after { content: ""; position: absolute; inset: 0; background: var(--on-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 13px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 13px no-repeat; }
 @media (prefers-reduced-motion: no-preference) { [aria-checked="true"] > .ind { animation: acender .32s ease-out; } }
-@keyframes acender { from { box-shadow: 0 0 0 0 rgba(217,164,65,.5); } to { box-shadow: 0 0 0 8px rgba(217,164,65,0); } }
+@keyframes acender { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); } to { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent); } }
 .opt-body { display: grid; gap: 2px; min-width: 0; }
 .opt-name { font-weight: 600; }
 .opt-line { font-size: 14px; color: var(--ink-muted); }
@@ -116,7 +128,7 @@ button { cursor: pointer; }
 .callout p { margin: 0; }
 .note { border-left: 2px solid var(--line-strong); padding: 2px 0 2px 10px; color: var(--ink-muted); font-size: 14px; margin: 0; }
 .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--r-chip); background: var(--raised); color: var(--ink-muted); }
-.badge-ok { color: var(--success); background: rgba(127,182,133,.12); }
+.badge-ok { color: var(--success); background: var(--success-soft); }
 .badge-warning { background: var(--warning-soft); color: var(--warning); }
 
 /* Criador */
@@ -204,7 +216,7 @@ button { cursor: pointer; }
 .switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--on-accent); }
 
 /* Camadas */
-.backdrop { position: absolute; inset: 0; background: rgba(8, 6, 4, .6); }
+.backdrop { position: absolute; inset: 0; background: var(--scrim); }
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 86%; background: var(--raised); border-radius: 18px 18px 0 0; border-top: 1px solid var(--line-strong); display: flex; flex-direction: column; box-shadow: 0 -12px 40px rgba(0,0,0,.5); }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: subir .24s cubic-bezier(.05,.7,.1,1); } }
 @keyframes subir { from { transform: translateY(24px); opacity: .4; } }
@@ -221,15 +233,49 @@ button { cursor: pointer; }
 .dialog p { margin: 0; color: var(--ink-muted); }
 .toast { position: absolute; left: 12px; right: 12px; background: var(--ink); color: var(--canvas); border-radius: var(--r-ctl); padding: 8px 8px 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 .toast span { flex: 1; }
-.toast button { background: none; border: 0; color: #7a5200; font-weight: 600; min-height: 40px; padding: 0 10px; }
+.toast button { background: none; border: 0; color: var(--inverse-accent); font-weight: 600; min-height: 40px; padding: 0 10px; }
 
 input[type="text"], input[inputmode], textarea.field { width: 100%; min-height: 48px; background: var(--sunken); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); padding: 0 14px; font-size: 16px; }
 textarea.field { padding: 12px 14px; min-height: 140px; }
 label.field-label { display: grid; gap: 6px; font-size: 14px; color: var(--ink-muted); }
 .empty { text-align: center; color: var(--ink-faint); padding: 18px; border: 1px dashed var(--line); border-radius: var(--r-card); font-size: 14px; }
+
+/* Cores para escolher (passo B5, sai quando o dono escolher): no celular, uma faixa em cima; no computador, uma coluna ao lado. */
+#palette { flex: none; width: 100%; max-width: 430px; padding: 6px 16px 4px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+#palette .pal-title, #palette .pal-hint { display: none; }
+.pal-caption { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-muted); min-height: 1.4em; }
+.pal-caption b { color: var(--ink); font-weight: 600; }
+.pal-list { display: flex; justify-content: space-between; }
+.pal { position: relative; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: var(--r-ctl); background: none; display: grid; place-items: center; }
+.pal-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sw { width: 30px; height: 30px; flex: none; border-radius: 50%; position: relative; background: linear-gradient(135deg, var(--c1) 0 50%, var(--c2) 50% 100%); border: 1px solid var(--c4); }
+.sw::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--c3); }
+.pal[aria-pressed="true"] .sw { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent); }
+@media (min-width: 900px) {
+  #stage { flex-direction: row; justify-content: center; align-items: stretch; gap: 24px; }
+  #device { flex: none; width: 430px; }
+  #palette { width: 300px; max-width: none; border: 0; padding: 24px 0; align-content: start; gap: 12px; overflow-y: auto; }
+  #palette .pal-title { display: block; margin: 0; font: 600 22px/1.2 var(--font-title); }
+  #palette .pal-hint { display: block; margin: 0; font-size: 14px; color: var(--ink-muted); }
+  .pal-caption { display: none; }
+  .pal-list { flex-direction: column; gap: 8px; }
+  .pal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; border-color: var(--line); background: var(--surface); border-radius: var(--r-card); }
+  .pal:hover { border-color: var(--line-strong); }
+  .pal[aria-pressed="true"] { border-color: var(--accent); }
+  .pal[aria-pressed="true"] .sw { box-shadow: none; }
+  .pal-text { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; display: grid; gap: 2px; }
+  .pal-text b { font-weight: 600; }
+  .pal-text span { font-size: 13px; color: var(--ink-muted); }
+}
 </style>
 
 <div id="stage">
+  <aside id="palette" aria-label="Cores para escolher">
+    <h2 class="pal-title">Cores para escolher</h2>
+    <p class="pal-hint">Toque numa paleta e o protótipo inteiro muda. A estrutura é a da versão final: só as cores estão em escolha.</p>
+    <p id="pal-caption" class="pal-caption" aria-live="polite"></p>
+    <div class="pal-list" role="group" aria-label="Paletas"></div>
+  </aside>
   <div id="device">
     <div id="scroller"></div>
     <div id="overlay"></div>
@@ -649,7 +695,7 @@ function vGallery() {
   <main class="page">
     <div class="list">${rows.map(row => `
       <div class="card row">
-        <div class="avatar" aria-hidden="true" style="border-color:${row.system === 'dnd' ? 'var(--accent)' : '#C2524A'};color:${row.system === 'dnd' ? 'var(--accent)' : '#C2524A'}">${row.system === 'dnd' ? ICON.d20 : ICON.sigil}</div>
+        <div class="avatar" aria-hidden="true" style="border-color:var(${row.system === 'dnd' ? '--accent' : '--ordem'});color:var(${row.system === 'dnd' ? '--accent' : '--ordem'})">${row.system === 'dnd' ? ICON.d20 : ICON.sigil}</div>
         <div class="grow"><div style="font-weight:600">${esc(row.name)}</div><div class="small">${esc(row.line)}</div>${row.ready ? '' : `<div class="meta" style="color:var(--warning)">${row.missing}</div>`}</div>
         ${row.system === 'dnd' && row.ready ? `<button class="btn btn-primary" data-act="play">Jogar</button>` : `<button class="btn" data-act="notInProto">Continuar</button>`}
         <button class="icon-btn" data-act="rowMenu" data-id="${row.key}" aria-label="Mais ações: ${esc(row.name)}">${ICON.more}</button>
@@ -1110,5 +1156,25 @@ device.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.layer) { if (S.layer.stack?.length) S.layer.stack.pop(); else closeLayer(); render() }
   if (e.key === 'Enter' && e.target.id === 'hp-value') act('hpApply')
 })
+
+/* ---------- Cores para escolher (passo B5; sai quando o dono escolher) ---------- */
+// As paletas vêm de paletas.mts, que o montar.mts injeta aqui: a mesma escada de claridade em OKLCH, em outro
+// matiz, com o contraste de cada par conferido (a montagem para se algum reprovar). A primeira é a recomendada.
+const PALETTES = /*PALETTES*/null
+const PALETTE_ORDER = Object.keys(PALETTES)
+function applyPalette(id) {
+  const chosen = PALETTES[id] ? id : PALETTE_ORDER[0], p = PALETTES[chosen], root = document.documentElement
+  for (const [k, v] of Object.entries(p.tokens)) root.style.setProperty('--' + k, v)
+  store.set('cores', chosen)
+  document.querySelectorAll('#palette [data-pal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pal === chosen)))
+  document.getElementById('pal-caption').innerHTML = `Cores: <b>${p.name}</b>. ${p.mood}`
+}
+const palette = document.getElementById('palette')
+palette.querySelector('.pal-list').innerHTML = PALETTE_ORDER.map(id => {
+  const p = PALETTES[id], t = p.tokens
+  return `<button class="pal" data-pal="${id}" aria-pressed="false"><span class="sw" aria-hidden="true" style="--c1:${t.canvas};--c2:${t.raised};--c3:${t.accent};--c4:${t['line-strong']}"></span><span class="pal-text"><b>${p.name}</b> <span>${p.mood}</span></span></button>`
+}).join('')
+palette.addEventListener('click', e => { const b = e.target.closest('[data-pal]'); if (b) applyPalette(b.dataset.pal) })
+applyPalette(store.get('cores', PALETTE_ORDER[0]))
 render()
 </script>

@@ -4,6 +4,9 @@
 // de luta, armas e o equipamento inicial do guerreiro) saem do motor, com a redação do próprio app (o resumo de
 // arma e de armadura, o nome das ferramentas, a primeira frase de cada característica).
 //
+// As paletas candidatas (passo B5) entram no lugar de /*PALETTES*/null, vindas de paletas.mts, e a montagem
+// para se algum par de cores reprovar no contraste.
+//
 // Uso (da raiz): node node_modules/tsx/dist/cli.mjs scripts/ux/prototipo/montar.mts
 // Saída: .ux/prototipo-grimorio.html (fora do git), a página que é publicada para o dono testar.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -14,6 +17,7 @@ import { BACKGROUNDS, getToolName, getToolsByCategory } from '../../../packages/
 import { formatWeaponSummary, formatArmorSummary, DAMAGE_TYPE_PT } from '../../../packages/rules/src/systems/dnd5e/utils/weaponFormat'
 import * as eq from '../../../packages/rules/src/systems/dnd5e/utils/equipmentUtils'
 import progressionFeatures from '../../../packages/rules/src/systems/dnd5e/data/class-progression-features.json'
+import { PALETTES, contrastFailures } from './paletas.mts'
 
 // Os dados do motor vêm tipados; aqui só se lê e se resume, então o protótipo trata tudo como registro solto.
 type Loose = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -103,9 +107,14 @@ const data = JSON.stringify({
   classes, fightingStyles, races, backgrounds, fighterEquipment, martial, tools, weapons, armors,
 })
 
+const failures = Object.values(PALETTES).flatMap(contrastFailures)
+if (failures.length) throw new Error(`contraste reprovado:\n${failures.join('\n')}`)
+
 const template = readFileSync(new URL('./template.html', import.meta.url), 'utf8')
-if (!template.includes('/*DATA*/null')) throw new Error('marcador /*DATA*/null não encontrado no template.html')
-const html = template.replace('/*DATA*/null', () => data.replace(/<\/script/gi, '<\\/script'))
+for (const marker of ['/*DATA*/null', '/*PALETTES*/null']) if (!template.includes(marker)) throw new Error(`marcador ${marker} não encontrado no template.html`)
+const html = template
+  .replace('/*DATA*/null', () => data.replace(/<\/script/gi, '<\\/script'))
+  .replace('/*PALETTES*/null', () => JSON.stringify(PALETTES))
 const out = fileURLToPath(new URL('../../../.ux/', import.meta.url))
 mkdirSync(out, { recursive: true })
 writeFileSync(`${out}prototipo-grimorio.html`, html)

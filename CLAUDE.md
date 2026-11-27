@@ -17,28 +17,28 @@ O app inteiro vai ser redesenhado, UX e UI, por decisão do dono: "algo mais pr�
 
 **Decisões de experiência que fecharam a pesquisa** (2026-11-26; `docs/ux/pesquisa.md`, seção 4):
 - **Criação:** sem criação rápida, só o Passo a passo.
-- **Nova ordem do criador do D&D:**
-  1. Classe
-  2. Raça
-  3. Antecedente
-  4. Atributos (e Aprimoramentos)
-  5. Perícias, ferramentas e idiomas, numa etapa só
-  6. Magias
-  7. Equipamento
-  8. Revisão
-  9. Nome
+- **Nova ordem do criador do D&D** (a primeira tela mudou no fim dos testes):
+  1. Nome e nível
+  2. Classe
+  3. Raça
+  4. Antecedente
+  5. Atributos (e Aprimoramentos)
+  6. Perícias, ferramentas e idiomas, numa etapa só
+  7. Magias
+  8. Equipamento
+  9. Revisão, que conclui a ficha
 
   A etapa vazia não aparece, e o "Continuar" avisa na hora o que falta.
 - **Jogo:** abas embaixo no celular, topo que encolhe e Regras como busca.
 - **Extras que entram:** favoritos no jogo e o selo de ficha pronta.
 
-**Decisões do teste do protótipo** (rodadas 1 e 2, 2026-11-26; `docs/ux/teste-dono.md`):
+**Decisões do teste do protótipo** (rodadas 1 e 2, 2026-11-26; `docs/ux/teste-dono.md`). Depois da rodada 2, o dono encerrou os testes, e o protótipo v5 (`scripts/ux/prototipo/`) é a referência da construção:
 - **Tela limpa, ajuda opcional.** A "Ajuda" começa desligada. Ligada, ela ajuda a escolher pelo que já foi escolhido, em destaque e sempre com uma conta feita com números do livro:
   - na classe, as mais fáceis;
   - na raça e na sub-raça, o que somam nos atributos que a Construção Rápida sugere para a classe;
   - nas perícias, o bônus de cada uma;
   - no equipamento, a CA e o ataque de cada opção.
-- **O nível vem antes da classe.**
+- **A primeira tela é só o nome e o nível.** O nome pode ficar para depois, e a Revisão o cobra antes de concluir.
 - **Escolheu, vê só o escolhido.** O catálogo vira foco na opção escolhida, com "Trocar".
 - **O fixo é texto; a escolha tem marcador e contador.**
 - **No jogo:**

@@ -6,7 +6,7 @@
 > - a Ajuda opcional, que ajuda a escolher pelo que já foi escolhido;
 > - o foco no escolhido;
 > - o fixo e a escolha com aparências diferentes;
-> - o nível antes da classe;
+> - a primeira tela só com o nome e o nível, pedida no fim dos testes;
 > - Regras como aba.
 
 ## 1. O mapa
@@ -70,7 +70,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 
 **Topo no celular**
 - ← volta pelo caminho desta visita.
-- O título da etapa ("Antecedente") e "3 de 8", com uma barra fina de progresso.
+- O título da etapa ("Antecedente") e "4 de 8", com uma barra fina de progresso.
 - **Tocar no título abre a lista de etapas (folha):** cada etapa com o estado (feita, "falta 2", atual). A etapa que não se aplica não aparece.
 - **"Ajuda"**, desligada por padrão. A preferência fica no aparelho.
 
@@ -107,7 +107,7 @@ Ligada, ela ajuda a escolher pelo que já foi escolhido (rodada 2), em destaque 
 Onde o livro não sugere (o estilo de luta, o equipamento), a Ajuda diz isso.
 
 **Rodapé fixo**
-- "Voltar" (fantasma) e "Continuar" (ouro, a mesma cor em toda etapa).
+- "Voltar" (fantasma) e "Continuar" (ouro, a mesma cor em toda etapa). Na Revisão, a última etapa, o botão de ouro é "Concluir ficha".
 - Acima deles, a primeira pendência por extenso ("Falta: escolher 1 idioma").
 - **"Continuar" com pendência abre a folha "Falta nesta etapa":** a lista do que falta, com "Resolver agora" (vai ao item) e "Deixar para depois" (avança).
 
@@ -159,32 +159,32 @@ Onde o livro não sugere (o estilo de luta, o equipamento), a Ajuda diz isso.
 
 | # | Etapa | O que mora nela |
 |---|---|---|
-| 1 | Classe | <ul><li>O nível primeiro (decisão do dono, rodada 2), depois a classe.</li><li>"Adicionar classe" (multiclasse), com a divisão de níveis.</li><li>A subclasse, quando o nível a alcança.</li><li>As escolhas de classe por nível, em seções recolhíveis com contador: estilo de luta, opções de progressão, invocações.</li></ul> |
-| 2 | Raça | A raça e a sub-raça (e o ancestral do draconato). Só isso: as escolhas que a raça abre vão às etapas donas delas |
-| 3 | Antecedente | O antecedente, a característica dele e a especialidade opcional (1d8) |
-| 4 | Atributos | <ul><li>O método e a distribuição. Com a Ajuda ligada, a sugestão da Construção Rápida: só o maior e o segundo valor, que é o que o livro diz.</li><li>O bônus racial à escolha: meio-elfo, humano variante.</li><li>Os incrementos de nível e os talentos, incluindo o do humano variante, numa seção "Aprimoramentos" que só aparece quando há.</li></ul> |
-| 5 | Perícias, ferramentas e idiomas | **Tudo o que dá perícia, ferramenta ou idioma, junto e agrupado por fonte:** <ul><li>a classe e cada classe da multiclasse;</li><li>a raça;</li><li>o antecedente;</li><li>a subclasse;</li><li>o talento.</li></ul>As já dadas aparecem como fixas, e a especialização também mora aqui. Como todas as fontes já foram escolhidas, a perícia repetida não acontece no caminho comum |
-| 6 | Magias | Só quem conjura: truques e magias por classe, mais o truque da raça e o da subclasse. Com a Ajuda ligada, as magias que a Construção Rápida sugere |
-| 7 | Equipamento | <ul><li>O método: padrão ou riqueza.</li><li>No padrão, as opções da classe com o que cada uma dá (dano, CA, propriedades), sem recomendação, porque o livro não recomenda.</li><li>A arma "à escolha": com escudo, as de uma mão vêm primeiro, e as de duas mãos ficam com a nota de que não se ataca com elas usando o escudo.</li><li>Os itens à escolha do antecedente (os Dados de Osso ou o Baralho do Soldado).</li></ul> |
-| 8 | Revisão | <ul><li>"Conferir respostas": uma seção por etapa, com "Alterar".</li><li>As pendências no topo, com "Resolver".</li><li>Os números em grade, sem estourar.</li><li>As seções longas fechadas.</li></ul> |
-| 9 | Nome | "Como seu personagem se chama?", e "Concluir ficha" leva à ficha pronta |
+| 1 | Nome e nível | Só o nome e o nível (decisão do dono, no fim dos testes). O nome pode ficar para depois, e a Revisão o cobra antes de concluir |
+| 2 | Classe | <ul><li>A classe, no nível escolhido na primeira tela.</li><li>"Adicionar classe" (multiclasse), com a divisão de níveis.</li><li>A subclasse, quando o nível a alcança.</li><li>As escolhas de classe por nível, em seções recolhíveis com contador: estilo de luta, opções de progressão, invocações.</li></ul> |
+| 3 | Raça | A raça e a sub-raça (e o ancestral do draconato). Só isso: as escolhas que a raça abre vão às etapas donas delas |
+| 4 | Antecedente | O antecedente, a característica dele e a especialidade opcional (1d8) |
+| 5 | Atributos | <ul><li>O método e a distribuição. Com a Ajuda ligada, a sugestão da Construção Rápida: só o maior e o segundo valor, que é o que o livro diz.</li><li>O bônus racial à escolha: meio-elfo, humano variante.</li><li>Os incrementos de nível e os talentos, incluindo o do humano variante, numa seção "Aprimoramentos" que só aparece quando há.</li></ul> |
+| 6 | Perícias, ferramentas e idiomas | **Tudo o que dá perícia, ferramenta ou idioma, junto e agrupado por fonte:** <ul><li>a classe e cada classe da multiclasse;</li><li>a raça;</li><li>o antecedente;</li><li>a subclasse;</li><li>o talento.</li></ul>As já dadas aparecem como fixas, e a especialização também mora aqui. Como todas as fontes já foram escolhidas, a perícia repetida não acontece no caminho comum |
+| 7 | Magias | Só quem conjura: truques e magias por classe, mais o truque da raça e o da subclasse. Com a Ajuda ligada, as magias que a Construção Rápida sugere |
+| 8 | Equipamento | <ul><li>O método: padrão ou riqueza.</li><li>No padrão, as opções da classe com o que cada uma dá (dano, CA, propriedades), sem recomendação, porque o livro não recomenda.</li><li>A arma "à escolha": com escudo, as de uma mão vêm primeiro, e as de duas mãos ficam com a nota de que não se ataca com elas usando o escudo.</li><li>Os itens à escolha do antecedente (os Dados de Osso ou o Baralho do Soldado).</li></ul> |
+| 9 | Revisão | <ul><li>"Conferir respostas": uma seção por etapa, com "Alterar".</li><li>As pendências no topo, com "Resolver".</li><li>Os números em grade, sem estourar.</li><li>As seções longas fechadas.</li><li>"Concluir ficha" leva à ficha pronta.</li></ul> |
 
 A regra não muda: o draft continua guardando cada escolha onde guarda hoje (`classChoices.skills`, `raceChoices`, `backgroundChoices`). Muda só a tela onde ela é feita.
 
 ### Ordem Paranormal (proposta, a validar no protótipo)
 
-O mesmo molde: etapa vazia não aparece, as perícias ficam numa etapa só e o nome vai ao fim. A ordem fica perto da do livro e da de hoje:
+O mesmo molde: etapa vazia não aparece, as perícias ficam numa etapa só, e a primeira tela é só o nome e o NEX, como o nome e o nível no D&D. Depois dela, a ordem fica perto da do livro e da de hoje:
 
-1. Classe e NEX
-2. Origem
-3. Atributos
-4. Perícias
-5. Trilha e poderes
-6. Poderes paranormais (quando houver)
-7. Rituais (quando houver)
-8. Equipamento e patente
-9. Revisão
-10. Nome
+1. Nome e NEX
+2. Classe
+3. Origem
+4. Atributos
+5. Perícias
+6. Trilha e poderes
+7. Poderes paranormais (quando houver)
+8. Rituais (quando houver)
+9. Equipamento e patente
+10. Revisão
 
 ## 4. Recipientes: o que é tela, folha, diálogo, menu e aviso
 

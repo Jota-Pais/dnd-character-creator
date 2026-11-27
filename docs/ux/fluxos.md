@@ -21,8 +21,8 @@
 A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela ligada vem em cada etapa.
 
 1. **Personagens:** "Novo personagem" abre a folha, e o toque em **D&D 5e** abre o criador. (2 toques)
-2. **Classe:**
-   - No topo, o nível, que já vem em 1. Ele vem antes da classe (decisão do dono, rodada 2).
+2. **Nome e nível:** o campo do nome já chega com o foco (no celular, o teclado abre), e o nível vem em 1. "Continuar". Sem nome, dá para deixar para depois.
+3. **Classe:**
    - A lista das classes, sem selo, e uma linha que diz onde está a Ajuda.
    - O toque escolhe, e a etapa passa a mostrar só a classe:
      - o que ela dá ("Você ganha": pontos de vida, resistências, perícias, subclasse e as características de agora);
@@ -30,22 +30,22 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
      - as escolhas de 1º nível (o estilo de luta do guerreiro), com marcador e contador.
    - "Trocar de classe" volta à lista. "Continuar".
    - **Com a Ajuda:** as classes com o selo "Boa para começar" vêm primeiro e em destaque. O selo é do app, não do livro.
-3. **Raça:**
+4. **Raça:**
    - A lista. O toque mostra só a raça, com o que ela dá e a sub-raça para escolher, quando houver. O humano já vem com o Padrão marcado.
    - "Continuar".
    - **Com a Ajuda:** cada raça diz o que soma nos atributos que a Construção Rápida põe em primeiro e em segundo para a classe ("+2 em Força e +2 em Constituição, como Anão da Montanha"). As raças vêm nessa ordem, e as que mais somam no primeiro ficam em destaque, com "Combina com Guerreiro". Na sub-raça, a que soma mais fica em destaque.
-4. **Antecedente:**
+5. **Antecedente:**
    - A lista. O toque mostra só o antecedente, com as perícias, as ferramentas e a característica.
    - "Continuar".
    - **Com a Ajuda:** a sugestão do livro para a classe vem primeiro e em destaque (o Soldado para o guerreiro, PHB p. 84).
-5. **Atributos:**
+6. **Atributos:**
    - O método (Arranjo Padrão já marcado) e a distribuição por toque, sem `select`. Quando sobra um valor, ele entra sozinho no último atributo.
    - O bônus racial à escolha, quando houver (meio-elfo, humano variante).
    - "Continuar".
    - **Com a Ajuda:**
      - **A sugestão do livro, num toque.** O botão põe o maior valor em Força e o segundo em Constituição, que é só o que a Construção Rápida diz. Os outros quatro continuam para o jogador distribuir, e tudo segue editável.
      - **No bônus racial à escolha,** ficam em destaque os atributos que o livro põe em primeiro e em segundo.
-6. **Perícias, ferramentas e idiomas:**
+7. **Perícias, ferramentas e idiomas:**
    - **"Você já tem", em texto:** as perícias e as ferramentas do antecedente e da raça, e os idiomas da raça.
    - **As escolhas agrupadas por fonte,** cada grupo com o contador:
      - "Perícias da classe (Guerreiro): escolha 2";
@@ -56,15 +56,14 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
    - **Com a Ajuda:**
      - o bônus de cada perícia ao lado do nome (o atributo dela mais a proficiência), com as de bônus mais alto em destaque;
      - quem fala cada idioma.
-7. **Magias:** não aparece para o guerreiro.
-8. **Equipamento:**
+8. **Magias:** não aparece para o guerreiro.
+9. **Equipamento:**
    - O padrão já marcado, e as opções com o que cada uma dá (dano, CA, propriedades). O livro não recomenda opção, então o app também não.
    - Na arma "à escolha", as de uma mão vêm primeiro quando a opção traz escudo. As de duas mãos continuam na lista, com a nota "não dá para atacar com ela usando o escudo".
    - O item à escolha do antecedente.
    - "Continuar".
    - **Com a Ajuda:** a CA e o ataque de cada opção com os atributos da pessoa ("Cota de Malha: CA 17 com a Defesa", "+5 para acertar, 1d8 + 3 cortante"), sem destaque.
-9. **Revisão:** as seções com "Alterar". Sem pendência, "Continuar".
-10. **Nome:** o campo já chega com o foco (no celular, o teclado abre), e "Concluir ficha" leva à **Ficha pronta** (o selo), com Jogar, Imprimir e Ajustar.
+10. **Revisão:** as seções com "Alterar". Sem pendência, "Concluir ficha" leva à **Ficha pronta** (o selo), com Jogar, Imprimir e Ajustar.
 
 **Meta:** ≤ 32 toques, ≤ 6 rolagens, 0 voltas forçadas e 0 telas vazias. Hoje são 47 toques, 18 rolagens, 2 voltas e 2 telas vazias.
 
@@ -78,8 +77,8 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
 |---|---|
 | "Continuar" com algo faltando | Abre a folha **"Falta nesta etapa"** (por exemplo, "Escolha mais 1 idioma"), com "Resolver agora" (fecha a folha e leva o foco ao item) e "Deixar para depois" (avança). A etapa fica marcada "falta 1" na lista de etapas |
 | Pular de etapa | Pela lista de etapas, a qualquer momento. A navegação continua livre (F19), e nada se perde |
-| "Concluir ficha" sem nome | Abre "Falta nesta etapa" só com "Resolver agora": o Nome é a última etapa, então não há o que deixar para depois |
-| "Concluir ficha" com pendência em outra etapa | Leva à Revisão, com as pendências no topo e um "Resolver" que vai direto a cada uma |
+| "Continuar" sem nome | Abre "Falta nesta etapa", com "Deixar para depois": o nome fica pendente, e a Revisão o cobra |
+| "Concluir ficha" com pendência | Fica na Revisão, com as pendências no topo e um "Resolver" que vai direto a cada uma |
 | Trocar algo que já tinha escolha dependente (outra classe com outras perícias) | As escolhas que deixam de valer não somem em silêncio: viram pendência com motivo, como hoje (CLAUDE.md, "Proficiência repetida") |
 
 ## F3. Criar uma ficha acima do nível 1, ou multiclasse
@@ -107,16 +106,16 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
 
 ## F5. Criar uma ficha do Ordem Paranormal (proposta, a validar no protótipo)
 
-1. Classe e NEX
-2. Origem (com o sorteio 2d20 da Tabela 1.1 como opção, p. 16)
-3. Atributos
-4. Perícias (por fonte, como no D&D)
-5. Trilha e poderes
-6. Poderes paranormais (quando houver)
-7. Rituais (quando houver)
-8. Equipamento e patente (com o "equipamento padrão" do livro, p. 53)
-9. Revisão
-10. Nome
+1. Nome e NEX
+2. Classe
+3. Origem (com o sorteio 2d20 da Tabela 1.1 como opção, p. 16)
+4. Atributos
+5. Perícias (por fonte, como no D&D)
+6. Trilha e poderes
+7. Poderes paranormais (quando houver)
+8. Rituais (quando houver)
+9. Equipamento e patente (com o "equipamento padrão" do livro, p. 53)
+10. Revisão
 11. Ficha pronta
 
 Os mesmos desvios do F2 valem aqui. O equipamento do Ordem é o caso mais denso (unidades, modificações, maldições, vagas da patente): cada unidade vira um cartão, e as modificações abrem numa folha.

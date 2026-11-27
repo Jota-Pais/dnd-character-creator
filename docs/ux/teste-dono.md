@@ -103,11 +103,17 @@ No fim do teste, a Ajuda estava ligada.
 
 Com isso, o caminho do guerreiro humano soldado, contado no Edge a 390 × 844, deu 29 toques.
 
-## Rodada 3 (protótipo v4)
+## Fim dos testes (2026-11-26)
 
-| # | Tarefa | Meta |
-|---|---|---|
-| 1 | Criar um guerreiro de nível 1 até a ficha pronta, com a Ajuda desligada. Reparar onde ficou o nível | ≤ 32 toques |
-| 2 | Começar outro guerreiro com a Ajuda ligada e ir até o Equipamento, olhando a Raça (o Anão mostra a sub-raça), os Atributos, as Perícias e idiomas e o Equipamento | A Ajuda mostra o que combina com o guerreiro? O que mais ela deveria mostrar? |
+A rodada 3 não aconteceu. Com a v4 publicada, o dono encerrou os testes: "não quero ficar fazendo mais teste. muda a primeira tela pra ser nome e nível só".
 
-**Resultados:** a preencher com o que o dono colar.
+**A última mudança, na v5 (a versão final):**
+- **A primeira tela do criador é só o nome e o nível.** As etapas passam a ser: Nome e nível, Classe, Raça, Antecedente, Atributos, Perícias e idiomas, Magias (só quem conjura), Equipamento e Revisão.
+- **A Revisão fecha com "Concluir ficha".**
+- **O nome continua obrigatório para concluir, mas não trava o começo.** "Continuar" sem nome abre "Falta nesta etapa", com "Deixar para depois". A Revisão cobra o nome antes de concluir.
+- **A barra de progresso começa vazia.** Antes, as Perícias e o Equipamento contavam como feitos antes de haver classe.
+- **O roteiro de teste saiu da página.** O protótipo fica como a referência da construção, no mesmo link.
+
+**Medido no Edge a 390 × 844:** o caminho do guerreiro humano soldado continua em 29 toques.
+
+**Como o "combina" da Ajuda ficou:** como na v4, sem a validação da rodada 3. Ele é sempre uma conta com números do livro, e a construção o mantém assim. O dono corrige no uso, se quiser.

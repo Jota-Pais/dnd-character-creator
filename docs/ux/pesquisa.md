@@ -71,7 +71,7 @@ Ordem por impacto na visão do produto (uma ficha em poucos minutos, com control
 | Tema | Decisão |
 |---|---|
 | Criação Rápida (C1) | **Não.** Só o Passo a passo. Sem o Rápido, o "Surpreenda-me" (C10) também sai. A Construção Rápida digitalizada continua útil como recomendação dentro do Passo a passo (C4: "Recomendado para começar", com a fonte do livro) |
-| Ordem das etapas do D&D (C2) | **A nova ordem**, na seguinte sequência: <ol><li>Classe</li><li>Raça</li><li>Antecedente</li><li>Atributos (+ Aprimoramentos, se houver)</li><li>Perícias, ferramentas e idiomas</li><li>Magias (só quem conjura)</li><li>Equipamento</li><li>Revisão</li><li>Nome</li></ol>Etapa sem nada a fazer não aparece. Cada etapa mostra o que falta. Como os toques finais ficaram de fora, a última etapa é só o nome |
+| Ordem das etapas do D&D (C2) | **A nova ordem**, na seguinte sequência: <ol><li>Classe</li><li>Raça</li><li>Antecedente</li><li>Atributos (+ Aprimoramentos, se houver)</li><li>Perícias, ferramentas e idiomas</li><li>Magias (só quem conjura)</li><li>Equipamento</li><li>Revisão</li><li>Nome</li></ol>Etapa sem nada a fazer não aparece. Cada etapa mostra o que falta. Como os toques finais ficaram de fora, a última etapa é só o nome. **Revista no fim dos testes (2026-11-26, `teste-dono.md`):** o nome e o nível passaram a ser a primeira tela, e a Revisão fecha a ficha |
 | Jogo (J1, J2, J6) | **Reorganizar:** abas embaixo no celular (4 ou 5, testadas contra "em cima fixas" no protótipo), topo que encolhe para uma linha ao rolar, Regras como busca dentro da ficha |
 | Extras | **Entram:** favoritos no jogo (J3) e ficha pronta com selo (C6). **Ficam de fora:** os toques finais (C7) e o "Surpreenda-me" (C10) |
 

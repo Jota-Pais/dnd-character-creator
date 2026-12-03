@@ -546,10 +546,10 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno.</li><li>O foco entra, fica preso e volta a quem abriu.</li><li>"Fechar" fica à vista.</li></ul> |
+| `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno (`onBack`). O voltar do Android volta um passo; o Esc fecha a folha. No primeiro passo, o "←" some e o foco vai ao título.</li><li>O foco entra no "Fechar", fica preso e volta a quem abriu; se quem abriu sumiu, vai à `onFocusAway`.</li><li>"Fechar" fica à vista: o cabeçalho para, e o conteúdo rola embaixo dele.</li></ul> |
 | `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim |
 | `Dialog` | `.dialog` | Só para o que não se desfaz, com verbos ("Excluir personagem" / "Manter") |
-| `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer".</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li></ul> |
+| `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer" e "Fechar". Fica até ser fechado ou trocado pela ação seguinte: não some sozinho.</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li><li>A escolha que um aviso pede agora (`NoticeActions`) fica presa ao pé da lista quando ela rola. O botão que some com a própria ação passa o foco ao "Desfazer" ou ao "Fechar" do aviso que ficou.</li></ul> |
 | `LiveRegion` e `ChangeAnnouncer` | — | O `ChangeAnnouncer`, que subiu do jogo, diz o que muda só no número, nunca ao montar. A `LiveRegion` é a região montada vazia, para o texto que chega depois |
 
 ### Navegação

@@ -1,4 +1,16 @@
 import type { ComponentType } from 'react';
+import type { EmblemId } from '../core/ui/content/SystemEmblem';
+
+/**
+ * Como o sistema aparece no app (o padrão Grimório é um só, e o sistema muda só o emblema): na ficha
+ * da galeria, no cabeçalho do grupo e na folha "Novo personagem".
+ */
+export interface SystemAppearance {
+  /** O d20 dourado do D&D, o sigilo carmim do Ordem. */
+  emblem: EmblemId;
+  /** A linha que apresenta o sistema na folha "Novo personagem": o gênero e o livro das regras. */
+  line: string;
+}
 
 /**
  * Uma etapa do criador de um sistema (o `steps.ts` dele). Fica fora do `IRpgSystem`: só a tela do
@@ -45,11 +57,15 @@ export interface PlayCapability {
 export interface IRpgSystem {
   id: string;
   name: string;
-  subtitle: string;
+  appearance: SystemAppearance;
   getEmptyDraft: () => Record<string, unknown>;
   /** A ficha imprimível. Desce sob demanda (core/utils/lazyScreen.ts): quem a mostra é a `PrintScreen`, com o `Suspense`. */
   PrintableSheet: ComponentType;
-  formatDraftName: (draft: unknown) => string;
+  /**
+   * A linha de resumo da ficha na galeria, embaixo do nome: o que já foi escolhido e o poder, como
+   * "Humano · Guerreiro · nível 1" ou "Combatente · NEX 5%". O poder vem sempre, mesmo sem escolha.
+   */
+  formatSummary: (draft: unknown) => string;
   getGalleryFacets: (draft: unknown) => GalleryFacets;
   play?: PlayCapability;
   /**

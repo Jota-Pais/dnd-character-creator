@@ -490,7 +490,7 @@ function CharacterRow({ char, entry, onOpen, onPlay, onDuplicate, onExport, onDe
   const [hover, setHover] = useState(false)
   const ui = SYSTEM_UI[char.system]
   const { name, facets } = entry
-  const subtitle = systemOf(char).formatDraftName(char.draft)
+  const subtitle = systemOf(char).formatSummary(char.draft)
 
   return (
     <div

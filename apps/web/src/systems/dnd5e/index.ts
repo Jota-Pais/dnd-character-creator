@@ -11,22 +11,25 @@ import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character';
 export const dnd5eSystem: IRpgSystem = {
   id: 'dnd5e',
   name: 'D&D 5e',
-  subtitle: 'PHB 2014',
+  appearance: {
+    emblem: 'd20',
+    line: 'Fantasia medieval, com as regras do Livro do Jogador de 2014.',
+  },
   getEmptyDraft: () => ({ ...EMPTY_DRAFT }),
   // A ficha imprimível desce sob demanda (core/utils/lazyScreen.ts), com o que só ela usa.
   PrintableSheet: lazyScreen(() => import('./print/PrintableSheet').then(m => m.PrintableSheet)),
-  formatDraftName: (draft: unknown) => {
-    const dndDraft = draft as CharacterDraft;
-    const race = dndDraft.race ? getRace(dndDraft.race) : undefined;
-    const classNames = [
-      ...(dndDraft.class ? [getClass(dndDraft.class)?.name] : []),
-      ...(dndDraft.additionalClasses ?? []).map(c => getClass(c.classId)?.name),
-    ].filter(Boolean);
-    const classLabel = classNames.length > 0 ? classNames.join('/') : null;
-    const parts = [race?.name, classLabel].filter(Boolean);
-    return parts.length > 0
-      ? `${parts.join(' · ')} — nível ${dndDraft.level ?? 1}`
-      : `Nível ${dndDraft.level ?? 1}`;
+  // "Humano · Guerreiro · nível 1"; a multiclasse junta as classes ("Guerreiro/Ladino"), e sem
+  // escolha nenhuma fica só o nível.
+  formatSummary: (draft: unknown) => {
+    const d = draft as CharacterDraft;
+    const level = d.level ?? 1;
+    const race = d.race ? getRace(d.race)?.name : undefined;
+    const classes = [d.class, ...(d.additionalClasses ?? []).map(c => c.classId)]
+      .map(id => (id ? getClass(id)?.name : undefined))
+      .filter(Boolean)
+      .join('/');
+    const chosen = [race, classes].filter(Boolean);
+    return chosen.length > 0 ? [...chosen, `nível ${level}`].join(' · ') : `Nível ${level}`;
   },
   getGalleryFacets: (draft: unknown) => {
     const d = draft as CharacterDraft;

@@ -87,6 +87,8 @@ describe('travas do Grimório', () => {
     expect(isLocked('core/ui/Loading.tsx')).toBe(false)
     expect(isLocked('core/ui/wizard/StepNav.tsx')).toBe(false)
     expect(isLocked('core/ui/Button.tsx')).toBe(true)
+    // A trava lê os arquivos migrados de verdade, não uma lista vazia.
+    expect(locked.map(f => f.file)).toContain('core/ui/icons/SealIcon.tsx')
   })
 
   it('as cores do Grimório são as de antes do legado no @theme', () => {

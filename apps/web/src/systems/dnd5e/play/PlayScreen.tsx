@@ -22,13 +22,11 @@ import { REST_SECTION_ID } from './StatusTab'
 import { ACTIVE_EFFECTS_SECTION_ID } from './ActiveEffectsSection'
 import { useWakeLock } from './wakeLock'
 import { trackPressedControls } from '../../../core/ui/layers/pressedControl'
+import { STICKY_GAP, stickyCover, useStickyBar } from '../../../core/ui/shell/stickyBars'
 import { useBackHandler } from '../../../core/navigation/back'
 
 /** Folga de fundo sem aviso aberto (px): o fim da página não encosta na borda. */
 const MIN_BOTTOM_GAP = 128
-
-/** Folga (px) entre os vitais fixos e o título da seção para a qual a tela rola. */
-const STICKY_GAP = 8
 
 /** O começo dos ids das abas e do painel: a aba Magia é `play-tab-magic`. */
 const PLAY_TAB_PREFIX = 'play-tab'
@@ -36,15 +34,6 @@ const PLAY_TAB_IDS = PLAY_TABS.map(t => t.id)
 
 /** A classe (Tailwind) que o `<html>` leva enquanto o jogo está aberto: sem overscroll de lado. */
 const NO_OVERSCROLL_X = 'overscroll-x-none'
-
-/**
- * Quanto do topo da tela os vitais fixos cobrem, grudados (px): a altura deles mais a área segura
- * de cima onde grudam (o `top` deles, 0 fora do app de ponta a ponta do Android).
- */
-function stickyCover(sticky: HTMLElement | null): number {
-  if (!sticky) return 0
-  return sticky.getBoundingClientRect().height + (parseFloat(getComputedStyle(sticky).top) || 0)
-}
 
 /**
  * Modo de jogo do D&D 5e: a ficha de UM personagem durante a sessão. Pensada para o celular
@@ -178,22 +167,9 @@ export function PlayScreen() {
 
   // Os vitais fixos cobrem o topo da tela: o que recebe o foco (o Tab, ou o título para onde vai o
   // foco de um controle que sumiu) e está acima da vista para logo abaixo deles, nunca atrás. O
-  // scroll-padding do `<html>` acompanha a altura dos vitais; o navegador o respeita ao rolar até
-  // o foco.
-  const hasView = view !== null
-  useEffect(() => {
-    const sticky = stickyRef.current
-    if (!sticky) return
-    const root = document.documentElement
-    const update = () => { root.style.scrollPaddingTop = `${Math.ceil(stickyCover(sticky)) + STICKY_GAP}px` }
-    update()
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-    observer?.observe(sticky)
-    return () => {
-      observer?.disconnect()
-      root.style.scrollPaddingTop = ''
-    }
-  }, [hasView])
+  // scroll-padding do `<html>` acompanha a altura dos vitais (a conta das barras presas do núcleo);
+  // o navegador o respeita ao rolar até o foco.
+  useStickyBar(stickyRef, 'top', view !== null)
 
   if (!view) {
     return (

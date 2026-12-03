@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup()
 })
 
-const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas', 'Navegação', 'Criador']
+const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas', 'Navegação', 'Criador', 'Casca']
 
 describe('o catálogo do Grimório (/?catalogo)', () => {
   it('tem o título com o nome do app e uma seção por assunto, com o atalho de cada uma', () => {
@@ -117,6 +117,23 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     // O primeiro "Concluir ficha" é o do celular; o outro é o da última etapa, logo abaixo.
     await userEvent.click(within(creator).getAllByRole('button', { name: 'Concluir ficha' })[0])
     expect(within(creator).getByText('Falta resolver 2 coisas antes de concluir.')).toBeInTheDocument()
+  })
+
+  it('na Casca, o catálogo mostra o detalhe da marcada, e a lista de etapas abre a etapa ao lado', async () => {
+    render(<CatalogPage />)
+    const shell = screen.getByRole('region', { name: 'Casca' })
+    expect(within(shell).getByRole('heading', { level: 4, name: 'Guerreiro' })).toBeInTheDocument()
+    await userEvent.click(within(shell).getByRole('radio', { name: 'Ladino' }))
+    expect(within(shell).getByRole('heading', { level: 4, name: 'Ladino' })).toBeInTheDocument()
+    expect(within(shell).getByText('8 + Constituição no 1º nível; d8 a cada nível depois')).toBeInTheDocument()
+
+    const steps = within(shell).getByRole('navigation', { name: 'Etapas da ficha, ao lado da etapa' })
+    expect(within(steps).getByRole('button', { name: '4. Antecedente, atual' })).toHaveAttribute('aria-current', 'step')
+    await userEvent.click(within(shell).getByRole('radio', { name: 'Soldado' }))
+    await userEvent.click(within(steps).getByRole('button', { name: '5. Atributos, a fazer' }))
+    expect(within(shell).getByRole('heading', { level: 4, name: 'Atributos' })).toBeInTheDocument()
+    expect(within(steps).getByRole('button', { name: '4. Antecedente, feita' })).not.toHaveAttribute('aria-current')
+    expect(within(steps).getByRole('button', { name: '5. Atributos, atual' })).toHaveFocus()
   })
 
   it('não tem violação do axe', async () => {

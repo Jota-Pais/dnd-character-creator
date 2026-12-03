@@ -384,7 +384,7 @@ No app, cada papel é `--text-<papel>` no `@theme`, com a entrelinha em `--text-
 - Embaixo fica o rodapé do criador ("Falta: …", Voltar e Continuar) ou as abas do jogo, com 56 px.
 - Tudo soma a área segura (`env(safe-area-inset-*)`).
 
-**O foco nunca fica atrás de uma barra fixa.** O `scroll-padding` da página é a altura das barras, como o jogo já faz com os vitais.
+**O foco nunca fica atrás de uma barra fixa.** O `scroll-padding` da página é a altura das barras mais 8 px de folga. Quem mede é a casca (`AppShell`), com a mesma conta que o jogo usa nos vitais (`useStickyBar`).
 
 **No computador** (a partir do `md`, 768 px; ponto de partida, conferido na construção)
 - **Coluna:** a mesma, centrada, com até 40rem (640 px) na galeria e nas etapas.
@@ -575,8 +575,9 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `AppShell` e `Page` | `#scroller`, `.page` | As áreas seguras, o `scroll-padding` das barras fixas, a margem e o ritmo da página |
-| `ListDetail` | — | No computador, a lista à esquerda e o detalhe à direita (os catálogos do criador) |
+| `AppShell` | `#scroller` | <ul><li>A tela: a barra do topo (`header`) e a de baixo (`footer`), presas, com o conteúdo no `main`.</li><li>Mede as barras (`useStickyBar`, em `shell/stickyBars.ts`) e dá à página o `scroll-padding` da altura delas, com 8 px de folga, e as variáveis `--shell-top` e `--shell-bottom`. Assim o foco nunca para atrás de uma barra.</li><li>Anota o controle tocado (`trackPressedControls`), para as camadas devolverem o foco a ele no Safari.</li></ul> |
+| `Page` | `.page` | <ul><li>A margem de 16 px, que soma a área segura dos lados e de baixo, e 18 px entre os blocos.</li><li>No computador, centrada: a coluna (`column`), com até 40rem, ou a larga (`wide`), com até 48rem no `md` e 64rem no `lg`, para o que se divide em colunas. A C6 confere a larga.</li></ul> |
+| `ListDetail` | — | <ul><li>No computador, a lista com 18rem à esquerda e o detalhe à direita.</li><li>No celular, só uma das duas (`mobile`): a lista nos catálogos, onde a escolha vira foco; a etapa no criador, com a lista de etapas na folha do título.</li><li>No computador, a parte que o celular não mostra fica presa à vista, logo abaixo da barra do topo (`--shell-top`).</li></ul> |
 | `PrintLayout` | — | Usa os tokens de impressão (C7) |
 
 ## Do's and Don'ts

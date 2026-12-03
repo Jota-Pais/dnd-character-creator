@@ -1,11 +1,14 @@
+import { useEffect } from 'react'
 import { APP_NAME } from '../../brand'
 import { MarkIcon } from '../icons/MarkIcon'
+import { trackPressedControls } from '../layers/pressedControl'
 import { ActionsSection } from './ActionsSection'
 import { ChoiceSection } from './ChoiceSection'
 import { ColorSection } from './ColorSection'
 import { ContentSection } from './ContentSection'
 import { FieldsSection } from './FieldsSection'
 import { IconSection } from './IconSection'
+import { LayersSection } from './LayersSection'
 import { ShapeSection } from './ShapeSection'
 import { TypeSection } from './TypeSection'
 
@@ -22,6 +25,7 @@ const SECTIONS = [
   { id: 'campos', title: 'Campos', Body: FieldsSection },
   { id: 'escolha', title: 'Escolha', Body: ChoiceSection },
   { id: 'conteudo', title: 'Conteúdo', Body: ContentSection },
+  { id: 'camadas', title: 'Camadas', Body: LayersSection },
 ] as const
 
 /**
@@ -30,6 +34,8 @@ const SECTIONS = [
  * o portão da conta. A página não usa o fundo nem a fonte do body, que são os de antes até a C3.
  */
 export function CatalogPage() {
+  // As camadas devolvem o foco a quem as abriu, e no Safari o toque não dá foco ao botão.
+  useEffect(() => trackPressedControls(), [])
   return (
     <div className="min-h-dvh bg-canvas font-sans text-body text-ink">
       <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-canvas px-4">

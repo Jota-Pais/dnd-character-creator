@@ -101,7 +101,7 @@ export function NoticeStack({ open, onUndo, onDismiss, onHeightChange, onFocusAw
                     onClick={() => act(onUndo)}
                     className={cx(ON_INK, 'inline-flex min-h-11 items-center gap-1.5 px-2.5 font-semibold text-inverse-accent hover:bg-inverse-accent/10')}
                   >
-                    <Undo2 size={18} aria-hidden="true" />
+                    <Undo2 size={18} strokeWidth={1.75} aria-hidden="true" />
                     Desfazer
                   </button>
                 )}

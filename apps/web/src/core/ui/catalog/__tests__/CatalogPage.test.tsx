@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup()
 })
 
-const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo']
+const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas']
 
 describe('o catálogo do Grimório (/?catalogo)', () => {
   it('tem o título com o nome do app e uma seção por assunto, com o atalho de cada uma', () => {
@@ -50,6 +50,31 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     expect(helpOn).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(helpOff)
     expect(helpOff).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('nas Camadas, a folha anda um passo, o "⋯" pede o diálogo e o aviso traz o "Desfazer"', async () => {
+    render(<CatalogPage />)
+    const layers = screen.getByRole('region', { name: 'Camadas' })
+    await userEvent.click(within(layers).getByRole('button', { name: 'Recebeu uma magia?' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Bênção/ }))
+    const detail = screen.getByRole('dialog', { name: 'Bênção' })
+    expect(within(detail).getByRole('heading', { name: 'Bênção' })).toHaveFocus()
+    await userEvent.click(within(detail).getByRole('button', { name: 'Voltar à lista de magias' }))
+    const list = screen.getByRole('dialog', { name: 'Recebeu uma magia?' })
+    await userEvent.click(within(list).getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await userEvent.click(within(layers).getByRole('button', { name: 'Mais ações: Borin' }))
+    expect(screen.getAllByRole('menuitem').at(-1)).toHaveTextContent('Excluir')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
+    expect(screen.getByRole('alertdialog', { name: 'Excluir Borin?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Manter' }))
+    expect(within(layers).getByRole('button', { name: 'Mais ações: Borin' })).toHaveFocus()
+
+    await userEvent.click(within(layers).getByRole('button', { name: 'Gastar Fúria' }))
+    const notice = screen.getByText('Fúria: 1 de 3.').closest<HTMLElement>('[role="status"]')!
+    await userEvent.click(within(notice).getByRole('button', { name: 'Desfazer' }))
+    expect(notice).toHaveTextContent('Desfeito: Fúria de volta a 2 de 3.')
   })
 
   it('não tem violação do axe', async () => {

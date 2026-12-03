@@ -81,14 +81,14 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
         <div className="flex items-center gap-1 border-b border-line py-2 pr-2 pl-4 data-back:pl-2" data-back={onBack ? '' : undefined}>
           {onBack && (
             <IconButton label={backLabel} onClick={goBack}>
-              <ArrowLeft size={22} />
+              <ArrowLeft size={22} strokeWidth={1.75} />
             </IconButton>
           )}
           <h2 ref={titleRef} id={titleId} tabIndex={-1} className="min-w-0 flex-1 font-title text-heading font-semibold text-ink">
             {title}
           </h2>
           <IconButton ref={closeRef} label="Fechar" onClick={onClose}>
-            <X size={22} />
+            <X size={22} strokeWidth={1.75} />
           </IconButton>
         </div>
         <div className="overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>

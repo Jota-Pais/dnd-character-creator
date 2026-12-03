@@ -51,7 +51,7 @@ O app inteiro vai ser redesenhado, UX e UI, por decisão do dono: "algo mais pr�
 Decisões tomadas:
 - **Nome:** o app passa a se chamar **Grimório**. Entra com a construção, pelo `core/brand.ts`; até lá a tela diz "Criador de Ficha".
 - **Visual:** "Grimório refinado, mais minimalista", com um tema só (escuro).
-- **Cores:** paleta **Grafite**, escolhida em 2026-11-27 entre seis, depois que o dono recusou o marrom quente. É um cinza quase neutro em que só o dourado tem cor. Os tokens e o contraste estão em `docs/ux/README.md`, e os valores no `:root` do protótipo.
+- **Cores:** paleta **Grafite**, escolhida em 2026-12-03 entre seis, depois que o dono recusou o marrom quente (2026-11-27). É um cinza quase neutro em que só o dourado tem cor. Os tokens e o contraste estão em `docs/ux/README.md`, e os valores no `:root` do protótipo.
 - **Sistemas:** um padrão só; cada sistema muda apenas o emblema.
 
 **Enquanto durar:**

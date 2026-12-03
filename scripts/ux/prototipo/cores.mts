@@ -1,4 +1,4 @@
-// A conferência de contraste das cores do Grimório (passo B5). Em 2026-11-27 o dono escolheu a paleta Grafite
+// A conferência de contraste das cores do Grimório (passo B5). Em 2026-12-03 o dono escolheu a paleta Grafite
 // entre seis candidatas: o cinza neutro em que só o dourado tem cor. Os valores moram no :root do template.html,
 // e esta conferência os lê de lá e calcula o contraste WCAG de cada par que o protótipo usa:
 // - texto: 4,5:1;

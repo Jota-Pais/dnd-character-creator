@@ -29,7 +29,7 @@ O site e o service worker são os do app instalável: `docs/app-instalavel.md`. 
 - **Tela acesa**: a mesma preferência e o mesmo `useWakeLock` do site. A Screen Wake Lock funciona no WebView do Android: conferido em 2026-10-30, ela liga e solta o `KEEP_SCREEN_ON` da janela (`adb shell dumpsys window`). Nenhum plugin.
 - **Girar a tela** não recria a tela (`configChanges` no manifesto): o jogo continua onde estava. A orientação é a do aparelho.
 - **WebView encerrado pelo Android** (falta de memória, no segundo plano): a tela é recriada em vez de o app fechar com erro, e o site reabre o jogo aberto. Se cair de novo em menos de 10 s, o app fecha (sem repetir para sempre).
-- **Nome e ícone** do PWA: "Grimório" nas configurações e embaixo do ícone (o nome mora em `core/brand.ts` do site, e o teste do `apps/mobile` confere o `strings.xml` e o `capacitor.config.ts` contra ele); o ícone adaptável e a abertura usam o d20 do favicon (`node scripts/make-icons.mjs android` desenha de novo).
+- **Nome e ícone** do PWA: "Grimório" nas configurações e embaixo do ícone (o nome mora em `core/brand.ts` do site, e o teste do `apps/mobile` confere o `strings.xml` e o `capacitor.config.ts` contra ele); o ícone adaptável, os legados, a abertura e a página de erro usam a marca do Grimório (o livro com o losango, o `MarkIcon` do site) em dourado sobre o fundo do app (`node scripts/make-icons.mjs android` desenha os ícones de novo). Desde o 0.2.0 (versionCode 3), com o nome e a marca novos.
 - **Pacote** `io.github.jotapais.forja`. Trocar é publicar outro app, sem as fichas deste.
 
 ## 3. Gerar o APK
@@ -41,7 +41,7 @@ npm run apk:release -w @rpg/mobile   # o da turma: assinado, copiado com o nome 
 npm run apk:debug -w @rpg/mobile     # o de teste
 ```
 
-O script roda o `cap sync android` (a página de erro e o `capacitor.config.json` vão para o projeto; ambos ficam fora do git), o Gradle e, no release, copia para `../dnd-character-creator-apk/criador-de-ficha-<versionName>.apk` (ou `FORJA_APK_DIR`). Pelo Android Studio também dá: `npx cap sync android` em `apps/mobile` e abrir `apps/mobile/android`.
+O script roda o `cap sync android` (a página de erro e o `capacitor.config.json` vão para o projeto; ambos ficam fora do git), o Gradle e, no release, copia para `../dnd-character-creator-apk/grimorio-<versionName>.apk` (ou `FORJA_APK_DIR`; até o 0.1.1, `criador-de-ficha-<versionName>.apk`). Pelo Android Studio também dá: `npx cap sync android` em `apps/mobile` e abrir `apps/mobile/android`.
 
 ## 4. Assinar
 
@@ -56,7 +56,7 @@ O APK da turma é assinado sempre com a mesma chave. **O Android só instala uma
 
 1. Mudou só o site? **Não suba nada**: o push na `main` já chega a todos.
 2. Mudou a parte nativa (plugin, ícone, nome, Capacitor, `apps/mobile/android`)? Em `apps/mobile/android/app/build.gradle`, some 1 ao `forjaVersionCode` (o Android só instala por cima um número maior) e suba o `forjaVersionName` (semver: `0.1.1` para correção, `0.2.0` para algo novo).
-3. Gere o release (`npm run apk:release -w @rpg/mobile`) e mande o `criador-de-ficha-<versão>.apk` no grupo.
+3. Gere o release (`npm run apk:release -w @rpg/mobile`) e mande o `grimorio-<versão>.apk` no grupo.
 4. Se o site passou a **depender** do APK novo (chama um plugin que o velho não tem), suba `android.minVersionCode` em `apps/web/public/app-version.json` para o versionCode novo, no mesmo push ou depois de distribuir o APK. O APK mais velho que ele mostra na galeria "Tem uma versão nova do app: peça o APK no grupo." O arquivo é lido sempre da rede (fora do cache do service worker); no navegador, nada aparece. O teste do `apps/mobile` recusa um mínimo acima do versionCode de agora.
 5. Atualizar o Capacitor de major é parte nativa: o `@capacitor/core` e o `@capacitor/app` do site e os do `apps/mobile` andam juntos, no mesmo major, e o APK novo sobe o mínimo.
 
@@ -75,7 +75,7 @@ Use `localhost` com o `adb reverse` (pelo cabo, também num celular de verdade):
 
 ## 7. Distribuir e instalar
 
-- Mande o arquivo `criador-de-ficha-<versão>.apk` no grupo do WhatsApp.
+- Mande o arquivo `grimorio-<versão>.apk` no grupo do WhatsApp.
 - No celular: tocar no arquivo; o Android pede para **permitir instalar apps desta fonte** (o WhatsApp ou o app de arquivos); permitir e voltar; "Instalar". O Play Protect pode avisar de app desconhecido: "Instalar assim mesmo" (ele não vem da loja).
 - APK novo instala **por cima**, sem desinstalar: as fichas ficam. Desinstalar apaga as fichas do app (ou exporte antes: galeria → "Exportar todas" → "Salvar", com o APK 0.1.1 ou mais novo).
 - O app precisa do Android 7 ou mais novo, com o "Android System WebView" 111 ou mais novo (vem atualizado pela Play Store).

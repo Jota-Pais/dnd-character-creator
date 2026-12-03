@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import manifestRaw from '../../../public/manifest.webmanifest?raw'
 import indexHtml from '../../../index.html?raw'
+import faviconSvg from '../../../public/favicon.svg?raw'
+import markIconSource from '../../core/ui/icons/MarkIcon.tsx?raw'
 import appCss from '../index.css?raw'
 import { APP_NAME, APP_SLUG } from '../../core/brand'
 import { themeBlock } from '../../test/themeCss'
@@ -38,8 +40,15 @@ function pngSize(src: string): string | null {
   return `${view.getUint32(16)}x${view.getUint32(20)}`
 }
 
-/** O fundo do Grimório (`--color-canvas` no `@theme` do index.css), em minúsculas. */
-const canvas = /--color-canvas:\s*(#[0-9a-fA-F]{6});/.exec(themeBlock(appCss))?.[1].toLowerCase()
+/** Uma cor do `@theme` do index.css, em minúsculas. */
+const themeColor = (name: string) =>
+  new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6});`).exec(themeBlock(appCss))?.[1].toLowerCase()
+
+/** O fundo do Grimório. */
+const canvas = themeColor('canvas')
+
+/** Os caminhos de um desenho da marca (`<path d="…"`), na ordem. */
+const pathsOf = (source: string) => [...source.matchAll(/<path d="([^"]+)"/g)].map(match => match[1])
 
 describe('manifesto do app instalável', () => {
   it('tem nome, início, escopo e modo de tela cheia', () => {
@@ -80,6 +89,17 @@ describe('manifesto do app instalável', () => {
       expect(icon.type).toBe('image/png')
       expect(pngSize(icon.src), icon.src).toBe(icon.sizes)
     }
+  })
+
+  // O favicon e os PNGs saem de scripts/make-icons.mjs, que lê a marca do MarkIcon e as cores do
+  // @theme: este teste pega a marca ou a cor que mudou sem o script rodar de novo.
+  it('o favicon é a marca do Grimório (o MarkIcon), dourada sobre o fundo do app', () => {
+    expect(indexHtml).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />')
+    const mark = pathsOf(markIconSource)
+    expect(mark).toHaveLength(3)
+    expect(pathsOf(faviconSvg)).toEqual(mark)
+    expect(faviconSvg).toContain(`fill="${canvas}"`)
+    expect(faviconSvg).toContain(`stroke="${themeColor('accent')}"`)
   })
 
   it('o index.html liga o manifesto e o ícone da tela de início do iPhone (180 px)', () => {

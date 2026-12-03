@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
 import config, { MIN_WEBVIEW_VERSION, PRODUCTION_URL } from '../capacitor.config'
-import { APP_NAME } from '../../web/src/core/brand'
+import { APP_NAME, APP_SLUG } from '../../web/src/core/brand'
 
 // A casca do APK (docs/app-android.md): o que, se escorregar, quebra o app da turma sem nenhum
 // teste do site perceber.
@@ -64,11 +64,28 @@ describe('o APK tem a cara do app instalável', () => {
     expect(read(mobile, 'android/app/build.gradle')).toContain(`resValue 'string', 'title_activity_main', '${APP_NAME} (teste)'`)
   })
 
-  it('o fundo da abertura, da janela e do WebView é o do tema', () => {
+  it('o fundo da abertura, da janela, do WebView e da página de erro é o do tema', () => {
     const background = manifest.background_color.toLowerCase()
     expect(config.backgroundColor?.toLowerCase()).toBe(background)
     const styles = read(androidMain, 'res/values/styles.xml')
     expect(/<color name="forja_background">([^<]+)<\/color>/.exec(styles)?.[1].toLowerCase()).toBe(background)
+    const page = read(mobile, config.webDir!, config.server!.errorPath!)
+    expect(/--canvas:\s*(#[0-9a-fA-F]{6});/.exec(page)?.[1].toLowerCase()).toBe(background)
+    expect(page).toContain('background: var(--canvas);')
+  })
+
+  it('a página de erro desenha a marca do app (o MarkIcon do site) e diz o nome dele', () => {
+    const pathsOf = (source: string) => [...source.matchAll(/<path d="([^"]+)"/g)].map(match => match[1])
+    const page = read(mobile, config.webDir!, config.server!.errorPath!)
+    const mark = pathsOf(read(web, 'src/core/ui/icons/MarkIcon.tsx'))
+    expect(mark).toHaveLength(3)
+    expect(pathsOf(page)).toEqual(mark)
+    expect(page).toContain(`<title>${APP_NAME}</title>`)
+    expect(page).toContain(`<p class="app">${APP_NAME}</p>`)
+  })
+
+  it('o APK da turma sai com o nome do app no arquivo (grimorio-<versão>.apk)', () => {
+    expect(read(mobile, 'scripts/apk.mjs')).toContain(`path.join(apkDir, \`${APP_SLUG}-\${versionName}.apk\`)`)
   })
 })
 

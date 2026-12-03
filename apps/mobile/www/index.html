@@ -4,7 +4,8 @@
   o site publicado, e o service worker dele o abre sem rede depois da primeira vez: esta página só
   aparece sem rede e sem essa cópia (a primeira abertura), quando o site não responde ou com o
   WebView velho demais. Mora no APK, fora da origem do site: não tem o Capacitor nem as fontes
-  dele, por isso tudo aqui é local e as fontes são as do aparelho.
+  dele, por isso tudo aqui é local e as fontes são as do aparelho. As cores são as do tema do site
+  (o @theme de apps/web/src/app/index.css) e a marca é a do MarkIcon: o teste do apps/mobile confere.
 -->
 <html lang="pt-BR">
   <head>
@@ -14,14 +15,11 @@
     <title>Grimório</title>
     <style>
       :root {
-        --surface-base: #0e0a06;
-        --surface-raised: #141008;
-        --parchment-200: #e8d5b7;
-        --parchment-400: #c9a883;
-        --parchment-800: #3a2614;
-        --gold-400: #f0b429;
-        --gold-500: #d4900a;
-        --on-accent: #0a0704;
+        --canvas: #111315;
+        --ink: #eaebed;
+        --ink-muted: #b4b6b9;
+        --accent: #e4af4d;
+        --on-accent: #111315;
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; min-height: 100%; }
@@ -32,46 +30,42 @@
         justify-content: center;
         padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
           max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-        background: radial-gradient(circle at 50% 35%, #3a2614 0%, var(--surface-base) 60%);
-        background-color: var(--surface-base);
-        color: var(--parchment-400);
-        font-family: Georgia, 'Noto Serif', serif;
+        background: var(--canvas);
+        color: var(--ink-muted);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-size: 16px;
-        line-height: 1.6;
+        line-height: 1.5;
         text-align: center;
       }
       main { max-width: 22rem; }
-      svg { width: 72px; height: 72px; }
-      .app { margin: 12px 0 28px; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-500); }
-      h1 { margin: 0 0 8px; font-size: 22px; font-weight: bold; color: var(--parchment-200); }
+      .mark { width: 56px; height: 56px; color: var(--accent); }
+      .app { margin: 8px 0 32px; font-family: 'Noto Serif', Georgia, serif; font-size: 22px; font-weight: 600; color: var(--ink); }
+      h1 { margin: 0 0 8px; font-size: 20px; font-weight: 600; line-height: 1.25; color: var(--ink); }
       p { margin: 0 0 24px; }
       button {
         min-height: 44px;
-        padding: 0 24px;
+        padding: 0 20px;
         border: 0;
-        border-radius: 12px;
-        background: var(--gold-500);
+        border-radius: 10px;
+        background: var(--accent);
         color: var(--on-accent);
         font: inherit;
-        font-weight: bold;
+        font-size: 15px;
+        font-weight: 600;
       }
-      button:focus-visible { outline: 2px solid var(--gold-400); outline-offset: 3px; }
-      .status { min-height: 1.6em; margin: 16px 0 0; font-size: 14px; }
+      button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+      .status { min-height: 1.5em; margin: 16px 0 0; font-size: 14px; }
     </style>
   </head>
   <body>
     <main>
-      <!-- O d20 do favicon e dos ícones do app. -->
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <polygon points="50,5 95,25 95,75 50,95 5,75 5,25" fill="#facc15" stroke="#b45309" stroke-width="4" stroke-linejoin="round" />
-        <polyline points="5,25 50,45 95,25" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        <line x1="50" y1="45" x2="50" y2="95" stroke="#b45309" stroke-width="3" stroke-linecap="round" />
-        <polyline points="50,5 50,45" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" />
-        <polyline points="5,75 50,45 95,75" fill="none" stroke="#b45309" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        <polygon points="30,30 70,30 50,70" fill="#fef08a" stroke="#b45309" stroke-width="3" stroke-linejoin="round" />
-        <text x="50" y="55" font-family="Georgia, serif" font-weight="bold" font-size="20" fill="#78350f" text-anchor="middle" alignment-baseline="middle">20</text>
+      <!-- A marca do Grimório, a mesma do MarkIcon do site e dos ícones do app. -->
+      <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 5h15a3 3 0 0 1 3 3v19H10a3 3 0 0 1-3-3z" />
+        <path d="M7 24a3 3 0 0 1 3-3h15" />
+        <path d="M16 9l3 4-3 4-3-4z" />
       </svg>
-      <div class="app">Grimório</div>
+      <p class="app">Grimório</p>
 
       <h1 id="title">Sem conexão</h1>
       <p id="message">Abra o app uma vez com internet. Depois disso, ele abre também sem rede, com as suas fichas.</p>

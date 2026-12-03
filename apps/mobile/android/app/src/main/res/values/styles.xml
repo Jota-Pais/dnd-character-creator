@@ -16,7 +16,7 @@
         <item name="android:windowBackground">@color/forja_background</item>
     </style>
 
-    <!-- A abertura: o d20 do ícone sobre o fundo do tema, até o WebView pintar. -->
+    <!-- A abertura: a marca do ícone sobre o fundo do app, até o WebView pintar. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/forja_background</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>

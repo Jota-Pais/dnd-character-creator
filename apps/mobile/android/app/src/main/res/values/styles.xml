@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- O fundo do tema do site (surface-base): a janela, a abertura e as barras do sistema. -->
-    <color name="forja_background">#0E0A06</color>
+    <!-- O fundo do Grimório (canvas): a janela, a abertura e as barras do sistema. -->
+    <color name="forja_background">#111315</color>
 
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/forja_background</item>

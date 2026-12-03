@@ -29,7 +29,7 @@ O site e o service worker são os do app instalável: `docs/app-instalavel.md`. 
 - **Tela acesa**: a mesma preferência e o mesmo `useWakeLock` do site. A Screen Wake Lock funciona no WebView do Android: conferido em 2026-10-30, ela liga e solta o `KEEP_SCREEN_ON` da janela (`adb shell dumpsys window`). Nenhum plugin.
 - **Girar a tela** não recria a tela (`configChanges` no manifesto): o jogo continua onde estava. A orientação é a do aparelho.
 - **WebView encerrado pelo Android** (falta de memória, no segundo plano): a tela é recriada em vez de o app fechar com erro, e o site reabre o jogo aberto. Se cair de novo em menos de 10 s, o app fecha (sem repetir para sempre).
-- **Nome e ícone** do PWA: "Criador de Ficha" nas configurações, "Fichas" embaixo do ícone; o ícone adaptável e a abertura usam o d20 do favicon (`node scripts/make-icons.mjs android` desenha de novo).
+- **Nome e ícone** do PWA: "Grimório" nas configurações e embaixo do ícone (o nome mora em `core/brand.ts` do site, e o teste do `apps/mobile` confere o `strings.xml` e o `capacitor.config.ts` contra ele); o ícone adaptável e a abertura usam o d20 do favicon (`node scripts/make-icons.mjs android` desenha de novo).
 - **Pacote** `io.github.jotapais.forja`. Trocar é publicar outro app, sem as fichas deste.
 
 ## 3. Gerar o APK
@@ -62,7 +62,7 @@ O APK da turma é assinado sempre com a mesma chave. **O Android só instala uma
 
 ## 6. Testar com o site local
 
-A variante de teste (`npm run apk:debug`) se instala ao lado da da turma (`io.github.jotapais.forja.teste`, "Fichas (teste)"), com as fichas à parte. Com `FORJA_DEV_URL` na hora do build, ela abre esse endereço em vez do site publicado; só o debug muda (`ForjaDevServerConfig` no `app/build.gradle`), o release sempre abre o publicado.
+A variante de teste (`npm run apk:debug`) se instala ao lado da da turma (`io.github.jotapais.forja.teste`, "Grimório (teste)"), com as fichas à parte. Com `FORJA_DEV_URL` na hora do build, ela abre esse endereço em vez do site publicado; só o debug muda (`ForjaDevServerConfig` no `app/build.gradle`), o release sempre abre o publicado.
 
 ```bash
 npm run build && npm run preview -- --port 5263 --strictPort        # o build, com o service worker
@@ -113,7 +113,7 @@ O 0.1.1 (2026-10-30), a variante de teste no build servido pelo `adb reverse`, c
 
 **Fica para o celular de verdade** (o emulador tem o WebView 109, abaixo do mínimo, e não tem Play Store para atualizá-lo): o release abrindo o site publicado, as margens de ponta a ponta do WebView 140+ (entalhe e barra de gestos), e as cores do Tailwind 4. Roteiro no Android da turma:
 
-1. Instalar o APK pelo WhatsApp (seção 7); o ícone e o nome "Fichas".
+1. Instalar o APK pelo WhatsApp (seção 7); o ícone e o nome "Grimório".
 2. Abrir com internet: a galeria; criar uma ficha, "Jogar".
 3. Na galeria, "Exportar todas" → "Salvar": o arquivo em Downloads (Arquivos). Numa ficha, "Imprimir / Salvar PDF" → "Salvar como PDF".
 4. No jogo: a barra de status e a de gestos não cobrem nada; o celular deitado; a tela não apaga sozinha; o voltar fecha a folha aberta, volta à galeria e, nela, sai para a tela de início.

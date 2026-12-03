@@ -6,7 +6,7 @@
 
 ## 1. Como funciona
 
-- **Manifesto** (`apps/web/public/manifest.webmanifest`): "Criador de Ficha", nome curto "Fichas" (a tela de início corta por volta de 12 caracteres), `standalone`, início e escopo em `/`, cores do fundo do tema (`#0e0a06`) e ícones 192 e 512, comuns e maskable. No iPhone, o ícone é o `apple-touch-icon` (180 px), e o modo de tela cheia e a barra de status preta (o conteúdo começa abaixo dela) vêm das metas `apple-*` do `index.html`. O `manifest.test.ts` confere os campos, os ícones e as ligações.
+- **Manifesto** (`apps/web/public/manifest.webmanifest`): "Grimório" no nome e no nome curto (o nome do app mora em `core/brand.ts`, e cabe nos ~12 caracteres que a tela de início mostra), `standalone`, início e escopo em `/`, cores do fundo do tema (`#111315`, o `canvas`) e ícones 192 e 512, comuns e maskable. No iPhone, o ícone é o `apple-touch-icon` (180 px), e o modo de tela cheia e a barra de status preta (o conteúdo começa abaixo dela) vêm das metas `apple-*` do `index.html`. O `manifest.test.ts` confere os campos, os ícones e as ligações.
 - **Ícones**: o d20 do favicon sobre o fundo do tema (ícone de tela de início é opaco). Os PNGs ficam versionados em `apps/web/public/icons`; quando o favicon mudar, `node scripts/make-icons.mjs` os desenha de novo (precisa do Edge ou do Chrome instalado).
 - **Fontes do próprio site**: Cinzel e Lora vêm dos pacotes `@fontsource-variable` (OFL), não do Google. Entram no cache junto com o build, sem pedido a terceiros, e só os subconjuntos que o texto usa descem (`unicode-range`).
 - **Service worker** (`vite-plugin-pwa` com o Workbox, gerado no build como `/sw.js`; a configuração está no `apps/web/vite.config.ts`). Guarda o build inteiro: HTML, JS (o da abertura e os pedaços sob demanda, seção 5), CSS, fontes, ícones e a imagem do Ordem (27 arquivos, ~2,7 MB). Ficam de fora os subconjuntos cirílico e vietnamita das fontes, que o português não usa. Toda navegação abre o `index.html` guardado, e a versão nova apaga o cache da velha. Só entra no cache o que é do site: nenhum cache de outro domínio.
@@ -38,6 +38,7 @@ Depois da primeira publicação com o SW, confira com `curl -I https://dnd-chara
 ## 4. iPhone: o que muda e os limites
 
 - **Instalar é à mão**: Compartilhar → "Adicionar à Tela de Início", no Safari ou em outro navegador do iPhone. O iPhone não oferece a instalação sozinho, então a galeria mostra a dica no iOS fora do app instalado. "Entendi" a dispensa de vez, e instalado ela some (`core/pwa/platform.ts`: `isIos`, `isInstalled`).
+- **O nome embaixo do ícone fica o da instalação.** O iPhone guarda o nome e o ícone ao adicionar o app à tela de início: quem instalou quando ele era "Fichas" continua vendo "Fichas", e o app por dentro já é o Grimório. Para ver o nome novo, é remover o app da tela de início e adicionar de novo, o que pode apagar o que ele guarda no aparelho: só com tudo enviado para a conta (as fichas voltam ao entrar).
 - **O app instalado guarda à parte do navegador.** Ele começa sem as fichas criadas no Safari, e o que se cria nele não aparece no Safari. Com ficha no navegador, a dica diz isso e traz o "Exportar todas": a cópia no Safari, o "Importar" no app.
 - **Por que instalar**: o Safari apaga o que o site guarda depois de 7 dias de uso do Safari sem abrir o site. O app da tela de início conta só os dias de uso dele. Instalado, ele também abre sem internet.
 - **Versão mínima: iOS 16.4.** O Tailwind 4 e o alvo do build (`baseline-widely-available` do Vite 8: Safari 16.4, Chrome 111) pedem essa versão. iPhone que parou no iOS 15 (o 7 e os anteriores) fica de fora. No Android, Chrome 111 ou mais novo.
@@ -102,7 +103,7 @@ Medido como em 2026-10-30, na mesma sessão para as duas versões, com 3 fichas 
 
 Para a turma de teste, num iPhone e num Android:
 
-1. Instalar: no iPhone pela dica da galeria; no Android pelo APK. No Chrome do Android, o site não oferece instalar sozinho. O ícone e o nome "Fichas" na tela de início.
+1. Instalar: no iPhone pela dica da galeria; no Android pelo APK. No Chrome do Android, o site não oferece instalar sozinho. O ícone e o nome "Grimório" na tela de início.
 2. No iPhone, com fichas no Safari: "Exportar todas" pela dica, instalar, e "Importar" no app.
 3. Abrir em modo avião: a galeria, criar uma ficha, jogar, abrir uma ficha do Ordem e a impressão de uma ficha de cada sistema (os dois descem sob demanda, seção 5).
 4. No jogo: os títulos e números em negrito (Cinzel), o campo de PV com o teclado numérico aberto (o "Aplicar" à vista), a folha da receita com a barra do Safari aparecendo e sumindo, o celular deitado (entalhe).

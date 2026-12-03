@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import manifestRaw from '../../../public/manifest.webmanifest?raw'
 import indexHtml from '../../../index.html?raw'
+import appCss from '../index.css?raw'
+import { APP_NAME, APP_SLUG } from '../../core/brand'
+import { themeBlock } from '../../test/themeCss'
 
 /**
  * O app instalável (docs/app-instalavel.md): o manifesto tem o que o Chrome e o Android pedem para
  * instalar, os ícones dele existem em public/ com o tamanho declarado, e o index.html liga o
  * manifesto e o ícone do iPhone. Ícone que falta não dá erro no build: só a instalação deixa de
- * ser oferecida.
+ * ser oferecida. O nome é o do `core/brand.ts`, e as cores, o fundo do Grimório (`canvas`).
  */
 const manifest = JSON.parse(manifestRaw) as {
   name: string
@@ -35,11 +38,14 @@ function pngSize(src: string): string | null {
   return `${view.getUint32(16)}x${view.getUint32(20)}`
 }
 
+/** O fundo do Grimório (`--color-canvas` no `@theme` do index.css), em minúsculas. */
+const canvas = /--color-canvas:\s*(#[0-9a-fA-F]{6});/.exec(themeBlock(appCss))?.[1].toLowerCase()
+
 describe('manifesto do app instalável', () => {
   it('tem nome, início, escopo e modo de tela cheia', () => {
-    expect(manifest.name).toBe('Criador de Ficha')
-    expect(manifest.short_name.length).toBeGreaterThan(0)
-    // O iPhone e o Android cortam o rótulo da tela de início por volta de 12 caracteres.
+    expect(manifest.name).toBe(APP_NAME)
+    // O iPhone e o Android cortam o rótulo da tela de início por volta de 12 caracteres: cabe inteiro.
+    expect(manifest.short_name).toBe(APP_NAME)
     expect(manifest.short_name.length).toBeLessThanOrEqual(12)
     expect(manifest.start_url).toBe('/')
     expect(manifest.scope).toBe('/')
@@ -47,10 +53,22 @@ describe('manifesto do app instalável', () => {
     expect(manifest.lang).toBe('pt-BR')
   })
 
-  it('as cores são o fundo do tema (surface-base), como o theme-color do index.html', () => {
-    expect(manifest.theme_color).toBe('#0e0a06')
-    expect(manifest.background_color).toBe('#0e0a06')
-    expect(indexHtml).toContain('<meta name="theme-color" content="#0e0a06" />')
+  it('as cores são o fundo do Grimório (canvas), como o theme-color do index.html', () => {
+    expect(canvas).toBe('#111315')
+    expect(manifest.theme_color).toBe(canvas)
+    expect(manifest.background_color).toBe(canvas)
+    expect(indexHtml).toContain(`<meta name="theme-color" content="${canvas}" />`)
+  })
+
+  it('o título da página e o nome da tela de início do iPhone são os do app', () => {
+    expect(indexHtml).toMatch(new RegExp(`<title>${APP_NAME} \\| [^<]+</title>`))
+    expect(indexHtml).toContain(`<meta property="og:title" content="${APP_NAME} | `)
+    expect(indexHtml).toContain(`<meta name="apple-mobile-web-app-title" content="${APP_NAME}" />`)
+    expect(indexHtml).not.toMatch(/Criador de Ficha/)
+  })
+
+  it('o nome nos arquivos é o do app, sem acento nem maiúscula', () => {
+    expect(APP_SLUG).toBe(APP_NAME.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase())
   })
 
   it('tem ícones 192 e 512, comuns e maskable, e cada um existe com o tamanho declarado', () => {

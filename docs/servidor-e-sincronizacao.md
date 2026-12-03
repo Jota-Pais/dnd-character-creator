@@ -1,6 +1,6 @@
 # Servidor, conta e sincronização
 
-Desde 2026-11-21 o Criador de Ficha tem back-end, banco e login: a mesma pessoa vê as suas fichas em qualquer aparelho, e o dono tem um banco com as fichas criadas. Este documento é a referência: o que existe, como funciona, o que o dono faz e como publicar.
+Desde 2026-11-21 o app tem back-end, banco e login: a mesma pessoa vê as suas fichas em qualquer aparelho, e o dono tem um banco com as fichas criadas. Este documento é a referência: o que existe, como funciona, o que o dono faz e como publicar.
 
 ## 1. As decisões do dono (2026-11-21)
 

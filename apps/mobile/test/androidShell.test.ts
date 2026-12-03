@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
 import config, { MIN_WEBVIEW_VERSION, PRODUCTION_URL } from '../capacitor.config'
+import { APP_NAME } from '../../web/src/core/brand'
 
 // A casca do APK (docs/app-android.md): o que, se escorregar, quebra o app da turma sem nenhum
 // teste do site perceber.
@@ -54,10 +55,13 @@ describe('o APK tem a cara do app instalável', () => {
   const manifest = JSON.parse(read(web, 'public/manifest.webmanifest'))
   const strings = read(androidMain, 'res/values/strings.xml')
 
-  it('o nome e o nome curto são os do PWA', () => {
+  it('o nome e o nome curto são os do PWA, que são os do app (core/brand.ts)', () => {
+    expect(manifest.name).toBe(APP_NAME)
     expect(config.appName).toBe(manifest.name)
     expect(strings).toContain(`<string name="app_name">${manifest.name}</string>`)
     expect(strings).toContain(`<string name="title_activity_main">${manifest.short_name}</string>`)
+    // A variante de teste se instala ao lado, com o nome do app e a marca de teste.
+    expect(read(mobile, 'android/app/build.gradle')).toContain(`resValue 'string', 'title_activity_main', '${APP_NAME} (teste)'`)
   })
 
   it('o fundo da abertura, da janela e do WebView é o do tema', () => {

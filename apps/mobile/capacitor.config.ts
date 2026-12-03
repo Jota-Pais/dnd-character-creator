@@ -17,7 +17,7 @@ export const MIN_WEBVIEW_VERSION = 111
 const config: CapacitorConfig = {
   // O pacote do app no Android: trocar depois é publicar outro app, sem as fichas deste.
   appId: 'io.github.jotapais.forja',
-  appName: 'Criador de Ficha',
+  appName: 'Grimório',
   // Só a página de erro: com o server.url, nada mais desta pasta é aberto.
   webDir: 'www',
   server: {
@@ -30,8 +30,8 @@ const config: CapacitorConfig = {
     // Sem rede e sem a cópia guardada (a primeira abertura), ou com o WebView velho demais.
     errorPath: 'index.html',
   },
-  // O fundo do tema (surface-base) antes de a página pintar: sem o clarão branco ao abrir.
-  backgroundColor: '#0e0a06',
+  // O fundo do Grimório (canvas) antes de a página pintar: sem o clarão branco ao abrir.
+  backgroundColor: '#111315',
   android: {
     minWebViewVersion: MIN_WEBVIEW_VERSION,
   },

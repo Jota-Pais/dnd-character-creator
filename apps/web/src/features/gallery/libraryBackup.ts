@@ -12,6 +12,7 @@ import {
 } from '../../systems/dnd5e/storage/storage'
 import { listPlayStateIds, loadPlayState } from '../../systems/dnd5e/storage/playStorage'
 import { loadLibrary as loadOrdemLibrary, type SavedCharacter as OrdemSaved } from '../../systems/ordem/storage/storage'
+import { APP_SLUG } from '../../core/brand'
 import { saveJsonFile } from '../../core/utils/download'
 import { useDeviceStore } from '../../core/stores/deviceStore'
 
@@ -165,7 +166,7 @@ function localDate(ms: number): string {
  */
 export function exportAllCharacters(now = Date.now()): void {
   const file = buildBackupFile(loadDndLibrary(), loadOrdemLibrary(), loadPlayState, now)
-  saveJsonFile(`criador-de-ficha-${localDate(now)}.json`, file, () => {
+  saveJsonFile(`${APP_SLUG}-${localDate(now)}.json`, file, () => {
     useDeviceStore.getState().update({ lastBackupAt: now })
   })
 }

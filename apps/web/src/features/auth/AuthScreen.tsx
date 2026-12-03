@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@rpg/contracts/constants'
+import { APP_NAME } from '../../core/brand'
 import { useBackHandler } from '../../core/navigation/back'
 import { loadSyncMeta } from '../../core/sync/syncStorage'
 import { exportAllCharacters } from '../gallery/libraryBackup'
@@ -144,7 +145,7 @@ export function AuthScreen({ reauthEmail, onCancel, onDone, session = appSession
     >
       <div className="max-w-sm mx-auto">
         <header className="mb-6 text-center">
-          <p className="font-fantasy font-bold text-2xl" style={{ color: COLORS.title, letterSpacing: '.04em' }}>CRIADOR DE FICHA</p>
+          <p className="font-fantasy font-bold text-2xl" style={{ color: COLORS.title, letterSpacing: '.04em' }}>{APP_NAME}</p>
           <h1 className="font-fantasy text-lg mt-3" style={{ color: COLORS.soft }}>{title}</h1>
           <p className="text-[13px] mt-1 leading-relaxed" style={{ color: COLORS.muted }}>
             {reauth

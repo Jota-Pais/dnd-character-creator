@@ -42,7 +42,10 @@ function unknownColors(source: string): string[] {
 
 describe('cores do app', () => {
   it('o tema tem as famílias do app e a paleta do Tailwind', () => {
-    for (const name of ['gold-300', 'gold-900', 'parchment-100', 'parchment-950', 'surface-raised', 'on-accent', 'red-950', 'black']) {
+    for (const name of [
+      'canvas', 'surface', 'raised', 'sunken', 'line-strong', 'ink-muted', 'ink-faint', 'accent-soft', 'scrim', 'on-accent',
+      'gold-300', 'gold-900', 'parchment-100', 'parchment-950', 'surface-raised', 'red-950', 'black',
+    ]) {
       expect(COLORS.has(name), name).toBe(true)
     }
     expect(COLORS.has('gold-200')).toBe(false)

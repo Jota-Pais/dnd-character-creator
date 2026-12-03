@@ -8,6 +8,83 @@
 @import "tailwindcss";
 
 @theme {
+  /* ── Grimório (DESIGN.md) ─────────────────────────────────────────────────────────────────────
+     O padrão do redesenho: a paleta Grafite, Cormorant Garamond nos títulos e Inter no resto. Os
+     nomes são de função; o DESIGN.md tem o uso e o contraste de cada um, e dois testes os prendem:
+     app/__tests__/contrast.test.ts (os pares e os valores do DESIGN.md) e themeColors.test.ts. Os
+     tokens antigos, abaixo, convivem com estes até a limpeza (C8). */
+  --font-title: 'Cormorant Garamond Variable', 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-sunken: #0B0C0F;
+  --color-canvas: #111315;
+  --color-surface: #191B1D;
+  --color-raised: #212326;
+  --color-line: #333437;
+  --color-line-strong: #707175;
+  --color-ink: #EAEBED;
+  --color-ink-muted: #B4B6B9;
+  --color-ink-faint: #97989B;
+  --color-accent: #E4AF4D;
+  --color-accent-hover: #F3C065;
+  /* Também o texto sobre o botão dourado das telas antigas (6,9:1 sobre o gold-500). */
+  --color-on-accent: #111315;
+  --color-danger: #ED7665;
+  --color-success: #7CC58C;
+  --color-warning: #E79551;
+  --color-info: #86B7E1;
+  --color-inverse-accent: #7B5100;
+  --color-ordem: #CA564D;
+  /* Derivados: o fundo de 12% de cada estado e a cortina das camadas seguem a paleta sozinhos. */
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-scrim: color-mix(in srgb, var(--color-sunken) 72%, transparent);
+
+  /* Os papéis de texto (DESIGN.md, Typography), em rem sobre a raiz de 16 px: text-title, text-meta… */
+  --text-display: 1.875rem;
+  --text-display--line-height: 1;
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.2;
+  --text-title-bar: 1.375rem;
+  --text-title-bar--line-height: 1.2;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.2;
+  --text-stat: 1.375rem;
+  --text-stat--line-height: 1.1;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-lead: 0.9375rem;
+  --text-lead--line-height: 1.5;
+  --text-button: 0.9375rem;
+  --text-button--line-height: 1.25;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.4;
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1.4;
+  --text-eyebrow--letter-spacing: 0.08em;
+  --text-eyebrow--font-weight: 600;
+  --text-tab: 0.75rem;
+  --text-tab--line-height: 1.25;
+
+  /* Raio por papel (DESIGN.md, Shapes): rounded-chip, rounded-control, rounded-card, rounded-sheet. */
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-sheet: 18px;
+
+  /* Sombra só no que flutua (DESIGN.md, Elevation): shadow-sheet, shadow-pop, shadow-dialog. */
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.6);
+
+  /* As curvas (DESIGN.md, Motion): a entrada enfática do Material 3 (a folha) e a padrão (o selo). */
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ── Legado: o tema de antes do redesenho, até a limpeza (C8) ────────────────────────────────── */
   --font-fantasy: 'Cinzel Variable', 'Cinzel', 'Georgia', serif;
   --font-body: 'Lora Variable', 'Lora', 'Merriweather', 'Georgia', serif;
 
@@ -36,10 +113,6 @@
      OrdemApp; viraram token pra casca compartilhada re-tematizar junto com o resto. */
   --color-surface-base: #0e0a06;
   --color-surface-raised: #141008;
-
-  /* Texto sobre o accent (CTA preenchido). O dourado do D&D é claro demais pra texto branco;
-     o vermelho do Ordem é escuro demais pra texto preto — por isso é token, não valor fixo. */
-  --color-on-accent: #0a0704;
 
   /* Modo de jogo: o número de PV pulsa ao tomar dano ou curar. A cor vem da classe do número; o
      pulso só entra com `motion-safe:` (com prefers-reduced-motion, fica só a cor). */
@@ -110,6 +183,8 @@
 
   --color-surface-base: #0b0608;
   --color-surface-raised: #0e080a;
+  /* O texto branco sobre o vermelho das telas antigas do Ordem: sai quando elas migram (C5), antes
+     de qualquer botão dourado entrar aqui dentro. */
   --color-on-accent: #ffffff;
 }
 
@@ -120,10 +195,12 @@
 }
 
 @layer base {
-  /* Base maior que o padrão (16px): as fontes do app estavam pequenas demais (feedback de playtest).
-     Em rem, escala todos os tamanhos do Tailwind (text-xs, text-sm...) proporcionalmente. */
+  /* A raiz do navegador (16 px, DESIGN.md): os tamanhos do Grimório são papéis em rem (text-body,
+     text-meta…), desenhados sobre ela. A de 18 px (112,5%) era a resposta às fontes pequenas demais
+     da turma, e os papéis novos respondem pelo tamanho de cada texto; as telas antigas encolhem até
+     migrarem. Em 100%, quem aumenta a fonte no aparelho aumenta tudo. */
   html {
-    font-size: 112.5%; /* 18px */
+    font-size: 100%;
   }
 
   body {

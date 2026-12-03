@@ -187,7 +187,7 @@ describe('os avisos da conta na galeria', () => {
     expect(within(sheet).getByLabelText('E-mail')).toHaveValue(TEST_USER.email)
     expect(within(sheet).getByLabelText('E-mail')).toHaveAttribute('readonly')
 
-    await user.click(within(sheet).getByRole('button', { name: 'Agora não' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     // A galeria continua ali: a sessão expirada não tira ninguém das fichas.
     expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()

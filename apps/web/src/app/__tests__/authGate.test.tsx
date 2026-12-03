@@ -8,6 +8,9 @@ import { useAuthStore } from '../../features/auth/authStore'
 import { useCharacterStore } from '../../systems/dnd5e/stores/characterStore'
 import { TEST_USER } from '../../test/setup'
 
+/** A tela de entrar, pela escolha de dois lados que só ela tem. */
+const loginScreen = () => screen.queryByRole('radiogroup', { name: 'Entrar ou criar conta' })
+
 /**
  * O portão do app: sem conta ninguém usa (decisão do dono de 2026-11-21). O `App` decide pelo que o
  * aparelho lembra, na hora e sem rede; o servidor só confirma depois, em segundo plano.
@@ -30,7 +33,7 @@ describe('o portão', () => {
     useAuthStore.setState({ user: null, session: 'unknown' })
     render(<App />)
 
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(loginScreen()).toBeInTheDocument()
     expect(screen.queryByText('MEUS PERSONAGENS')).not.toBeInTheDocument()
     expect(screen.queryByText('Krusk')).not.toBeInTheDocument()
   })
@@ -41,7 +44,7 @@ describe('o portão', () => {
     render(<App />)
 
     expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(loginScreen()).not.toBeInTheDocument()
     // Montar o app não fala com o servidor: quem confere a sessão é o main.tsx, depois da tela.
     expect(fetchSpy).not.toHaveBeenCalled()
   })
@@ -55,13 +58,13 @@ describe('o portão', () => {
   it('entrar abre o portão na hora, e sair o fecha', () => {
     useAuthStore.setState({ user: null, session: 'unknown' })
     render(<App />)
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(loginScreen()).toBeInTheDocument()
 
     act(() => { useAuthStore.setState({ user: TEST_USER, session: 'valid' }) })
     expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()
 
     act(() => { useAuthStore.setState({ user: null, session: 'unknown' }) })
-    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(loginScreen()).toBeInTheDocument()
   })
 
   it('o que o aparelho lembra é o que o store lê ao carregar', async () => {

@@ -4,7 +4,7 @@ import { useNativeVersionStore } from '../../core/native/appVersion'
 import { sheetsPlace, shouldShowInstallHint } from '../../core/pwa/platform'
 import { isNativeApp } from '../../core/native/nativeApp'
 import { useDeviceStore } from '../../core/stores/deviceStore'
-import { AuthScreen } from '../auth/AuthScreen'
+import { ReauthSheet } from '../auth/ReauthSheet'
 import { useAuthStore } from '../auth/authStore'
 import { useSyncStore } from '../sync/syncStore'
 import { isSynced } from '../sync/syncText'
@@ -95,7 +95,7 @@ export function GalleryNotices({ latestChangeAt, onExportAll }: {
       </div>
 
       {reauth && user && (
-        <AuthScreen reauthEmail={user.email} onCancel={() => setReauth(false)} onDone={() => setReauth(false)} />
+        <ReauthSheet email={user.email} onClose={() => setReauth(false)} onDone={() => setReauth(false)} />
       )}
 
       {installHint && (

@@ -487,7 +487,7 @@ Só o que explica uma mudança se mexe, uma vez. Nada fica animando parado.
 
 ## Components
 
-Os componentes ficam em `apps/web/src/core/ui`, um por pasta. Cada um tem:
+Os componentes ficam em `apps/web/src/core/ui`, numa pasta por grupo desta seção (`actions/`, `fields/`, `choice/`, `content/`, `layers/`, `navigation/`, `creator/` e `shell/`), um arquivo por componente. Cada um tem:
 - teste de comportamento;
 - teste de acessibilidade (`axe-core`);
 - uma página no catálogo (`/?catalogo`, só em desenvolvimento), com todos os estados.

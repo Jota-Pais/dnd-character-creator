@@ -1,16 +1,21 @@
 import { APP_NAME } from '../../brand'
 import { MarkIcon } from '../icons/MarkIcon'
+import { ActionsSection } from './ActionsSection'
 import { ColorSection } from './ColorSection'
 import { IconSection } from './IconSection'
 import { ShapeSection } from './ShapeSection'
 import { TypeSection } from './TypeSection'
 
-/** As seções do catálogo, na ordem do DESIGN.md. Os componentes entram aqui na C2, cada um com os estados. */
+/**
+ * As seções do catálogo, na ordem do DESIGN.md: os tokens e depois um grupo de componentes por seção
+ * (a pasta do grupo em core/ui), cada componente com os estados dele.
+ */
 const SECTIONS = [
   { id: 'cores', title: 'Cores', Body: ColorSection },
   { id: 'texto', title: 'Texto', Body: TypeSection },
   { id: 'forma', title: 'Forma e altura', Body: ShapeSection },
   { id: 'icones', title: 'Ícones', Body: IconSection },
+  { id: 'acoes', title: 'Ações', Body: ActionsSection },
 ] as const
 
 /**

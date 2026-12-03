@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import appCss from '../index.css?raw'
 import designMd from '../../../../../DESIGN.md?raw'
+import { themeBlock } from '../../test/themeCss'
 
 /**
  * As cores do Grimório (DESIGN.md, Colors): o tema do app tem os valores que o DESIGN.md documenta,
@@ -11,15 +12,8 @@ import designMd from '../../../../../DESIGN.md?raw'
 
 /** As cores em hex (`--color-<nome>: #rrggbb`) do primeiro bloco `@theme` do CSS. */
 function themeHexColors(css: string): Record<string, string> {
-  const open = css.indexOf('{', css.indexOf('@theme'))
-  let depth = 0
-  let end = open
-  for (; end < css.length; end++) {
-    if (css[end] === '{') depth++
-    else if (css[end] === '}' && --depth === 0) break
-  }
   return Object.fromEntries(
-    [...css.slice(open, end).matchAll(/--color-([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6});/g)].map(([, name, hex]) => [name, hex.toUpperCase()]),
+    [...themeBlock(css).matchAll(/--color-([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6});/g)].map(([, name, hex]) => [name, hex.toUpperCase()]),
   )
 }
 

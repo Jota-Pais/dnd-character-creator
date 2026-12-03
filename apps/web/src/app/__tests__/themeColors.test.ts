@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import tailwindTheme from 'tailwindcss/theme.css?raw'
 import appCss from '../index.css?raw'
+import { COLOR_UTILITY, classTokens, colorNames, themeBlock } from '../../test/themeCss'
 
 /**
  * Classe de cor que o tema não tem não gera CSS e não dá erro: o texto só herda a cor do pai, o
@@ -14,27 +15,14 @@ const sources = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 )
 
-/** Os nomes de cor (`--color-<nome>`) do primeiro bloco `@theme` de um CSS. */
-function themeColorNames(css: string): string[] {
-  const open = css.indexOf('{', css.indexOf('@theme'))
-  let depth = 0
-  let end = open
-  for (; end < css.length; end++) {
-    if (css[end] === '{') depth++
-    else if (css[end] === '}' && --depth === 0) break
-  }
-  return [...css.slice(open, end).matchAll(/--color-([a-z0-9-]+):/g)].map(m => m[1])
-}
-
-const COLORS = new Set(['inherit', 'current', 'transparent', ...themeColorNames(tailwindTheme), ...themeColorNames(appCss)])
+const COLORS = new Set([
+  'inherit', 'current', 'transparent', ...colorNames(themeBlock(tailwindTheme)), ...colorNames(themeBlock(appCss)),
+])
 const FAMILIES = new Set([...COLORS].map(name => name.split('-')[0]))
-
-/** Utilitário de cor (com variantes e opacidade): `hover:text-gold-300`, `bg-red-950/30`. */
-const COLOR_UTILITY = /^(?:[\w-]+:)*(?:text|bg|border(?:-[xytrblse])?|divide|ring|outline|accent|caret|fill|stroke|decoration|from|via|to|shadow)-([a-z][\w-]*?)(?:\/\d+)?$/
 
 /** As classes de cor de família conhecida (gold-200, surface-sunken) que o tema não tem. */
 function unknownColors(source: string): string[] {
-  return source.split(/[\s'"`{}()$,]+/).filter(token => {
+  return classTokens(source).filter(token => {
     const value = COLOR_UTILITY.exec(token)?.[1]
     return value !== undefined && FAMILIES.has(value.split('-')[0]) && !COLORS.has(value)
   })

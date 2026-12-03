@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import uiLocks from './apps/web/ui-locks.json' with { type: 'json' }
 
 // As camadas do site (apps/web/src), num sentido só: core ← systems ← features ← app. Cada camada
 // só importa as que estão à esquerda dela, e um sistema não importa o outro. A regra olha o caminho
@@ -15,16 +16,21 @@ const through = folders => `^\\.{1,2}/(?:.*/)?(?:${folders})(?:/|$)`
 /** A mesma expressão para o seletor do import() dinâmico, onde a barra vai escapada. */
 const inSelector = regex => regex.replaceAll('/', '\\u002F')
 
-function webLayer(files, forbidden) {
+/**
+ * As regras de import de uma camada. `syntax` soma outras proibições de sintaxe aos mesmos arquivos
+ * (as travas do Grimório, abaixo): no flat config, o bloco mais específico substitui a regra do mais
+ * geral, então a trava de uma pasta repete as regras da camada dela neste mesmo bloco.
+ */
+function webLayer(files, forbidden, { syntax = [], ignores = [] } = {}) {
   return {
     files,
-    ignores: WEB_TESTS,
+    ignores: [...WEB_TESTS, ...ignores],
     rules: {
       'no-restricted-imports': ['error', { patterns: forbidden.map(({ regex, message }) => ({ regex, message })) }],
       'no-restricted-syntax': ['error', ...forbidden.map(({ regex, message }) => ({
         selector: `ImportExpression[source.value=/${inSelector(regex)}/]`,
         message,
-      }))],
+      })), ...syntax],
     },
   }
 }
@@ -48,6 +54,50 @@ const otherSystem = name => ({
 const ABOVE_FEATURES = {
   regex: through('app'),
   message: 'Um fluxo (features) não importa a casca do app: é ela que monta os fluxos.',
+}
+
+// As travas do Grimório (DESIGN.md, "Regras de código da tela"). Cada uma vale para a pasta assim que
+// ela termina de migrar: as pastas e os arquivos de antes que ainda moram nelas estão em
+// apps/web/ui-locks.json (folders e legacy), e na limpeza (C8) a trava passa ao site todo, sem
+// exceção. O ESLint cobra o que se vê na árvore: o controle cru e o style fora de core/ui, e o
+// tamanho do .tsx. O resto (emoji, cor fora dos tokens, a fonte de título) é do
+// app/__tests__/uiLocks.test.ts.
+const RAW_CONTROL = {
+  selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]',
+  message: 'Fora de core/ui, o controle vem dos componentes do Grimório (DESIGN.md, Components), não do elemento cru.',
+}
+const STYLE_PROP = {
+  selector: 'JSXAttribute[name.name="style"]',
+  message: 'Fora de core/ui, nada de style: a cor, o espaço e o tamanho vêm dos tokens (DESIGN.md).',
+}
+/** As regras de import da camada de uma pasta do site (o caminho a partir de apps/web/src). */
+function layerOf(folder) {
+  if (folder.startsWith('core')) return [ABOVE_CORE, SYSTEM_RULES_IN_CORE]
+  if (folder.startsWith('systems/dnd5e')) return [ABOVE_SYSTEMS, otherSystem('ordem')]
+  if (folder.startsWith('systems/ordem')) return [ABOVE_SYSTEMS, otherSystem('dnd5e')]
+  if (folder.startsWith('systems')) return [ABOVE_SYSTEMS]
+  if (folder.startsWith('features')) return [ABOVE_FEATURES]
+  return []
+}
+/**
+ * Os blocos da trava de uma pasta migrada: a camada dela com as proibições do Grimório, e o tamanho.
+ * Sai exportada para o boundary.test.ts do motor travar uma pasta de mentira, fora de core/ui, antes
+ * de alguma de verdade migrar.
+ */
+export function uiLock(folder) {
+  const legacy = uiLocks.legacy.map(path => `${WEB}/${path}`)
+  const inCoreUi = folder === 'core/ui' || folder.startsWith('core/ui/')
+  return [
+    webLayer([`${WEB}/${folder}/**/*.{ts,tsx}`], layerOf(folder), {
+      syntax: inCoreUi ? [] : [RAW_CONTROL, STYLE_PROP],
+      ignores: legacy,
+    }),
+    {
+      files: [`${WEB}/${folder}/**/*.tsx`],
+      ignores: [...WEB_TESTS, ...legacy],
+      rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] },
+    },
+  ]
 }
 
 export default defineConfig([
@@ -159,6 +209,8 @@ export default defineConfig([
   webLayer([`${WEB}/systems/dnd5e/**/*.{ts,tsx}`], [ABOVE_SYSTEMS, otherSystem('ordem')]),
   webLayer([`${WEB}/systems/ordem/**/*.{ts,tsx}`], [ABOVE_SYSTEMS, otherSystem('dnd5e')]),
   webLayer([`${WEB}/features/**/*.{ts,tsx}`], [ABOVE_FEATURES]),
+  // As travas do Grimório, depois das camadas: o bloco de cada pasta migrada vale sobre o da camada.
+  ...uiLocks.folders.flatMap(uiLock),
   {
     // Componente de tela (.tsx) não mora no motor.
     files: ['packages/rules/**/*.tsx'],

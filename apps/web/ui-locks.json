@@ -1,0 +1,11 @@
+{
+  "folders": [
+    "core/ui"
+  ],
+  "legacy": [
+    "core/ui/Loading.tsx",
+    "core/ui/PrintScreen.tsx",
+    "core/ui/Tooltip.tsx",
+    "core/ui/wizard/**"
+  ]
+}

@@ -6,7 +6,6 @@ import { MagicTab } from './MagicTab'
 import { NotesTab } from './NotesTab'
 import { RulesTab } from './RulesTab'
 import { StatusTab } from './StatusTab'
-import type { SwipeDirection } from './tabSwipe'
 
 export type PlayTabId = 'checks' | 'actions' | 'magic' | 'rules' | 'status' | 'notes'
 
@@ -22,6 +21,8 @@ export type PlayTab = {
 /**
  * Abas da tela de jogo, na ordem em que aparecem. Para plugar uma aba, crie o componente (que
  * recebe `PlayTabProps`) e ponha em `component` — a `PlayScreen` não muda.
+ *
+ * As abas são o `Tabs` do Grimório (core/ui/navigation), com o teclado e o deslizar de lá.
  *
  * Rótulos de uma palavra: no celular as abas dividem a largura (360 px) em colunas iguais, sem
  * rolagem escondida — seis abas, sem 7ª (decisão de 2026-10-30): uma a mais apertaria os alvos de
@@ -39,28 +40,3 @@ export const PLAY_TABS: readonly PlayTab[] = [
   { id: 'notes', label: 'Notas', hint: 'Suas anotações da sessão; com os dados do app, o rolador livre e o histórico de rolagens.', component: NotesTab },
 ]
 
-/**
- * A aba vizinha de `id` no deslizar do dedo, na ordem da barra; null nas pontas (não dá a volta:
- * da última não se vai à primeira).
- */
-export function adjacentPlayTab(id: PlayTabId, direction: SwipeDirection): PlayTabId | null {
-  const index = PLAY_TABS.findIndex(t => t.id === id)
-  if (index < 0) return null
-  return PLAY_TABS[index + (direction === 'next' ? 1 : -1)]?.id ?? null
-}
-
-/**
- * A aba que a tecla abre a partir de `id`, no padrão de abas da WAI-ARIA (barra horizontal): as
- * setas de lado andam em círculo — ao contrário do deslizar, da última vai à primeira —, Home e End
- * vão às pontas. null para as outras teclas (para cima e para baixo ficam com a rolagem da página).
- */
-export function keyboardPlayTab(id: PlayTabId, key: string): PlayTabId | null {
-  const index = PLAY_TABS.findIndex(t => t.id === id)
-  const count = PLAY_TABS.length
-  const target = key === 'ArrowRight' ? (index + 1) % count
-    : key === 'ArrowLeft' ? (index - 1 + count) % count
-      : key === 'Home' ? 0
-        : key === 'End' ? count - 1
-          : null
-  return target === null ? null : PLAY_TABS[target].id
-}

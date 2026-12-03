@@ -34,8 +34,8 @@ function scrollsHorizontally(el: Element): boolean {
 /**
  * O gesto que começa em `target` fica com o elemento, não com a troca de aba: campo de texto,
  * textarea, controle deslizante, uma área com rolagem horizontal entre o alvo e a área do gesto
- * (`container`), ou qualquer ponto com uma folha modal aberta dentro da área (a regra da aba
- * Regras): o fundo escuro cobre a aba, e trocar de aba fecharia a folha.
+ * (`container`), ou qualquer ponto com uma folha modal aberta dentro da área (a regra aberta na aba
+ * Regras do jogo): o fundo escuro cobre a aba, e trocar de aba fecharia a folha.
  */
 export function isSwipeExempt(target: EventTarget | null, container: Element): boolean {
   if (!(target instanceof Element)) return false
@@ -51,10 +51,11 @@ export function isSwipeExempt(target: EventTarget | null, container: Element): b
 type Gesture = { x: number; y: number; horizontal: boolean }
 
 /**
- * Deslizar o dedo de lado na área de conteúdo troca de aba, no celular. Só toque (o mouse não
- * arrasta abas) e só leitura dos eventos, sem `preventDefault`: a rolagem vertical segue com o
- * navegador. Um dedo só; o gesto que começa vertical fica vertical; os que começam num controle
- * com arrasto próprio (`isSwipeExempt`) são ignorados. Devolve os handlers para espalhar no elemento.
+ * Deslizar o dedo de lado na área das abas troca de aba, no celular (DESIGN.md, Navegação: o `Tabs`).
+ * Só toque (o mouse não arrasta abas) e só leitura dos eventos, sem `preventDefault`: a rolagem
+ * vertical segue com o navegador. Um dedo só; o gesto que começa vertical fica vertical; os que
+ * começam num controle com arrasto próprio (`isSwipeExempt`) são ignorados. Devolve os handlers
+ * para espalhar no elemento que cobre a barra e o painel; a aba vizinha sai de `adjacentTab`.
  */
 export function useTabSwipe(onSwipe: (direction: SwipeDirection) => void) {
   const gesture = useRef<Gesture | null>(null)

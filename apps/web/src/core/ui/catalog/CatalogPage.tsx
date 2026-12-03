@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { APP_NAME } from '../../brand'
-import { MarkIcon } from '../icons/MarkIcon'
 import { trackPressedControls } from '../layers/pressedControl'
+import { TopBar } from '../navigation/TopBar'
 import { ActionsSection } from './ActionsSection'
 import { ChoiceSection } from './ChoiceSection'
 import { ColorSection } from './ColorSection'
@@ -9,6 +9,7 @@ import { ContentSection } from './ContentSection'
 import { FieldsSection } from './FieldsSection'
 import { IconSection } from './IconSection'
 import { LayersSection } from './LayersSection'
+import { NavigationSection } from './NavigationSection'
 import { ShapeSection } from './ShapeSection'
 import { TypeSection } from './TypeSection'
 
@@ -26,6 +27,7 @@ const SECTIONS = [
   { id: 'escolha', title: 'Escolha', Body: ChoiceSection },
   { id: 'conteudo', title: 'Conteúdo', Body: ContentSection },
   { id: 'camadas', title: 'Camadas', Body: LayersSection },
+  { id: 'navegacao', title: 'Navegação', Body: NavigationSection },
 ] as const
 
 /**
@@ -38,10 +40,7 @@ export function CatalogPage() {
   useEffect(() => trackPressedControls(), [])
   return (
     <div className="min-h-dvh bg-canvas font-sans text-body text-ink">
-      <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-canvas px-4">
-        <MarkIcon className="shrink-0 text-accent" />
-        <h1 className="font-title text-title-bar font-semibold">Catálogo do {APP_NAME}</h1>
-      </header>
+      <TopBar title={`Catálogo do ${APP_NAME}`} />
       <main className="mx-auto max-w-3xl space-y-8 px-4 pt-4.5 pb-12">
         <p className="text-lead text-ink-muted">
           Os tokens e os componentes do DESIGN.md, desenhados pelo próprio app. Esta página só existe em

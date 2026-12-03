@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup()
 })
 
-const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas']
+const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas', 'Navegação']
 
 describe('o catálogo do Grimório (/?catalogo)', () => {
   it('tem o título com o nome do app e uma seção por assunto, com o atalho de cada uma', () => {
@@ -75,6 +75,24 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     const notice = screen.getByText('Fúria: 1 de 3.').closest<HTMLElement>('[role="status"]')!
     await userEvent.click(within(notice).getByRole('button', { name: 'Desfazer' }))
     expect(notice).toHaveTextContent('Desfeito: Fúria de volta a 2 de 3.')
+  })
+
+  it('na Navegação, as abas andam pelas setas e o "?" abre a explicação', async () => {
+    render(<CatalogPage />)
+    const navigation = screen.getByRole('region', { name: 'Navegação' })
+    const bottom = within(navigation).getByRole('tablist', { name: 'Seções da ficha, embaixo' })
+    within(bottom).getByRole('tab', { name: 'Ações' }).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(within(bottom).getByRole('tab', { name: 'Testes' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(navigation).getByRole('tabpanel', { name: 'Testes' })).toHaveTextContent('Atletismo +5')
+
+    const help = within(navigation).getByRole('button', { name: 'O que é: Esquivar' })
+    await userEvent.click(help)
+    expect(help).toHaveAttribute('aria-expanded', 'true')
+    expect(within(navigation).getByText(/vantagem nos testes de resistência de Destreza/)).toBeVisible()
+
+    await userEvent.click(within(navigation).getByRole('button', { name: 'Voltar aos personagens' }))
+    expect(within(navigation).getByText('Você tocou: Voltar aos personagens.')).toBeInTheDocument()
   })
 
   it('não tem violação do axe', async () => {

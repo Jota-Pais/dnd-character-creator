@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useCharacterStore } from '../stores/characterStore'
-import { adjacentPlayTab, keyboardPlayTab, PLAY_TABS, type PlayTabId } from './playTabs'
-import { useTabSwipe } from './tabSwipe'
+import { PLAY_TABS, type PlayTabId } from './playTabs'
+import { Tabs, TabPanel } from '../../../core/ui/navigation/Tabs'
+import { adjacentTab, tabId } from '../../../core/ui/navigation/tabNav'
+import { useTabSwipe } from '../../../core/ui/navigation/tabSwipe'
 import { PlaySettings } from './PlaySettings'
 import { formatPlaySubtitle, usePlayView, type PlayTabProps } from './usePlayView'
 import { findRollGuideEntry, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
@@ -27,6 +29,10 @@ const MIN_BOTTOM_GAP = 128
 
 /** Folga (px) entre os vitais fixos e o título da seção para a qual a tela rola. */
 const STICKY_GAP = 8
+
+/** O começo dos ids das abas e do painel: a aba Magia é `play-tab-magic`. */
+const PLAY_TAB_PREFIX = 'play-tab'
+const PLAY_TAB_IDS = PLAY_TABS.map(t => t.id)
 
 /** A classe (Tailwind) que o `<html>` leva enquanto o jogo está aberto: sem overscroll de lado. */
 const NO_OVERSCROLL_X = 'overscroll-x-none'
@@ -130,26 +136,16 @@ export function PlayScreen() {
       scrollBelowVitals(section)
       return
     }
-    const tabButton = document.getElementById(`play-tab-${next}`)
+    const tabButton = document.getElementById(tabId(PLAY_TAB_PREFIX, next))
     tabButton?.focus({ preventScroll: true })
     if (tabButton) scrollBelowVitals(tabButton, { onlyIfCovered: true })
   }
 
   // Deslizar o dedo de lado no conteúdo vai à aba vizinha, com o foco nela, como o toque na barra.
   const swipe = useTabSwipe(direction => {
-    const next = adjacentPlayTab(tab, direction)
+    const next = adjacentTab(PLAY_TAB_IDS, tab, direction)
     if (next) openTab(next)
   })
-
-  // Teclado na barra (padrão de abas da WAI-ARIA, com ativação automática): só a aba aberta entra
-  // no Tab, e a aba a que as setas, o Home ou o End levam já abre, com o foco nela.
-  function handleTabKey(e: KeyboardEvent<HTMLButtonElement>) {
-    const next = keyboardPlayTab(tab, e.key)
-    if (!next) return
-    e.preventDefault()
-    flushSync(() => setTab(next))
-    document.getElementById(`play-tab-${next}`)?.focus()
-  }
 
   // No celular, trocar de app pode descartar a aba sem aviso: o que está sendo digitado (nota da
   // sessão, nota de duração) grava assim que a página some.
@@ -214,7 +210,7 @@ export function PlayScreen() {
   const current = PLAY_TABS.find(t => t.id === tab) ?? PLAY_TABS[0]
   const TabComponent = current.component
   // A aba aberta dá nome ao painel: sem rolar a tela, o Tab seguinte entra no conteúdo dela.
-  const focusOpenTab = () => document.getElementById(`play-tab-${current.id}`)?.focus({ preventScroll: true })
+  const focusOpenTab = () => document.getElementById(tabId(PLAY_TAB_PREFIX, current.id))?.focus({ preventScroll: true })
   // A folha da receita fechou, e quem a abriu sumiu com a ação dela (o "Falhei: encerrar" troca o
   // aviso de concentração, e o "Ver o que rolar" vai junto): o foco vai ao aviso que ficou ou, sem
   // aviso, à aba aberta, como depois do botão do próprio aviso.
@@ -299,39 +295,19 @@ export function PlayScreen() {
             vazio abaixo de uma aba curta também troca). O arrasto de lado aqui é da troca de aba;
             o "voltar página" do navegador já está fora da tela toda (raiz e `NO_OVERSCROLL_X`). */}
         <div {...swipe} style={{ paddingBottom: Math.max(MIN_BOTTOM_GAP, Math.ceil(toastHeight) + 16) }}>
-          {/* No celular as abas dividem a largura em partes iguais, sem recuo lateral: as seis cabem
-              em 360 px ("Regras" e "Estado", as mais largas, ocupam ~44 dos 54 px; medido no Edge em
-              2026-10-30, com a "Ações" no lugar da "Ataques"), sem rolagem escondida. */}
-          <nav
-            role="tablist"
-            aria-label="Seções da ficha"
-            className="mt-4 grid sm:flex sm:gap-1 border-b border-parchment-900"
-            style={{ gridTemplateColumns: `repeat(${PLAY_TABS.length}, minmax(0, 1fr))` }}
-          >
-            {PLAY_TABS.map(t => (
-              <button
-                key={t.id}
-                role="tab"
-                id={`play-tab-${t.id}`}
-                aria-selected={t.id === current.id}
-                aria-controls="play-tab-panel"
-                tabIndex={t.id === current.id ? 0 : -1}
-                title={t.hint}
-                onClick={() => setTab(t.id)}
-                onKeyDown={handleTabKey}
-                className={[
-                  'min-h-10 min-w-0 px-0 sm:px-3 text-[0.66rem] sm:text-sm font-fantasy border-b-2 -mb-px transition-colors',
-                  t.id === current.id
-                    ? 'border-gold-500 text-gold-300'
-                    : 'border-transparent text-parchment-500 hover:text-parchment-200',
-                ].join(' ')}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
+          {/* As abas do Grimório (core/ui), em cima até a C6, que as leva para baixo. As seis dividem
+              a largura em partes iguais, sem rolagem escondida; o teclado (setas, Home e End) é delas. */}
+          <Tabs
+            label="Seções da ficha"
+            items={PLAY_TABS}
+            selected={current.id}
+            onSelect={setTab}
+            placement="top"
+            idPrefix={PLAY_TAB_PREFIX}
+            className="mt-4"
+          />
 
-          <section id="play-tab-panel" role="tabpanel" aria-labelledby={`play-tab-${current.id}`} className="pt-4">
+          <TabPanel idPrefix={PLAY_TAB_PREFIX} selected={current.id} className="pt-4">
             {TabComponent ? <TabComponent {...tabProps} /> : (
               <div className="rounded-xl border border-dashed border-parchment-800 p-6 text-center">
                 <p className="font-fantasy text-parchment-300">{current.label}</p>
@@ -339,7 +315,7 @@ export function PlayScreen() {
                 <p className="mt-2 text-xs text-parchment-600">Em breve.</p>
               </div>
             )}
-          </section>
+          </TabPanel>
         </div>
       </div>
 

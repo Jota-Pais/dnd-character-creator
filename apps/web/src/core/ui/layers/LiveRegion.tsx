@@ -10,7 +10,7 @@ import { cx } from '../cx'
  * A mesma frase repetida (a recusa do segundo toque) não muda o texto, e o leitor de tela não a diria
  * de novo: `turn` muda a cada resposta, e ela entra num nó novo.
  */
-export function LiveRegion({ children, turn, as: Tag = 'p', hidden = false, id, className }: {
+export function LiveRegion({ children, turn, as: Tag = 'p', hidden = false, status = false, id, className }: {
   /** O texto de agora; vazio, a região fica montada, à espera. */
   children?: ReactNode
   /** Muda a cada resposta, mesmo com a mesma frase (um contador de toques). */
@@ -18,11 +18,16 @@ export function LiveRegion({ children, turn, as: Tag = 'p', hidden = false, id, 
   as?: 'p' | 'div' | 'span'
   /** Só para o leitor de tela (`sr-only`): o texto já aparece de outro jeito na tela. */
   hidden?: boolean
+  /**
+   * É o status da tela (`role="status"`): o resultado de uma ação que fica à vista no lugar dela, como
+   * a cópia restaurada na galeria. Uma por tela.
+   */
+  status?: boolean
   id?: string
   className?: string
 }) {
   return (
-    <Tag id={id} aria-live="polite" className={cx(hidden && 'sr-only', className)}>
+    <Tag id={id} role={status ? 'status' : undefined} aria-live="polite" className={cx(hidden && 'sr-only', className)}>
       {children ? <Fragment key={turn}>{children}</Fragment> : null}
     </Tag>
   )

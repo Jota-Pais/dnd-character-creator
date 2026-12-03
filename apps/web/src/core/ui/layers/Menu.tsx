@@ -16,19 +16,21 @@ export type MenuItem = {
 /**
  * O menu "⋯" (DESIGN.md, Camadas): só as ações secundárias, a perigosa por último e em vermelho.
  * Abre embaixo do botão, alinhado à direita, sem cortina; fecha no toque fora, no Esc e no voltar do
- * Android, com o foco de volta no "⋯".
+ * Android, com o foco de volta no "⋯". O da conta, na barra do topo, abre pelo avatar (`icon`).
  *
  * O teclado segue o do botão de menu da WAI-ARIA: o Enter, o espaço e a seta para baixo abrem no
  * primeiro item, a seta para cima no último; dentro, as setas andam e dão a volta, Home e End vão
  * às pontas, e o Tab fecha o menu e segue do "⋯". Escolhido um item, o menu fecha com o foco no
  * "⋯" antes de a ação rodar: o diálogo que ela abrir devolve o foco a ele.
  */
-export function Menu({ label, items, header }: {
+export function Menu({ label, items, header, icon }: {
   /** O nome do "⋯", com o alvo ("Mais ações: Borin"). */
   label: string
   items: MenuItem[]
   /** Uma informação no topo, fora dos itens (a conta: o e-mail e "Em dia"). */
   header?: ReactNode
+  /** O que o botão mostra no lugar do "⋯", decorativo: na conta, o `Avatar` com a inicial. Quem fala é o `label`. */
+  icon?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
@@ -108,7 +110,7 @@ export function Menu({ label, items, header }: {
         onClick={() => (open ? close() : openAt('first'))}
         onKeyDown={handleTriggerKey}
       >
-        <Ellipsis size={22} strokeWidth={1.75} />
+        {icon ?? <Ellipsis size={22} strokeWidth={1.75} />}
       </IconButton>
       {open && (
         <div

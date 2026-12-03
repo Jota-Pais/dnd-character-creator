@@ -502,6 +502,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `IconButton` | `.icon-btn` | 44 × 44, com `aria-label` obrigatório |
 | `LinkButton` | `.link` | Ação de texto em dourado ("Trocar de classe", "Alterar"), com 44 px de alvo |
 | `ToggleButton` | `.help-btn` | `aria-pressed`. A Ajuda é uma pílula que fica dourada quando ligada |
+| `CardButton` | `.opt` sem marcador | O cartão que age no toque, sem marcar nada: a folha "Novo personagem", com o emblema, o nome (o nome do botão) e a linha (a descrição) |
 
 ### Campos
 
@@ -509,6 +510,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 |---|---|---|
 | `Field`, com `TextField`, `NumberField`, `SearchField` e `TextAreaField` | `input`, `textarea.field`, `.field-label` | <ul><li>Rótulo à vista.</li><li>A dica e o erro vão por `aria-describedby`, numa região montada vazia.</li><li>48 px de altura e 16 px de texto.</li><li>O `NumberField` aceita "−7" e "+5" (`normalizeMinus`).</li></ul> |
 | `Switch` | `.switch` | `role="switch"`, com 46 × 28 dentro de uma linha de 48 px |
+| `FilePicker` | — | O `<input type="file">` escondido, aberto por um botão ou um item de menu ("Importar ficha") pelo `pickFile`, que no APK marca a ida ao seletor do Android |
 | `SegmentedControl` | — | Uma escolha de dois ou três lados: "Entrar \| Criar conta", e Dano, Cura e PV temporários |
 
 ### Escolha
@@ -547,10 +549,10 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | Componente | Protótipo | Regra |
 |---|---|---|
 | `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno (`onBack`). O voltar do Android volta um passo; o Esc fecha a folha. No primeiro passo, o "←" some e o foco vai ao título.</li><li>O foco entra no "Fechar", fica preso e volta a quem abriu; se quem abriu sumiu, vai à `onFocusAway`.</li><li>"Fechar" fica à vista: o cabeçalho para, e o conteúdo rola embaixo dele.</li></ul> |
-| `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim |
+| `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim. O da conta abre pelo avatar (`icon`), com o e-mail e a sincronização no topo (`header`) |
 | `Dialog` | `.dialog` | Só para o que não se desfaz, com verbos ("Excluir personagem" / "Manter") |
 | `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer" e "Fechar". Fica até ser fechado ou trocado pela ação seguinte: não some sozinho.</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li><li>A escolha que um aviso pede agora (`NoticeActions`) fica presa ao pé da lista quando ela rola. O botão que some com a própria ação passa o foco ao "Desfazer" ou ao "Fechar" do aviso que ficou.</li></ul> |
-| `LiveRegion` e `ChangeAnnouncer` | — | O `ChangeAnnouncer`, que subiu do jogo, diz o que muda só no número, nunca ao montar. A `LiveRegion` é a região montada vazia, para o texto que chega depois |
+| `LiveRegion` e `ChangeAnnouncer` | — | O `ChangeAnnouncer`, que subiu do jogo, diz o que muda só no número, nunca ao montar. A `LiveRegion` é a região montada vazia, para o texto que chega depois. Com `status`, ela é o status da tela (`role="status"`), um por tela: o resultado de uma ação que fica à vista no lugar dela, como a cópia restaurada na galeria |
 
 ### Navegação
 

@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Button } from '../actions/Button'
 import { ToggleButton } from '../actions/ToggleButton'
+import { FilePicker, type FilePickerHandle } from '../fields/FilePicker'
 import { NumberField } from '../fields/NumberField'
 import { SearchField } from '../fields/SearchField'
 import { SegmentedControl } from '../fields/SegmentedControl'
 import { Switch } from '../fields/Switch'
 import { TextAreaField } from '../fields/TextAreaField'
 import { TextField } from '../fields/TextField'
+import { LiveRegion } from '../layers/LiveRegion'
 import { CatalogGroup } from './CatalogGroup'
 
 const BOX = 'space-y-4 rounded-card border border-line bg-surface p-3'
@@ -87,6 +90,29 @@ function Segmented() {
   )
 }
 
+/** O seletor escondido, aberto por um botão: o "Importar ficha" do menu da conta, na galeria. */
+function FilePick() {
+  const picker = useRef<FilePickerHandle>(null)
+  const [chosen, setChosen] = useState('')
+  const [turn, setTurn] = useState(0)
+  return (
+    <div className={BOX}>
+      <Button onClick={() => picker.current?.open()}>Importar ficha</Button>
+      <FilePicker
+        ref={picker}
+        accept="application/json,.json"
+        onFile={file => {
+          setChosen(`Chegou: ${file.name}. Na galeria, a ficha entra e abre no criador.`)
+          setTurn(n => n + 1)
+        }}
+      />
+      <LiveRegion turn={turn} className="text-small text-ink-muted">
+        {chosen}
+      </LiveRegion>
+    </div>
+  )
+}
+
 /** Os campos (DESIGN.md, Campos), cada um nos estados que tem: vazio, com dica, com erro, só leitura, apagado. */
 export function FieldsSection() {
   return (
@@ -102,6 +128,9 @@ export function FieldsSection() {
       </CatalogGroup>
       <CatalogGroup title="SegmentedControl">
         <Segmented />
+      </CatalogGroup>
+      <CatalogGroup title="FilePicker">
+        <FilePick />
       </CatalogGroup>
     </div>
   )

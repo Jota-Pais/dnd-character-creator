@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '../actions/Button'
+import { Avatar } from '../content/Avatar'
 import { Note } from '../content/Note'
 import { Dialog } from '../layers/Dialog'
 import { LiveRegion } from '../layers/LiveRegion'
@@ -121,7 +122,8 @@ function MenusAndDialog() {
         <span className="flex items-center gap-1">
           <span>A conta</span>
           <Menu
-            label="Conta"
+            label="Conta: voce@exemplo.com"
+            icon={<Avatar>V</Avatar>}
             header={
               <>
                 voce@exemplo.com

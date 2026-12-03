@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, act, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { axeViolations } from '../../../../test/axe'
 import { handleBack } from '../../../navigation/back'
+import { Avatar } from '../../content/Avatar'
 import { Menu, type MenuItem } from '../Menu'
 
 afterEach(() => {
@@ -114,6 +115,22 @@ describe('Menu', () => {
     await userEvent.click(trigger)
     expect(screen.queryByRole('menu')).toBeNull()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('o da conta abre pelo avatar: o ícone no lugar do "⋯", e o nome no rótulo', async () => {
+    render(
+      <Menu
+        label="Conta: voce@exemplo.com"
+        icon={<Avatar>V</Avatar>}
+        header="voce@exemplo.com"
+        items={[{ label: 'Sair', danger: true, onSelect: () => {} }]}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: 'Conta: voce@exemplo.com' })
+    expect(trigger).toHaveTextContent('V')
+    expect(trigger.querySelector('svg')).toBeNull()
+    await userEvent.click(trigger)
+    expect(screen.getByRole('menuitem', { name: 'Sair' })).toHaveFocus()
   })
 
   it('não tem violação do axe, aberto', async () => {

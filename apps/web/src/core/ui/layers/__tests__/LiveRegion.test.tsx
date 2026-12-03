@@ -37,3 +37,13 @@ describe('LiveRegion', () => {
     expect(container.querySelector('[aria-live="polite"]')).toHaveClass('sr-only')
   })
 })
+
+describe('LiveRegion de status', () => {
+  it('o resultado de uma ação que fica à vista é o status da tela, também vazio', () => {
+    const { rerender, getByRole } = render(<LiveRegion status />)
+    expect(getByRole('status')).toBeEmptyDOMElement()
+    expect(getByRole('status')).toHaveAttribute('aria-live', 'polite')
+    rerender(<LiveRegion status>Cópia restaurada: 2 fichas entraram na galeria.</LiveRegion>)
+    expect(getByRole('status')).toHaveTextContent('Cópia restaurada: 2 fichas entraram na galeria.')
+  })
+})

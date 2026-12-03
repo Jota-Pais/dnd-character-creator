@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axeViolations } from '../../../../test/axe'
+import { FilePicker, type FilePickerHandle } from '../FilePicker'
 import { NumberField } from '../NumberField'
 import { SearchField } from '../SearchField'
 import { SegmentedControl } from '../SegmentedControl'
@@ -227,5 +228,39 @@ describe('os campos no axe', () => {
       </main>,
     )
     expect(await axeViolations(container)).toEqual([])
+  })
+})
+
+describe('FilePicker', () => {
+  it('fica escondido; o botão de quem usa o abre, e o arquivo escolhido chega, com o campo vazio de novo', async () => {
+    const onFile = vi.fn()
+    function Import() {
+      const picker = useRef<FilePickerHandle>(null)
+      return (
+        <>
+          <button onClick={() => picker.current?.open()}>Importar ficha</button>
+          <FilePicker ref={picker} accept="application/json,.json" onFile={onFile} />
+        </>
+      )
+    }
+    const { container } = render(<Import />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    expect(input).not.toBeVisible()
+    expect(input).toHaveAttribute('accept', 'application/json,.json')
+    const click = vi.spyOn(input, 'click')
+    await userEvent.click(screen.getByRole('button', { name: 'Importar ficha' }))
+    expect(click).toHaveBeenCalledTimes(1)
+
+    const file = new File(['{}'], 'borin.json', { type: 'application/json' })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(onFile).toHaveBeenCalledWith(file)
+    expect(input.value).toBe('')
+  })
+
+  it('sem arquivo (o seletor cancelado), nada chega', () => {
+    const onFile = vi.fn()
+    const { container } = render(<FilePicker accept=".json" onFile={onFile} />)
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [] } })
+    expect(onFile).not.toHaveBeenCalled()
   })
 })

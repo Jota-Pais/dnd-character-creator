@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, CircleHelp, Ellipsis, Undo2, X } from 'lucide-react'
 import { Button, type ButtonVariant } from '../actions/Button'
+import { CardButton } from '../actions/CardButton'
 import { IconButton } from '../actions/IconButton'
 import { LinkButton } from '../actions/LinkButton'
 import { ToggleButton } from '../actions/ToggleButton'
+import { SystemEmblem } from '../content/SystemEmblem'
+import { LiveRegion } from '../layers/LiveRegion'
 import { CatalogGroup } from './CatalogGroup'
 
 const VARIANTS: { variant: ButtonVariant; name: string; label: string; reason: string }[] = [
@@ -106,6 +109,39 @@ export function ActionsSection() {
           <HelpToggle startPressed />
         </div>
       </CatalogGroup>
+
+      <CatalogGroup title="CardButton">
+        <SystemCards />
+      </CatalogGroup>
+    </div>
+  )
+}
+
+/** A folha "Novo personagem": um cartão por sistema, que age no toque, sem marcar nada. */
+function SystemCards() {
+  const [touched, setTouched] = useState('')
+  const [turn, setTurn] = useState(0)
+  const touch = (name: string) => () => {
+    setTouched(`Você tocou: ${name}. Na galeria, o toque cria a ficha e abre o criador.`)
+    setTurn(n => n + 1)
+  }
+  return (
+    <div className="max-w-md space-y-2">
+      <CardButton
+        icon={<SystemEmblem emblem="d20" />}
+        name="D&D 5e"
+        line="Fantasia medieval, com as regras do Livro do Jogador de 2014."
+        onClick={touch('D&D 5e')}
+      />
+      <CardButton
+        icon={<SystemEmblem emblem="sigil" />}
+        name="Ordem Paranormal"
+        line="Investigação e horror paranormal, com as regras do livro de Ordem."
+        onClick={touch('Ordem Paranormal')}
+      />
+      <LiveRegion turn={turn} className="text-small text-ink-muted">
+        {touched}
+      </LiveRegion>
     </div>
   )
 }

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Check, Undo2 } from 'lucide-react'
 import { axeViolations } from '../../../../test/axe'
 import { Button } from '../Button'
+import { CardButton } from '../CardButton'
 import { IconButton } from '../IconButton'
 import { LinkButton } from '../LinkButton'
 import { ToggleButton } from '../ToggleButton'
@@ -183,6 +184,30 @@ describe('os botões no axe', () => {
         <ToggleButton pressed onPressedChange={() => {}}>
           Ajuda
         </ToggleButton>
+      </main>,
+    )
+    expect(await axeViolations(container)).toEqual([])
+  })
+})
+
+describe('CardButton', () => {
+  it('o nome é o nome do botão, e a linha, a descrição; o toque age na hora, sem marcar nada', async () => {
+    const onClick = vi.fn()
+    render(<CardButton icon={<Check />} name="D&D 5e" line="Fantasia medieval." onClick={onClick} />)
+    const card = screen.getByRole('button', { name: 'D&D 5e' })
+    expect(card).toHaveAccessibleDescription('Fantasia medieval.')
+    expect(card).toHaveAttribute('type', 'button')
+    expect(card).not.toHaveAttribute('role')
+    expect(card).not.toHaveAttribute('aria-checked')
+    await userEvent.click(card)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('não tem violação do axe', async () => {
+    const { container } = render(
+      <main>
+        <CardButton name="D&D 5e" line="Fantasia medieval." />
+        <CardButton name="Ordem Paranormal" />
       </main>,
     )
     expect(await axeViolations(container)).toEqual([])

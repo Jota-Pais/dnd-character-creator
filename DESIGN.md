@@ -701,6 +701,9 @@ As conquistas do jogo, registradas no CLAUDE.md em "Acessibilidade mínima", vir
   - a aba é `tab`;
   - a chave é `switch`;
   - a barra de PV é `meter`.
+- **O nome do controle é o mesmo no navegador e no teste.**
+  - O trecho só para o leitor de tela (`sr-only`) começa por palavra, com o espaço fora dele: `Alterar <span className="sr-only">Classe</span>`.
+  - O nome com pontuação no meio vai por extenso no `aria-label`, começando pelo texto à vista: "2. Classe, falta 2", "Resolver: Classe, …". O trecho escondido é posicionado, e o navegador o separa com espaços ("2. Classe , falta 2"); o jsdom dos testes não lê o CSS e não vê isso.
 - **Região viva:**
   - é montada vazia, antes do texto;
   - o texto que já existe ao abrir vai no `aria-describedby`, e não numa região viva.
@@ -736,7 +739,7 @@ O lint e os testes cobram estas regras.
 4. **Travas por pasta.** Cada regra vale para a pasta assim que ela termina de migrar, e para o site todo na limpeza (C8).
    - A lista das pastas migradas é o `apps/web/ui-locks.json` (`folders`), com os arquivos de antes que ainda moram nelas (`legacy`). Arquivo de antes que migra ou sai deixa a lista junto, e o teste cobra.
    - O ESLint (`uiLock`, no `eslint.config.js`) cobra o controle cru, o `style` e o tamanho. O bloco da trava repete as regras da camada da pasta, porque no flat config ele substitui o da camada.
-   - O `app/__tests__/uiLocks.test.ts` cobra o emoji, a cor fora dos tokens (classe, hex, `rgb()` ou token antigo por `var()`), as fontes e o título sem fonte declarada.
+   - O `app/__tests__/uiLocks.test.ts` cobra o emoji, a cor fora dos tokens (classe, hex, `rgb()` ou token antigo por `var()`), as fontes, o título sem fonte declarada e o trecho `sr-only` que começa com pontuação.
 5. **O teste olha o estado, não o estilo:** o papel, o nome acessível, os `aria-*` e os `data-*`.
 
 ## Durante a construção

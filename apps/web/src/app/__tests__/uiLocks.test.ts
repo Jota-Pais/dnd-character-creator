@@ -26,8 +26,14 @@ const sources = import.meta.glob<string>(
   ['../../**/*.{ts,tsx}', '!../../**/__tests__/**', '!../../**/*.test.{ts,tsx}', '!../../test/**'],
   { query: '?raw', import: 'default', eager: true },
 )
-/** Os arquivos do site, pelo caminho a partir de apps/web/src ('core/ui/Loading.tsx'). */
-const files = Object.entries(sources).map(([key, source]) => ({ file: key.replace(/^\.\.\/\.\.\//, ''), source }))
+/**
+ * Os arquivos do site, pelo caminho a partir de apps/web/src ('core/ui/Loading.tsx'). A chave do glob
+ * é relativa a este arquivo: a dos de app/, a pasta dele, sai '../App.tsx'.
+ */
+const files = Object.entries(sources).map(([key, source]) => ({
+  file: key.replace(/^\.\.\/\.\.\//, '').replace(/^\.\.\//, 'app/'),
+  source,
+}))
 
 /** O arquivo casa com o padrão da lista: o caminho exato ou a pasta inteira (`pasta/**`). */
 const matches = (file: string, pattern: string) =>
@@ -104,6 +110,7 @@ describe('travas do Grimório', () => {
       expect(locks.folders.some(folder => inFolder(pattern, folder)), pattern).toBe(true)
     }
     expect(paths).toContain('core/ui/Loading.tsx')
+    expect(paths).toContain('app/App.tsx')
     expect(isLocked('core/ui/Loading.tsx')).toBe(false)
     expect(isLocked('core/ui/wizard/StepNav.tsx')).toBe(false)
     expect(isLocked('core/ui/Button.tsx')).toBe(true)

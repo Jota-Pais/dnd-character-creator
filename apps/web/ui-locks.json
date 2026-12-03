@@ -1,6 +1,8 @@
 {
   "folders": [
-    "core/ui"
+    "core/ui",
+    "features",
+    "app"
   ],
   "legacy": [
     "core/ui/Loading.tsx",

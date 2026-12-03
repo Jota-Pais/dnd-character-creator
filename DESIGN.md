@@ -556,9 +556,9 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `TopBar` | `.topbar` | Fixa: a marca ou "←", o título e as ações de ícone |
-| `Tabs` | `.tabs` | <ul><li>Embaixo no celular, na lateral no computador.</li><li>Tabindex móvel, setas, Home/End e deslizar o dedo (`playTabs.ts`, `tabSwipe.ts`).</li></ul> |
-| `Disclosure` | — | Usa `aria-expanded`. É o "ver mais" e o "?" |
+| `TopBar` | `.topbar` | <ul><li>Fixa: a marca ou "←", o título (o h1 da tela, que corta com reticências) e as ações de ícone.</li><li>Soma a área segura de cima e dos lados.</li></ul> |
+| `Tabs` e `TabPanel` | `.tabs` | <ul><li>Embaixo no celular, na lateral no computador (`placement`: `bottom`, `top` ou `side`); a tela escolhe o lugar.</li><li>Tabindex móvel, as setas do sentido da barra (dando a volta), Home/End e deslizar o dedo (`tabNav.ts`, `tabSwipe.ts`), este sem dar a volta.</li><li>A aba aberta tem o dourado e um filete: a cor sozinha não basta.</li></ul> |
+| `Disclosure`, `HelpButton` e `useDisclosure` | — | <ul><li>Usa `aria-expanded`. É o "ver mais" (`Disclosure`, com o texto logo embaixo e o rótulo que não muda) e o "?" (`HelpButton`).</li><li>Quando o botão e o texto ficam longe, o `useDisclosure` liga os dois. O texto fechado fica na página, escondido.</li></ul> |
 
 ### Criador
 

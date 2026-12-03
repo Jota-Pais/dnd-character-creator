@@ -608,14 +608,21 @@ O mapa das telas, os recipientes e a pilha do voltar estão em `docs/ux/arquitet
 
 ### Personagens (o início)
 
-- **A barra** tem a marca, "Personagens" e o avatar da conta.
+- **A barra** tem a marca, "Personagens" e o avatar da conta. O avatar abre o menu da conta:
+  - no topo, o e-mail e a sincronização em palavras;
+  - "Sincronizar agora", ou "Entrar de novo" com a sessão expirada;
+  - "Importar ficha" e, com ficha, "Exportar todas";
+  - "Sair", por último, que pergunta antes.
 - **Cada ficha é um cartão** com:
   - o avatar, com o emblema do sistema;
   - o nome e uma linha de resumo;
   - o estado, em `warning`, se faltar algo;
-  - uma ação principal: "Jogar" na ficha pronta do D&D, "Continuar" nas outras;
-  - o "⋯".
-- **"Novo personagem"** fica fixo embaixo, no dourado.
+  - uma ação principal, com borda: "Jogar" na ficha pronta do D&D, "Continuar" nas outras;
+  - o "⋯": "Editar ficha", "Imprimir / PDF", "Duplicar", "Exportar" e "Excluir", por último.
+- **"Novo personagem"** fica fixo embaixo, no dourado, e abre a folha com os sistemas. É o único dourado da tela. Sem ficha, a lista vazia tem uma frase e o "Criar meu primeiro personagem", que faz as vezes dele.
+- **Com fichas dos dois sistemas**, cada sistema ganha um cabeçalho pequeno, com o emblema.
+- **A partir de 6 fichas**, o "Filtrar" abre a busca pelo nome, o agrupar e o ordenar. Fechar o filtro o limpa.
+- **Os avisos** (a versão nova, a sessão expirada, a cópia de segurança) ficam acima da lista. O resultado do que não muda de tela (a cópia restaurada, a ficha duplicada ou excluída) vai ao status da tela.
 
 ### Etapa do criador
 

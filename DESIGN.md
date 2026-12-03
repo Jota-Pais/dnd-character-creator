@@ -730,10 +730,16 @@ O lint e os testes cobram estas regras.
 
    A ficha impressa fica de fora, com os tokens de impressão.
 3. **`max-lines` de 300** nos `.tsx`.
-4. **Travas por pasta.** Cada regra vale para a pasta assim que ela termina de migrar, e para o site todo na limpeza (C8). As travas entram no `webLayer()` do `eslint.config.js`, junto das travas de camada.
+4. **Travas por pasta.** Cada regra vale para a pasta assim que ela termina de migrar, e para o site todo na limpeza (C8).
+   - A lista das pastas migradas é o `apps/web/ui-locks.json` (`folders`), com os arquivos de antes que ainda moram nelas (`legacy`). Arquivo de antes que migra ou sai deixa a lista junto, e o teste cobra.
+   - O ESLint (`uiLock`, no `eslint.config.js`) cobra o controle cru, o `style` e o tamanho. O bloco da trava repete as regras da camada da pasta, porque no flat config ele substitui o da camada.
+   - O `app/__tests__/uiLocks.test.ts` cobra o emoji, a cor fora dos tokens (classe, hex, `rgb()` ou token antigo por `var()`), as fontes e o título sem fonte declarada.
 5. **O teste olha o estado, não o estilo:** o papel, o nome acessível, os `aria-*` e os `data-*`.
 
 ## Durante a construção
 
 - **Os tokens novos convivem com os antigos** até a C8, que tira os antigos: `gold-*`, `parchment-*`, `surface-base`, `surface-raised`, `font-fantasy` e a Lora. O código novo ou migrado usa só os novos.
+- **A base de antes também fica.** O `body` tem a Lora e o fundo marrom até a C3, e o `h1`, o `h2` e o `h3` têm a Cinzel até a C8, porque as telas antigas ainda contam com ela. Por isso:
+  - o componente novo declara a fonte do que mostra (`font-sans` ou `font-title`), também nos títulos;
+  - a página nova pinta o próprio fundo (`bg-canvas`).
 - **As etapas da construção** estão em `docs/ux/README.md` (Fase C).

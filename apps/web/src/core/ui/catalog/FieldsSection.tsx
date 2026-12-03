@@ -102,7 +102,7 @@ function FilePick() {
         ref={picker}
         accept="application/json,.json"
         onFile={file => {
-          setChosen(`Chegou: ${file.name}. Na galeria, a ficha entra e abre no criador.`)
+          setChosen(`Chegou: ${file.name}. Em Personagens, a ficha entra e abre no criador.`)
           setTurn(n => n + 1)
         }}
       />

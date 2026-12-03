@@ -92,10 +92,10 @@ describe('aviso de APK velho (docs/app-android.md)', () => {
 describe('no APK do Android', () => {
   const pretendNative = () => vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
 
-  it('a galeria vazia diz como trazer as fichas do navegador, e os textos falam do app', () => {
+  it('Personagens vazio diz como trazer as fichas do navegador', () => {
     pretendNative()
     render(<App />)
-    expect(screen.getByText('Nenhuma ficha salva neste app')).toBeInTheDocument()
+    expect(screen.getByText('Você ainda não tem personagens.')).toBeInTheDocument()
     expect(screen.getByText(/Já criou fichas pelo navegador do celular\? Entre lá com esta mesma conta: elas aparecem aqui\./)).toBeInTheDocument()
   })
 
@@ -103,7 +103,6 @@ describe('no APK do Android', () => {
     pretendNative()
     withSheet()
     render(<App />)
-    expect(screen.getByText('1 ficha salva neste app')).toBeInTheDocument()
     expect(screen.queryByText(/Já criou fichas pelo navegador/)).toBeNull()
     expect(screen.getByText('As fichas ficam só neste app. Guarde uma cópia em arquivo.')).toBeInTheDocument()
   })
@@ -143,10 +142,15 @@ describe('no APK do Android', () => {
     expect(loadDeviceState().lastBackupAt).not.toBeNull()
   })
 
-  it('no navegador, nada muda: "neste navegador" e sem a dica do APK', () => {
-    render(<App />)
-    expect(screen.getByText('Nenhuma ficha salva neste navegador')).toBeInTheDocument()
+  it('no navegador, nada muda: sem a dica do APK, e o lembrete diz "neste navegador"', () => {
+    const { unmount } = render(<App />)
+    expect(screen.getByText('Você ainda não tem personagens.')).toBeInTheDocument()
     expect(screen.queryByText(/Já criou fichas pelo navegador/)).toBeNull()
+    unmount()
+
+    withSheet()
+    render(<App />)
+    expect(screen.getByText('As fichas ficam só neste navegador. Guarde uma cópia em arquivo.')).toBeInTheDocument()
   })
 })
 

@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { useAppStore } from '../core/stores/appStore'
 import { SYSTEMS } from '../systems/registry'
-import { GlobalGallery } from '../features/gallery/GlobalGallery'
+import { Gallery } from '../features/gallery/Gallery'
 import { AuthScreen } from '../features/auth/AuthScreen'
 import { useAuthStore } from '../features/auth/authStore'
 import { Loading } from '../core/ui/Loading'
@@ -29,5 +29,5 @@ export default function App() {
     )
   }
 
-  return <GlobalGallery />
+  return <Gallery />
 }

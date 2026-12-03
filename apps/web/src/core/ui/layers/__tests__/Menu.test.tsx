@@ -44,9 +44,10 @@ describe('Menu', () => {
     expect(itemNames()).toEqual(['Duplicar', 'Exportar', 'Excluir'])
     expect(screen.getByRole('menuitem', { name: 'Excluir' })).toHaveAttribute('data-danger')
     expect(screen.getByRole('menuitem', { name: 'Duplicar' })).toHaveFocus()
-    // A informação do topo fica fora dos itens.
+    // A informação do topo fica fora dos itens, onde as setas não chegam: é a descrição do menu.
     expect(within(menu).queryByText('Borin, guerreiro 1')).toBeNull()
     expect(screen.getByText('Borin, guerreiro 1')).toBeInTheDocument()
+    expect(menu).toHaveAccessibleDescription('Borin, guerreiro 1')
   })
 
   it('as setas andam e dão a volta; Home e End vão às pontas', async () => {

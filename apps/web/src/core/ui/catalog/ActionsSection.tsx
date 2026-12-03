@@ -122,7 +122,7 @@ function SystemCards() {
   const [touched, setTouched] = useState('')
   const [turn, setTurn] = useState(0)
   const touch = (name: string) => () => {
-    setTouched(`Você tocou: ${name}. Na galeria, o toque cria a ficha e abre o criador.`)
+    setTouched(`Você tocou: ${name}. Em Personagens, o toque cria a ficha e abre o criador.`)
     setTurn(n => n + 1)
   }
   return (

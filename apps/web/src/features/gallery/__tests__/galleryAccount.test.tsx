@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import type { ComponentProps } from 'react'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
@@ -8,7 +9,7 @@ import { useAppStore } from '../../../core/stores/appStore'
 import { useDeviceStore } from '../../../core/stores/deviceStore'
 import type { SyncStatus } from '../../../core/sync/engine'
 import { DEFAULT_DEVICE_STATE, loadDeviceState } from '../../../core/utils/deviceStorage'
-import { AccountBar } from '../../auth/AccountBar'
+import { AccountMenu } from '../../auth/AccountMenu'
 import { useAuthStore } from '../../auth/authStore'
 import type { SignOutResult } from '../../auth/session'
 import { IDLE_STATUS, useSyncStore } from '../../sync/syncStore'
@@ -18,11 +19,24 @@ import { useOrdemStore } from '../../../systems/ordem/stores/characterStore'
 import { TEST_USER } from '../../../test/setup'
 
 /**
- * A conta na galeria: a linha de conta (quem está conectado, o estado da sincronização, o "Sair") e
- * os avisos que pedem ação do jogador.
+ * A conta em Personagens: o menu do avatar (quem está conectado, a sincronização, o "Sair") e os
+ * avisos que pedem ação do jogador.
  */
 const status = (over: Partial<SyncStatus> = {}): SyncStatus => ({ ...IDLE_STATUS, ...over })
 const BACKUP_REMINDER = /Guarde uma cópia em arquivo/
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** Abre o menu da conta, pelo avatar da barra de Personagens. */
+async function openAccountMenu(user: User) {
+  await user.click(screen.getByRole('button', { name: `Conta: ${TEST_USER.email}` }))
+  return screen.getByRole('menu')
+}
+
+/** O menu da conta sozinho, com os fluxos de conta de mentira. */
+function renderMenu(props: Partial<ComponentProps<typeof AccountMenu>> = {}) {
+  return render(<AccountMenu onImport={() => {}} onReauth={() => {}} session={{ signOut: vi.fn() }} onSync={() => {}} {...props} />)
+}
 
 function withSheet() {
   useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
@@ -76,30 +90,41 @@ describe('a sincronização em uma frase', () => {
   })
 })
 
-describe('a linha de conta', () => {
-  it('a galeria mostra quem está conectado e o estado da sincronização, sem falar a cada ciclo', () => {
+describe('o menu da conta', () => {
+  it('fica no avatar de Personagens; aberto, diz quem está conectado e a sincronização, sem falar a cada ciclo', async () => {
+    const user = userEvent.setup()
     render(<App />)
-    expect(screen.getByText(TEST_USER.email)).toBeInTheDocument()
-    const state = screen.getByRole('button', { name: 'Conectado' })
-    expect(state.closest('[aria-live]')).toBeNull()
+    expect(screen.getByRole('button', { name: `Conta: ${TEST_USER.email}` })).toHaveTextContent('T')
+    const menu = await openAccountMenu(user)
+    expect(menu).toHaveAccessibleDescription(`${TEST_USER.email} Conectado`)
+    expect(screen.getByText(TEST_USER.email).closest('[aria-live]')).toBeNull()
 
     act(() => { useSyncStore.setState({ status: status({ phase: 'offline', pending: 2 }) }) })
-    expect(screen.getByRole('button', { name: 'Sem conexão: 2 alterações guardadas neste aparelho' })).toBeInTheDocument()
-    // A galeria continua com uma região de status só (a do resultado de restaurar a cópia).
+    expect(menu).toHaveAccessibleDescription(`${TEST_USER.email} Sem conexão: 2 alterações guardadas neste aparelho`)
+    // Personagens continua com uma região de status só (a do resultado de importar, duplicar e excluir).
     expect(screen.getAllByRole('status')).toHaveLength(1)
   })
 
-  it('o toque no estado pede a sincronização agora', async () => {
+  it('os itens: sincronizar, importar e, por último, sair', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const menu = await openAccountMenu(user)
+    expect(within(menu).getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Sincronizar agora', 'Importar ficha', 'Sair'])
+  })
+
+  it('o "Sincronizar agora" pede a sincronização agora', async () => {
     const user = userEvent.setup()
     const onSync = vi.fn()
-    render(<AccountBar session={{ signOut: vi.fn() }} onSync={onSync} />)
-    await user.click(screen.getByRole('button', { name: 'Conectado' }))
+    renderMenu({ onSync })
+    await openAccountMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'Sincronizar agora' }))
     expect(onSync).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it('sem ninguém conectado, não aparece', () => {
     useAuthStore.setState({ user: null, session: 'unknown' })
-    const { container } = render(<AccountBar session={{ signOut: vi.fn() }} />)
+    const { container } = renderMenu()
     expect(container).toBeEmptyDOMElement()
   })
 })
@@ -109,70 +134,92 @@ describe('sair', () => {
     signOut: vi.fn<(options?: { keepUnsent?: boolean }) => Promise<SignOutResult>>(async () => results.shift() ?? { ok: true }),
   })
 
-  it('com tudo enviado, sai direto', async () => {
+  async function askToLeave(user: User) {
+    await openAccountMenu(user)
+    await user.click(screen.getByRole('menuitem', { name: 'Sair' }))
+  }
+
+  it('pergunta antes, mesmo com tudo enviado (as fichas saem do aparelho), com o foco no "Ficar conectado"', async () => {
     const user = userEvent.setup()
     const session = signOutWith({ ok: true })
-    render(<AccountBar session={session} />)
-    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    renderMenu({ session })
+    await askToLeave(user)
+    const dialog = screen.getByRole('alertdialog', { name: 'Sair da conta?' })
+    expect(dialog).toHaveAccessibleDescription('As fichas saem deste aparelho e continuam na sua conta: elas voltam quando você entrar de novo.')
+    expect(within(dialog).getByRole('button', { name: 'Ficar conectado' })).toHaveFocus()
+    expect(session.signOut).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Sair' }))
     expect(session.signOut).toHaveBeenCalledWith({ keepUnsent: false })
-    expect(screen.queryByText(/ainda não/)).toBeNull()
   })
 
-  it('com alteração que não subiu, pergunta antes, numa região que já existia, e o foco fica no "Sair"', async () => {
+  it('com alteração que não subiu, a pergunta vira outra, que diz o que fica guardado', async () => {
     const user = userEvent.setup()
     const session = signOutWith({ ok: false, unsent: 2 }, { ok: true })
-    render(<AccountBar session={session} />)
-    const region = document.querySelector('[aria-live="polite"]') as HTMLElement
-    expect(region).toBeEmptyDOMElement()
-
+    renderMenu({ session })
+    await askToLeave(user)
     await user.click(screen.getByRole('button', { name: 'Sair' }))
-    expect(within(region).getByText(/2 alterações ainda não foram enviadas\. Elas ficam guardadas neste aparelho e sobem quando você entrar de novo com esta conta\./)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sair' })).toHaveFocus()
+    const dialog = screen.getByRole('alertdialog', { name: 'Sair sem enviar as alterações?' })
+    expect(dialog).toHaveAccessibleDescription('2 alterações ainda não foram enviadas. Elas ficam guardadas neste aparelho e sobem quando você entrar de novo com esta conta.')
+    expect(within(dialog).getByRole('button', { name: 'Esperar a sincronização' })).toHaveFocus()
     expect(hasOpenLayer()).toBe(true)
 
-    await user.click(screen.getByRole('button', { name: 'Sair mesmo assim' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Sair mesmo assim' }))
     expect(session.signOut).toHaveBeenLastCalledWith({ keepUnsent: true })
   })
 
   it('uma alteração só: o texto no singular', async () => {
     const user = userEvent.setup()
-    render(<AccountBar session={signOutWith({ ok: false, unsent: 1 })} />)
+    renderMenu({ session: signOutWith({ ok: false, unsent: 1 }) })
+    await askToLeave(user)
     await user.click(screen.getByRole('button', { name: 'Sair' }))
-    expect(screen.getByText(/1 alteração ainda não foi enviada\. Ela fica guardada neste aparelho e sobe quando você entrar de novo com esta conta\./)).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('1 alteração ainda não foi enviada. Ela fica guardada neste aparelho e sobe quando você entrar de novo com esta conta.')
   })
 
-  it('"Cancelar" e o voltar do Android fecham a pergunta, sem sair', async () => {
+  it('o "Esperar a sincronização" fecha e sincroniza; o "Ficar conectado" e o voltar do Android fecham sem sair', async () => {
     const user = userEvent.setup()
-    const session = signOutWith({ ok: false, unsent: 2 }, { ok: false, unsent: 2 })
-    render(<AccountBar session={session} />)
+    const onSync = vi.fn()
+    const session = signOutWith({ ok: false, unsent: 2 })
+    renderMenu({ session, onSync })
+    await askToLeave(user)
     await user.click(screen.getByRole('button', { name: 'Sair' }))
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByText(/ainda não foram enviadas/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Esperar a sincronização' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(onSync).toHaveBeenCalledTimes(1)
     expect(hasOpenLayer()).toBe(false)
+    // O foco volta ao avatar, de onde a pergunta saiu.
+    expect(screen.getByRole('button', { name: `Conta: ${TEST_USER.email}` })).toHaveFocus()
 
-    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    await askToLeave(user)
+    await user.click(screen.getByRole('button', { name: 'Ficar conectado' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    await askToLeave(user)
     act(() => { handleBack() })
-    expect(screen.queryByText(/ainda não foram enviadas/)).toBeNull()
-    expect(session.signOut).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(session.signOut).toHaveBeenCalledTimes(1)
   })
 
-  it('enquanto sai, o botão fica apagado sem sair do Tab e não dispara de novo', async () => {
+  it('enquanto sai, a pergunta fica, apagada, e o segundo toque não sai de novo', async () => {
     const user = userEvent.setup()
     let finish: (result: SignOutResult) => void = () => {}
     const session = { signOut: vi.fn(() => new Promise<SignOutResult>(resolve => { finish = resolve })) }
-    render(<AccountBar session={session} />)
+    renderMenu({ session })
+    await askToLeave(user)
     await user.click(screen.getByRole('button', { name: 'Sair' }))
     const leaving = screen.getByRole('button', { name: 'Saindo…' })
     expect(leaving).toHaveAttribute('aria-disabled', 'true')
-    expect(leaving).not.toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ficar conectado' })).toHaveAttribute('aria-disabled', 'true')
     await user.click(leaving)
+    act(() => { handleBack() })
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     expect(session.signOut).toHaveBeenCalledTimes(1)
     await act(async () => { finish({ ok: true }) })
   })
 })
 
 describe('os avisos da conta na galeria', () => {
-  it('a sessão expirada pede para entrar de novo, e a folha vem com o e-mail travado', async () => {
+  it('a sessão expirada pede para entrar de novo, no aviso e no menu da conta, e a folha vem com o e-mail travado', async () => {
     const user = userEvent.setup()
     render(<App />)
     expect(screen.queryByText(/Sua sessão expirou/)).toBeNull()
@@ -180,17 +227,23 @@ describe('os avisos da conta na galeria', () => {
     act(() => { useAuthStore.setState({ session: 'expired' }) })
     const notice = screen.getByText(/Sua sessão expirou\. As fichas continuam neste aparelho; entre de novo para voltar a sincronizar\./)
     expect(notice.closest('[aria-live="polite"]')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Sessão expirada' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Entrar de novo' }))
     const sheet = screen.getByRole('dialog', { name: 'Entrar de novo' })
     expect(within(sheet).getByLabelText('E-mail')).toHaveValue(TEST_USER.email)
     expect(within(sheet).getByLabelText('E-mail')).toHaveAttribute('readonly')
-
     await user.click(within(sheet).getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    // A galeria continua ali: a sessão expirada não tira ninguém das fichas.
-    expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()
+
+    // No menu da conta, o "Entrar de novo" toma o lugar do "Sincronizar agora".
+    const menu = await openAccountMenu(user)
+    expect(menu).toHaveAccessibleDescription(`${TEST_USER.email} Sessão expirada`)
+    expect(within(menu).queryByRole('menuitem', { name: 'Sincronizar agora' })).toBeNull()
+    await user.click(within(menu).getByRole('menuitem', { name: 'Entrar de novo' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Entrar de novo' })).getByRole('button', { name: 'Fechar' }))
+
+    // Personagens continua ali: a sessão expirada não tira ninguém das fichas.
+    expect(screen.getByRole('heading', { level: 1, name: 'Personagens' })).toBeInTheDocument()
   })
 
   it('a cópia de conflito é avisada (também depois de recarregar a página), e o "Entendi" a dá por vista', async () => {

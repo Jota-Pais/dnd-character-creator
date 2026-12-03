@@ -15,6 +15,7 @@ import { useAppStore } from '../../core/stores/appStore'
 import { useCharacterStore } from '../../systems/dnd5e/stores/characterStore'
 import { useOrdemStore } from '../../systems/ordem/stores/characterStore'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
+import { TEST_USER } from '../../test/setup'
 
 const HOUR = 60 * 60 * 1000
 
@@ -60,40 +61,45 @@ afterEach(() => {
 })
 
 describe('a versão nova entra sozinha na volta à galeria (APK), só com ela parada', () => {
-  it('com o menu "Novo personagem" aberto, não; fechado, sim', () => {
+  it('com a folha "Novo personagem" aberta, não; fechada, sim', () => {
     render(<App />)
     const { away, applied } = waitingVersion()
-    fireEvent.click(screen.getByText('＋ Novo personagem'))
+    fireEvent.click(screen.getByRole('button', { name: 'Criar meu primeiro personagem' }))
     away(HOUR)
     expect(applied()).toBe(false)
 
-    fireEvent.click(screen.getByText('＋ Novo personagem'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     away(AUTO_APPLY_MIN_AWAY_MS)
     expect(applied()).toBe(true)
   })
 
-  // A lista do Ordenar é um diálogo do WebView: fica aberta na volta, sem registrar o voltar.
-  it('com a lista do "Ordenar" aberta (o foco nela), não; fechada e fora dela, sim', () => {
-    const sheet = { draft: structuredClone(COMPLETE_DRAFT), playState: null }
-    useCharacterStore.getState().restoreCharacters([sheet, structuredClone(sheet)])
+  it('com o menu da conta ou o "⋯" de uma ficha abertos, não; fechados, sim', () => {
+    useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
     render(<App />)
     const { away, applied } = waitingVersion()
-    const sortBy = screen.getByLabelText(/^Ordenar/)
-    sortBy.focus()
+    const account = screen.getByRole('button', { name: `Conta: ${TEST_USER.email}` })
+    fireEvent.click(account)
     away(HOUR)
     expect(applied()).toBe(false)
+    fireEvent.click(account)
 
-    sortBy.blur()
+    const more = screen.getByRole('button', { name: 'Mais ações: Krusk' })
+    fireEvent.click(more)
+    away(HOUR)
+    expect(applied()).toBe(false)
+    fireEvent.click(more)
+
     away(AUTO_APPLY_MIN_AWAY_MS)
     expect(applied()).toBe(true)
   })
 
   // A volta do seletor traz o arquivo: recarregar ali perderia a importação.
-  it('o "Importar" marca a ida do seletor de arquivo: a volta dela não aplica, a seguinte sim', () => {
+  it('o "Importar ficha" marca a ida do seletor de arquivo: a volta dela não aplica, a seguinte sim', () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
     render(<App />)
     const { away, applied } = waitingVersion()
-    fireEvent.click(screen.getByText('↑ Importar'))
+    fireEvent.click(screen.getByRole('button', { name: `Conta: ${TEST_USER.email}` }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Importar ficha' }))
     away(5 * 60 * 1000)
     expect(applied()).toBe(false)
 
@@ -102,24 +108,36 @@ describe('a versão nova entra sozinha na volta à galeria (APK), só com ela pa
   })
 
   // A recarga só vem quando o SW novo assume, e a galeria responde ao toque nesse meio.
-  it('o "Abrir" tocado logo na volta, antes de o SW novo assumir: o criador fica, sem recarregar', () => {
+  it('o "Jogar" tocado logo na volta, antes de o SW novo assumir: o jogo fica, sem recarregar', () => {
     useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
     render(<App />)
     const { away, applied, reload, takeOver } = waitingVersion()
     away(AUTO_APPLY_MIN_AWAY_MS)
     expect(applied()).toBe(true)
-    fireEvent.click(screen.getByText('Abrir'))
+    fireEvent.click(screen.getByRole('button', { name: 'Jogar: Krusk' }))
     takeOver()
     expect(reload).not.toHaveBeenCalled()
     expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
+    expect(useCharacterStore.getState().view).toBe('play')
   })
 
   it('com a ficha aberta no criador, nunca', () => {
     useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
     render(<App />)
     const { away, applied } = waitingVersion()
-    fireEvent.click(screen.getByText('Abrir'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Krusk' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Editar ficha' }))
     expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
+    away(HOUR)
+    expect(applied()).toBe(false)
+  })
+
+  it('com a ficha aberta no jogo, nunca', () => {
+    useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
+    render(<App />)
+    const { away, applied } = waitingVersion()
+    fireEvent.click(screen.getByRole('button', { name: 'Jogar: Krusk' }))
+    expect(useCharacterStore.getState().view).toBe('play')
     away(HOUR)
     expect(applied()).toBe(false)
   })

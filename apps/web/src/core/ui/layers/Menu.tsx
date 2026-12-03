@@ -34,6 +34,7 @@ export function Menu({ label, items, header, icon }: {
 }) {
   const [open, setOpen] = useState(false)
   const menuId = useId()
+  const headerId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   const ordered = [...items.filter(item => !item.danger), ...items.filter(item => item.danger)]
@@ -117,8 +118,21 @@ export function Menu({ label, items, header, icon }: {
           ref={popupRef}
           className="absolute top-full right-0 z-50 mt-1 grid min-w-55 rounded-card border border-line-strong bg-raised p-1.5 font-sans shadow-pop"
         >
-          {header && <div className="mb-1 border-b border-line px-3 py-2 text-small text-ink-muted">{header}</div>}
-          <div id={menuId} role="menu" aria-label={label} className="grid" onKeyDown={handleMenuKey}>
+          {/* O topo fica fora dos itens, onde as setas não chegam: ele é a descrição do menu, que o
+              leitor de tela diz ao entrar. */}
+          {header && (
+            <div id={headerId} className="mb-1 border-b border-line px-3 py-2 text-small text-ink-muted">
+              {header}
+            </div>
+          )}
+          <div
+            id={menuId}
+            role="menu"
+            aria-label={label}
+            aria-describedby={header ? headerId : undefined}
+            className="grid"
+            onKeyDown={handleMenuKey}
+          >
             {ordered.map(item => (
               <button
                 key={item.label}

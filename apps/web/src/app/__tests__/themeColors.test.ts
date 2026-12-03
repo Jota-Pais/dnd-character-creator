@@ -48,7 +48,7 @@ describe('cores do app', () => {
       '../../systems/dnd5e/play/PlayScreen.tsx',
       '../../systems/dnd5e/creator/common/PendingStepsPanel.tsx',
       '../../systems/ordem/creator/steps/ReviewStep.tsx',
-      '../../features/gallery/GlobalGallery.tsx',
+      '../../features/gallery/Gallery.tsx',
     ]) {
       expect(files, file).toContain(file)
     }

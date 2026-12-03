@@ -18,6 +18,7 @@ import { buildCharacterFile, CHARACTER_FILE_FORMAT, CHARACTER_FILE_VERSION, load
 import { loadLibrary as loadOrdem, type SavedCharacter as OrdemSaved } from '../../../systems/ordem/storage/storage'
 import { loadPlayState, savePlayState } from '../../../systems/dnd5e/storage/playStorage'
 import { loadDeviceState } from '../../../core/utils/deviceStorage'
+import { TEST_USER } from '../../../test/setup'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { EMPTY_DRAFT as ORDEM_EMPTY } from '@rpg/rules/systems/ordem/types/character'
 import { applyDamage, createPlayState } from '@rpg/rules/systems/dnd5e/utils/playState'
@@ -115,9 +116,9 @@ describe('planRestore: o que entra de uma cópia', () => {
   it('o que a galeria diz', () => {
     const base = { dnd5e: [], ordem: [], invalid: 0, alreadyHere: 0 }
     const one = parseBackupFile(viaFile(buildBackupFile([dndChar('a')], [], () => null, 1)))!.dnd5e
-    expect(formatRestoreResult({ ...base, dnd5e: one })).toBe('Cópia restaurada: 1 ficha entrou na galeria.')
+    expect(formatRestoreResult({ ...base, dnd5e: one })).toBe('Cópia restaurada: 1 ficha entrou na lista.')
     expect(formatRestoreResult({ ...base, dnd5e: [...one, ...one], ordem: [AGENT], alreadyHere: 2, invalid: 1 }))
-      .toBe('Cópia restaurada: 3 fichas entraram na galeria. 2 fichas iguais às daqui ficaram de fora. Um item não parecia ficha e foi ignorado.')
+      .toBe('Cópia restaurada: 3 fichas entraram na lista. 2 fichas iguais às daqui ficaram de fora. Um item não parecia ficha e foi ignorado.')
     expect(formatRestoreResult({ ...base, alreadyHere: 4 })).toBe('Todas as fichas da cópia já estão aqui.')
     expect(formatRestoreResult(base)).toBe('A cópia não tem fichas.')
   })
@@ -152,13 +153,23 @@ describe('na galeria', () => {
     fireEvent.change(input, { target: { files: [file] } })
   }
 
-  it('"Exportar todas" só aparece com ficha salva', () => {
+  const openAccountMenu = () => fireEvent.click(screen.getByRole('button', { name: `Conta: ${TEST_USER.email}` }))
+
+  it('o "Exportar todas" do menu da conta só aparece com ficha salva, e baixa a cópia', () => {
     const { unmount } = render(<App />)
-    expect(screen.queryByText('↓ Exportar todas')).toBeNull()
+    openAccountMenu()
+    expect(screen.queryByRole('menuitem', { name: 'Exportar todas' })).toBeNull()
     unmount()
+
     useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     render(<App />)
-    expect(screen.getByText('↓ Exportar todas')).toBeInTheDocument()
+    openAccountMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Exportar todas' }))
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(loadDeviceState().lastBackupAt).not.toBeNull()
   })
 
   it('importar a cópia põe as fichas na galeria, com o estado de jogo, sem sair dela; de novo, nada dobra', async () => {
@@ -169,7 +180,7 @@ describe('na galeria', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
 
     chooseFile(backup)
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Cópia restaurada: 2 fichas entraram na galeria.'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Cópia restaurada: 2 fichas entraram na lista.'))
     expect(screen.getByText('Krusk')).toBeInTheDocument()
     expect(screen.getByText('Bianca')).toBeInTheDocument()
     expect(useAppStore.getState().activeSystemId).toBeNull()

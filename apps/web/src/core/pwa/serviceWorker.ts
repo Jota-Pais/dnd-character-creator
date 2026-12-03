@@ -118,17 +118,15 @@ export function checkForUpdateOnReturn(
 export const AUTO_APPLY_MIN_AWAY_MS = 60 * 1000
 
 /**
- * A galeria parada: é a tela aberta (os sistemas não têm galeria na tela; o "Meus personagens" deles
- * volta a esta, `activeSystemId` nulo) e nada está aberto nela. O menu "Novo personagem" e o
- * "Excluir?" registram o voltar do Android enquanto abertos (core/navigation/back.ts), e a galeria
- * sem nada aberto não registra nenhum. A lista do "Agrupar" e do "Ordenar" é do próprio WebView (um
- * diálogo do Android, que fica aberto na volta e não registra o voltar): o `<select>` com o foco
- * conta como aberto. Escolhida a opção, ele segura o foco até o próximo toque fora dele, e a versão
- * espera mais uma volta. É o padrão do `applyUpdateOnReturn`.
+ * A galeria parada: é a tela aberta (Personagens, `activeSystemId` nulo: os sistemas voltam a ela) e
+ * nada está aberto nela. A folha "Novo personagem", os menus (o da conta e o "⋯" de cada ficha) e as
+ * perguntas ("Excluir …?", "Sair da conta?") registram o voltar do Android enquanto abertos
+ * (core/navigation/back.ts), e a galeria sem nada aberto não registra nenhum. O filtro aberto não
+ * conta: ele vale para a tela aberta, e a recarga só o leva de volta ao começo. É o padrão do
+ * `applyUpdateOnReturn`.
  */
 export function isGalleryAtRest(): boolean {
   return useAppStore.getState().activeSystemId === null && !hasOpenLayer()
-    && !(document.activeElement instanceof HTMLSelectElement)
 }
 
 /**
@@ -151,14 +149,14 @@ export type ApplyOnReturnOptions = {
 /**
  * Só no APK: na volta do segundo plano, com versão esperando e `shouldApplyOnReturn`, aplica pelo
  * caminho do "Atualizar agora" (`applyUpdateNow`): o SW novo assume e a página recarrega na galeria.
- * Ali, tudo o que importa já está gravado (as fichas, os avisos dispensados); só a busca digitada e o
- * agrupar/ordenar, que valem para a tela aberta, voltam ao começo. No criador e no jogo, nunca: a
- * versão espera a volta seguinte que dê na galeria.
+ * Ali, tudo o que importa já está gravado (as fichas, os avisos dispensados); só o filtro (a busca
+ * digitada, o agrupar e o ordenar), que vale para a tela aberta, volta ao começo. No criador e no
+ * jogo, nunca: a versão espera a volta seguinte que dê na galeria.
  *
  * A decisão é da volta, mas a recarga só vem quando o SW novo assume: ele precisa subir e receber a
  * mensagem, de dezenas de milissegundos a perto de 1 s no aparelho fraco que acaba de voltar. Nesse
  * meio a galeria responde ao toque, e o toque logo na volta é o uso de quem volta para a mesa: o
- * "Importar" já abriu o seletor, o "Abrir" já levou ao criador. Por isso a recarga confere de novo:
+ * "Importar ficha" já abriu o seletor, o "Jogar" já levou à mesa. Por isso a recarga confere de novo:
  * a página na frente, a galeria parada e nenhuma tela de fora pedida pelo app (a marca ainda não
  * gasta). Se mudou, o SW novo fica no controle (ele não volta atrás), a página segue com o código que
  * já carregou e a recarga fica pendente (`reloadPending`) para a próxima volta que aplicaria ou para o

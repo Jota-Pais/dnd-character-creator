@@ -23,26 +23,35 @@ beforeEach(() => {
 })
 afterEach(() => cleanup())
 
+/** A lista de personagens, pelo título dela. */
+const gallery = () => screen.queryByRole('heading', { level: 1, name: 'Personagens' })
+
 describe('o voltar do Android em cada tela', () => {
-  it('na galeria não há para onde voltar (o APK minimiza); o menu de sistema aberto fecha antes', () => {
+  it('em Personagens não há para onde voltar (o APK minimiza); a folha "Novo personagem" aberta fecha antes', () => {
     render(<App />)
     expect(pressBack()).toBe(false)
 
-    fireEvent.click(screen.getByText('＋ Novo personagem'))
-    expect(screen.getByText('🐉 D&D 5e')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Criar meu primeiro personagem' }))
+    expect(screen.getByRole('dialog', { name: 'Novo personagem' })).toBeInTheDocument()
     expect(pressBack()).toBe(true)
-    expect(screen.queryByText('🐉 D&D 5e')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(pressBack()).toBe(false)
   })
 
-  it('na galeria, cancela a exclusão pedida', () => {
+  it('em Personagens, o "⋯" aberto fecha, e a exclusão pedida é cancelada', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
     useCharacterStore.getState().goToGallery()
     render(<App />)
-    fireEvent.click(screen.getByTitle('Excluir'))
-    expect(screen.getByText('Excluir?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Krusk' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
     expect(pressBack()).toBe(true)
-    expect(screen.queryByText('Excluir?')).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Krusk' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
+    expect(screen.getByRole('alertdialog', { name: 'Excluir Krusk?' })).toBeInTheDocument()
+    expect(pressBack()).toBe(true)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(useCharacterStore.getState().library).toHaveLength(1)
     expect(pressBack()).toBe(false)
   })
@@ -60,20 +69,20 @@ describe('o voltar do Android em cada tela', () => {
     expect(useCharacterStore.getState().currentStep).toBe('name')
     pressBack()
     expect(useAppStore.getState().activeSystemId).toBeNull()
-    expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()
+    expect(gallery()).toBeInTheDocument()
   })
 
   // Quem abriu a ficha pronta só para olhar volta de onde veio, em vez de percorrer as 9 etapas.
-  it('a ficha aberta pela galeria na Revisão volta direto à galeria', () => {
+  it('a ficha aberta na Revisão pelo "Editar ficha" volta direto a Personagens', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
-    useCharacterStore.getState().goToStep('review')
     useCharacterStore.getState().goToGallery()
     render(<App />)
-    fireEvent.click(screen.getByText('Abrir'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Krusk' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Editar ficha' }))
     expect(useCharacterStore.getState().currentStep).toBe('review')
     expect(pressBack()).toBe(true)
     expect(useAppStore.getState().activeSystemId).toBeNull()
-    expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()
+    expect(gallery()).toBeInTheDocument()
   })
 
   it('a etapa aberta pelo stepper volta à de onde se veio, e o "← Voltar" do rodapé conta como voltar', () => {

@@ -68,7 +68,7 @@ describe('TextField', () => {
   it('a descrição de quem usa se soma à dica, e o que vem ao lado fica fora do nome', () => {
     render(
       <>
-        <p id="aviso">O nome aparece na galeria.</p>
+        <p id="aviso">O nome aparece na lista de personagens.</p>
         <TextField
           label="Senha"
           type="password"
@@ -81,7 +81,7 @@ describe('TextField', () => {
       </>,
     )
     const input = screen.getByLabelText('Senha')
-    expect(input).toHaveAccessibleDescription('Pelo menos 8 caracteres. O nome aparece na galeria.')
+    expect(input).toHaveAccessibleDescription('Pelo menos 8 caracteres. O nome aparece na lista de personagens.')
     expect(screen.getByRole('button', { name: 'Mostrar' })).toBeInTheDocument()
   })
 })

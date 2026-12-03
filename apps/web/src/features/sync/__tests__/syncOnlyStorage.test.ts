@@ -29,7 +29,7 @@ const ALLOWED = [
 describe('a porta da sincronização nas camadas de storage', () => {
   it('o código lido cobre o site inteiro, sem os testes', () => {
     const files = Object.keys(sources)
-    for (const file of [...ALLOWED, '../../../systems/dnd5e/stores/characterStore.ts', '../../gallery/GlobalGallery.tsx']) {
+    for (const file of [...ALLOWED, '../../../systems/dnd5e/stores/characterStore.ts', '../../gallery/useGalleryView.ts']) {
       expect(files, file).toContain(file)
     }
     expect(files.some(file => file.includes('__tests__'))).toBe(false)

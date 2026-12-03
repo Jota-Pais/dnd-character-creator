@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import App from '../App'
 import { useAppStore } from '../../core/stores/appStore'
 import { useCharacterStore } from '../../systems/dnd5e/stores/characterStore'
@@ -9,33 +9,61 @@ import { ordemSystem } from '../../systems/ordem'
 import { RITUALS } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 
-// Teste de fumaça: renderiza o App real e exercita galeria global <-> wizard <-> revisão <-> impressão.
+// Teste de fumaça: renderiza o App real e exercita personagens <-> wizard <-> revisão <-> impressão.
 // Pega erros de renderização (hooks, acessos indefinidos) que build/tsc não pegam.
 
 beforeEach(() => {
   localStorage.clear()
-  useAppStore.getState().setActiveSystem(null) // volta pra galeria global entre testes
+  useCharacterStore.setState({ library: [] })
+  useOrdemStore.setState({ library: [] })
+  useAppStore.getState().setActiveSystem(null) // volta para a lista de personagens entre testes
 })
 afterEach(() => {
   cleanup()
 })
 
-describe('App (smoke) — galeria global', () => {
-  it('abre no multiverso (galeria global) por padrão', () => {
+/** Um agente do Ordem sem pendência. */
+const AGENT = {
+  ...ORDEM_EMPTY,
+  name: 'Bianca',
+  attributes: { agility: 2, strength: 2, intellect: 2, presence: 2, vigor: 1 },
+  origin: 'academic',
+  class: 'combatant' as const,
+  classChoiceGroupPicks: ['fighting', 'fortitude'],
+  classFreeSkillChoices: ['medicine', 'technology', 'science'],
+}
+
+describe('App (smoke) — Personagens', () => {
+  it('abre na lista de personagens por padrão', () => {
     render(<App />)
-    expect(screen.getByText('MEUS PERSONAGENS')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Personagens' })).toBeInTheDocument()
   })
 
-  it('lista uma ficha D&D salva e a abre no sistema certo ao clicar', () => {
+  it('lista uma ficha D&D salva, e o "Editar ficha" do "⋯" a abre na Revisão do sistema certo', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
 
     render(<App />)
     expect(screen.getByText('Krusk')).toBeInTheDocument()
-    expect(screen.getByText('DUNGEONS & DRAGONS 5E')).toBeInTheDocument()
+    // Um sistema só: a lista não tem cabeçalho de sistema.
+    expect(screen.queryByRole('heading', { name: 'D&D 5e' })).toBeNull()
 
-    fireEvent.click(screen.getByText('Abrir'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Krusk' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Editar ficha' }))
     expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
     expect(useCharacterStore.getState().view).toBe('wizard')
+    expect(useCharacterStore.getState().currentStep).toBe('review')
+  })
+
+  it('com fichas dos dois sistemas, cada um tem o cabeçalho dele, com o emblema', () => {
+    useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
+    useOrdemStore.getState().importDraft(AGENT)
+    useAppStore.getState().setActiveSystem(null)
+
+    render(<App />)
+    const dnd = screen.getByRole('region', { name: 'D&D 5e' })
+    const ordem = screen.getByRole('region', { name: 'Ordem Paranormal' })
+    expect(within(dnd).getByText('Krusk')).toBeInTheDocument()
+    expect(within(ordem).getByText('Bianca')).toBeInTheDocument()
   })
 
   it('"Jogar" abre a ficha D&D completa no modo de jogo', () => {
@@ -43,66 +71,57 @@ describe('App (smoke) — galeria global', () => {
     useCharacterStore.getState().goToGallery()
 
     render(<App />)
-    fireEvent.click(screen.getByText('Jogar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Jogar: Krusk' }))
     expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
     expect(useCharacterStore.getState().view).toBe('play')
     expect(screen.getByRole('tab', { name: 'Testes' })).toBeInTheDocument()
   })
 
-  it('ficha D&D com etapa pendente não tem "Jogar"', () => {
+  it('ficha D&D com etapa pendente: o que falta, e "Continuar" no lugar do "Jogar"', () => {
     useCharacterStore.getState().importDraft({ ...structuredClone(COMPLETE_DRAFT), background: null })
     useCharacterStore.getState().goToGallery()
 
     render(<App />)
-    expect(screen.getByText('Abrir')).toBeInTheDocument()
-    expect(screen.queryByText('Jogar')).toBeNull()
+    expect(screen.getByText(/^Faltam? \d+ etapas?$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Jogar/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar: Krusk' }))
+    expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
+    expect(useCharacterStore.getState().view).toBe('wizard')
   })
 
   it('ficha do Ordem, mesmo sem pendência, não tem "Jogar": o sistema não tem modo de jogo', () => {
-    const agent = {
-      ...ORDEM_EMPTY,
-      name: 'Bianca',
-      attributes: { agility: 2, strength: 2, intellect: 2, presence: 2, vigor: 1 },
-      origin: 'academic',
-      class: 'combatant' as const,
-      classChoiceGroupPicks: ['fighting', 'fortitude'],
-      classFreeSkillChoices: ['medicine', 'technology', 'science'],
-    }
-    expect(ordemSystem.getGalleryFacets(agent).missingCount).toBe(0)
-    useCharacterStore.setState({ library: [] })
-    useOrdemStore.getState().importDraft(agent)
+    expect(ordemSystem.getGalleryFacets(AGENT).missingCount).toBe(0)
+    useOrdemStore.getState().importDraft(AGENT)
     useOrdemStore.getState().goToGallery()
 
     render(<App />)
     expect(screen.getByText('Bianca')).toBeInTheDocument()
-    expect(screen.queryByText('Jogar')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Jogar/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Continuar: Bianca' })).toBeInTheDocument()
   })
 
-  it('cria um novo personagem D&D pelo seletor de sistema', () => {
+  it('sem ficha, cria o primeiro personagem pela folha "Novo personagem"', () => {
     render(<App />)
-    fireEvent.click(screen.getByText('＋ Novo personagem')) // abre o seletor
-    fireEvent.click(screen.getByText('🐉 D&D 5e'))
+    // Sem ficha, o vazio faz as vezes do "Novo personagem" de baixo.
+    expect(screen.queryByRole('button', { name: 'Novo personagem' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Criar meu primeiro personagem' }))
+    const sheet = screen.getByRole('dialog', { name: 'Novo personagem' })
+    expect(within(sheet).getByRole('button', { name: 'D&D 5e' })).toHaveAccessibleDescription(/Livro do Jogador de 2014/)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'D&D 5e' }))
     expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
     expect(useCharacterStore.getState().view).toBe('wizard')
     expect(useCharacterStore.getState().draft.name).toBe('')
   })
 
-  // No celular, o botão quebra a linha e fica encostado à esquerda (x 27–222 a 360 px): alinhado à
-  // direita dele, o menu de 14rem começava em x = −30, com os ícones cortados pela borda.
-  it('o menu "Novo personagem" abre para dentro da tela quando o botão está à esquerda', () => {
-    render(<App />)
-    const button = screen.getByText('＋ Novo personagem')
-    button.getBoundingClientRect = () => DOMRect.fromRect({ x: 27, y: 120, width: 195, height: 42 })
-    fireEvent.click(button)
-    const menu = screen.getByText('🐉 D&D 5e').parentElement!
-    expect(menu).toHaveClass('left-0')
-    expect(menu).not.toHaveClass('right-0')
+  it('com fichas, o "Novo personagem" de baixo abre a mesma folha, e o Ordem cria um agente', () => {
+    useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
+    useAppStore.getState().setActiveSystem(null)
 
-    // No desktop, o botão fecha a linha: o menu continua alinhado à direita dele.
-    fireEvent.click(button)
-    button.getBoundingClientRect = () => DOMRect.fromRect({ x: 820, y: 40, width: 195, height: 42 })
-    fireEvent.click(button)
-    expect(screen.getByText('🐉 D&D 5e').parentElement).toHaveClass('right-0')
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Novo personagem' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Novo personagem' })).getByRole('button', { name: 'Ordem Paranormal' }))
+    expect(useAppStore.getState().activeSystemId).toBe('ordem')
+    expect(useOrdemStore.getState().view).toBe('wizard')
   })
 })
 

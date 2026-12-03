@@ -126,13 +126,13 @@ export function planRestore(
 
 const fichas = (n: number) => `${n} ficha${n === 1 ? '' : 's'}`
 
-/** O que a galeria diz depois de restaurar uma cópia. */
+/** O que Personagens diz depois de restaurar uma cópia: as fichas entram na lista. */
 export function formatRestoreResult(plan: RestorePlan): string {
   const entered = plan.dnd5e.length + plan.ordem.length
   const parts = [
     entered === 0
       ? plan.alreadyHere > 0 ? 'Todas as fichas da cópia já estão aqui.' : 'A cópia não tem fichas.'
-      : `Cópia restaurada: ${fichas(entered)} ${entered === 1 ? 'entrou' : 'entraram'} na galeria.`,
+      : `Cópia restaurada: ${fichas(entered)} ${entered === 1 ? 'entrou' : 'entraram'} na lista.`,
   ]
   if (entered > 0 && plan.alreadyHere > 0) {
     parts.push(`${fichas(plan.alreadyHere)} igua${plan.alreadyHere === 1 ? 'l' : 'is'} às daqui ${plan.alreadyHere === 1 ? 'ficou' : 'ficaram'} de fora.`)

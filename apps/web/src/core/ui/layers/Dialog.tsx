@@ -12,7 +12,7 @@ import { trapTab, useEscapeLayer, useLayerFocus } from './layerStack'
  * do Android também mantêm. O Tab fica preso nele, e o foco volta a quem o abriu ao fechar — ou, se
  * ele sumiu com a confirmação (a ficha excluída leva o botão dela), vai à `onFocusAway`.
  */
-export function Dialog({ title, text, confirmLabel, cancelLabel, onConfirm, onCancel, tone = 'danger', onFocusAway }: {
+export function Dialog({ title, text, confirmLabel, cancelLabel, onConfirm, onCancel, tone = 'danger', busy = false, onFocusAway }: {
   /** A pergunta ("Excluir Borin?"). */
   title: string
   /** O que acontece, numa frase ("A ficha some deste aparelho e da sua conta."). */
@@ -25,6 +25,11 @@ export function Dialog({ title, text, confirmLabel, cancelLabel, onConfirm, onCa
   onCancel: () => void
   /** A confirmação vermelha (o perigo) ou dourada (a ação principal que não se desfaz). */
   tone?: 'danger' | 'primary'
+  /**
+   * A confirmação em curso (sair da conta espera o servidor): os dois botões ficam apagados, com o
+   * rótulo que quem usa passa ("Saindo…"), e nada fecha o diálogo, porque o que começou não volta atrás.
+   */
+  busy?: boolean
   onFocusAway?: () => void
 }) {
   const titleId = useId()
@@ -32,12 +37,16 @@ export function Dialog({ title, text, confirmLabel, cancelLabel, onConfirm, onCa
   const panelRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
+  const cancel = () => {
+    if (!busy) onCancel()
+  }
+
   useLayerFocus(cancelRef, onFocusAway)
-  useEscapeLayer(onCancel)
-  useBackHandler(onCancel, 'overlay')
+  useEscapeLayer(cancel)
+  useBackHandler(cancel, 'overlay')
 
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center bg-scrim px-4 pt-[30dvh]" onClick={onCancel}>
+    <div className="fixed inset-0 z-40 flex items-start justify-center bg-scrim px-4 pt-[30dvh]" onClick={cancel}>
       <div
         ref={panelRef}
         role="alertdialog"
@@ -55,10 +64,10 @@ export function Dialog({ title, text, confirmLabel, cancelLabel, onConfirm, onCa
           {text}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button ref={cancelRef} variant="ghost" onClick={onCancel}>
+          <Button ref={cancelRef} variant="ghost" disabled={busy} onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <Button variant={tone} onClick={onConfirm}>
+          <Button variant={tone} disabled={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

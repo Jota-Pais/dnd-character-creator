@@ -281,22 +281,11 @@ describe('isGalleryAtRest: a galeria parada', () => {
     expect(isGalleryAtRest()).toBe(false)
   })
 
-  it('o menu "Novo personagem" e o "Excluir?" abertos registram o voltar: não está parada', () => {
+  it('a folha "Novo personagem", os menus e as perguntas abertos registram o voltar: não está parada', () => {
     const closeMenu = registerBackHandler('overlay', () => {})
     removers.push(closeMenu)
     expect(isGalleryAtRest()).toBe(false)
     closeMenu()
-    expect(isGalleryAtRest()).toBe(true)
-  })
-
-  // A lista do Agrupar/Ordenar é um diálogo do WebView: fica aberta na volta, sem registrar o voltar.
-  it('o "Agrupar" ou o "Ordenar" com o foco (a lista aberta) não está parada', () => {
-    const picker = document.createElement('select')
-    document.body.appendChild(picker)
-    removers.push(() => picker.remove())
-    picker.focus()
-    expect(isGalleryAtRest()).toBe(false)
-    picker.blur()
     expect(isGalleryAtRest()).toBe(true)
   })
 })

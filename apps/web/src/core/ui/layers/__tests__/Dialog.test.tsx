@@ -89,6 +89,37 @@ describe('Dialog', () => {
     expect(screen.getByRole('button', { name: 'Manter' })).toHaveFocus()
   })
 
+  it('em curso (`busy`), os dois botões ficam apagados sem sair do Tab, e nada o fecha', async () => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    render(
+      <Dialog
+        title="Sair da conta?"
+        text="As fichas saem deste aparelho."
+        confirmLabel="Saindo…"
+        cancelLabel="Ficar conectado"
+        busy
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />,
+    )
+    const leaving = screen.getByRole('button', { name: 'Saindo…' })
+    const stay = screen.getByRole('button', { name: 'Ficar conectado' })
+    expect(leaving).toHaveAttribute('aria-disabled', 'true')
+    expect(stay).toHaveAttribute('aria-disabled', 'true')
+    expect(leaving).not.toBeDisabled()
+
+    await userEvent.click(leaving)
+    await userEvent.click(stay)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('alertdialog').parentElement!)
+    act(() => {
+      expect(handleBack()).toBe(true)
+    })
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
   it('não tem violação do axe', async () => {
     const { container } = render(
       <main>

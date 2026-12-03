@@ -62,7 +62,7 @@ describe('usePlayStore', () => {
     expect(loadPlayState('c1')).toEqual(saved)
   })
 
-  it('a ficha igual com números novos (correção do app) avisa até o OK, e só aí atualiza o retrato', () => {
+  it('a ficha igual com números novos (correção do app) avisa até o "Fechar", e só aí atualiza o retrato', () => {
     usePlayStore.getState().open('c1', draft(), 1)
     const snapshot = usePlayStore.getState().state!.sheetSnapshot!
     usePlayStore.getState().close()
@@ -81,7 +81,7 @@ describe('usePlayStore', () => {
     usePlayStore.getState().run(st => setInspiration(st, true))
     expect(usePlayStore.getState().sheetCorrection?.notice).toEqual(correction)
     expect(loadPlayState('c1')?.sheetSnapshot).toEqual(old)
-    // Fechado o jogo sem o OK (ou recarregada a página), o aviso volta.
+    // Fechado o jogo sem o "Fechar" do aviso (ou recarregada a página), o aviso volta.
     usePlayStore.getState().close()
     usePlayStore.getState().open('c1', draft(), 1)
     expect(usePlayStore.getState().sheetCorrection?.notice).toEqual(correction)

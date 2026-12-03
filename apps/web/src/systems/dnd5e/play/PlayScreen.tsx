@@ -9,7 +9,8 @@ import { findRollGuideEntry, type RollGuideEntry } from '@rpg/rules/systems/dnd5
 import { findSpellGuideEntry } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 import { DeathSaves } from './DeathSaves'
 import { HP_PANEL_ID, HpPanel } from './HpPanel'
-import { NoticeToast, type NoticeToastHandle } from './NoticeToast'
+import { NoticeToast } from './NoticeToast'
+import type { NoticeStackHandle } from '../../../core/ui/layers/NoticeStack'
 import { usePlayStore } from '../stores/playStore'
 import { RollRecipeSheet, type RecipeLink } from './RollRecipeSheet'
 import { VitalsBar } from './VitalsBar'
@@ -76,7 +77,7 @@ export function PlayScreen() {
   // O "de onde vem" aberto de um número que não se rola (CA, CD de magia, Percepção passiva).
   const [source, setSource] = useState<NumberSource | null>(null)
   const stickyRef = useRef<HTMLDivElement>(null)
-  const toastRef = useRef<NoticeToastHandle>(null)
+  const toastRef = useRef<NoticeStackHandle>(null)
 
   /**
    * Rola até `el` ficar logo abaixo dos vitais fixos. Com `onlyIfCovered`, só se ele estiver atrás
@@ -342,7 +343,7 @@ export function PlayScreen() {
         </div>
       </div>
 
-      {/* O aviso fechado pelo próprio botão ("Desfazer", "OK") devolve o foco à aba aberta. */}
+      {/* O aviso fechado pelo próprio botão ("Desfazer", "Fechar") devolve o foco à aba aberta. */}
       <NoticeToast
         ref={toastRef}
         view={view}

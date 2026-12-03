@@ -50,8 +50,8 @@ type PlayStoreState = {
   notices: PlayNotice[]
   /**
    * O aviso de correção da ficha (decisão 10.2.23) ainda não fechado, com o retrato novo. Fica
-   * fora dos `notices`, que cada ação troca: só o OK (`dismissNotices`) o tira, e só aí o retrato
-   * novo entra no estado — fechado o jogo antes (ou recarregada a página), o aviso volta.
+   * fora dos `notices`, que cada ação troca: só o "Fechar" do aviso (`dismissNotices`) o tira, e só
+   * aí o retrato novo entra no estado — fechado o jogo antes (ou recarregada a página), o aviso volta.
    */
   sheetCorrection: { notice: PlayNotice; snapshot: SheetSnapshot } | null
   /**
@@ -96,7 +96,7 @@ type PlayStoreState = {
    * o de antes da correção lida faria o aviso voltar.
    */
   undo: () => void
-  /** Fecha os avisos (o "OK"); com a correção da ficha entre eles, grava o retrato novo. */
+  /** Fecha os avisos (o "Fechar"); com a correção da ficha entre eles, grava o retrato novo. */
   dismissNotices: () => void
   /** Liga/desliga os dados do app (preferência do aparelho, não da ficha). */
   setAppDice: (on: boolean) => void
@@ -176,7 +176,7 @@ export const usePlayStore = create<PlayStoreState>((set, get) => ({
     const loaded = loadPlayStateFor(id, sheet)
     const snapshot = takeSheetSnapshot(draft, sheet, sheetUpdatedAt)
     const synced = syncSheetSnapshot(loaded.state, snapshot)
-    // Corrigida pelo app, o retrato novo espera o OK do aviso; até lá, o estado fica com o de antes.
+    // Corrigida pelo app, o retrato novo espera o "Fechar" do aviso; até lá, o estado fica com o de antes.
     const correction = synced.notices.find(n => n.kind === 'sheetCorrected')
     const opened = correction ? loaded.state : synced.state
     // A abertura mudou o estado (reconciliado com a ficha mudada, ou com o retrato novo da ficha):

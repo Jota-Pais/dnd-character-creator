@@ -50,7 +50,7 @@ describe('desfazer e avisos', () => {
     const toast = screen.getByRole('status')
     expect(toast).toHaveTextContent('Os PV temporários absorveram 3.')
     expect(screen.getByTestId('hp-current')).toHaveTextContent('12')
-    fireEvent.click(within(toast).getByRole('button', { name: '↶ Desfazer' }))
+    fireEvent.click(within(toast).getByRole('button', { name: 'Desfazer' }))
     expect(usePlayStore.getState().state).toMatchObject({ tempHp: 3, damageTaken: 0 })
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
@@ -85,8 +85,8 @@ describe('desfazer e avisos', () => {
     act(() => { usePlayStore.getState().run(st => stabilize(st)) })
     const toast = screen.getByRole('status')
     expect(toast).toHaveTextContent('Não foi feito: Só quem está morrendo pode ser estabilizado.')
-    expect(within(toast).queryByRole('button', { name: '↶ Desfazer' })).toBeNull()
-    fireEvent.click(within(toast).getByRole('button', { name: 'OK' }))
+    expect(within(toast).queryByRole('button', { name: 'Desfazer' })).toBeNull()
+    fireEvent.click(within(toast).getByRole('button', { name: 'Fechar aviso' }))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
@@ -133,7 +133,7 @@ describe('desfazer e avisos', () => {
     expect(st.restCounters).toEqual({ 'relentless-rage': 1 })
     expect(screen.getByTestId('hp-current')).toHaveTextContent('1')
     // O botão some com a ação: o foco vai ao "Desfazer" do aviso novo, que desfaz tudo de uma vez.
-    expect(within(screen.getByRole('status')).getByRole('button', { name: '↶ Desfazer' })).toHaveFocus()
+    expect(within(screen.getByRole('status')).getByRole('button', { name: 'Desfazer' })).toHaveFocus()
     // A próxima queda pede CD 15.
     damage('1')
     expect(screen.getByRole('status')).toHaveTextContent('Constituição CD 15')
@@ -160,10 +160,10 @@ describe('desfazer e avisos', () => {
     // O teste não volta; a Resistência Implacável, sim. O botão sumiu: o foco vai ao "Desfazer".
     expect(within(toast).queryByRole('button', { name: 'Falhei' })).toBeNull()
     expect(within(toast).getByRole('button', { name: /Usar Resistência Implacável/ })).toBeInTheDocument()
-    expect(within(toast).getByRole('button', { name: '↶ Desfazer' })).toHaveFocus()
+    expect(within(toast).getByRole('button', { name: 'Desfazer' })).toHaveFocus()
     // Um passo só: o dano e a falha saem juntos.
     expect(usePlayStore.getState().undoStack).toHaveLength(undoDepth + 1)
-    fireEvent.click(within(toast).getByRole('button', { name: '↶ Desfazer' }))
+    fireEvent.click(within(toast).getByRole('button', { name: 'Desfazer' }))
     expect(usePlayStore.getState().state).toMatchObject({ lifeState: 'conscious', restCounters: {}, damageTaken: 0 })
     expect(usePlayStore.getState().state!.activeEffects.map(a => a.id)).toEqual(['rage'])
   })
@@ -227,7 +227,7 @@ describe('desfazer e avisos', () => {
     expect(usePlayStore.getState().state?.rolls).toHaveLength(1)
     expect(usePlayStore.getState().undoStack).toHaveLength(undoBefore)
     // O "Desfazer" do aviso ainda desfaz o dano, e o histórico fica.
-    fireEvent.click(within(toast).getByRole('button', { name: '↶ Desfazer' }))
+    fireEvent.click(within(toast).getByRole('button', { name: 'Desfazer' }))
     expect(usePlayStore.getState().state?.damageTaken).toBe(0)
     expect(usePlayStore.getState().state?.rolls).toHaveLength(1)
   })
@@ -265,14 +265,14 @@ describe('desfazer e avisos', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Levantar-se custa metade do deslocamento')
   })
 
-  it('muitos avisos rolam dentro do cartão, sem passar da metade da tela', () => {
+  it('muitos avisos: o que pede escolha (Resistência Implacável) vem primeiro', () => {
     openKrusk()
     render(<PlayScreen />)
     damage('20')
-    const list = screen.getByRole('status').querySelector('ul')
-    expect(list).toHaveClass('max-h-[min(50vh,calc(100vh_-_24rem))]', 'overflow-y-auto')
-    // O aviso que pede escolha (Resistência Implacável) vem primeiro, fora da parte que rola.
-    expect(list?.querySelector('li')).toHaveTextContent('Resistência Implacável')
+    // A lista rola dentro do cartão (NoticeStack); o aviso que pede escolha (Resistência
+    // Implacável) vem primeiro.
+    const [first] = within(screen.getByRole('status')).getAllByRole('listitem')
+    expect(first).toHaveTextContent('Resistência Implacável')
   })
 
   // Conferido no Edge: a 360 x 780, com as duas ofertas, o "Passei" ia de 690 a 735 e a lista
@@ -286,7 +286,7 @@ describe('desfazer e avisos', () => {
     render(<PlayScreen />)
     damage(screen.getByTestId('hp-current').textContent ?? '')
     const toast = screen.getByRole('status')
-    const bar = (name: string | RegExp) => within(toast).getByRole('button', { name }).closest<HTMLElement>('.sticky.bottom-0')
+    const bar = (name: string | RegExp) => within(toast).getByRole('button', { name }).closest<HTMLElement>('[data-notice-actions]')
     for (const name of [/Usar Resistência Implacável/, 'Passei: fico com 1 PV', 'Falhei']) {
       expect(bar(name)?.parentElement?.tagName, String(name)).toBe('LI')
     }
@@ -297,10 +297,10 @@ describe('desfazer e avisos', () => {
     expect(pair).not.toHaveTextContent('Role 1d20')
     expect(pair.parentElement).toHaveTextContent('Role 1d20 + 6: precisa de 10 ou mais.')
     expect(within(pair).getAllByRole('button')).toHaveLength(2)
-    // O par não desce para a linha de baixo.
+    // O par fica numa linha só (NoticeRow), sem descer para a de baixo.
     const row = within(toast).getByRole('button', { name: 'Passei: fico com 1 PV' }).parentElement
-    expect(row).toHaveClass('flex')
-    expect(row).not.toHaveClass('flex-wrap')
+    expect(row).toHaveAttribute('data-notice-row')
+    expect(within(row!).getAllByRole('button').map(b => b.textContent)).toEqual(['Passei: fico com 1 PV', 'Falhei'])
   })
 })
 
@@ -317,7 +317,7 @@ describe('foco nos botões do aviso', () => {
     end.focus()
     fireEvent.click(end)
     expect(usePlayStore.getState().state?.concentration).toBeNull()
-    const undo = within(screen.getByRole('status')).getByRole('button', { name: '↶ Desfazer' })
+    const undo = within(screen.getByRole('status')).getByRole('button', { name: 'Desfazer' })
     expect(undo).toHaveFocus()
 
     fireEvent.click(undo)
@@ -344,7 +344,7 @@ describe('foco nos botões do aviso', () => {
     expect(opener).not.toBeInTheDocument()
     const toast = screen.getByRole('status')
     expect(toast).toHaveTextContent('A concentração em Bênção terminou')
-    expect(within(toast).getByRole('button', { name: '↶ Desfazer' })).toHaveFocus()
+    expect(within(toast).getByRole('button', { name: 'Desfazer' })).toHaveFocus()
   })
 
   it('a folha fechada sem quem a abriu e sem aviso passa o foco à aba aberta', () => {
@@ -355,13 +355,13 @@ describe('foco nos botões do aviso', () => {
     const opener = within(screen.getByRole('status')).getByRole('button', { name: 'Ver o que rolar' })
     opener.focus()
     fireEvent.click(opener)
-    // O aviso sai por fora com a folha aberta (o "OK" dele, atrás do fundo escuro).
+    // O aviso sai por fora com a folha aberta (o "Fechar" dele, atrás da cortina).
     act(() => usePlayStore.getState().dismissNotices())
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }))
     expect(screen.getByRole('tab', { name: 'Testes' })).toHaveFocus()
   })
 
-  it('"Levantar" passa o foco ao "Desfazer"; o "OK" fecha o aviso e o passa à aba aberta', () => {
+  it('"Levantar" passa o foco ao "Desfazer"; o "Fechar" fecha o aviso e o passa à aba aberta', () => {
     openKrusk()
     render(<PlayScreen />)
     damage('14')
@@ -369,9 +369,9 @@ describe('foco nos botões do aviso', () => {
     fireEvent.change(screen.getByLabelText('Quanto de cura'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Levantar' }))
-    expect(within(screen.getByRole('status')).getByRole('button', { name: '↶ Desfazer' })).toHaveFocus()
+    expect(within(screen.getByRole('status')).getByRole('button', { name: 'Desfazer' })).toHaveFocus()
 
-    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'OK' }))
+    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Fechar aviso' }))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(screen.getByRole('tab', { name: 'Testes' })).toHaveFocus()
   })
@@ -393,9 +393,9 @@ describe('aviso de correção da ficha (decisão 10.2.23)', () => {
     const live = screen.getByRole('status')
     expect(live).toBeEmptyDOMElement()
     await waitFor(() => expect(live).toHaveTextContent('O app corrigiu sua ficha: PV máximo 12 → 14.'))
-    // Não há o que desfazer: só o "OK".
-    expect(within(live).queryByRole('button', { name: '↶ Desfazer' })).toBeNull()
-    fireEvent.click(within(live).getByRole('button', { name: 'OK' }))
+    // Não há o que desfazer: só o "Fechar".
+    expect(within(live).queryByRole('button', { name: 'Desfazer' })).toBeNull()
+    fireEvent.click(within(live).getByRole('button', { name: 'Fechar aviso' }))
     expect(live).toBeEmptyDOMElement()
 
     cleanup()
@@ -413,15 +413,15 @@ describe('aviso de correção da ficha (decisão 10.2.23)', () => {
     await waitFor(() => expect(live).toHaveTextContent('O app corrigiu sua ficha: PV máximo 12 → 14.'))
     fireEvent.click(screen.getByRole('button', { name: /Sem inspiração/ }))
     expect(live).toHaveTextContent('O app corrigiu sua ficha: PV máximo 12 → 14.')
-    expect(within(live).queryByRole('button', { name: '↶ Desfazer' })).toBeNull()
+    expect(within(live).queryByRole('button', { name: 'Desfazer' })).toBeNull()
     // Com o aviso da ação, o "Desfazer" volta, e desfazer a ação deixa a correção.
     usePlayStore.getState().run(st => grantTempHp(st, 3))
     damage('5')
     expect(live).toHaveTextContent('Os PV temporários absorveram 3.')
-    fireEvent.click(within(live).getByRole('button', { name: '↶ Desfazer' }))
+    fireEvent.click(within(live).getByRole('button', { name: 'Desfazer' }))
     expect(live).toHaveTextContent('O app corrigiu sua ficha: PV máximo 12 → 14.')
     expect(live).not.toHaveTextContent('Os PV temporários absorveram 3.')
-    fireEvent.click(within(live).getByRole('button', { name: 'OK' }))
+    fireEvent.click(within(live).getByRole('button', { name: 'Fechar aviso' }))
     expect(live).toBeEmptyDOMElement()
   })
 

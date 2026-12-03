@@ -67,6 +67,20 @@ describe('AppShell', () => {
     expect(document.documentElement.style.scrollPaddingBottom).toBe('')
   })
 
+  // A área segura é da casca: o body não a soma com a casca na tela (o index.css lê o data-app-shell;
+  // app/__tests__/indexCss.test.ts), e o conteúdo sem a barra do topo desce da barra de status.
+  it('marca a casca na página e, sem a barra do topo, o conteúdo leva a margem da barra de status', () => {
+    const { container, rerender } = render(<Screen />)
+    expect(container.firstElementChild).toHaveAttribute('data-app-shell')
+    expect(screen.getByRole('main')).not.toHaveAttribute('data-top-inset')
+    rerender(
+      <AppShell>
+        <p>Entrar</p>
+      </AppShell>,
+    )
+    expect(screen.getByRole('main')).toHaveAttribute('data-top-inset')
+  })
+
   it('anota o controle tocado: a folha devolve o foco a ele mesmo quando o toque não o deu (Safari)', async () => {
     function Opener() {
       const [open, setOpen] = useState(false)

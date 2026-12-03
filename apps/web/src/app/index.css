@@ -257,15 +257,13 @@
     font-size: 100%;
   }
 
+  /* O fundo, o texto e a fonte do Grimório (DESIGN.md), também nas telas que ainda não migraram. */
   body {
-    background-color: #0e0a06;
-    background-image:
-      radial-gradient(ellipse at 15% 30%, rgba(80, 45, 10, 0.18) 0%, transparent 55%),
-      radial-gradient(ellipse at 85% 70%, rgba(50, 25, 5, 0.15) 0%, transparent 55%);
+    background-color: var(--color-canvas);
     min-height: 100vh;
-    color: #e8d5b7;
-    font-family: var(--font-body);
-    line-height: 1.6;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
     /* Área segura (viewport-fit=cover no index.html): o conteúdo não passa por baixo do entalhe
        (iPhone deitado), da barra de gestos nem da barra de status do app de ponta a ponta (Android).
        Sem entalhe nem barra, os env() valem 0. O que é fixo nas bordas (vitais, aviso do pé,
@@ -273,17 +271,23 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
+  /* A casca nova (o AppShell) soma a área segura nas barras e na página, cada uma no seu lado: o body
+     não soma de novo. As telas sem a casca seguem com a margem do body até migrarem. */
+  body:has([data-app-shell]) {
+    padding: 0;
+  }
+
   /* No app de ponta a ponta, a barra de status fica por cima da página: o que rola não aparece atrás
      dela. Sem barra por cima (o navegador, o iPhone com a barra preta), a altura é 0. */
   body::before {
     content: '';
-    /* Sem texto, mas o content abre uma linha, e a linha pede a fonte: com a do body (Lora), o
-       navegador a baixava junto com o JS, antes de haver texto na tela. A genérica não desce. */
+    /* Sem texto, mas o content abre uma linha, e a linha pede a fonte: com a do body, o navegador
+       a baixava junto com o JS, antes de haver texto na tela. A genérica não desce. */
     font-family: sans-serif;
     position: fixed;
     inset: 0 0 auto 0;
     height: env(safe-area-inset-top);
-    background-color: var(--color-surface-base);
+    background-color: var(--color-canvas);
     z-index: 60;
     pointer-events: none;
   }
@@ -292,34 +296,34 @@
     font-family: var(--font-fantasy);
   }
 
-  /* Custom Themed Scrollbar */
+  /* A barra de rolagem no tom das bordas, sobre o fundo (no Chrome e no Edge do computador; o
+     celular desenha a dele). */
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-parchment-900);
-    border-left: 1px solid var(--color-parchment-800);
+    background: var(--color-canvas);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-gold-700);
-    border-radius: 4px;
-    border: 2px solid var(--color-parchment-900);
+    background: var(--color-line-strong);
+    border-radius: 5px;
+    border: 2px solid var(--color-canvas);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-gold-500);
-  }
-  
-  /* Firefox Scrollbar */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-gold-700) var(--color-parchment-900);
+    background: var(--color-ink-faint);
   }
 
-  /* Custom Text Selection */
+  /* No Firefox. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) var(--color-canvas);
+  }
+
+  /* O texto selecionado: o dourado escurecido sobre o fundo, com o texto claro (6,4:1). */
   ::selection {
-    background-color: var(--color-gold-800);
-    color: var(--color-parchment-100);
+    background-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-canvas));
+    color: var(--color-ink);
   }
 
   /* O anel do foco (DESIGN.md, Accessibility): 2 px em dourado, a 2 px do elemento, em tudo que

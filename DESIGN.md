@@ -745,7 +745,8 @@ O lint e os testes cobram estas regras.
 ## Durante a construção
 
 - **Os tokens novos convivem com os antigos** até a C8, que tira os antigos: `gold-*`, `parchment-*`, `surface-base`, `surface-raised`, `font-fantasy` e a Lora. O código novo ou migrado usa só os novos.
-- **A base de antes também fica.** O `body` tem a Lora e o fundo marrom até a C3, e o `h1`, o `h2` e o `h3` têm a Cinzel até a C8, porque as telas antigas ainda contam com ela. Por isso:
+- **A base de antes fica em parte.** Desde a C3, o `body` é o do Grimório (o `canvas`, o `ink` e a Inter), também nas telas antigas. O `h1`, o `h2` e o `h3` têm a Cinzel até a C8, porque as telas antigas ainda contam com ela. Por isso:
   - o componente novo declara a fonte do que mostra (`font-sans` ou `font-title`), também nos títulos;
-  - a página nova pinta o próprio fundo (`bg-canvas`).
+  - a página nova pinta o próprio fundo (`bg-canvas`), pela casca (`AppShell`).
+- **A área segura é da casca.** O `body` soma a das telas antigas; com a casca na tela (`data-app-shell`), quem soma são as barras e a `Page`, e o `body` não.
 - **As etapas da construção** estão em `docs/ux/README.md` (Fase C).

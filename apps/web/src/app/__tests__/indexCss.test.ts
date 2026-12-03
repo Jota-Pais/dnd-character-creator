@@ -14,6 +14,15 @@ describe('index.css', () => {
     expect(block).toMatch(/font-family:\s*(sans-serif|serif|system-ui|monospace);/)
   })
 
+  // O body soma a área segura para as telas antigas. A casca nova (AppShell) soma a dela em cada barra
+  // e na página: com ela na tela, o body não soma de novo, senão a margem dobra no iPhone deitado e
+  // no APK de ponta a ponta.
+  it('o body soma a área segura só sem a casca nova (data-app-shell)', () => {
+    const body = appCss.match(/\n {2}body\s*\{([^}]*)\}/)?.[1]
+    expect(body).toMatch(/padding: env\(safe-area-inset-top\) env\(safe-area-inset-right\) env\(safe-area-inset-bottom\) env\(safe-area-inset-left\);/)
+    expect(appCss.match(/body:has\(\[data-app-shell\]\)\s*\{([^}]*)\}/)?.[1]).toMatch(/padding: 0;/)
+  })
+
   // As fontes do Grimório (DESIGN.md, Typography) saem do próprio site, como as de antes: o service
   // worker só guarda o que é do site. E só o latim e o latim estendido, porque cada arquivo que o
   // build emite entra no cache do SW, e o português não usa os outros subconjuntos.

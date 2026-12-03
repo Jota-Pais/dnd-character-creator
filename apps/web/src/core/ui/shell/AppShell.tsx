@@ -20,6 +20,10 @@ const present = (node: ReactNode) => node != null && node !== false
  * atrás das barras: o `scroll-padding` da página acompanha a altura delas (`useStickyBar`). E anota o
  * último controle tocado, para as camadas devolverem o foco a quem as abriu no Safari, onde o toque
  * não dá foco ao botão.
+ *
+ * A área segura é da casca: cada barra e a `Page` somam a do seu lado, e o body, com a casca na tela
+ * (`data-app-shell`), não soma de novo (index.css). Sem a barra do topo, o `<main>` desce da barra de
+ * status (`data-top-inset`).
  */
 export function AppShell({ header, footer, children }: AppShellProps) {
   const headerRef = useRef<HTMLDivElement>(null)
@@ -33,13 +37,18 @@ export function AppShell({ header, footer, children }: AppShellProps) {
   // As barras já grudam sozinhas (a `TopBar`, o `WizardHeader`); aqui, a faixa delas gruda também,
   // para a medida ser a da faixa inteira, com a área segura que cada uma soma.
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas font-sans text-body text-ink">
+    <div data-app-shell="" className="flex min-h-dvh flex-col bg-canvas font-sans text-body text-ink">
       {hasHeader && (
         <div ref={headerRef} className="sticky top-0 z-20">
           {header}
         </div>
       )}
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main
+        data-top-inset={hasHeader ? undefined : ''}
+        className="flex flex-1 flex-col data-top-inset:pt-[env(safe-area-inset-top)]"
+      >
+        {children}
+      </main>
       {hasFooter && (
         <div ref={footerRef} className="sticky bottom-0 z-20">
           {footer}

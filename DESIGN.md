@@ -564,10 +564,12 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `WizardHeader` | `.wiz-head`, `.step-title`, `.progress` | <ul><li>O título da etapa abre a lista de etapas e mostra "4 de 9".</li><li>O progresso é real e começa vazio.</li></ul> |
-| `WizardFooter` | `.wiz-foot` | <ul><li>Mostra a primeira pendência por extenso.</li><li>"Continuar" nunca fica morto: com pendência, abre "Falta nesta etapa".</li></ul> |
-| `PendingList` | a folha "Falta nesta etapa" | O que falta, item a item, com "Resolver agora" (que leva ao item, com o foco nele) e "Deixar para depois" |
-| `ReviewSection` | `.review-sec` | Conferir respostas: o título, o resumo e "Alterar", que leva à etapa e depois volta à Revisão |
+| `WizardHeader` | `.wiz-head`, `.step-title`, `.progress` | <ul><li>O título da etapa abre a lista de etapas e mostra "4 de 9".</li><li>O progresso é real e começa vazio: conta as etapas feitas, sem a Revisão.</li><li>Quando o que foi tocado some com a troca de etapa (o "Alterar" e o "Resolver" da Revisão), a tela leva o foco ao título (`focusTitle`), que diz a etapa nova.</li></ul> |
+| `StepList` | a folha "Etapas" | <ul><li>Só as etapas que aparecem, cada uma com o número, o nome e o estado em texto: "atual", "feita", "falta 2" ou "a fazer". A Revisão vem sem estado.</li><li>Fica numa folha no celular e na lateral no computador.</li></ul> |
+| `WizardFooter` | `.wiz-foot` | <ul><li>Mostra a primeira pendência por extenso, no `aria-describedby` do botão de ouro.</li><li>"Continuar" nunca fica morto: com pendência, abre "Falta nesta etapa".</li></ul> |
+| `PendingList` | a folha "Falta nesta etapa" | <ul><li>O que falta, item a item, com "Resolver agora" e "Deixar para depois". Na última etapa, só "Resolver agora".</li><li>O item que falta leva `data-pending-target`: o campo ou o grupo. O foco vai ao grupo quando ele se faz focável (`tabIndex={-1}`, como no protótipo), senão à primeira opção livre dele (`focusPendingTarget`).</li></ul> |
+| `PendingSummary` | a faixa "Falta 2 coisas" da Revisão | O que falta na ficha, item a item, com "Resolver", que diz ao leitor de tela o que resolve |
+| `ReviewSection` | `.review-sec` | Conferir respostas: o título, o resumo e "Alterar" (para o leitor de tela, "Alterar Classe"), que leva à etapa e depois volta à Revisão |
 
 ### Casca e impressão
 

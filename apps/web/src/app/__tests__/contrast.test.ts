@@ -2,12 +2,14 @@ import { describe, it, expect } from 'vitest'
 import appCss from '../index.css?raw'
 import designMd from '../../../../../DESIGN.md?raw'
 import { themeBlock } from '../../test/themeCss'
+import { contrastRatio as contrast, mixOver } from '../../core/utils/contrast'
 
 /**
  * As cores do Grimório (DESIGN.md, Colors): o tema do app tem os valores que o DESIGN.md documenta,
  * e cada par que as telas usam passa no contraste da WCAG 2.2 — 4,5:1 no texto (1.4.3) e 3:1 na
  * borda de controle, na barra de PV e no emblema (1.4.11). É a mesma conferência que o protótipo
- * faz a cada montagem (scripts/ux/prototipo/cores.mts), agora sobre o @theme do index.css.
+ * faz a cada montagem (scripts/ux/prototipo/cores.mts), agora sobre o @theme do index.css. A conta
+ * é a de core/utils/contrast.ts, com os testes dela.
  */
 
 /** As cores em hex (`--color-<nome>: #rrggbb`) do primeiro bloco `@theme` do CSS. */
@@ -25,23 +27,8 @@ function designHexColors(md: string): Record<string, string> {
   )
 }
 
-const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const hexToRgb = (hex: string) => [0, 2, 4].map(i => parseInt(hex.slice(1 + i, 3 + i), 16) / 255)
-const luminance = (hex: string) => {
-  const [r, g, b] = hexToRgb(hex).map(toLinear)
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-/** A razão de contraste da WCAG entre duas cores opacas. */
-function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (hi + 0.05) / (lo + 0.05)
-}
 /** O `-soft` (a cor a 12%, `color-mix` com transparente) pintado sobre a superfície. */
-function softOver(fg: string, bg: string): string {
-  const f = hexToRgb(fg)
-  const b = hexToRgb(bg)
-  return '#' + f.map((v, i) => Math.round((v * 0.12 + b[i] * 0.88) * 255).toString(16).padStart(2, '0')).join('')
-}
+const softOver = (fg: string, bg: string) => mixOver(fg, bg, 0.12)
 
 const theme = themeHexColors(appCss)
 const design = designHexColors(designMd)
@@ -95,11 +82,5 @@ describe('as cores do Grimório', () => {
       return ratio < need ? [`${label}: ${ratio.toFixed(2)}:1, abaixo de ${need}:1`] : []
     })
     expect(failures).toEqual([])
-  })
-
-  it('a conta é a da WCAG: preto sobre branco dá 21:1, e cor igual dá 1:1', () => {
-    expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5)
-    expect(contrast('#111315', '#111315')).toBe(1)
-    expect(contrast(theme.ink, theme.canvas)).toBeCloseTo(15.61, 1)
   })
 })

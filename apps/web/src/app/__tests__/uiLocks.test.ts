@@ -68,6 +68,14 @@ function offFonts(file: string, source: string): string[] {
   return [...legacy, ...title]
 }
 
+/**
+ * O título sem a fonte declarada. Até a limpeza (C8), a base do index.css dá a Cinzel ao h1, h2 e h3
+ * das telas de antes, e o título do Grimório a herdaria (DESIGN.md, "Durante a construção").
+ */
+function headingsWithoutFont(source: string): string[] {
+  return [...source.matchAll(/<h[1-3]\b[^>]*>/g)].map(m => m[0]).filter(tag => !/\bfont-(?:sans|title)\b/.test(tag))
+}
+
 /** `arquivo: o que achou`, para o erro dizer onde está. */
 const report = (check: (file: string, source: string) => string[]) =>
   locked.flatMap(({ file, source }) => check(file, source).map(found => `${file}: ${found}`))
@@ -109,6 +117,8 @@ describe('travas do Grimório', () => {
       .toEqual(['#E4AF4D', 'rgb(', '#123', 'var(--color-gold-500)'])
     expect(offFonts('core/ui/Button.tsx', 'font-title font-sans font-fantasy var(--font-body)')).toEqual(['font-fantasy', 'font-body'])
     expect(offFonts('features/gallery/Gallery.tsx', 'font-title font-sans')).toEqual(['font-title'])
+    expect(headingsWithoutFont('<h2 className="text-heading">A</h2><h3 className="font-sans text-eyebrow">B</h3><h1 className="font-title">C</h1>'))
+      .toEqual(['<h2 className="text-heading">'])
   })
 
   it('nenhum emoji nas pastas migradas: os ícones são do Lucide e de core/ui/icons', () => {
@@ -121,5 +131,9 @@ describe('travas do Grimório', () => {
 
   it('nas pastas migradas, só as fontes do Grimório, e a de título só em core/ui', () => {
     expect(report(offFonts)).toEqual([])
+  })
+
+  it('todo h1, h2 e h3 das pastas migradas declara a fonte, para não herdar a Cinzel da base de antes', () => {
+    expect(report((_, source) => headingsWithoutFont(source))).toEqual([])
   })
 })

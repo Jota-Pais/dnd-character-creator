@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { EMPTY_DRAFT } from '@rpg/rules/systems/ordem/types/character'
 import { useOrdemStore } from '../characterStore'
 import { useAppStore } from '../../../../core/stores/appStore'
 
@@ -165,5 +166,39 @@ describe('useOrdemStore — powerParams órfãos ao trocar o poder', () => {
     store.updateDraft({ powerParams: { versatility: ['blood'] } })
     store.setVersatilityChoice({ kind: 'trilha', trilhaId: 'conduit' })
     expect(useOrdemStore.getState().draft.powerParams['versatility']).toBeUndefined()
+  })
+})
+
+// O "⋯" da ficha na galeria nova: "Editar ficha" abre a Revisão, e "Imprimir / PDF" abre a impressão
+// direto, sem passar pelo criador. Sair da impressão volta para onde se estava.
+describe('useOrdemStore — abrir pela galeria: a etapa pedida e a impressão', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useOrdemStore.setState({ library: [] })
+    useOrdemStore.getState().restoreCharacters([{ ...EMPTY_DRAFT, name: 'Agente Lia' }])
+  })
+
+  const saved = () => useOrdemStore.getState().library[0]
+
+  it('openCharacter abre na etapa em que a ficha parou, ou na pedida', () => {
+    useOrdemStore.getState().openCharacter(saved().id)
+    expect(useOrdemStore.getState()).toMatchObject({ view: 'wizard', currentId: saved().id, currentStep: saved().step })
+    useOrdemStore.getState().openCharacter(saved().id, 'review')
+    expect(useOrdemStore.getState().currentStep).toBe('review')
+  })
+
+  it('a impressão aberta pela galeria volta à galeria global; a do criador, ao criador', () => {
+    const char = saved()
+    useAppStore.getState().setActiveSystem('ordem')
+    useOrdemStore.getState().printCharacter(char.id)
+    expect(useOrdemStore.getState()).toMatchObject({ view: 'print', currentId: char.id, draft: char.draft })
+    useOrdemStore.getState().exitPrint()
+    expect(useOrdemStore.getState()).toMatchObject({ view: 'gallery', currentId: null })
+    expect(useAppStore.getState().activeSystemId).toBeNull()
+
+    useOrdemStore.getState().openCharacter(char.id, 'review')
+    useOrdemStore.getState().goToPrint()
+    useOrdemStore.getState().exitPrint()
+    expect(useOrdemStore.getState()).toMatchObject({ view: 'wizard', currentStep: 'review' })
   })
 })

@@ -550,3 +550,46 @@ describe('salvamento automático a cada alteração (decisão de 2026-10-26)', (
     useCharacterStore.getState().exitPlay()
   })
 })
+
+// O "⋯" da ficha na galeria nova: "Editar ficha" abre a Revisão, e "Imprimir / PDF" abre a impressão
+// direto, sem passar pelo criador. Sair da impressão volta para onde se estava.
+describe('abrir pela galeria: a etapa pedida e a impressão', () => {
+  function saved() {
+    useCharacterStore.getState().restoreCharacters([{ draft: structuredClone(COMPLETE_DRAFT), playState: null }])
+    return useCharacterStore.getState().library[0]
+  }
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('openCharacter abre na etapa em que a ficha parou, ou na pedida', () => {
+    const char = saved()
+    useCharacterStore.getState().openCharacter(char.id)
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'wizard', currentId: char.id, currentStep: char.step })
+    useCharacterStore.getState().openCharacter(char.id, 'class')
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'wizard', currentId: char.id, currentStep: 'class' })
+  })
+
+  it('a impressão aberta pela galeria volta à galeria global, sem regravar a ficha', () => {
+    const char = saved()
+    useAppStore.getState().setActiveSystem('dnd5e')
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    useCharacterStore.getState().printCharacter(char.id)
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'print', currentId: char.id, draft: char.draft })
+
+    useCharacterStore.getState().exitPrint()
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'gallery', currentId: null })
+    expect(useAppStore.getState().activeSystemId).toBeNull()
+    expect(libraryWrites(setItem)).toBe(0)
+  })
+
+  it('a impressão aberta pelo criador volta ao criador, mesmo depois de uma aberta pela galeria', () => {
+    const char = saved()
+    useCharacterStore.getState().printCharacter(char.id)
+    useCharacterStore.getState().exitPrint()
+
+    useCharacterStore.getState().openCharacter(char.id, 'review')
+    useCharacterStore.getState().goToPrint()
+    useCharacterStore.getState().exitPrint()
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'wizard', currentId: char.id, currentStep: 'review' })
+  })
+})

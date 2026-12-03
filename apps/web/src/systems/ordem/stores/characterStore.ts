@@ -16,13 +16,18 @@ type CharacterStore = {
   currentId: string | null
   currentStep: WizardStep
   draft: OrdemCharacterDraft
+  /** De onde se chegou à impressão: do criador (a Revisão) ou da galeria (o "⋯" da ficha). Sair dela volta para lá. */
+  printFrom: 'wizard' | 'gallery'
 
   newCharacter: () => void
-  openCharacter: (id: string) => void
+  /** Abre a ficha no criador, na etapa em que ela parou ou na pedida (o "Editar ficha" da galeria abre a Revisão). */
+  openCharacter: (id: string, step?: WizardStep) => void
   duplicateCharacter: (id: string) => void
   deleteCharacter: (id: string) => void
   goToGallery: () => void
   goToPrint: () => void
+  /** Abre a ficha salva direto na impressão, pela galeria; sair dela volta à galeria. A ficha não muda. */
+  printCharacter: (id: string) => void
   exitPrint: () => void
 
   setName: (name: string) => void
@@ -70,15 +75,16 @@ export const useOrdemStore = create<CharacterStore>((set, get) => ({
   currentId: initialLibrary.length > 0 ? null : newId(),
   currentStep: 'name',
   draft: { ...EMPTY_DRAFT },
+  printFrom: 'wizard',
 
   newCharacter: () =>
     set({ view: 'wizard', currentId: newId(), currentStep: 'name', draft: { ...EMPTY_DRAFT } }),
 
-  openCharacter: (id) =>
+  openCharacter: (id, step) =>
     set(state => {
       const char = state.library.find(c => c.id === id)
       if (!char) return {}
-      return { view: 'wizard', currentId: id, currentStep: char.step, draft: char.draft }
+      return { view: 'wizard', currentId: id, currentStep: step ?? char.step, draft: char.draft }
     }),
 
   duplicateCharacter: (id) =>
@@ -109,8 +115,24 @@ export const useOrdemStore = create<CharacterStore>((set, get) => ({
     useAppStore.getState().setActiveSystem(null)
   },
 
-  goToPrint: () => set({ view: 'print' }),
-  exitPrint: () => set({ view: 'wizard' }),
+  goToPrint: () => set({ view: 'print', printFrom: 'wizard' }),
+
+  printCharacter: (id) =>
+    set(state => {
+      const char = state.library.find(c => c.id === id)
+      if (!char) return {}
+      return { view: 'print', printFrom: 'gallery', currentId: id, currentStep: char.step, draft: char.draft }
+    }),
+
+  exitPrint: () => {
+    if (get().printFrom === 'wizard') {
+      set({ view: 'wizard' })
+      return
+    }
+    // Vinda da galeria, a impressão volta a ela. A ficha não mudou: nada a regravar.
+    set({ view: 'gallery', currentId: null, printFrom: 'wizard' })
+    useAppStore.getState().setActiveSystem(null)
+  },
 
   setName: (name) => set(state => ({ draft: { ...state.draft, name } })),
 

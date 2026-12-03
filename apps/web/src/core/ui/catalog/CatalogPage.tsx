@@ -2,6 +2,7 @@ import { APP_NAME } from '../../brand'
 import { MarkIcon } from '../icons/MarkIcon'
 import { ActionsSection } from './ActionsSection'
 import { ColorSection } from './ColorSection'
+import { FieldsSection } from './FieldsSection'
 import { IconSection } from './IconSection'
 import { ShapeSection } from './ShapeSection'
 import { TypeSection } from './TypeSection'
@@ -16,6 +17,7 @@ const SECTIONS = [
   { id: 'forma', title: 'Forma e altura', Body: ShapeSection },
   { id: 'icones', title: 'Ícones', Body: IconSection },
   { id: 'acoes', title: 'Ações', Body: ActionsSection },
+  { id: 'campos', title: 'Campos', Body: FieldsSection },
 ] as const
 
 /**

@@ -507,7 +507,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `Field`, com `TextField`, `NumberField` e `SearchField` | `input`, `.field-label` | <ul><li>Rótulo à vista.</li><li>A dica e o erro vão por `aria-describedby`, numa região montada vazia.</li><li>48 px de altura e 16 px de texto.</li><li>O `NumberField` aceita "−7" e "+5" (`normalizeMinus`).</li></ul> |
+| `Field`, com `TextField`, `NumberField`, `SearchField` e `TextAreaField` | `input`, `textarea.field`, `.field-label` | <ul><li>Rótulo à vista.</li><li>A dica e o erro vão por `aria-describedby`, numa região montada vazia.</li><li>48 px de altura e 16 px de texto.</li><li>O `NumberField` aceita "−7" e "+5" (`normalizeMinus`).</li></ul> |
 | `Switch` | `.switch` | `role="switch"`, com 46 × 28 dentro de uma linha de 48 px |
 | `SegmentedControl` | — | Uma escolha de dois ou três lados: "Entrar \| Criar conta", e Dano, Cura e PV temporários |
 

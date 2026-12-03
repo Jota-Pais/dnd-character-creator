@@ -6,7 +6,7 @@ import {
 import { findSpellbookEntry } from '@rpg/rules/systems/dnd5e/utils/spellbook'
 import { getSpellGuide, spellGuideRolls } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 import { getHigherLevelsText, getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
-import { normalizeMinus } from './hpEntry'
+import { normalizeMinus } from '../../../core/utils/normalizeMinus'
 import { PlayDialog } from './PlayDialog'
 import { ordinal } from './playFormat'
 import { describeSpellDuration, describeSpellKind } from './ruleReference'

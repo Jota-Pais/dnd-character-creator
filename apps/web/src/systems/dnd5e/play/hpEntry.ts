@@ -3,21 +3,13 @@ import type { DamageInput } from '@rpg/rules/systems/dnd5e/types/playState'
 import { DAMAGE_TYPES } from '@rpg/rules/systems/dnd5e/utils/damageTypes'
 import { defenseApplies } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { damageTypeSetHas, type SheetDamageDefense } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
+import { normalizeMinus } from '../../../core/utils/normalizeMinus'
 
 /** O que o campo de PV aplica: dano, cura ou PV temporários. */
 export type HpAction = 'damage' | 'heal' | 'temp'
 
 /** O campo de PV lido: o sinal digitado (se houver) e o número (null enquanto não há dígito). */
 export type HpEntry = { sign: 'plus' | 'minus' | null; amount: number | null }
-
-/**
- * O menos dos campos de número do jogo (PV, rolador livre): vale o do teclado ("-"), o tipográfico
- * ("−") e a meia-risca ("–"), que o teclado do celular oferece no lugar do hífen. Os dois últimos
- * viram o primeiro.
- */
-export function normalizeMinus(text: string): string {
-  return text.replace(/[−–]/g, '-')
-}
 
 /** Sinal opcional e dígitos, com o menos já normalizado. */
 const HP_ENTRY = /^\s*([+-]?)\s*(\d*)\s*$/

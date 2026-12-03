@@ -1,6 +1,6 @@
 import { keptFaces, roll, type DieRoller, type RollRecord } from '@rpg/rules/core/dice'
 import { formatGuideFormula, formatGuideNotation, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
-import { normalizeMinus } from './hpEntry'
+import { normalizeMinus } from '../../../core/utils/normalizeMinus'
 
 /** Uma rolagem dos dados do app para uma jogada do guia. `natural` só no d20: o dado que valeu. */
 export type GuideRoll = { record: RollRecord; natural: number | null }

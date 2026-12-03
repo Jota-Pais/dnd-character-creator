@@ -37,7 +37,7 @@ O trabalho fica numa worktree própria, em `.claude/worktrees/grimorio`, e a `ma
 | Etapa | Entrega | Pronta quando |
 |---|---|---|
 | C1. Fundação | <ul><li>Os tokens Grafite no `@theme`, ao lado dos antigos.</li><li>A raiz de 16 px.</li><li>A Inter e a Cormorant Garamond servidas pelo site.</li><li>`lucide-react` e os ícones nossos (`core/ui/icons`: a marca, o d20, o sigilo e o selo).</li><li>`core/brand.ts`.</li><li>O catálogo (`/?catalogo`, só em desenvolvimento).</li><li>Os testes de contraste e de emoji, e o `axe-core`.</li><li>As travas, por pasta (`apps/web/ui-locks.json`): no ESLint e no `uiLocks.test.ts`. Por ora só `core/ui`.</li></ul> | Portões verdes. Feita em 2026-12-03 |
-| C2. Componentes | <ul><li>Os de `core/ui` (`DESIGN.md`, Components), cada um com teste e no catálogo.</li><li>A folha do jogo (`PlayDialog`) vira a `Sheet`, com navegação interna e uma pilha só com o voltar do Android.</li></ul> | O dono revisa o catálogo |
+| C2. Componentes | <ul><li>Os de `core/ui` (`DESIGN.md`, Components), cada um com teste e no catálogo.</li><li>A folha do jogo (`PlayDialog`) vira a `Sheet`, com navegação interna e uma pilha só com o voltar do Android.</li></ul> | O dono revisa o catálogo. Feita em 2026-12-03: o dono aprovou o catálogo |
 | C3. Casca e galeria | A casca, a marca Grimório, a tela de entrar e a galeria | Travas em `features/` e `app/` |
 | C4. Criador do D&D | <ul><li>A ordem nova das etapas.</li><li>A Ajuda.</li><li>O foco no escolhido.</li><li>"Falta nesta etapa".</li><li>A Revisão.</li><li>A ficha pronta.</li></ul> | Travas em `systems/dnd5e/creator` |
 | C5. Criador do Ordem | O mesmo padrão | Travas em `systems/ordem` |

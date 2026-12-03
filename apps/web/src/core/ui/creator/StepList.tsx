@@ -49,29 +49,24 @@ export function StepList<Id extends string>({ items, onSelect, label = 'Etapas d
       <ul className="grid gap-2">
         {items.map((step, index) => {
           const badge = stateBadge(step)
+          const name = `${index + 1}. ${step.name}`
           return (
             <li key={step.id}>
+              {/* O nome vai por extenso, com a vírgula ("2. Classe, falta 2"): numa vírgula só para o leitor
+                  de tela, o trecho escondido é posicionado, e o navegador o separa com espaços
+                  ("2. Classe , falta 2"). */}
               <button
                 type="button"
                 aria-current={step.state === 'current' ? 'step' : undefined}
+                aria-label={badge ? `${name}, ${badge.text}` : name}
                 onClick={() => onSelect(step.id)}
                 className={
                   'flex min-h-12 w-full items-center gap-3 rounded-card border border-line bg-surface px-3.5 py-3 text-left ' +
                   'hover:border-line-strong'
                 }
               >
-                {/* A vírgula e o espaço ficam fora do trecho escondido: o nome acessível apara o espaço da
-                    ponta de cada pedaço, e "Classe, falta 2" viraria "Classe,falta 2". */}
-                <span className="min-w-0 flex-1 text-body font-semibold text-ink">
-                  {index + 1}. {step.name}
-                  {badge && <span className="sr-only">,</span>}
-                </span>
-                {badge && (
-                  <>
-                    {' '}
-                    <Badge tone={badge.tone}>{badge.text}</Badge>
-                  </>
-                )}
+                <span className="min-w-0 flex-1 text-body font-semibold text-ink">{name}</span>
+                {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}
               </button>
             </li>
           )

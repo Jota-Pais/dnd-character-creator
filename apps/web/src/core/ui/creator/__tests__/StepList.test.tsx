@@ -22,13 +22,12 @@ describe('StepList', () => {
   it('cada etapa diz o número, o nome e o estado em texto; a Revisão vem sem estado', () => {
     render(<StepList items={STEPS} onSelect={() => {}} />)
     const nav = screen.getByRole('navigation', { name: 'Etapas da ficha' })
-    expect(within(nav).getAllByRole('button').map(button => button.textContent)).toEqual([
-      '1. Nome e nível, feita',
-      '2. Classe, falta 2',
-      '3. Perícias e idiomas, atual',
-      '4. Equipamento, a fazer',
-      '5. Revisão',
-    ])
+    const names = ['1. Nome e nível, feita', '2. Classe, falta 2', '3. Perícias e idiomas, atual', '4. Equipamento, a fazer', '5. Revisão']
+    expect(within(nav).getAllByRole('button')).toEqual(names.map(name => within(nav).getByRole('button', { name })))
+    // À vista, o número com o nome e o selo do estado.
+    const classe = within(nav).getByRole('button', { name: '2. Classe, falta 2' })
+    expect(within(classe).getByText('2. Classe')).toBeVisible()
+    expect(within(classe).getByText('falta 2')).toBeVisible()
   })
 
   it('a etapa aberta é a atual, e só ela', () => {

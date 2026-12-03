@@ -12,7 +12,9 @@ import { COLOR_UTILITY, classTokens, colorNames, themeBlock } from '../../test/t
  * (`uiLock`, no eslint.config.js), com as sondas no boundary.test.ts do motor.
  *
  * O emoji e a cor fora dos tokens valem também dentro de core/ui: é lá que os componentes moram, e
- * eles só usam os tokens de função. A fonte de título é a exceção, só de core/ui.
+ * eles só usam os tokens de função. A fonte de título é a exceção, só de core/ui. O trecho só para o
+ * leitor de tela que começa com pontuação também fica de fora, por causa do nome que o navegador
+ * calcula (`srOnlyPunctuation`).
  */
 interface UiLocks {
   folders: string[]
@@ -76,6 +78,16 @@ function headingsWithoutFont(source: string): string[] {
   return [...source.matchAll(/<h[1-3]\b[^>]*>/g)].map(m => m[0]).filter(tag => !/\bfont-(?:sans|title)\b/.test(tag))
 }
 
+/**
+ * O trecho só para o leitor de tela (`sr-only`) que começa com pontuação. Ele é posicionado, e o
+ * navegador o separa com espaços no nome do controle: "2. Classe , falta 2", "Resolver : Classe". O
+ * jsdom dos testes não vê isso, porque não lê o CSS. O nome com pontuação vai por extenso no
+ * `aria-label`, ou o trecho começa por palavra, com o espaço fora dele (`Alterar <span>Classe</span>`).
+ */
+function srOnlyPunctuation(source: string): string[] {
+  return [...source.matchAll(/className="[^"]*\bsr-only\b[^"]*"[^>]*>\s*[,.;:!?)]/g)].map(m => m[0])
+}
+
 /** `arquivo: o que achou`, para o erro dizer onde está. */
 const report = (check: (file: string, source: string) => string[]) =>
   locked.flatMap(({ file, source }) => check(file, source).map(found => `${file}: ${found}`))
@@ -119,6 +131,9 @@ describe('travas do Grimório', () => {
     expect(offFonts('features/gallery/Gallery.tsx', 'font-title font-sans')).toEqual(['font-title'])
     expect(headingsWithoutFont('<h2 className="text-heading">A</h2><h3 className="font-sans text-eyebrow">B</h3><h1 className="font-title">C</h1>'))
       .toEqual(['<h2 className="text-heading">'])
+    expect(srOnlyPunctuation(
+      '<span className="sr-only">,</span> <span className="sr-only">: {a}</span> Alterar <span className="sr-only">{title}</span> <p className="sr-only" id="x">Nível</p>',
+    )).toEqual(['className="sr-only">,', 'className="sr-only">:'])
   })
 
   it('nenhum emoji nas pastas migradas: os ícones são do Lucide e de core/ui/icons', () => {
@@ -135,5 +150,9 @@ describe('travas do Grimório', () => {
 
   it('todo h1, h2 e h3 das pastas migradas declara a fonte, para não herdar a Cinzel da base de antes', () => {
     expect(report((_, source) => headingsWithoutFont(source))).toEqual([])
+  })
+
+  it('nenhum trecho só para o leitor de tela começa com pontuação, que o navegador separaria com espaço', () => {
+    expect(report((_, source) => srOnlyPunctuation(source))).toEqual([])
   })
 })

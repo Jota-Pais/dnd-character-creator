@@ -31,8 +31,10 @@ export function PendingSummary<Id extends string>({ items, onResolve }: PendingS
             <span className="min-w-0 flex-1 text-small">
               {item.stepName}: {item.text}
             </span>
-            <Button onClick={() => onResolve(item.step)} className="shrink-0">
-              Resolver<span className="sr-only">: {item.stepName}, {item.text}</span>
+            {/* O nome por extenso: num trecho só para o leitor de tela, os dois-pontos ganhariam espaço antes
+                no navegador ("Resolver : Classe"), que separa o trecho escondido, posicionado. */}
+            <Button aria-label={`Resolver: ${item.stepName}, ${item.text}`} onClick={() => onResolve(item.step)} className="shrink-0">
+              Resolver
             </Button>
           </li>
         ))}

@@ -3,6 +3,7 @@ import { MarkIcon } from '../icons/MarkIcon'
 import { ActionsSection } from './ActionsSection'
 import { ChoiceSection } from './ChoiceSection'
 import { ColorSection } from './ColorSection'
+import { ContentSection } from './ContentSection'
 import { FieldsSection } from './FieldsSection'
 import { IconSection } from './IconSection'
 import { ShapeSection } from './ShapeSection'
@@ -20,6 +21,7 @@ const SECTIONS = [
   { id: 'acoes', title: 'Ações', Body: ActionsSection },
   { id: 'campos', title: 'Campos', Body: FieldsSection },
   { id: 'escolha', title: 'Escolha', Body: ChoiceSection },
+  { id: 'conteudo', title: 'Conteúdo', Body: ContentSection },
 ] as const
 
 /**

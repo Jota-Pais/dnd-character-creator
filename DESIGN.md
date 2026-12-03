@@ -550,7 +550,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim |
 | `Dialog` | `.dialog` | Só para o que não se desfaz, com verbos ("Excluir personagem" / "Manter") |
 | `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer".</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li></ul> |
-| `LiveRegion` e `ChangeAnnouncer` | — | Os de hoje (`play/ChangeAnnouncer.tsx`) sobem para o núcleo |
+| `LiveRegion` e `ChangeAnnouncer` | — | O `ChangeAnnouncer`, que subiu do jogo, diz o que muda só no número, nunca ao montar. A `LiveRegion` é a região montada vazia, para o texto que chega depois |
 
 ### Navegação
 

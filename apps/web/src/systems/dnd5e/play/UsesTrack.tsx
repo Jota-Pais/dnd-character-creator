@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ChangeAnnouncer } from './ChangeAnnouncer'
+import { ChangeAnnouncer } from '../../../core/ui/layers/ChangeAnnouncer'
 
 /**
  * Bolinhas de usos: cheia = disponível, vazia = gasta. Tocar numa cheia gasta uma; numa vazia,

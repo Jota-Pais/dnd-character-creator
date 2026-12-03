@@ -10,7 +10,7 @@ import {
 } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { describeUnproficientArmorRules } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { describeSpeedBonuses, formatSheetArmorSummary } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import { ChangeAnnouncer } from './ChangeAnnouncer'
+import { ChangeAnnouncer } from '../../../core/ui/layers/ChangeAnnouncer'
 import type { PlayTabProps } from './usePlayView'
 
 /** A seção do equipamento vestido, na aba Estado (decisão de 2026-10-30: seis abas). */

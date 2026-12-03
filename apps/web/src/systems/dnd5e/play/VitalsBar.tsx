@@ -7,7 +7,7 @@ import {
 } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { getConditionalAcBonuses, isConditionSuspended } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import { ChangeAnnouncer } from './ChangeAnnouncer'
+import { ChangeAnnouncer } from '../../../core/ui/layers/ChangeAnnouncer'
 import {
   describeHitDiceAvailable, describeHpForAnnouncement, formatHitDiceAvailable, getHpBand, getHpBarPercent, getHpFlash,
   HP_FLASH_MS, type HpBand, type HpFlash, type HpReading,

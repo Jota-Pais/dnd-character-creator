@@ -10,7 +10,7 @@ import {
   // "use…" no nome engana a regra dos hooks: é a operação pura da bolsa.
   useItem as applyItemUse,
 } from '@rpg/rules/systems/dnd5e/utils/playState'
-import { ChangeAnnouncer } from './ChangeAnnouncer'
+import { ChangeAnnouncer } from '../../../core/ui/layers/ChangeAnnouncer'
 import { rollButtonLabel } from './playFormat'
 import type { PlayTabProps } from './usePlayView'
 

@@ -9,7 +9,7 @@ import {
 } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { countLabel, pluralize } from '@rpg/rules/systems/dnd5e/utils/textUtils'
-import { ChangeAnnouncer } from './ChangeAnnouncer'
+import { ChangeAnnouncer } from '../../../core/ui/layers/ChangeAnnouncer'
 import { rollGuideEntry } from './playDice'
 import { RestEffectsEnding } from './RestEffectsEnding'
 import type { PlayTabProps } from './usePlayView'

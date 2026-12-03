@@ -14,6 +14,21 @@ describe('index.css', () => {
     expect(block).toMatch(/font-family:\s*(sans-serif|serif|system-ui|monospace);/)
   })
 
+  // As fontes do Grimório (DESIGN.md, Typography) saem do próprio site, como as de antes: o service
+  // worker só guarda o que é do site. E só o latim e o latim estendido, porque cada arquivo que o
+  // build emite entra no cache do SW, e o português não usa os outros subconjuntos.
+  it('as fontes do Grimório saem dos pacotes do site, só em latim e latim estendido', () => {
+    const faces = [...appCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1])
+    const families = faces.map(face => face.match(/font-family:\s*'([^']+)'/)?.[1])
+    expect(families.filter(f => f === 'Inter Variable')).toHaveLength(2)
+    expect(families.filter(f => f === 'Cormorant Garamond Variable')).toHaveLength(2)
+    for (const face of faces) {
+      expect(face).toMatch(/src: url\('@fontsource-variable\/[a-z-]+\/files\/[a-z-]+-latin(-ext)?-wght-normal\.woff2'\)/)
+      expect(face).toMatch(/font-display: swap;/)
+    }
+    expect(appCss).not.toMatch(/fonts\.(googleapis|gstatic)\.com/)
+  })
+
   // O <main> do criador anima a troca de etapa, e o rodapé fixo (StepNav, Voltar/Próximo) mora dentro
   // dele. Transform, filtro ou perspectiva no quadro final, que o `forwards` mantém, viram o bloco de
   // contenção do `position: fixed`: o rodapé descia para o fim da página, e no celular o "Próximo"

@@ -6,8 +6,8 @@
 /* Protótipo de estrutura do redesenho (Fase B4), versão 5, a final: um celular no centro.
    Os testes com o dono terminaram em 2026-11-26 (docs/ux/teste-dono.md), e o roteiro de teste saiu da página.
    Tema único, escuro (decisão do dono). Em 2026-11-27 o dono aprovou a estrutura e recusou as cores de base
-   (marrom quente): a barra "Cores para escolher" troca a paleta inteira, e sai quando ele escolher (passo B5).
-   Toda cor vem de um token; a paleta escolhida só reescreve os tokens.
+   (o marrom quente); entre seis paletas, escolheu a Grafite: cinza neutro em que só o dourado tem cor (passo B5).
+   Toda cor vem de um token, e o montar.mts confere o contraste de cada par (cores.mts).
    Regras que os testes fixaram:
    - a tela fica limpa, e a Ajuda só aparece quando a pessoa liga; ligada, ela mostra o que combina com o que já
      foi escolhido, com a conta do livro;
@@ -15,12 +15,13 @@
    - o que é seu é texto simples, e o que é para escolher tem marcador e contador;
    - a primeira tela é só o nome e o nível. */
 :root {
-  --canvas: #15120E; --surface: #1E1A14; --raised: #26211A; --sunken: #100D0A;
-  --line: #3A3226; --line-strong: #7A6A52;
-  --ink: #EFE6D6; --ink-muted: #B5A58C; --ink-faint: #988A74;
-  --accent: #D9A441; --accent-hover: #E6B45A; --on-accent: #15120E;
-  --danger: #E0705C; --success: #7FB685; --warning: #D9894A; --info: #8FB3D9;
-  --inverse-accent: #7A5200; --ordem: #C2524A;
+  /* Grafite: a escada de claridade em OKLCH com matiz 265 e croma 0,006 (quase neutro); o dourado é oklch(0,785 0,13 80). */
+  --canvas: #111315; --surface: #191B1D; --raised: #212326; --sunken: #0B0C0F;
+  --line: #333437; --line-strong: #707175;
+  --ink: #EAEBED; --ink-muted: #B4B6B9; --ink-faint: #97989B;
+  --accent: #E4AF4D; --accent-hover: #F3C065; --on-accent: #111315;
+  --danger: #ED7665; --success: #7CC58C; --warning: #E79551; --info: #86B7E1;
+  --inverse-accent: #7B5100; --ordem: #CA564D;
   /* Derivados: o fundo de 12% de cada estado e a cortina das camadas seguem a paleta sozinhos. */
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
@@ -240,42 +241,9 @@ textarea.field { padding: 12px 14px; min-height: 140px; }
 label.field-label { display: grid; gap: 6px; font-size: 14px; color: var(--ink-muted); }
 .empty { text-align: center; color: var(--ink-faint); padding: 18px; border: 1px dashed var(--line); border-radius: var(--r-card); font-size: 14px; }
 
-/* Cores para escolher (passo B5, sai quando o dono escolher): no celular, uma faixa em cima; no computador, uma coluna ao lado. */
-#palette { flex: none; width: 100%; max-width: 430px; padding: 6px 16px 4px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
-#palette .pal-title, #palette .pal-hint { display: none; }
-.pal-caption { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-muted); min-height: 1.4em; }
-.pal-caption b { color: var(--ink); font-weight: 600; }
-.pal-list { display: flex; justify-content: space-between; }
-.pal { position: relative; min-width: 44px; min-height: 44px; padding: 0; border: 1px solid transparent; border-radius: var(--r-ctl); background: none; display: grid; place-items: center; }
-.pal-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sw { width: 30px; height: 30px; flex: none; border-radius: 50%; position: relative; background: linear-gradient(135deg, var(--c1) 0 50%, var(--c2) 50% 100%); border: 1px solid var(--c4); }
-.sw::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--c3); }
-.pal[aria-pressed="true"] .sw { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent); }
-@media (min-width: 900px) {
-  #stage { flex-direction: row; justify-content: center; align-items: stretch; gap: 24px; }
-  #device { flex: none; width: 430px; }
-  #palette { width: 300px; max-width: none; border: 0; padding: 24px 0; align-content: start; gap: 12px; overflow-y: auto; }
-  #palette .pal-title { display: block; margin: 0; font: 600 22px/1.2 var(--font-title); }
-  #palette .pal-hint { display: block; margin: 0; font-size: 14px; color: var(--ink-muted); }
-  .pal-caption { display: none; }
-  .pal-list { flex-direction: column; gap: 8px; }
-  .pal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; border-color: var(--line); background: var(--surface); border-radius: var(--r-card); }
-  .pal:hover { border-color: var(--line-strong); }
-  .pal[aria-pressed="true"] { border-color: var(--accent); }
-  .pal[aria-pressed="true"] .sw { box-shadow: none; }
-  .pal-text { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; display: grid; gap: 2px; }
-  .pal-text b { font-weight: 600; }
-  .pal-text span { font-size: 13px; color: var(--ink-muted); }
-}
 </style>
 
 <div id="stage">
-  <aside id="palette" aria-label="Cores para escolher">
-    <h2 class="pal-title">Cores para escolher</h2>
-    <p class="pal-hint">Toque numa paleta e o protótipo inteiro muda. A estrutura é a da versão final: só as cores estão em escolha.</p>
-    <p id="pal-caption" class="pal-caption" aria-live="polite"></p>
-    <div class="pal-list" role="group" aria-label="Paletas"></div>
-  </aside>
   <div id="device">
     <div id="scroller"></div>
     <div id="overlay"></div>
@@ -1157,24 +1125,5 @@ device.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'hp-value') act('hpApply')
 })
 
-/* ---------- Cores para escolher (passo B5; sai quando o dono escolher) ---------- */
-// As paletas vêm de paletas.mts, que o montar.mts injeta aqui: a mesma escada de claridade em OKLCH, em outro
-// matiz, com o contraste de cada par conferido (a montagem para se algum reprovar). A primeira é a recomendada.
-const PALETTES = /*PALETTES*/null
-const PALETTE_ORDER = Object.keys(PALETTES)
-function applyPalette(id) {
-  const chosen = PALETTES[id] ? id : PALETTE_ORDER[0], p = PALETTES[chosen], root = document.documentElement
-  for (const [k, v] of Object.entries(p.tokens)) root.style.setProperty('--' + k, v)
-  store.set('cores', chosen)
-  document.querySelectorAll('#palette [data-pal]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pal === chosen)))
-  document.getElementById('pal-caption').innerHTML = `Cores: <b>${p.name}</b>. ${p.mood}`
-}
-const palette = document.getElementById('palette')
-palette.querySelector('.pal-list').innerHTML = PALETTE_ORDER.map(id => {
-  const p = PALETTES[id], t = p.tokens
-  return `<button class="pal" data-pal="${id}" aria-pressed="false"><span class="sw" aria-hidden="true" style="--c1:${t.canvas};--c2:${t.raised};--c3:${t.accent};--c4:${t['line-strong']}"></span><span class="pal-text"><b>${p.name}</b> <span>${p.mood}</span></span></button>`
-}).join('')
-palette.addEventListener('click', e => { const b = e.target.closest('[data-pal]'); if (b) applyPalette(b.dataset.pal) })
-applyPalette(store.get('cores', PALETTE_ORDER[0]))
 render()
 </script>

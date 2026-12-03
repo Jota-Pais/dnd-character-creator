@@ -18,7 +18,7 @@ import type { NumberSource } from './numberSources'
 import { REST_SECTION_ID } from './StatusTab'
 import { ACTIVE_EFFECTS_SECTION_ID } from './ActiveEffectsSection'
 import { useWakeLock } from './wakeLock'
-import { trackPressedControls } from './pressedControl'
+import { trackPressedControls } from '../../../core/ui/layers/pressedControl'
 import { useBackHandler } from '../../../core/navigation/back'
 
 /** Folga de fundo sem aviso aberto (px): o fim da página não encosta na borda. */

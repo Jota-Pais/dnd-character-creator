@@ -211,7 +211,7 @@ describe('RollRecipeSheet — o resultado à vista', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' })
     // A folha rola até o último elemento dela: depois do resultado e do dano (quando não errou).
-    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('dialog').lastElementChild)
+    expect(scrollIntoView.mock.contexts[0]).toBe([...screen.getByRole('dialog').querySelectorAll('*')].at(-1))
 
     fireEvent.click(screen.getByRole('button', { name: 'Rolar' }))
     expect(scrollIntoView).toHaveBeenCalledTimes(2)

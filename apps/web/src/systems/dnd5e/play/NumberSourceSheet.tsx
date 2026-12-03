@@ -1,6 +1,6 @@
 import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import type { NumberSource } from './numberSources'
-import { PlayDialog } from './PlayDialog'
+import { Sheet } from '../../../core/ui/layers/Sheet'
 
 /**
  * A folha "de onde vem este número" de um valor que não se rola (CA, CD de magia, Percepção
@@ -8,7 +8,7 @@ import { PlayDialog } from './PlayDialog'
  */
 export function NumberSourceSheet({ source, onClose }: { source: NumberSource; onClose: () => void }) {
   return (
-    <PlayDialog title={source.title} titleId="number-source-title" onClose={onClose}>
+    <Sheet title={source.title} onClose={onClose}>
       <p className="mt-2 font-fantasy font-bold text-3xl text-gold-300" data-testid="source-value">{source.value}</p>
       {source.hint && <p className="mt-1 text-sm text-parchment-400 leading-snug">{source.hint}</p>}
 
@@ -36,6 +36,6 @@ export function NumberSourceSheet({ source, onClose }: { source: NumberSource; o
         </ul>
         {source.formula && <p className="mt-1 text-[11px] text-parchment-600">{source.formula}</p>}
       </div>
-    </PlayDialog>
+    </Sheet>
   )
 }

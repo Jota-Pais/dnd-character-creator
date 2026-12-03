@@ -4,7 +4,7 @@ import type { SheetToggle } from '@rpg/rules/systems/dnd5e/types/session'
 import { describeToggleEffects, resolveActiveEffects } from '@rpg/rules/systems/dnd5e/utils/activeEffects'
 import { activateToggle, getPlaySpeed } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { describeSpellBrief, getReceivableToggles } from './effectToggles'
-import { PlayDialog } from './PlayDialog'
+import { Sheet } from '../../../core/ui/layers/Sheet'
 import type { PlayTabProps } from './usePlayView'
 
 /** O nome para a busca: sem acento e sem diferença de maiúscula ("bencao" acha a Bênção). */
@@ -91,7 +91,7 @@ export function ReceivedEffectSheet({ view, onClose }: { view: PlayTabProps; onC
   }
 
   return (
-    <PlayDialog title="Recebeu uma magia?" titleId="received-effect-title" onClose={onClose}>
+    <Sheet title="Recebeu uma magia?" onClose={onClose}>
       {toggle ? (
         <div className="mt-2 space-y-3">
           <div>
@@ -199,6 +199,6 @@ export function ReceivedEffectSheet({ view, onClose }: { view: PlayTabProps; onC
           </ul>
         </div>
       )}
-    </PlayDialog>
+    </Sheet>
   )
 }

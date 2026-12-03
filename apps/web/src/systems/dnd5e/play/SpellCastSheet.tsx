@@ -7,7 +7,7 @@ import { findSpellbookEntry } from '@rpg/rules/systems/dnd5e/utils/spellbook'
 import { getSpellGuide, spellGuideRolls } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 import { getHigherLevelsText, getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { normalizeMinus } from '../../../core/utils/normalizeMinus'
-import { PlayDialog } from './PlayDialog'
+import { Sheet } from '../../../core/ui/layers/Sheet'
 import { ordinal } from './playFormat'
 import { describeSpellDuration, describeSpellKind } from './ruleReference'
 import { SpellRecipe } from './SpellRecipe'
@@ -188,7 +188,7 @@ export function SpellCastSheet({ view, target, onClose }: { view: PlayTabProps; 
   }
 
   return (
-    <PlayDialog title={spell.name} titleId="spell-cast-title" onClose={onClose}>
+    <Sheet title={spell.name} onClose={onClose}>
       <div className="mt-1 space-y-3">
         <div>
           <p className="text-xs text-parchment-500">
@@ -303,6 +303,6 @@ export function SpellCastSheet({ view, target, onClose }: { view: PlayTabProps; 
           Conjurar
         </button>
       </div>
-    </PlayDialog>
+    </Sheet>
   )
 }

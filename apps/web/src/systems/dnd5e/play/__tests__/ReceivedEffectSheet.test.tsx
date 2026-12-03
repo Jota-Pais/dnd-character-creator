@@ -41,7 +41,10 @@ describe('ReceivedEffectSheet — "Recebeu uma magia?"', () => {
   it('lista o catálogo, busca sem acento, e a de alcance Pessoal só aparece para quem a conhece', () => {
     openKrusk()
     const sheet = openSheet()
-    const names = () => within(sheet).getAllByRole('button').map(b => b.textContent).filter(t => t !== '✕')
+    const names = () => {
+      const close = within(sheet).getByRole('button', { name: 'Fechar' })
+      return within(sheet).getAllByRole('button').filter(b => b !== close).map(b => b.textContent)
+    }
     expect(names()).toEqual([
       'Bênção1º nível · Concentração, até 1 minuto',
       'Perdição1º nível · Concentração, até 1 minuto',

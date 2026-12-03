@@ -8,7 +8,7 @@ import {
   getCritRecipe, withInspirationSpent, withTableMode, type GuideExtraDice, type RollGuideEntry,
 } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { canRollEntry, describeRolledFormula, formatRollCopyText, rollGuideEntry, type GuideRoll } from './playDice'
-import { PlayDialog } from './PlayDialog'
+import { Sheet } from '../../../core/ui/layers/Sheet'
 import { RollOutcome } from './RollOutcome'
 
 const reasonLabels = (reasons: { label: string }[]) => reasons.map(r => r.label).join(', ')
@@ -79,7 +79,7 @@ export function RollRecipeSheet({
   entry: RollGuideEntry
   appDice: boolean
   onClose: () => void
-  /** Quem abriu a folha sumiu com a ação dela (ver `PlayDialog`). */
+  /** Quem abriu a folha sumiu com a ação dela (ver `Sheet`). */
   onFocusAway?: () => void
   /** Abrir já no modo crítico (só jogada de dano, que tem `entry.crit`). */
   crit?: boolean
@@ -185,7 +185,6 @@ export function RollRecipeSheet({
     setResult(null)
   }
 
-  const titleId = `recipe-${entry.id}`
   const isD20 = entry.kind === 'd20'
   const canceled = entry.mode === 'normal' && entry.advantage.length > 0 && entry.disadvantage.length > 0
   const shown = critMode && entry.crit ? entry.crit : { formula: entry.formula, dice: entry.dice }
@@ -198,7 +197,7 @@ export function RollRecipeSheet({
     && entry.dc !== undefined && (entry.autoFail.length > 0 || result.record.total < entry.dc)
 
   return (
-    <PlayDialog title={entry.label} titleId={titleId} onClose={onClose} onFocusAway={onFocusAway}>
+    <Sheet title={entry.label} onClose={onClose} onFocusAway={onFocusAway}>
       <p ref={formulaRef} tabIndex={-1} className="mt-2 font-fantasy font-bold text-3xl text-gold-300" data-testid="recipe-formula">
         {shown.formula}
       </p>
@@ -396,7 +395,7 @@ export function RollRecipeSheet({
       {/* A margem é o recuo de baixo da folha: rola até o fim de verdade, e o que crescer depois
           (a fonte do total que termina de carregar) ainda cabe. */}
       <div ref={sheetEndRef} className="scroll-mb-6" />
-    </PlayDialog>
+    </Sheet>
   )
 }
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { getSpellGuide, spellGuideRolls } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 import { RuleText } from '../creator/common/RuleText'
-import { PlayDialog } from './PlayDialog'
+import { Sheet } from '../../../core/ui/layers/Sheet'
 import {
   describeSpellDuration, describeSpellKind, getRuleReference, type RuleDetail, type RuleEntry,
 } from './ruleReference'
@@ -128,11 +128,11 @@ export function RulesTab(view: PlayTabProps) {
       ))}
 
       {open && (
-        <PlayDialog title={open.name} titleId="rule-sheet-title" onClose={() => setOpen(null)}>
+        <Sheet title={open.name} onClose={() => setOpen(null)}>
           <div className="mt-1" data-testid="rule-sheet">
             {open.detail.kind === 'spell' ? <SpellBody detail={open.detail} view={view} /> : <TextBody detail={open.detail} />}
           </div>
-        </PlayDialog>
+        </Sheet>
       )}
     </div>
   )

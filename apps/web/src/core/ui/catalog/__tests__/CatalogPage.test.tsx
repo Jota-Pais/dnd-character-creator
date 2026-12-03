@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup()
 })
 
-const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos']
+const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha']
 
 describe('o catálogo do Grimório (/?catalogo)', () => {
   it('tem o título com o nome do app e uma seção por assunto, com o atalho de cada uma', () => {

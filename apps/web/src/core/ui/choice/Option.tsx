@@ -1,0 +1,99 @@
+import { useId, useState, type ReactNode, type Ref } from 'react'
+import { blockWhenDisabled } from '../actions/disabledClick'
+import { cx } from '../cx'
+import { ChoiceMarker, type ChoiceKind } from './ChoiceMarker'
+
+export interface OptionProps {
+  kind: ChoiceKind
+  checked: boolean
+  /** O toque: quem usa decide o que ele faz (marcar, trocar a marcada, desmarcar), pelo `toggleChoice`. */
+  onToggle: () => void
+  /** O nome da opção, e só ele: é o nome que o leitor de tela diz. */
+  name: ReactNode
+  /** A linha embaixo do nome: o que a opção é. Vai na descrição. */
+  line?: ReactNode
+  /** O que vem depois da linha (a dica da Ajuda, um selo). Vai na descrição. */
+  extra?: ReactNode
+  /** Bloqueada: focável, anunciada e sem efeito. O motivo vai em `reason`. */
+  disabled?: boolean
+  /** O motivo do bloqueio, ou o aviso da escolha, à vista embaixo da opção e na descrição dela. */
+  reason?: ReactNode
+  /** A opção que a Ajuda sugere: a borda de 2 px e o fundo dourado. Só com a Ajuda ligada. */
+  suggested?: boolean
+  /** O do grupo de rádio (só o marcado recebe o Tab); quem passa é o `ChoiceGroup`. */
+  tabIndex?: number
+  buttonRef?: Ref<HTMLButtonElement>
+}
+
+/**
+ * A opção (DESIGN.md, Escolha): a linha inteira é o controle, `role="radio"` ou `role="checkbox"`,
+ * com o marcador, o nome e uma linha. O motivo do bloqueio fica fora do botão, que se apaga: lido
+ * por cima de um botão apagado, ele perderia o contraste.
+ */
+export function Option({
+  kind,
+  checked,
+  onToggle,
+  name,
+  line,
+  extra,
+  disabled = false,
+  reason,
+  suggested = false,
+  tabIndex,
+  buttonRef,
+}: OptionProps) {
+  const id = useId()
+  const [lit, setLit] = useState(false)
+  const describedBy = [line != null && `${id}-linha`, extra != null && `${id}-extra`, reason != null && `${id}-motivo`].filter(Boolean).join(' ')
+  return (
+    <div className="grid gap-1">
+      <button
+        ref={buttonRef}
+        type="button"
+        role={kind}
+        aria-checked={checked}
+        aria-labelledby={`${id}-nome`}
+        aria-describedby={describedBy || undefined}
+        aria-disabled={disabled || undefined}
+        data-suggested={suggested || undefined}
+        data-lit={lit || undefined}
+        tabIndex={tabIndex}
+        onClick={blockWhenDisabled(disabled, () => {
+          if (!checked) setLit(true)
+          onToggle()
+        })}
+        onAnimationEnd={() => setLit(false)}
+        className={cx(
+          'group/choice flex w-full items-start gap-3 rounded-card border border-line bg-surface px-3.5 py-3 text-left font-sans text-body text-ink',
+          'not-aria-disabled:not-aria-checked:hover:border-line-strong aria-checked:border-accent',
+          'data-suggested:border-2 data-suggested:border-accent',
+          'data-suggested:bg-[image:linear-gradient(var(--color-accent-soft),var(--color-accent-soft))]',
+          'aria-disabled:cursor-default aria-disabled:opacity-50',
+        )}
+      >
+        <ChoiceMarker kind={kind} className="mt-0.5" />
+        <span className="grid min-w-0 gap-0.5">
+          <span id={`${id}-nome`} className="font-semibold">
+            {name}
+          </span>
+          {line != null && (
+            <span id={`${id}-linha`} className="text-small text-ink-muted">
+              {line}
+            </span>
+          )}
+          {extra != null && (
+            <span id={`${id}-extra`} className="justify-self-start">
+              {extra}
+            </span>
+          )}
+        </span>
+      </button>
+      {reason != null && (
+        <p id={`${id}-motivo`} className="px-3.5 font-sans text-meta text-ink-muted">
+          {reason}
+        </p>
+      )}
+    </div>
+  )
+}

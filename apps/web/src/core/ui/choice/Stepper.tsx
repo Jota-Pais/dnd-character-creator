@@ -1,0 +1,38 @@
+import { Minus, Plus } from 'lucide-react'
+import { Button } from '../actions/Button'
+import { cx } from '../cx'
+
+export interface StepperProps {
+  /** O que o número é ("Nível"): o nome do grupo e o que o leitor de tela diz com o número novo. */
+  label: string
+  value: number
+  min: number
+  max: number
+  onValueChange: (value: number) => void
+  /** O nome do "−" ("Diminuir o nível") e o do "+" ("Aumentar o nível"). */
+  decreaseLabel: string
+  increaseLabel: string
+  className?: string
+}
+
+/**
+ * O "−", o número e o "+" (DESIGN.md, Escolha), com o nome em cada botão. No limite, o botão se apaga
+ * e continua no lugar, com o foco. O número novo é dito numa região viva que existe desde o começo,
+ * com o nome antes ("Nível 3"), e nunca ao montar.
+ */
+export function Stepper({ label, value, min, max, onValueChange, decreaseLabel, increaseLabel, className }: StepperProps) {
+  return (
+    <div role="group" aria-label={label} className={cx('inline-flex items-center gap-2 font-sans', className)}>
+      <Button aria-label={decreaseLabel} disabled={value <= min} onClick={() => onValueChange(Math.max(min, value - 1))}>
+        <Minus size={18} strokeWidth={1.75} />
+      </Button>
+      <output aria-live="polite" className="min-w-7 text-center text-body font-semibold text-ink tabular-nums">
+        <span className="sr-only">{label} </span>
+        {value}
+      </output>
+      <Button aria-label={increaseLabel} disabled={value >= max} onClick={() => onValueChange(Math.min(max, value + 1))}>
+        <Plus size={18} strokeWidth={1.75} />
+      </Button>
+    </div>
+  )
+}

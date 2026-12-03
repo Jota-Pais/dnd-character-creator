@@ -517,7 +517,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 |---|---|---|
 | `Option` | `.opt` | A linha inteira é o controle: `role="radio"` ou `role="checkbox"`, com `aria-checked`. Mostra o marcador, o nome e uma linha |
 | `Pick` | `.pick` | A escolha curta (perícia, idioma, ferramenta): o mesmo marcador, numa pílula de 44 px |
-| `ChoiceGroup` | `.group`, `.group-head`, `.counter` | <ul><li>O título do grupo e o contador: "escolha 2" em `warning`, "feito" em `success`.</li><li>As setas movem a escolha no grupo de rádio, como na WAI-ARIA.</li><li>A opção bloqueada diz o motivo à vista.</li></ul> |
+| `ChoiceGroup` | `.group`, `.group-head`, `.counter` | <ul><li>O título do grupo e o contador: "escolha 2" em `warning`, "feito" em `success` e, com escolha a mais (a ficha antiga), "desmarque 1" em `warning`.</li><li>As setas movem a escolha no grupo de rádio, como na WAI-ARIA.</li><li>A opção bloqueada diz o motivo à vista. Nas pílulas, o motivo repetido vem numa linha só, embaixo do grupo.</li></ul> |
 | `ChoiceFocus` | `.focus-head` | O escolhido com "Trocar". "Trocar" volta à lista, com o foco no escolhido |
 | `Stepper` | o nível | "−", o número e "+", com `aria-label` em cada botão |
 

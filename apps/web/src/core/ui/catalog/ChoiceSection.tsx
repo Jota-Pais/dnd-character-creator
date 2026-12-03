@@ -3,18 +3,9 @@ import { ChoiceFocus } from '../choice/ChoiceFocus'
 import { ChoiceGroup } from '../choice/ChoiceGroup'
 import { Stepper } from '../choice/Stepper'
 import { CatalogGroup } from './CatalogGroup'
+import { toggleDemo as toggle } from './demoToggle'
 
 const BOX = 'rounded-card border border-line bg-surface p-3'
-
-/**
- * O toque como o criador o trata (o `toggleChoice` do motor, que o núcleo não importa): marcada sai;
- * na escolha de 1, a nova troca a marcada; na de N, a nova para no limite.
- */
-function toggle(current: string[], value: string, max: number): string[] {
-  if (current.includes(value)) return current.filter(item => item !== value)
-  if (max === 1) return [value]
-  return current.length >= max ? current : [...current, value]
-}
 
 const STYLES = [
   { value: 'archery', name: 'Arquearia', line: '+2 nas jogadas de ataque com armas de ataque à distância.' },
@@ -24,6 +15,8 @@ const STYLES = [
 ] as const
 
 const SKILLS = ['Acrobacia', 'Adestrar Animais', 'Atletismo', 'História', 'Intuição', 'Intimidação', 'Percepção', 'Sobrevivência'] as const
+/** O que o antecedente Soldado já dá: a classe não repete (pág. 125). */
+const FROM_BACKGROUND: readonly string[] = ['Atletismo', 'Intimidação']
 const TOOLS = ['Ferramentas de Ferreiro', 'Suprimentos de Cervejeiro', 'Ferramentas de Pedreiro'] as const
 const CLASSES = [
   { value: 'fighter', name: 'Guerreiro', line: 'Mestre das armas e das armaduras, aguenta a linha de frente.' },
@@ -54,7 +47,7 @@ function FightingStyle() {
 }
 
 function Skills() {
-  const [chosen, setChosen] = useState<string[]>(['Atletismo'])
+  const [chosen, setChosen] = useState<string[]>(['Sobrevivência'])
   const full = chosen.length >= 2
   return (
     <div className={BOX}>
@@ -66,13 +59,13 @@ function Skills() {
         layout="picks"
         items={SKILLS.map(skill => {
           const checked = chosen.includes(skill)
-          const fromBackground = skill === 'Intimidação'
+          const fromBackground = FROM_BACKGROUND.includes(skill)
           return {
             value: skill,
             name: skill,
             checked,
             disabled: fromBackground || (full && !checked),
-            reason: fromBackground ? 'Intimidação já vem do antecedente Soldado.' : full && !checked ? 'Já são 2: desmarque uma para trocar.' : undefined,
+            reason: fromBackground ? 'Já vem do antecedente Soldado.' : full && !checked ? 'Já são 2: desmarque uma para trocar.' : undefined,
             suggested: skill === 'Percepção',
           }
         })}

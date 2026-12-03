@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup()
 })
 
-const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas', 'Navegação']
+const SECTIONS = ['Cores', 'Texto', 'Forma e altura', 'Ícones', 'Ações', 'Campos', 'Escolha', 'Conteúdo', 'Camadas', 'Navegação', 'Criador']
 
 describe('o catálogo do Grimório (/?catalogo)', () => {
   it('tem o título com o nome do app e uma seção por assunto, com o atalho de cada uma', () => {
@@ -93,6 +93,30 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
 
     await userEvent.click(within(navigation).getByRole('button', { name: 'Voltar aos personagens' }))
     expect(within(navigation).getByText('Você tocou: Voltar aos personagens.')).toBeInTheDocument()
+  })
+
+  it('no Criador, o Continuar com pendência leva ao que falta, e a Revisão volta pelo Alterar', async () => {
+    render(<CatalogPage />)
+    const creator = screen.getByRole('region', { name: 'Criador' })
+    const title = within(creator).getByRole('button', { name: 'Etapas: Perícias e idiomas, 6 de 8' })
+    expect(within(creator).getByText('Falta: escolher mais 2 perícias')).toBeInTheDocument()
+    await userEvent.click(within(creator).getByRole('button', { name: 'Continuar' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Falta nesta etapa' })).getByRole('button', { name: 'Resolver agora' }))
+    expect(within(creator).getByRole('checkbox', { name: 'Acrobacia' })).toHaveFocus()
+
+    await userEvent.click(title)
+    const steps = screen.getByRole('dialog', { name: 'Etapas' })
+    expect(within(steps).getByRole('button', { name: '6. Perícias e idiomas, atual' })).toHaveAttribute('aria-current', 'step')
+    await userEvent.click(within(steps).getByRole('button', { name: '8. Revisão' }))
+    expect(within(creator).getByRole('button', { name: 'Etapas: Revisão, 8 de 8' })).toHaveFocus()
+    expect(within(creator).getByText('Falta 2 coisas')).toBeInTheDocument()
+
+    await userEvent.click(within(creator).getByRole('button', { name: 'Alterar Classe' }))
+    expect(within(creator).getByRole('button', { name: 'Etapas: Classe, 2 de 8' })).toHaveFocus()
+    await userEvent.click(within(creator).getByRole('button', { name: 'Voltar à Revisão' }))
+    // O primeiro "Concluir ficha" é o do celular; o outro é o da última etapa, logo abaixo.
+    await userEvent.click(within(creator).getAllByRole('button', { name: 'Concluir ficha' })[0])
+    expect(within(creator).getByText('Falta resolver 2 coisas antes de concluir.')).toBeInTheDocument()
   })
 
   it('não tem violação do axe', async () => {

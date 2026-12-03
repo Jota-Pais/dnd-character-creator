@@ -6,6 +6,7 @@ import { ActionsSection } from './ActionsSection'
 import { ChoiceSection } from './ChoiceSection'
 import { ColorSection } from './ColorSection'
 import { ContentSection } from './ContentSection'
+import { CreatorSection } from './CreatorSection'
 import { FieldsSection } from './FieldsSection'
 import { IconSection } from './IconSection'
 import { LayersSection } from './LayersSection'
@@ -28,6 +29,7 @@ const SECTIONS = [
   { id: 'conteudo', title: 'Conteúdo', Body: ContentSection },
   { id: 'camadas', title: 'Camadas', Body: LayersSection },
   { id: 'navegacao', title: 'Navegação', Body: NavigationSection },
+  { id: 'criador', title: 'Criador', Body: CreatorSection },
 ] as const
 
 /**

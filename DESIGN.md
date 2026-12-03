@@ -1,224 +1,739 @@
 ---
 version: alpha
-name: D&D Character Creator — Grimório de Pergaminho
+name: Grimório
 description: >
-  Estética "grimório de fantasia": fundo quase preto com gradientes marrons, serifada
-  ornamental (Cinzel) para títulos/rótulos, serifada de leitura (Lora) para corpo,
-  acabamento dourado para destaque. Tokens abaixo representam o tema padrão (D&D 5e);
-  o módulo Ordem Paranormal reteama gold/parchment via .theme-ordem (ver Colors).
+  O padrão do redesenho Grimório (desde 2026-11-26). Um tema só, escuro: a paleta Grafite,
+  um cinza quase neutro em que só o dourado tem cor. Títulos em Cormorant Garamond e o resto
+  em Inter. A referência é o protótipo v5 (scripts/ux/prototipo/), aprovado pelo dono.
 
 colors:
-  # Escala completa extraída de apps/web/src/app/index.css (@theme) — tema padrão (D&D 5e)
-  gold-300: "#fcd67a"
-  gold-400: "#f0b429"
-  gold-500: "#d4900a"
-  gold-600: "#a36b07"
-  gold-700: "#7a4e05"
-  gold-800: "#52330a"
-  gold-900: "#2d1c06"
-  parchment-100: "#f5e8cc"
-  parchment-200: "#e8d5b7"
-  parchment-300: "#d4b896"
-  parchment-400: "#c9a883"
-  parchment-500: "#b08d63"
-  parchment-600: "#9a7650"
-  parchment-700: "#7d5c3c"
-  parchment-800: "#3a2614"
-  parchment-900: "#231608"
-  parchment-950: "#120c04"
-  # Mesmos nomes de token, reteamados por .theme-ordem — ver seção Colors
-  gold-400-ordem: "#ef4444"
-  gold-500-ordem: "#dc2626"
-  # Cor ad hoc usada em erro/campo obrigatório (red-500 stock do Tailwind, sem token próprio)
-  error: "#ef4444"
-  # Papéis semânticos (aliases apontando para a escala acima)
-  primary: "{colors.gold-500}"
-  secondary: "{colors.parchment-500}"
-  neutral: "{colors.parchment-900}"
-  surface: "{colors.parchment-950}"
-  on-surface: "{colors.parchment-200}"
+  sunken: "#0B0C0F"
+  canvas: "#111315"
+  surface: "#191B1D"
+  raised: "#212326"
+  line: "#333437"
+  line-strong: "#707175"
+  ink: "#EAEBED"
+  ink-muted: "#B4B6B9"
+  ink-faint: "#97989B"
+  accent: "#E4AF4D"
+  accent-hover: "#F3C065"
+  on-accent: "#111315"
+  danger: "#ED7665"
+  success: "#7CC58C"
+  warning: "#E79551"
+  info: "#86B7E1"
+  inverse-accent: "#7B5100"
+  ordem: "#CA564D"
+  primary: "{colors.accent}"
+  neutral: "{colors.canvas}"
+  on-surface: "{colors.ink}"
 
 typography:
-  h1:
-    fontFamily: Cinzel
-    fontSize: 33.75px
-    fontWeight: 700
-  heading-sm:
-    fontFamily: Cinzel
-    fontSize: 18px
-    fontWeight: 700
-  body:
-    fontFamily: Lora
-    fontSize: 18px
-    fontWeight: 400
-    lineHeight: 1.6
-  label:
-    fontFamily: Cinzel
-    fontSize: 13.5px
+  display:
+    fontFamily: Cormorant Garamond
+    fontSize: 30px
     fontWeight: 600
+    lineHeight: 1
+  title:
+    fontFamily: Cormorant Garamond
+    fontSize: 26px
+    fontWeight: 600
+    lineHeight: 1.2
+  title-bar:
+    fontFamily: Cormorant Garamond
+    fontSize: 22px
+    fontWeight: 600
+    lineHeight: 1.2
+  heading:
+    fontFamily: Cormorant Garamond
+    fontSize: 20px
+    fontWeight: 600
+    lineHeight: 1.2
+  stat:
+    fontFamily: Cormorant Garamond
+    fontSize: 22px
+    fontWeight: 600
+    lineHeight: 1.1
+  body:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
+  lead:
+    fontFamily: Inter
+    fontSize: 15px
+    fontWeight: 400
+    lineHeight: 1.5
+  button:
+    fontFamily: Inter
+    fontSize: 15px
+    fontWeight: 500
+    lineHeight: 1.25
+  small:
+    fontFamily: Inter
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
+  meta:
+    fontFamily: Inter
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.4
+  eyebrow:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: 600
+    lineHeight: 1.4
     letterSpacing: 0.08em
+  tab:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1.25
 
 rounded:
-  sm: 4px
-  md: 6px
-  lg: 8px
-  xl: 12px
-  xxl: 16px
+  chip: 6px
+  control: 10px
+  card: 14px
+  sheet: 18px
   full: 9999px
 
 spacing:
-  xs: 9px
-  sm: 13.5px
-  md: 18px
-  lg: 22.5px
-  xl: 27px
-  xxl: 45px
+  xs: 4px
+  sm: 8px
+  md: 12px
+  card: 14px
+  page: 16px
+  section: 18px
+  xl: 24px
+  xxl: 32px
 
 components:
   button-primary:
-    backgroundColor: "{colors.gold-500}"
-    textColor: "{colors.parchment-950}"
-    typography: "{typography.label}"
-    rounded: "{rounded.xl}"
-    padding: 13.5px
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    height: 44px
+    padding: 16px
   button-primary-hover:
-    backgroundColor: "{colors.gold-400}"
-  choice-card:
-    backgroundColor: "rgba(20, 14, 6, 0.8)"
-    rounded: "{rounded.xxl}"
-    padding: 18px
-    typography: "{typography.heading-sm}"
-  choice-card-selected:
-    backgroundColor: "rgba(30, 22, 12, 0.95)"
-  tooltip-popover:
-    backgroundColor: "{colors.parchment-950}"
-    textColor: "{colors.parchment-300}"
-    rounded: "{rounded.lg}"
-    padding: 13.5px
-  step-indicator-node:
-    backgroundColor: "{colors.gold-500}"
-    textColor: "{colors.parchment-950}"
+    backgroundColor: "{colors.accent-hover}"
+    textColor: "{colors.on-accent}"
+  button-secondary:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    height: 44px
+    padding: 16px
+  button-danger:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.danger}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    height: 44px
+    padding: 16px
+  icon-button:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.control}"
+    size: 44px
+  option:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.card}"
+    padding: 14px
+  pick:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.small}"
+    rounded: "{rounded.control}"
+    height: 44px
+    padding: 12px
+  field:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    height: 48px
+    padding: 14px
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: 14px
+  stat:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.stat}"
+    rounded: "{rounded.control}"
+    padding: 8px
+  badge:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.tab}"
+    rounded: "{rounded.chip}"
+    padding: 8px
+  badge-suggested:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    typography: "{typography.tab}"
+    rounded: "{rounded.chip}"
+    padding: 8px
+  badge-info:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.info}"
+    typography: "{typography.tab}"
+    rounded: "{rounded.chip}"
+    padding: 8px
+  counter:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.warning}"
+    typography: "{typography.meta}"
+  counter-done:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.success}"
+    typography: "{typography.meta}"
+  divider:
+    backgroundColor: "{colors.line}"
+    height: 1px
+  ornament:
+    backgroundColor: "{colors.line-strong}"
+    height: 1px
+    width: 160px
+  emblem-dnd:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.accent}"
     rounded: "{rounded.full}"
-    size: 40.5px
+    size: 36px
+  emblem-ordem:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ordem}"
+    rounded: "{rounded.full}"
+    size: 36px
+  sheet:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sheet}"
+    padding: 16px
+  menu:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: 6px
+  dialog:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: 18px
+  toast:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.canvas}"
+    typography: "{typography.small}"
+    rounded: "{rounded.control}"
+    padding: 14px
+  tab:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink-faint}"
+    typography: "{typography.tab}"
+    height: 56px
+  tab-selected:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.accent}"
+  meter:
+    backgroundColor: "{colors.raised}"
+    rounded: "{rounded.full}"
+    height: 8px
 ---
 
-# DESIGN.md — D&D Character Creator (e Ordem Paranormal)
+# DESIGN.md — Grimório
 
-> Validado com `npx @google/design.md lint DESIGN.md`. Os valores acima são o "ponto de
-> referência normativo" extraído do tema padrão (D&D 5e); onde o código diverge desse
-> ponto de referência — e diverge com frequência — a divergência está documentada como
-> prosa nas seções abaixo e, de forma consolidada, em "Inconsistências identificadas".
+> **Estado.** Este é o padrão da construção do redesenho (Fase C, no branch `grimorio`). A `main` segue com o padrão anterior até a publicação, que é feita de uma vez (Fase D). O padrão anterior é o "grimório de pergaminho", com Cinzel, Lora e ouro sobre marrom, e fica no histórico do git.
+>
+> - As decisões estão no CLAUDE.md, em "Redesenho em curso: Grimório".
+> - A pesquisa e o desenho estão em `docs/ux/`.
+> - **O protótipo v5** (`scripts/ux/prototipo/template.html`) é a referência visual. Na dúvida, vale o que ele faz.
+>
+> O front matter segue o formato do `@google/design.md`. O `npx @google/design.md lint DESIGN.md` passa sem erro e com um aviso, o do contraste do emblema do Ordem (3,7:1). O lint mede todo par como texto, mas o emblema é gráfico, e para gráfico o mínimo é 3:1 (WCAG 1.4.11).
 
 ## Overview
 
-Este projeto é uma SPA React (Vite + Tailwind v4) com uma arquitetura multi-sistema: um núcleo agnóstico (`core/`) e módulos de sistema isolados (`systems/dnd5e`, `systems/ordem`), com as regras no motor (`packages/rules`) e as telas no site (`apps/web`). O design, porém, **não segue essa mesma separação em camadas** — não há uma pasta de design system central com componentes de UI genéricos; existem apenas dois componentes verdadeiramente compartilhados (`Tooltip`, `StepIndicator`) e uma pasta `apps/web/src/components` quase vazia. Tudo mais (cards, botões, painéis, badges, callouts) é reimplementado por componente, com classes Tailwind copiadas e ligeiramente ajustadas a cada vez.
+O Grimório cria fichas de RPG de mesa e é a ficha durante o jogo. Os sistemas são o D&D 5e e o Ordem Paranormal. O visual é o "Grimório refinado, mais minimalista" que o dono pediu:
+- um tema só, escuro;
+- um destaque só, o dourado;
+- serifa só no título;
+- nada animando parado.
 
-A identidade visual é clara e consistente na intenção: **estética "grimório/pergaminho de fantasia"** — fundo quase preto com gradientes radiais marrons, fonte serifada ornamental (Cinzel) para títulos e rótulos, fonte serifada de leitura (Lora) para corpo, acabamento dourado (`gold-*`) para destaque, e uma escala neutra quente (`parchment-*`) fazendo o papel de "cinza" do sistema. Essa base foi implementada como **design tokens reais** em `apps/web/src/app/index.css` via `@theme` do Tailwind v4 — é a parte mais madura do sistema, e é o que está representado no front matter acima.
+### Princípios
 
-A partir daí, a maturidade cai: tipografia (tamanhos/papéis), border-radius e espaçamento **não têm token nenhum no código-fonte** — os valores no front matter acima foram *reconstruídos* a partir do uso mais comum observado, não extraídos de uma escala que o projeto já declara. E o trabalho mais recente (a tela de galeria `GlobalGallery.tsx` e o novo shell do Ordem `OrdemApp.tsx`, do handoff "Redesign Ordem" registrado no histórico do projeto) abandonou os tokens de cor inteiramente em favor de hex inline via `style={{}}`, criando uma segunda paleta paralela que se parece com a primeira mas não é ela.
+1. **Pouco por tela.** Cada tela tem:
+   - uma ação principal;
+   - até três tamanhos de texto além do título;
+   - um destaque.
 
-Em resumo: há um sistema de design real (cor + tipografia de família), cercado por convenções informais (radius, spacing, tamanhos) e por pelo menos duas exceções deliberadas que vivem fora dele (paleta inline da galeria/Ordem, paleta cinza da ficha de impressão), mais uma paleta de "accent por entidade" (raça/classe/antecedente) que é dado de conteúdo, não token de UI.
+   O resto vai para uma folha ou para um "ver mais".
+2. **Tela limpa, ajuda opcional.** A "Ajuda" começa desligada, e sem ela não há selo, sugestão nem destaque. Ligada, ela ajuda a escolher a partir do que já foi escolhido, sempre com uma conta feita com os números do livro e com a página.
+3. **Escolheu, vê só o escolhido.** Depois da escolha, o catálogo dá lugar à opção escolhida, com "Trocar".
+4. **O fixo é texto; a escolha tem marcador e contador.**
+   - O que a pessoa já tem é texto simples, com rótulo e valor.
+   - O que é para escolher tem marcador: círculo quando é uma opção, quadrado quando são várias.
+   - O título do grupo tem o contador ("escolha 2", "feito").
+5. **Nunca bloquear sem dizer por quê.** O motivo fica escrito na tela, nunca só num `title` ou ao passar o mouse. Resolver leva um toque: o "Continuar" abre "Falta nesta etapa".
+6. **Efeito raro e forte.** Só se mexe o que explica uma mudança (ver Motion). O único momento alto é o selo da ficha pronta.
+7. **Um app, dois sistemas.** O sistema muda só o emblema: o d20 dourado do D&D e o sigilo carmim do Ordem. As telas, os componentes e as cores são os mesmos.
 
 ## Colors
 
-- **Primary (`gold-500`, `#d4900a`):** ação primária, estado ativo/selecionado, foco, destaque de marca — o dourado é a assinatura visual do produto.
-- **Secondary (`parchment-500`, `#b08d63`):** tom intermediário da escala neutra, usado em texto secundário e elementos utilitários.
-- **Neutral (`parchment-900`, `#231608`) / Surface (`parchment-950`, `#120c04`):** fundos escuros de superfície — `parchment` faz o papel de "neutral" **e** de "surface" ao mesmo tempo; não existe uma escala `gray` própria do design system.
-- **On-surface (`parchment-200`, `#e8d5b7`):** cor de texto principal sobre os fundos escuros.
-- **Tertiary: não definido.** Este não é um sistema de três cores — é fundamentalmente dourado + escala neutra quente. Não há uma terceira cor de marca; o que existe em seu lugar é a paleta de *accent por entidade* (abaixo), que cumpre um papel parecido mas é dado de conteúdo, não token de UI.
+O tema é um só, escuro. A base é uma escada de claridade em OKLCH, com matiz 265 e croma 0,006, o que a deixa quase neutra. O destaque é o dourado, oklch(0,785 0,13 80). A escolha entre as seis paletas candidatas está em `docs/ux/README.md`, no passo B5.
 
-**Reteamado por sistema.** `.theme-ordem` (aplicado no elemento raiz do `OrdemApp`) sobrescreve os **mesmos nomes de custom property** `--color-gold-*`/`--color-parchment-*` com outros valores — no front matter isso está representado como tokens irmãos (`gold-400-ordem #ef4444`, `gold-500-ordem #dc2626`) para deixar explícito que é vermelho, não âmbar, no Ordem. Como as utilities do Tailwind v4 resolvem cor via `var(--color-*)`, isso reteama automaticamente qualquer componente que use as classes `bg-gold-500`/`text-parchment-400` etc. — um mecanismo elegante que só funciona para quem de fato usa essas classes (ver Inconsistências, item 1).
+**Uma camada só, de função.** Com um tema só, uma escala crua (cinza-100 a 900) só serviria para alimentar os tokens. Por isso os componentes usam só os nomes abaixo. No app, cada token é `--color-<token>` no `@theme` do `apps/web/src/app/index.css`, e as classes saem dele (`bg-surface`, `text-ink-muted`, `border-line-strong`).
 
-**Origem do redesign do Ordem (histórico).** O tema escuro/vermelho e a paleta hex inline de `GlobalGallery.tsx`/`OrdemApp.tsx` vieram de um handoff de design externo (protótipo HTML de alta fidelidade, "Redesign Ordem", implementado em F30) que especificava as cores **em hex direto** (formato normal pra um brief de design). Quem implementou copiou os hex literalmente em vez de mapear de volta para os tokens `gold`/`parchment` já existentes — por isso a paleta "nova" é tão parecida com a "antiga" sem ser a mesma. O pacote de handoff foi removido do repo após a implementação (servia só como referência temporária); os valores relevantes já estão capturados aqui.
+| Token | Valor | Uso | Contraste |
+|---|---|---|---|
+| `sunken` | #0B0C0F | fundo de campo | — |
+| `canvas` | #111315 | fundo da tela, das barras fixas e das abas | — |
+| `surface` | #191B1D | cartão, opção, bloco de número | — |
+| `raised` | #212326 | folha, menu, diálogo; o trilho da barra de PV | — |
+| `line` | #333437 | divisória, borda de cartão e de opção | — |
+| `line-strong` | #707175 | borda de controle (botão, campo, marcador vazio, chave) e o filete do ornamento | 3,2 a 4,0:1 |
+| `ink` | #EAEBED | texto | 13,2 a 16,4:1 |
+| `ink-muted` | #B4B6B9 | texto secundário: a linha da opção, a descrição, o `lead` | 7,8 a 9,6:1 |
+| `ink-faint` | #97989B | metadado, rótulo de dado, aba não selecionada, ícone em repouso | 5,5 a 6,8:1 |
+| `accent` | #E4AF4D | ação principal, seleção, foco, aba aberta, a Ajuda | 7,9 a 9,8:1 |
+| `accent-hover` | #F3C065 | o botão principal sob o ponteiro | 9,4 a 11,7:1 |
+| `on-accent` | #111315 | texto e visto sobre o dourado | 9,3:1 (11,1:1 no hover) |
+| `danger` | #ED7665 | dano, erro, excluir, PV baixo | 5,5 a 6,9:1 |
+| `success` | #7CC58C | cura, feito, contador completo, PV alto | 7,7 a 9,5:1 |
+| `warning` | #E79551 | pendência, contador incompleto, PV médio | 6,6 a 8,2:1 |
+| `info` | #86B7E1 | dica, magia | 7,4 a 9,2:1 |
+| `inverse-accent` | #7B5100 | o "Desfazer" no aviso, que tem fundo claro | 5,8:1 sobre `ink` |
+| `ordem` | #CA564D | o emblema do Ordem | 3,7 a 4,6:1 |
 
-**Cores de elemento de ritual (Ordem, dado de conteúdo).** O mesmo handoff definiu um mapeamento de cor por elemento paranormal — Sangue `#ef4444`, Morte `#a1a1aa`, Energia `#c084fc`, Conhecimento `#fbbf24`, Medo `#e2e8f0` — usado nos chips de `RitualsStep.tsx`. No código isso aparece como classes Tailwind stock (`red-*`, `zinc-*`, `purple-*`, `amber-*`, `slate-*`) sem nenhum comentário ligando-as ao elemento que representam; quem olha só o código não tem como saber que é um mapeamento deliberado 1:1, não uma escolha ad hoc (reforça o item 3 de Inconsistências).
+**Como ler o contraste.** A faixa vai do token sobre `raised` (o pior caso) ao token sobre `sunken` (o melhor). O mínimo exigido (WCAG 2.2, critérios 1.4.3 e 1.4.11) é:
+- 4,5:1 para texto;
+- 3:1 para borda de controle, barra de PV e emblema.
 
-**Accent por entidade (fora do token system).** `classUtils.ts`, `raceUtils.ts` e `backgroundUtils.ts` definem uma cor hex própria por raça/classe/antecedente (ex.: `barbarian #c0392b`, `wizard #1f618d`, `dwarf #d97706`) usada para colorir a faixa/borda do card e badges de cada opção. Ajuda o jogador a diferenciar ~40 opções à primeira vista — mas são ~34 valores soltos, sem paleta documentada, sem relação com `gold`/`parchment`. Não estão no front matter porque não são tokens de UI, são dado de conteúdo.
+**Derivados.** Saem por `color-mix` e não têm valor próprio:
+- `accent-soft`, `warning-soft` e `success-soft` são a cor de estado a 12% sobre transparente. Servem de fundo para a faixa da Ajuda, o aviso de pendência e o selo "feito".
+- `scrim` é o `sunken` a 72%, a cortina atrás da folha e do diálogo.
 
-**Erro/status (`error`, `#ef4444`):** vermelho stock do Tailwind (`red-500`) usado ad hoc para campo obrigatório/erro — coincide numericamente com `gold-400-ordem`, mas é uma coincidência de picking manual, não a mesma decisão. Além do erro, categorias (ritual/elemento) usam outras cores stock do Tailwind (`purple-900`, `amber-400`, `zinc-950`, `slate-900`) sem mapeamento nenhum — não entraram no front matter por não terem um papel semântico único e estável.
+**Regras**
+- **Texto só em `ink`, `ink-muted` ou `ink-faint`.** A exceção é a cor de estado quando o texto é o próprio estado ("Falta: escolher 1 perícia", "feito"). Nunca branco puro nem preto puro.
+- **O dourado é função, não enfeite.** Ele marca:
+  - a ação principal;
+  - a seleção e o foco;
+  - a aba aberta;
+  - a Ajuda ligada;
+  - o emblema do D&D e o selo.
 
-**Fichas de impressão** (`PrintableSheet`, ambos os sistemas) usam uma terceira paleta, `gray-*` do Tailwind puro sobre fundo branco forçado — deliberadamente fora deste sistema de cor (ver Elevation e Inconsistências, item 9).
+  Cada tela tem um destaque só.
+- **O botão principal tem a mesma cor em toda tela e etapa.** Nada de cor por classe, raça ou sistema.
+- **A cor nunca vem sozinha.** Todo estado vem com texto ou ícone: o contador diz "escolha 2", e a barra de PV tem o número.
+- **`ordem` nunca é texto,** porque dá só 3,7:1 sobre `raised`. É só o emblema.
+- **Fora do `@theme`, nada de hex, `rgb()` ou cor do Tailwind.** Dois testes cobram isso:
+  - o teste de cores do tema (`themeColors.test.ts`) confere que toda classe de cor existe;
+  - o teste de contraste confere cada par desta tabela.
+- **A ficha impressa** tem tokens próprios de impressão, com tinta preta sobre papel branco, revistos na C7.
 
 ## Typography
 
-- **`h1` — Cinzel 700, 33.75px** (`font-fantasy font-bold text-3xl`): título do wizard (`Dnd5eApp`/`OrdemApp`). A galeria (`GlobalGallery.tsx`) usa `text-2xl` (27px) para o mesmo papel — dois tamanhos concorrentes; 33.75px foi escolhido aqui por ser o do fluxo principal (wizard).
-- **`heading-sm` — Cinzel 700, 18px** (`font-fantasy font-bold text-base`): título de card/seção (ex.: nome da classe/raça em `ClassCard`/`RaceCard`). Convive com instâncias em `text-lg`/`text-xl` sem critério — não é uma escala fechada, é o tamanho mais comum observado.
-- **`body` — Lora 400, 18px, line-height 1.6**: a única regra de tipografia realmente declarada no CSS do projeto (`body { font-family: var(--font-body); line-height: 1.6 }`). Na prática, a maioria dos parágrafos de descrição usa `text-xs`/`text-sm` (13.5px/15.75px) em vez do tamanho herdado do `body` — o token aqui reflete a declaração do projeto, não o tamanho mais frequentemente renderizado.
-- **`label` — Cinzel 600, 13.5px, letter-spacing 0.08em** (`font-fantasy`, uppercase eyebrow): rótulos/eyebrows em maiúsculas aparecem em pelo menos seis tamanhos distintos (`text-[10px]`, `text-[11px]`, `text-xs`, `text-[12.5px]`, `text-[13px]`, `text-[13.5px]`) e cinco valores de letter-spacing (`.04em`, `.08em`, `.13em`, `.16em`, `.22em`, `tracking-widest`). O token representa o ponto médio observado, não uma escala real.
-- **Base global**: `html { font-size: 112.5% }` (18px) — um override direto de página, comentado no CSS como resposta a feedback de playtest ("fontes pequenas demais"). Como está em `rem`, reescala proporcionalmente toda a escala do Tailwind — os valores em px acima (33.75px, 18px, 13.5px...) já refletem esse override, não os px "de catálogo" do Tailwind (que assumiriam 16px de base).
+São duas famílias, servidas pelo próprio site (fontsource, woff2, só o latim). O service worker as guarda para o app abrir sem rede. O protótipo usa o Google Fonts só por ser uma página solta.
+- **Cormorant Garamond 600:** títulos e números grandes. É a voz do livro.
+- **Inter, de 400 a 600:** todo o resto (texto, botão, campo, aba, rótulo).
+
+| Papel | Fonte | Tamanho / entrelinha | Peso e cor | Onde |
+|---|---|---|---|---|
+| `display` | Cormorant | 30 / 1 | 600 | o PV no topo do jogo; o nome na ficha pronta |
+| `title` | Cormorant | 26 / 1,2 | 600 | o título da página ou da etapa ("Escolha a classe", "Guerreiro") |
+| `title-bar` | Cormorant | 22 / 1,2 | 600 | a barra do topo ("Personagens") |
+| `heading` | Cormorant | 20 / 1,2 | 600 | folha, diálogo, a etapa no cabeçalho do criador, o nome no topo do jogo |
+| `stat` | Cormorant | 22 / 1,1 | 600 | o valor do bloco de número (CA, PV máximo, deslocamento) |
+| `body` | Inter | 16 / 1,5 | 400; 600 no nome da opção e no título do grupo | texto corrido, campo |
+| `lead` | Inter | 15 / 1,5 | 400, `ink-muted` | a linha sob o título da página |
+| `button` | Inter | 15 / 1,25 | 500; 600 no principal | botões |
+| `small` | Inter | 14 / 1,5 | 400, `ink-muted` | a linha da opção, nota, aviso, "Falta: …" |
+| `meta` | Inter | 13 / 1,4 | 400, `ink-faint`; 600 no contador | "4 de 9", a sublinha da jogada |
+| `eyebrow` | Inter | 12 / 1,4, maiúsculas, espaçamento de 0,08em | 600, `ink-faint` | o rótulo acima do título ("FICHA PRONTA") |
+| `tab` | Inter | 12 / 1,25 | 500 | o rótulo da aba e do bloco de número, o selo |
+
+No app, cada papel é `--text-<papel>` no `@theme`, com a entrelinha em `--text-<papel>--line-height`. As famílias são `--font-title` e `--font-sans`.
+
+**Regras**
+- **A raiz volta a 16 px** (`html { font-size: 100% }`) e os tamanhos ficam em rem. Assim, quem aumenta a fonte no aparelho aumenta tudo.
+- **Serifa só em título e número grande,** nunca em botão, aba, rótulo ou texto corrido. Fora de `core/ui`, a serifa só entra por componente: o lint proíbe a classe `font-title`.
+- **Nenhum peso fino.** A Inter vai de 400 para cima, e a Cormorant é sempre 600.
+- **Número que muda ou que se compara** usa algarismos tabulares e alinhados (`tabular-nums lining-nums`). Vale para PV, CA, modificador, contador e fórmula.
+- **Campo com 16 px no mínimo.** Abaixo disso, o iPhone dá zoom ao focar.
+- **Texto de regra** tem até ~70 caracteres por linha e `hyphens: auto`, sobre o `lang="pt-BR"` da página.
+- **No máximo três tamanhos de texto por tela,** além do título.
 
 ## Layout
 
-- Contêiner principal: `max-w-6xl mx-auto px-4` (wizard D&D) vs. `max-w-5xl mx-auto` (galeria) — larguras máximas diferentes para papéis parecidos (tela cheia de app), sem uma constante compartilhada.
-- O Ordem Paranormal usa uma estrutura diferente do D&D: sidebar fixa de 250px em desktop (`OrdemApp.tsx`) com navegação vertical por etapa, enquanto o D&D usa um `StepIndicator` horizontal centralizado no topo. Os dois sistemas só compartilham o componente `StepIndicator` na versão mobile do Ordem.
-- **Espaçamento (tokens `spacing.*` acima) não é uma escala declarada pelo projeto** — são os valores mais comuns da escala padrão do Tailwind (múltiplos de `0.25rem`), já convertidos para px considerando o root de 18px: `xs` 9px (`gap-2`/`p-2`), `sm` 13.5px (`gap-3`/`py-3`), `md` 18px (`p-4`/`px-4` — o padding de card mais comum), `lg` 22.5px (`px-5`), `xl` 27px (`px-6`), `xxl` 45px (`p-10`, usado no estado vazio da galeria). Valores próximos (`py-2` vs `py-2.5` vs `py-3`; `px-4` vs `px-5` vs `px-6`) convivem em componentes com o mesmo papel, sugerindo ajuste visual pontual em vez de uma escala decidida — ver Inconsistências, item 6.
-- Fundo de página: gradientes radiais marrons fixos via `background-image` no `body` (`@layer base`), compartilhados por toda a aplicação independente do sistema ativo — uma das poucas decisões de layout verdadeiramente globais.
-- Impressão (`@media print`): layout paralelo dedicado — fundo forçado a branco, sombras e cantos arredondados zerados, quebras de página via `.page-break { break-after: page }`.
+**Celular primeiro, numa coluna.** O protótipo desenha a 390 × 844 e confere a 360 × 640.
+
+**Espaçamento**
+- A margem da página é de 16 px.
+- Entre os blocos da página ficam 18 px; entre os itens de uma lista, 8 px.
+- Dentro de cartão e de opção, de 12 a 14 px.
+- A grade é a de 4 px do Tailwind, com os meios-passos (6, 10, 14 e 18) nos espaços internos.
+
+**Barras fixas**
+- No topo fica a barra da tela, com 56 px no mínimo. No criador, ela é o cabeçalho com a etapa, o progresso, a Ajuda e o fechar.
+- Embaixo fica o rodapé do criador ("Falta: …", Voltar e Continuar) ou as abas do jogo, com 56 px.
+- Tudo soma a área segura (`env(safe-area-inset-*)`).
+
+**O foco nunca fica atrás de uma barra fixa.** O `scroll-padding` da página é a altura das barras, como o jogo já faz com os vitais.
+
+**No computador** (a partir do `md`, 768 px; ponto de partida, conferido na construção)
+- **Coluna:** a mesma, centrada, com até 40rem (640 px) na galeria e nas etapas.
+- **Criador:** a lista de etapas fica na lateral, sempre à vista, e o catálogo mostra o detalhe à direita.
+- **Jogo:** as abas vão para a lateral e o conteúdo se divide em colunas.
+
+A fonte é a seção 2 de `docs/ux/arquitetura.md`. O layout de computador entra só com `md:` e `lg:`, e abaixo do `md` nada muda.
+
+**A folha** sobe de baixo no celular e ocupa até 86% da altura. No computador, ela fica centrada, com até 32rem (512 px).
 
 ## Elevation
 
-Não há uma escala de elevação declarada; sombra é usada de forma oportunista, não sistemática (por isso não há tokens de elevação no front matter — o schema do DESIGN.md também não modela elevação como token, só como prosa):
+- **Quanto mais alta a superfície, mais clara ela é:**
+  1. `sunken` (campo);
+  2. `canvas` (tela);
+  3. `surface` (cartão);
+  4. `raised` (folha, menu, diálogo).
 
-- **Feedback de interação com cor de marca**: em vários componentes do fluxo D&D (`StepIndicator`, inputs de nome, botão primário), o hover/foco usa `shadow-md`/`shadow-lg` combinado com a cor do token via opacidade (`shadow-gold-900/40`, `shadow-gold-900/30`, `shadow-gold-900/20`) — sombra "com a cor da marca" só ativada em interação. É o padrão mais deliberado de elevação no projeto. O handoff de design do Ordem (histórico, F30) especificava o mesmo princípio em vermelho (`0 4px 18px rgba(220,38,38,.35)` no botão primário, glow de seleção `0 0 14–18px rgba(220,38,38,.2–.3)`, anel de foco `0 0 0 4px rgba(220,38,38,.15–.18)`) — é o mesmo padrão de "sombra tingida pela marca" do D&D, só que especificado em rgba direto em vez de via token.
-- **Cards de escolha** (`ClassCard`, `RaceCard`) usam `boxShadow` inline (não classes Tailwind) com uma fórmula própria: `0 0 20px {accent}25, 0 4px 12px rgba(0,0,0,0.4)` quando selecionado, `0 2px 8px rgba(0,0,0,0.3)` quando não — coerente entre esses dois componentes, mas não replicada em `BackgroundCard`, que não usa sombra nenhuma.
-- **Popovers** (`Tooltip`, menu "Novo personagem" na galeria) usam `shadow-xl` simples, sem tingimento de cor.
-- A maior parte dos cards estáticos (badges, listas, painéis informativos) é **flat** — sem sombra alguma, apoiando-se só em borda + fundo para separar camadas.
-- Fichas de impressão removem sombra explicitamente (`box-shadow: none !important`), coerente com o objetivo de imprimir em papel.
+  A separação vem da claridade e da borda de 1 px, não da sombra.
+- **Sombra só no que flutua,** em três níveis. No app, eles ficam no `@theme` como `--shadow-sheet`, `--shadow-pop` e `--shadow-dialog`.
+
+  | Nível | O que flutua | Sombra |
+  |---|---|---|
+  | `sheet` | a folha | `0 -12px 40px`, preto a 50% |
+  | `pop` | o menu e o aviso | `0 12px 32px`, preto a 50% |
+  | `dialog` | o diálogo | `0 16px 48px`, preto a 60% |
+- **A cortina** (`scrim`) cobre a tela atrás da folha e do diálogo. O menu não tem cortina.
+- **Camadas (z):**
+
+  | z | Camada |
+  |---|---|
+  | 0 | o conteúdo |
+  | 20 | as barras fixas: topo, rodapé e vitais |
+  | 25 | as abas |
+  | 30 | o aviso |
+  | 40 | a folha, o diálogo e a cortina |
+  | 50 | o menu |
+  | 60 | a capa da barra de status, no app de ponta a ponta |
 
 ## Shapes
 
-- **`rounded.lg` (8px) e `rounded.xl` (12px) dominam** (a maioria dos 246 usos de `rounded-*` no projeto), mas convivem com `rounded.md` (6px), `rounded.xxl` (16px), `rounded.sm` (4px), `rounded.full` (9999px) e ao menos um valor arbitrário (`rounded-[10px]`, na linha da galeria) sem um critério de papel evidente. Os valores acima são simplesmente a escala default do Tailwind v4 — o projeto não define um radius próprio, só usa pedaços da escala padrão de forma ad hoc.
-- `rounded.full` é reservado consistentemente para elementos circulares (nós do step indicator, avatares, dots, badges de contagem) — o padrão mais limpo desta seção.
-- Cantos "duros" (`rounded-none`) só aparecem forçados no modo impressão.
-- Cards de escolha de mesma função usam raios diferentes: `ClassCard`/`RaceCard` → `rounded.xxl` (16px); `BackgroundCard`/`EquipmentChoiceCard` → `rounded.xl` (12px). Não há uma regra de "cards grandes = xxl, cards compactos = xl".
+**Raio por papel**
+
+| Raio | Onde |
+|---|---|
+| 6 px (`chip`) | o selo e o chip de valor |
+| 10 px (`control`) | o botão, o campo e o bloco de número. O item de menu tem 8 px, concêntrico com o menu |
+| 14 px (`card`) | o cartão, a opção, o menu, o diálogo e a faixa de aviso |
+| 18 px (`sheet`) | o topo da folha |
+
+**Formas redondas**
+- **Pílula** (`full`): só o botão da Ajuda, os chips do topo do jogo, a barra de PV e a chave.
+- **Círculo:** só o avatar e o marcador de opção única.
+
+**Marcador**
+- Círculo de 20 px para uma opção (rádio).
+- Quadrado de raio 5 px para várias (caixa).
+- No `Pick`, o marcador tem 18 px.
+
+**Borda**
+- 1 px em tudo: `line` no que só separa, `line-strong` no que se toca.
+- 2 px só no marcador e na opção sugerida pela Ajuda.
+
+**Ornamento.** Um filete de `line-strong` com o losango ◆ no meio. No máximo um por tela, na ficha pronta.
+
+## Motion
+
+Só o que explica uma mudança se mexe, uma vez. Nada fica animando parado.
+
+| Momento | Duração | Curva | O quê |
+|---|---|---|---|
+| O marcador acende | 320 ms | ease-out | um anel dourado sai do marcador e some |
+| A folha sobe | 240 ms | `cubic-bezier(.05, .7, .1, 1)` (a entrada enfática do Material 3) | sobe 24 px, a partir de 40% de opacidade |
+| A chave liga | 200 ms | ease-out | a bolinha corre 18 px |
+| A barra de progresso e a de PV | 300 ms | ease-out | crescem |
+| O selo da ficha pronta | 700 ms | `cubic-bezier(.2, 0, 0, 1)` | carimba: escala 1,6 → 0,94 → 1, com giro de −12° → 2° → 0 |
+| Dano, cura e os 20 e 1 naturais | as do jogo de hoje | — | o número pisca e o dado entra (`hp-flash`, `roll-in`, `nat20`, `nat1`). Revistas na C6 |
+
+**Regras**
+- **Tempos:** o retorno pequeno leva ~100 ms; a folha e a etapa, de 200 a 300 ms. Nada passa de 400 ms, fora o selo. A saída é mais curta que a entrada, e nada é linear.
+- **Só `transform` e `opacity`.** A barra cresce por `scaleX`, a partir da esquerda. O anel do marcador é um pseudo-elemento que cresce e some.
+- **Tudo dentro de `prefers-reduced-motion: no-preference`** (no Tailwind, `motion-safe:`). Com movimento reduzido, fica só o estado final.
+- **Nada em laço.** A marca d'água que gira sai na C8.
+
+## Iconography
+
+- **Lucide** (`lucide-react`), importado ícone a ícone (`import { X } from 'lucide-react'`):
+  - traço de 1,5 a 1,8;
+  - tamanhos de 18, 20 e 22 px;
+  - a cor herdada do texto (`currentColor`).
+- **Os ícones nossos,** no mesmo traço, ficam em `core/ui/icons`:
+  - a marca do Grimório (um livro com o losango na capa);
+  - o d20, emblema do D&D;
+  - o sigilo, emblema do Ordem;
+  - o selo da ficha pronta.
+- **Ícone nunca sozinho.**
+  - O botão só de ícone tem `aria-label` com o verbo ("Voltar", "Mais ações: Borin").
+  - O ícone decorativo tem `aria-hidden`.
+- **Nenhum emoji na interface.** Um teste procura.
 
 ## Components
 
-Os componentes abaixo estão modelados no front matter (`components.*`) com as propriedades que o schema do DESIGN.md reconhece (`backgroundColor`, `textColor`, `typography`, `rounded`, `padding`, `size`). Tudo que a UI real faz além dessas propriedades — cor de borda por seleção, hex inline, paletas por sistema — não tem onde ser tokenizado neste schema, e por isso só existe como prosa abaixo.
+Os componentes ficam em `apps/web/src/core/ui`, um por pasta. Cada um tem:
+- teste de comportamento;
+- teste de acessibilidade (`axe-core`);
+- uma página no catálogo (`/?catalogo`, só em desenvolvimento), com todos os estados.
 
-- **`button-primary` / `button-primary-hover`**: `bg-gold-500`/texto `parchment-950`, `font-fantasy font-bold`, hover `bg-gold-400` + sombra dourada. Presente em `NameStep`, `Dnd5eApp`/`OrdemApp` (imprimir), `GlobalGallery` (novo personagem) — mas cada instância real usa um `rounded` (`lg` ou `xl`) e um padding levemente diferentes; o token representa a versão mais comum.
-- **`choice-card` / `choice-card-selected`**: botão-cartão com borda de 2px (não modelável neste schema — ver nota acima), fundo translúcido escuro e uma cor de destaque (`accent`) por entidade que ilumina borda/faixa/badges quando selecionado. É o componente mais repetido do app — e também o mais claramente copiado-e-colado em vez de compartilhado: `ClassCard`/`RaceCard` e `BackgroundCard` resolvem a mesma ideia com radius, sombra e paleta de fundo levemente diferentes (ver Inconsistências).
-- **`tooltip-popover`**: `apps/web/src/core/ui/Tooltip.tsx` — ícone "?" que abre um popover sob clique (não hover, para funcionar em mobile). Único componente genuinamente genérico além do StepIndicator.
-- **`step-indicator-node`**: `apps/web/src/core/ui/wizard/StepIndicator.tsx` — nó circular numerado, estado done/active/upcoming via token de cor, linha conectora fina. Único componente de navegação compartilhado entre os dois sistemas.
-- **Sidebar do Ordem** (`OrdemApp.tsx`, fora do front matter): navegação vertical fixa exclusiva desse sistema, construída inteiramente com hex inline via `style`, não com as classes de token — ver Inconsistências.
-- **Character row / galeria** (`GlobalGallery.tsx`, fora do front matter): avatar em losango (quadrado rotate 45°), nome, subtítulo, nível/NEX, ações (abrir, duplicar, exportar, excluir com confirmação inline). Também 100% hex inline, com paleta própria por sistema (`SYSTEM_UI`).
-- **Callout de status** (fora do front matter): caixa `bg`+`border`+`text` da mesma família de cor Tailwind stock (ex. `red-950`/`red-900`/`red-300`). Reimplementada a cada Step que precisa, sem componente compartilhado.
-- **Ficha de impressão** (`PrintableSheet`, fora do front matter): tema visual totalmente à parte — fundo branco, paleta `gray-*`, sem sombras, layout em páginas A4 com `page-break`.
+O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-disabled`) ou em `data-*` (`data-tone`, `data-band`), e o estilo lê dali. Nada de classe montada por estado. A coluna "Protótipo" aponta a classe do `template.html`.
+
+### Ações
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `Button`: principal, secundário, fantasma, perigo; em bloco | `.btn` | <ul><li>44 px;</li><li>verbo no rótulo;</li><li>um principal por tela;</li><li>`aria-disabled` com o motivo à vista, nunca `disabled` sem explicação.</li></ul> |
+| `IconButton` | `.icon-btn` | 44 × 44, com `aria-label` obrigatório |
+| `LinkButton` | `.link` | Ação de texto em dourado ("Trocar de classe", "Alterar"), com 44 px de alvo |
+| `ToggleButton` | `.help-btn` | `aria-pressed`. A Ajuda é uma pílula que fica dourada quando ligada |
+
+### Campos
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `Field`, com `TextField`, `NumberField` e `SearchField` | `input`, `.field-label` | <ul><li>Rótulo à vista.</li><li>A dica e o erro vão por `aria-describedby`, numa região montada vazia.</li><li>48 px de altura e 16 px de texto.</li><li>O `NumberField` aceita "−7" e "+5" (`normalizeMinus`).</li></ul> |
+| `Switch` | `.switch` | `role="switch"`, com 46 × 28 dentro de uma linha de 48 px |
+| `SegmentedControl` | — | Uma escolha de dois ou três lados: "Entrar \| Criar conta", e Dano, Cura e PV temporários |
+
+### Escolha
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `Option` | `.opt` | A linha inteira é o controle: `role="radio"` ou `role="checkbox"`, com `aria-checked`. Mostra o marcador, o nome e uma linha |
+| `Pick` | `.pick` | A escolha curta (perícia, idioma, ferramenta): o mesmo marcador, numa pílula de 44 px |
+| `ChoiceGroup` | `.group`, `.group-head`, `.counter` | <ul><li>O título do grupo e o contador: "escolha 2" em `warning`, "feito" em `success`.</li><li>As setas movem a escolha no grupo de rádio, como na WAI-ARIA.</li><li>A opção bloqueada diz o motivo à vista.</li></ul> |
+| `ChoiceFocus` | `.focus-head` | O escolhido com "Trocar". "Trocar" volta à lista, com o foco no escolhido |
+| `Stepper` | o nível | "−", o número e "+", com `aria-label` em cada botão |
+
+### Conteúdo
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `Card` | `.card` | Fundo `surface`, borda `line`, 14 px de espaço interno |
+| `GainList` | `.gain` | "Você ganha": rótulo e valor num `<dl>`, sem caixa nem marcador |
+| `FeatureList` | `.feats` | As características; as dos próximos níveis vêm em `ink-muted` |
+| `Callout` | `.callout`, `.help-banner` | A faixa de estado, com o título em negrito: a pendência em `warning`, a Ajuda em `accent` |
+| `Note` | `.note` | A observação, com um filete à esquerda |
+| `Badge` | `.badge`, `.tag-sug` | 12 px, com o tom por `data-tone`: neutro, `success` ou `warning`. O "Boa para começar" é dourado |
+| `Stat` e `StatGrid` | `.stat`, `.stats` | Quatro por linha no celular, com o número em `stat` e o rótulo em `tab` |
+| `Meter` | `.meter` | `role="meter"` com o valor, o mínimo e o máximo. A cor vem de `data-band` (`ok`, `mid`, `low`) |
+| `UsesTrack` | — | As bolinhas de uso (espaços de magia, recursos). Cada uma é um botão, com o saldo no nome |
+| `BreakdownList` | — | O "de onde vem" de um número, parcela a parcela |
+| `DiceResult` | — | O resultado dos dados do app, numa região viva que existe antes da primeira rolagem |
+| `Ornament` | `.ornament` | No máximo um por tela |
+| `EmptyState` | `.empty` | Uma frase e a ação ("Criar meu primeiro personagem") |
+| `Avatar` e `SystemEmblem` | `.avatar` | O emblema do sistema, na cor dele, com 36 px |
+| `RollLine` | `.line` | A jogada na linha: o nome, a fórmula com algarismos tabulares e a sublinha. Tocar na linha abre a receita |
+| `Term` | — | O jargão com a explicação ao lado, tirada do `glossary.ts`. Nunca só ao passar o mouse |
+
+### Camadas
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno.</li><li>O foco entra, fica preso e volta a quem abriu.</li><li>"Fechar" fica à vista.</li></ul> |
+| `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim |
+| `Dialog` | `.dialog` | Só para o que não se desfaz, com verbos ("Excluir personagem" / "Manter") |
+| `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer".</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li></ul> |
+| `LiveRegion` e `ChangeAnnouncer` | — | Os de hoje (`play/ChangeAnnouncer.tsx`) sobem para o núcleo |
+
+### Navegação
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `TopBar` | `.topbar` | Fixa: a marca ou "←", o título e as ações de ícone |
+| `Tabs` | `.tabs` | <ul><li>Embaixo no celular, na lateral no computador.</li><li>Tabindex móvel, setas, Home/End e deslizar o dedo (`playTabs.ts`, `tabSwipe.ts`).</li></ul> |
+| `Disclosure` | — | Usa `aria-expanded`. É o "ver mais" e o "?" |
+
+### Criador
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `WizardHeader` | `.wiz-head`, `.step-title`, `.progress` | <ul><li>O título da etapa abre a lista de etapas e mostra "4 de 9".</li><li>O progresso é real e começa vazio.</li></ul> |
+| `WizardFooter` | `.wiz-foot` | <ul><li>Mostra a primeira pendência por extenso.</li><li>"Continuar" nunca fica morto: com pendência, abre "Falta nesta etapa".</li></ul> |
+| `PendingList` | a folha "Falta nesta etapa" | O que falta, item a item, com "Resolver agora" (que leva ao item, com o foco nele) e "Deixar para depois" |
+| `ReviewSection` | `.review-sec` | Conferir respostas: o título, o resumo e "Alterar", que leva à etapa e depois volta à Revisão |
+
+### Casca e impressão
+
+| Componente | Protótipo | Regra |
+|---|---|---|
+| `AppShell` e `Page` | `#scroller`, `.page` | As áreas seguras, o `scroll-padding` das barras fixas, a margem e o ritmo da página |
+| `ListDetail` | — | No computador, a lista à esquerda e o detalhe à direita (os catálogos do criador) |
+| `PrintLayout` | — | Usa os tokens de impressão (C7) |
 
 ## Do's and Don'ts
 
-**Do**
-- Usar `colors.gold-*` / `colors.parchment-*` (via as classes `bg-gold-500`, `text-parchment-400` etc. — nunca hex cru) em qualquer tela nova do wizard. É o que faz o reteamado por sistema (`.theme-ordem`) funcionar automaticamente.
-- Aplicar `typography.label` (Cinzel) a títulos, rótulos e valores de destaque; `typography.body` (Lora, herdado) para texto corrido.
-- Seguir o padrão de accent-por-entidade (`CLASS_PRESENTATION`/`RACE_PRESENTATION`/`BACKGROUND_PRESENTATION`) ao adicionar novo conteúdo selecionável.
-- Reservar `rounded.full` só para formas circulares (nós, avatares, dots).
+**Faça**
+- Monte a tela com os componentes de `core/ui`. Se faltar um, ele nasce lá, com teste e com a página no catálogo.
+- Escreva à vista o motivo de todo bloqueio e leve a pessoa ao que resolve, com um toque.
+- Ponha a conta e a página do livro em toda sugestão da Ajuda.
+- Mostre o número na linha ("1d20 + 5 · 1d8 + 3 cortante") e o "de onde vem" a um toque.
+- Teste o estado e o papel (`getByRole`, `aria-*`, `data-*`), nunca a classe.
 
-**Don't**
-- Não hardcodar hex via `style={{ color: '#...' }}` para cores de UI (chrome, fundo, texto) — é exatamente o que quebrou o reteamado em `GlobalGallery.tsx` e no shell do `OrdemApp.tsx`. Se a cor precisa mudar por sistema, ela tem que resolver por `var(--color-*)`, não um valor calculado à mão que imita o token.
-- Não introduzir uma nova cor Tailwind stock (`red-*`, `purple-*`, `amber-*`, `zinc-*`, `slate-*`...) para mais um estado de "aviso" ou "categoria" sem checar se já existe um uso equivalente.
-- Não escolher `rounded`/tamanho de fonte/padding "no olho" para um novo card — usar os tokens `rounded.*`/`typography.*`/`spacing.*` acima como ponto de partida, mesmo sabendo que eles foram reconstruídos por observação, não declarados originalmente.
-- Não duplicar valores de cor entre `.theme-ordem` (CSS) e componentes JS. Se um componente novo do Ordem precisa da cor de marca, ele deve puxar `gold-500`/`parchment-400` etc., não copiar o hex de `.theme-ordem` para dentro de um objeto JS (como fez `SYSTEM_UI` em `GlobalGallery.tsx`).
+**Evite**
+- **Na tela:** hex, `style`, cor do Tailwind ou emoji.
+- **Na tipografia e no destaque:** serifa em botão, aba ou rótulo, e mais de um botão dourado por tela.
+- **No bloqueio:**
+  - motivo só no `title`;
+  - botão `disabled` sem dizer por quê;
+  - controle que some quando o estado muda. O PV a 0 continua alcançável.
+- **Nas camadas:** folha sobre folha, diálogo para o que se desfaz e aviso como único caminho de uma ação.
+- **Na Ajuda:** selo, sugestão ou destaque com ela desligada.
+- **No movimento:** animação em laço ou fora do `motion-safe`.
 
-## Inconsistências identificadas
+## Padrões de tela
 
-1. **Duas paletas de cor paralelas para o mesmo produto.** A maior parte do wizard D&D usa os tokens (`bg-gold-500`, `text-parchment-400`...). Mas o trabalho mais recente — `GlobalGallery.tsx` (tela de galeria) e o shell novo do `OrdemApp.tsx` (sidebar, header de etapa) — foi escrito inteiramente com hex inline via `style={{}}`, com valores próximos mas **não idênticos** aos tokens (ex.: fundo `#0e0c0a`/`#0b0608` na galeria/Ordem vs `parchment-950` `#120c04`/`#120a0c` no token; vermelho `#ef4444` repetido à mão em vários lugares do Ordem em vez de referenciar `gold-400-ordem`, que já vale exatamente isso). Resultado: o reteamado central (`.theme-ordem` sobrescrevendo `var(--color-*)`) simplesmente não se aplica a essas telas.
+O mapa das telas, os recipientes e a pilha do voltar estão em `docs/ux/arquitetura.md`, e os caminhos completos, em `docs/ux/fluxos.md`. Aqui fica a forma de cada tela, como o protótipo a desenhou.
 
-2. **Cor "accent" por entidade sem paleta.** ~34 valores hex em `classUtils.ts`/`raceUtils.ts`/`backgroundUtils.ts`, escolhidos individualmente, sem relação declarada entre si nem com `gold`/`parchment`. Funciona visualmente, mas não é auditável como paleta.
+### Personagens (o início)
 
-3. **Cores de status sem mapeamento.** Erro, aviso e categorias usam Tailwind stock (`red`, `purple`, `amber`, `zinc`, `slate`, `green`) diretamente, cada tela escolhendo por conta própria. O mesmo vermelho pode significar "campo obrigatório" ou "ritual mais perigoso" sem nenhuma relação formal entre os dois usos.
+- **A barra** tem a marca, "Personagens" e o avatar da conta.
+- **Cada ficha é um cartão** com:
+  - o avatar, com o emblema do sistema;
+  - o nome e uma linha de resumo;
+  - o estado, em `warning`, se faltar algo;
+  - uma ação principal: "Jogar" na ficha pronta do D&D, "Continuar" nas outras;
+  - o "⋯".
+- **"Novo personagem"** fica fixo embaixo, no dourado.
 
-4. **Radius sem critério de papel.** `rounded.lg`/`rounded.xl` dominam, mas `ClassCard`/`RaceCard` (`rounded.xxl`) e `BackgroundCard`/`EquipmentChoiceCard` (`rounded.xl`) resolvem o mesmo problema — cartão de escolha selecionável — com raios diferentes.
+### Etapa do criador
 
-5. **Tipografia sem escala.** `text-2xl` vs `text-3xl` competem pelo mesmo papel de "título de tela"; rótulos uppercase variam entre seis tamanhos e cinco letter-spacings distintos sem que nenhum pareça a escolha "certa" — parecem valores ajustados visualmente um a um. Os tokens `typography.*` no front matter são a melhor aproximação de uma escala, não uma escala real.
+1. **O cabeçalho:**
+   - "←";
+   - o título da etapa com "4 de 9", que abre a lista de etapas ao toque;
+   - "Ajuda" e "✕", que volta aos personagens;
+   - embaixo, a barra de progresso de 3 px.
+2. **O corpo:**
+   - o título (`title`) e o `lead`;
+   - com a Ajuda desligada, uma linha, só na etapa Classe, diz onde a Ajuda está;
+   - com a Ajuda ligada, uma faixa dourada mostra o critério.
+3. **O catálogo,** com `Option` num grupo de rádio, aparece até a escolha. Depois dela, a etapa mostra só o escolhido:
+   - o nome, com "Trocar";
+   - "Você ganha" (`GainList`);
+   - as características;
+   - os grupos de escolha que a opção abre (`ChoiceGroup`, com contador).
+4. **O rodapé** tem "Falta: …" em `warning` e, numa linha, "Voltar" (fantasma) e "Continuar" (dourado).
+   - Na Revisão, o botão dourado é "Concluir ficha".
+   - Para quem veio da Revisão, é "Voltar à Revisão".
+5. **"Continuar" com pendência** abre a folha "Falta nesta etapa", com:
+   - a lista do que falta;
+   - "Resolver agora", que leva ao item com o foco nele;
+   - "Deixar para depois".
 
-6. **Espaçamento sem escala.** Mesmo padrão do item 5: valores próximos (`py-2` vs `py-2.5` vs `py-3`; `px-4` vs `px-5` vs `px-6`) convivem em componentes com o mesmo papel.
+### Revisão
 
-7. **`font-fantasy` aplicada muito além da regra global.** O CSS declara `font-fantasy` só para `h1/h2/h3` (`@layer base`), mas na prática quase todo componente aplica a classe manualmente a botões, badges, labels e valores — a regra global é, na prática, redundante.
+É "conferir respostas":
+- no topo, o que falta, cada item com "Resolver";
+- depois, uma seção por etapa, com o resumo e "Alterar".
 
-8. **Só dois componentes verdadeiramente compartilhados** (`Tooltip`, `StepIndicator`) em um app com ~30 arquivos de componente. A consistência que existe hoje é fruto de copiar-e-colar, não de reuso de código — o que explica por que pequenas divergências (itens 1, 4, 5, 6) se acumulam sem serem percebidas.
+O nome é cobrado aqui.
 
-9. **Ficha de impressão como sistema de cor paralelo, não documentado.** `PrintableSheet` (D&D e Ordem) abandona `gold`/`parchment` inteiramente por uma paleta `gray-*` do Tailwind puro, com fundo branco forçado. É a decisão certa para papel, mas não há nenhum comentário no código explicando que é um tema à parte intencional.
+### Ficha pronta
 
-10. **Alvo de clique abaixo do próprio mínimo briefado.** O handoff de design do Ordem (histórico) definia acessibilidade como motivo central do redesign, com regra explícita de "alvos ≥ 40×40px". O `IconBtn` de `GlobalGallery.tsx` (duplicar/exportar/excluir na linha de personagem) usa `w-[35px] h-[35px]` — 5px abaixo do próprio mínimo que motivou o redesign.
+De cima para baixo:
+1. o selo carimbado;
+2. "FICHA PRONTA" (`eyebrow`);
+3. o nome (`display`);
+4. o ornamento e o resumo;
+5. as ações:
+   - "Jogar", em dourado;
+   - "Imprimir" e "Ajustar", lado a lado;
+   - "Voltar aos personagens".
 
-11. **O schema do DESIGN.md não modela alguns dos padrões mais usados no código real** (cor de borda por seleção, hex inline por sistema, paleta por entidade). Isso não é um problema do código — é um limite do formato de tokens (só `backgroundColor`/`textColor`/`typography`/`rounded`/`padding`/`size`/`height`/`width` são propriedades reconhecidas de componente). Esses padrões estão documentados em prosa nas seções acima, mas ficam fora do que uma ferramenta consegue validar automaticamente hoje.
+### Jogo
+
+- **O topo** tem:
+  - "←", o nome (`heading`), "Desfazer" e "⋯";
+  - os vitais: o PV em `display`, a barra, "−" e "+";
+  - os blocos de número;
+  - os chips de efeito, condição e concentração.
+
+  Ao rolar, ele encolhe para uma linha: o PV, a barra, a CA e os chips.
+- **As abas,** embaixo, cada uma com ícone e rótulo: Ações, Testes, Magia (só para quem conjura), Estado e Regras.
+- **Cada jogada é uma linha** (`RollLine`) com a estrela dos favoritos, de 44 px, dourada quando marcada. A condição que muda a jogada aparece na linha dela.
+- **O turno** tem quatro casas que se riscam ao usar (Ação, Bônus, Movimento, Reação) e "Novo turno".
+- **Regras é uma aba,** com a busca no topo. As Notas vão para o "⋯".
+
+## Linguagem
+
+- **Português do Brasil, segunda pessoa ("você") e frases curtas.** A interface fala com quem joga, não sobre o sistema.
+- **Botão é verbo,** o mais específico possível: "Continuar", "Concluir ficha", "Trocar de classe", "Resolver agora", "Deixar para depois", "Excluir personagem" / "Manter". Nada de "OK" onde cabe o verbo.
+- **A pendência diz o que fazer:** "Falta: escolher 1 perícia". O contador diz quanto falta ("escolha 2") ou "feito".
+- **O número tem origem:** "+5 (Força +3, proficiência +2)". A Ajuda cita a página ("PHB p. 84").
+- **O jargão vem explicado ao lado,** na primeira vez em que aparece na etapa ("CA: quão difícil é te acertar"), pelo glossário (`glossary.ts`).
+- **Sem manipulação:** nada de culpa, pressa ou insistência depois de um "não".
+- **O nome do app** é "Grimório", e ele mora só no `core/brand.ts`.
+
+## Acessibilidade (o piso)
+
+As conquistas do jogo, registradas no CLAUDE.md em "Acessibilidade mínima", viram o piso de todo componente.
+
+- **Alvo de toque:** 44 px; 48 px no campo e na linha de atributo.
+- **Contraste:** 4,5:1 no texto; 3:1 na borda de controle, na barra e no emblema. Um teste confere.
+- **Foco à vista:** anel de 2 px em dourado, a 2 px do elemento (`*:focus-visible`). Nunca `outline-none`, nem no título que recebe o foco.
+- **O foco não se perde:**
+  - entra na folha e volta a quem a abriu;
+  - se quem abriu sumiu, vai ao vizinho mais próximo ou ao título da seção (`tabIndex={-1}`);
+  - nunca vai a um campo de texto, porque isso abriria o teclado;
+  - nunca fica atrás de uma barra fixa.
+- **Desabilitado com motivo:** `aria-disabled`, com o motivo à vista. O formulário cujo botão de envio fica apagado leva `noValidate`.
+- **Os papéis certos:**
+  - a opção é `radio` ou `checkbox`, com `aria-checked`;
+  - a aba é `tab`;
+  - a chave é `switch`;
+  - a barra de PV é `meter`.
+- **Região viva:**
+  - é montada vazia, antes do texto;
+  - o texto que já existe ao abrir vai no `aria-describedby`, e não numa região viva.
+- **Teclado:**
+  - setas no grupo de rádio, nas abas e na exaustão;
+  - o Esc fecha a camada de cima, como o voltar do Android.
+- **Movimento reduzido** respeitado (ver Motion).
+- **Como conferir:**
+  - o `axe-core` roda nos testes de componente e pega cerca de metade dos problemas;
+  - o teclado e o leitor de tela são conferidos à mão nos fluxos principais.
+
+## Regras de código da tela
+
+O lint e os testes cobram estas regras.
+
+1. **Onde mora cada coisa:**
+   - o visual genérico, em `core/ui`;
+   - o componente de um sistema, em `systems/<sistema>/ui`;
+   - a apresentação (ícone e texto por raça, classe, escola e elemento), em `systems/<sistema>/presentation`, fora do motor;
+   - cada tela, numa pasta própria, com:
+     - `<Tela>.tsx`, que compõe;
+     - `use<Tela>View.ts`, que diz o que ela mostra, sem JSX e com teste;
+     - as partes.
+2. **Proibido fora de `core/ui`:**
+   - controle cru (`<button>`, `<input>`, `<select>`, `<textarea>`);
+   - `style`;
+   - emoji;
+   - cor fora dos tokens;
+   - a classe `font-title`.
+
+   A ficha impressa fica de fora, com os tokens de impressão.
+3. **`max-lines` de 300** nos `.tsx`.
+4. **Travas por pasta.** Cada regra vale para a pasta assim que ela termina de migrar, e para o site todo na limpeza (C8). As travas entram no `webLayer()` do `eslint.config.js`, junto das travas de camada.
+5. **O teste olha o estado, não o estilo:** o papel, o nome acessível, os `aria-*` e os `data-*`.
+
+## Durante a construção
+
+- **Os tokens novos convivem com os antigos** até a C8, que tira os antigos: `gold-*`, `parchment-*`, `surface-base`, `surface-raised`, `font-fantasy` e a Lora. O código novo ou migrado usa só os novos.
+- **As etapas da construção** estão em `docs/ux/README.md` (Fase C).

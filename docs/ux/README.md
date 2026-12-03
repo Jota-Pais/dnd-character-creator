@@ -24,9 +24,26 @@ Material da Fase A (pesquisa) e, depois, da Fase B (desenho). O plano e as regra
 | B3. Esboços | Dentro do protótipo | Feito em 2026-11-26 |
 | B4. Protótipo testado pelo dono | Protótipo navegável (fonte em `scripts/ux/prototipo/`; publicado no claude.ai, sempre no mesmo link, que o dono tem), com o roteiro de tarefas e o contador de toques. As rodadas, os resultados e as decisões: `teste-dono.md` | Encerrado em 2026-11-26. Foram duas rodadas, e o dono parou os testes ao pedir a primeira tela só com nome e nível. A versão 5 é a final |
 | B5. Visual Grimório | Telas em alta fidelidade | Cores decididas. Em 2026-11-27, o dono aprovou a estrutura da versão 5 e recusou as cores de base, o marrom quente. Em 2026-12-03, entre seis paletas escuras no protótipo, ele escolheu a **Grafite**: cinza quase neutro em que só o dourado tem cor (tabela abaixo). A paleta está no `:root` do `template.html`, e o `cores.mts` confere o contraste de cada par a cada montagem |
-| B6. O padrão escrito | DESIGN.md reescrito | Depois do B5 |
+| B6. O padrão escrito | `DESIGN.md` reescrito no branch `grimorio`, com os tokens, a tipografia, os componentes, os padrões de tela, a linguagem e as regras de código. A `main` mantém o padrão de hoje até a publicação | Feito em 2026-12-03 |
 
-**Portão:** o dono aprova o protótipo testado e as telas finais. Só então começa o código.
+**Portão:** o dono aprova o protótipo testado e as telas finais. Só então começa o código. Passou em 2026-12-03: depois de escolher as cores, o dono mandou seguir para a construção.
+
+## Fase C — Construção (branch `grimorio`)
+
+O trabalho fica numa worktree própria, em `.claude/worktrees/grimorio`, e a `main` continua recebendo regra, API e correção. O branch recebe a `main` no começo de cada etapa e é publicado de uma vez, no fim (Fase D).
+
+**Portões a cada commit:** testes, lint, typecheck e build verdes.
+
+| Etapa | Entrega | Pronta quando |
+|---|---|---|
+| C1. Fundação | <ul><li>Os tokens Grafite no `@theme`, ao lado dos antigos.</li><li>A raiz de 16 px.</li><li>A Inter e a Cormorant Garamond servidas pelo site.</li><li>`lucide-react`.</li><li>`core/brand.ts`.</li><li>O catálogo (`/?catalogo`, só em desenvolvimento).</li><li>Os testes de contraste e de emoji, e o `axe-core`.</li><li>As travas do ESLint, ainda desligadas por pasta.</li></ul> | Portões verdes |
+| C2. Componentes | <ul><li>Os de `core/ui` (`DESIGN.md`, Components), cada um com teste e no catálogo.</li><li>A folha do jogo (`PlayDialog`) vira a `Sheet`, com navegação interna e uma pilha só com o voltar do Android.</li></ul> | O dono revisa o catálogo |
+| C3. Casca e galeria | A casca, a marca Grimório, a tela de entrar e a galeria | Travas em `features/` e `app/` |
+| C4. Criador do D&D | <ul><li>A ordem nova das etapas.</li><li>A Ajuda.</li><li>O foco no escolhido.</li><li>"Falta nesta etapa".</li><li>A Revisão.</li><li>A ficha pronta.</li></ul> | Travas em `systems/dnd5e/creator` |
+| C5. Criador do Ordem | O mesmo padrão | Travas em `systems/ordem` |
+| C6. Jogo do D&D | <ul><li>As abas embaixo.</li><li>O topo que encolhe.</li><li>Os favoritos.</li><li>Regras com busca.</li><li>A folha com navegação interna.</li></ul> | Travas em `systems/dnd5e/play` |
+| C7. Fichas impressas | `PrintLayout` e os tokens de impressão, nos dois sistemas | PDF conferido |
+| C8. Limpeza | <ul><li>Saem a paleta antiga, a Cinzel, a Lora, o `.theme-ordem` e a marca d'água.</li><li>As travas passam a valer para o site todo.</li><li>O CLAUDE.md e os documentos são atualizados.</li></ul> | Nenhuma exceção sobrando |
 
 ### As cores: a paleta Grafite (B5, 2026-12-03)
 

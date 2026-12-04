@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChoiceFocus } from '../choice/ChoiceFocus'
 import { ChoiceGroup } from '../choice/ChoiceGroup'
+import { CollapsibleChoice } from '../choice/CollapsibleChoice'
 import { Stepper } from '../choice/Stepper'
 import { CatalogGroup } from './CatalogGroup'
 import { toggleDemo as toggle } from './demoToggle'
@@ -131,6 +132,43 @@ function ClassFocus() {
   )
 }
 
+const ARCHETYPES = [
+  { value: 'champion', name: 'Campeão', line: 'No 3º nível: Crítico Aprimorado.' },
+  { value: 'battle-master', name: 'Mestre de Batalha', line: 'No 3º nível: Superioridade em Combate e Estudioso da Guerra.' },
+] as const
+const MANEUVERS = ['Aparar', 'Ataque Ameaçador', 'Finta', 'Riposte'] as const
+
+/** As escolhas por nível: a que falta aberta, a feita fechada; completar fecha e leva o foco ao botão. */
+function LevelChoices() {
+  const [archetype, setArchetype] = useState<string[]>(['battle-master'])
+  const [maneuvers, setManeuvers] = useState<string[]>(['Aparar'])
+  const archetypeName = ARCHETYPES.find(item => item.value === archetype[0])?.name
+  return (
+    <div className={`${BOX} grid gap-3`}>
+      <CollapsibleChoice title="Arquétipo Marcial" meta="3º nível" headingLevel={4} counter={{ chosen: archetype.length, total: 1 }} summary={archetypeName}>
+        <ChoiceGroup
+          label="Arquétipo Marcial"
+          kind="radio"
+          activation="manual"
+          items={ARCHETYPES.map(item => ({ ...item, checked: archetype.includes(item.value) }))}
+          onToggle={value => setArchetype([value])}
+        />
+      </CollapsibleChoice>
+      <CollapsibleChoice title="Manobras" meta="3º nível" headingLevel={4} counter={{ chosen: maneuvers.length, total: 3 }} summary={maneuvers.join(', ') || undefined}>
+        <ChoiceGroup
+          label="Manobras"
+          kind="checkbox"
+          layout="picks"
+          counter={{ chosen: maneuvers.length, total: 3 }}
+          limitReason="Já são 3: desmarque uma para trocar."
+          items={MANEUVERS.map(name => ({ value: name, name, checked: maneuvers.includes(name) }))}
+          onToggle={value => setManeuvers(current => toggle(current, value, 3))}
+        />
+      </CollapsibleChoice>
+    </div>
+  )
+}
+
 function Level() {
   const [level, setLevel] = useState(1)
   return (
@@ -159,6 +197,9 @@ export function ChoiceSection() {
       </CatalogGroup>
       <CatalogGroup title="ChoiceFocus">
         <ClassFocus />
+      </CatalogGroup>
+      <CatalogGroup title="CollapsibleChoice: as escolhas por nível">
+        <LevelChoices />
       </CatalogGroup>
       <CatalogGroup title="Stepper">
         <Level />

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cx } from '../cx'
 import type { ChoiceKind } from './ChoiceMarker'
+import { describeChoiceCounter, type ChoiceCounter } from './choiceCounter'
 import { Option } from './Option'
 import { Pick } from './Pick'
 
@@ -18,11 +19,7 @@ export interface ChoiceItem<T extends string> {
   suggested?: boolean
 }
 
-/** Quantas foram escolhidas e quantas a escolha pede. */
-export interface ChoiceCounter {
-  chosen: number
-  total: number
-}
+export type { ChoiceCounter } from './choiceCounter'
 
 /**
  * O nome do grupo: o título à vista ou, quando quem está em cima já diz o que se escolhe (o
@@ -75,12 +72,6 @@ export type ChoiceGroupProps<T extends string> = ChoiceGroupBaseProps<T> & Choic
 
 const NEXT: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-function describeCounter({ chosen, total }: ChoiceCounter): { text: string; state: 'pending' | 'done' | 'over' } {
-  if (chosen < total) return { text: `escolha ${total - chosen}`, state: 'pending' }
-  if (chosen > total) return { text: `desmarque ${chosen - total}`, state: 'over' }
-  return { text: 'feito', state: 'done' }
-}
-
 /**
  * O grupo de escolha (DESIGN.md, Escolha): o título, o contador e as opções, em lista ou em pílulas.
  * No de rádio, o Tab entra só na marcada (ou na primeira livre), e as setas marcam a vizinha livre,
@@ -106,7 +97,7 @@ export function ChoiceGroup<T extends string>({
   const id = useId()
   const buttons = useRef(new Map<T, HTMLButtonElement>())
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4'
-  const status = counter && describeCounter(counter)
+  const status = counter && describeChoiceCounter(counter)
   // Cheia a escolha de caixa, as livres ficam bloqueadas pelo motivo do limite.
   const full = limitReason != null && kind === 'checkbox' && counter != null && counter.chosen >= counter.total
   const atLimit = (item: ChoiceItem<T>) => full && !item.checked && !item.disabled

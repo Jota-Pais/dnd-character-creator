@@ -76,7 +76,7 @@ describe('Pick', () => {
 const STYLES = ['Arquearia', 'Defesa', 'Duelismo', 'Proteção'] as const
 
 /** Um grupo de rádio de verdade, com o toque do criador (a marcada sai; a nova troca). */
-function Styles({ start = [] as string[], blocked = [] as string[], autoFocus = false }) {
+function Styles({ start = [] as string[], blocked = [] as string[], autoFocus = false, activation = 'auto' as 'auto' | 'manual' }) {
   const [chosen, setChosen] = useState<string[]>(start)
   const items: ChoiceItem<string>[] = STYLES.map(style => ({
     value: style,
@@ -92,6 +92,7 @@ function Styles({ start = [] as string[], blocked = [] as string[], autoFocus = 
       kind="radio"
       items={items}
       autoFocus={autoFocus}
+      activation={activation}
       onToggle={value => setChosen(current => (current.includes(value) ? [] : [value]))}
     />
   )
@@ -141,6 +142,64 @@ describe('ChoiceGroup de rádio', () => {
   it('o contador diz o excesso de uma ficha antiga', () => {
     render(<ChoiceGroup title="Idiomas" counter={{ chosen: 3, total: 2 }} kind="checkbox" items={[]} onToggle={() => {}} />)
     expect(screen.getByText('desmarque 1')).toHaveAttribute('data-state', 'over')
+  })
+
+  it('com activation manual, as setas só levam o foco: quem marca é o Espaço, o Enter ou o toque', async () => {
+    render(<Styles blocked={['Duelismo']} activation="manual" />)
+    const [archery, defense, , protection] = screen.getAllByRole('radio')
+    await userEvent.tab()
+    expect(archery).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(defense).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(protection).toHaveFocus()
+    expect(screen.getAllByRole('radio').some(radio => radio.getAttribute('aria-checked') === 'true')).toBe(false)
+    await userEvent.keyboard(' ')
+    expect(protection).toHaveAttribute('aria-checked', 'true')
+    await userEvent.keyboard('{ArrowUp}{Enter}')
+    expect(defense).toHaveAttribute('aria-checked', 'true')
+    expect(protection).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('sem título à vista, o grupo leva o nome de label', () => {
+    render(<ChoiceGroup label="Classes" kind="radio" items={[{ value: 'fighter', name: 'Guerreiro', checked: false }]} onToggle={() => {}} />)
+    expect(screen.getByRole('radiogroup', { name: 'Classes' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading')).toBeNull()
+  })
+})
+
+describe('ChoiceGroup com o motivo do limite', () => {
+  const MANEUVERS = ['Aparar', 'Ataque Ameaçador', 'Riposte', 'Finta']
+
+  function Maneuvers() {
+    const [chosen, setChosen] = useState<string[]>(['Aparar', 'Riposte'])
+    return (
+      <ChoiceGroup
+        title="Manobras"
+        counter={{ chosen: chosen.length, total: 2 }}
+        kind="checkbox"
+        limitReason="Já são 2: desmarque uma para trocar."
+        items={MANEUVERS.map(name => ({ value: name, name, checked: chosen.includes(name) }))}
+        onToggle={value => setChosen(current => (current.includes(value) ? current.filter(x => x !== value) : [...current, value]))}
+      />
+    )
+  }
+
+  it('cheia a escolha, as livres se bloqueiam com o motivo numa linha só; desmarcar libera', async () => {
+    render(<Maneuvers />)
+    expect(screen.getAllByText('Já são 2: desmarque uma para trocar.')).toHaveLength(1)
+    const feint = screen.getByRole('checkbox', { name: 'Finta' })
+    expect(feint).toHaveAttribute('aria-disabled', 'true')
+    expect(feint).toHaveAccessibleDescription('Já são 2: desmarque uma para trocar.')
+    expect(screen.getByRole('checkbox', { name: 'Aparar' })).not.toHaveAttribute('aria-disabled')
+    await userEvent.click(feint)
+    expect(feint).toHaveAttribute('aria-checked', 'false')
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Aparar' }))
+    expect(screen.queryByText('Já são 2: desmarque uma para trocar.')).toBeNull()
+    expect(feint).not.toHaveAttribute('aria-disabled')
+    await userEvent.click(feint)
+    expect(feint).toHaveAttribute('aria-checked', 'true')
   })
 })
 

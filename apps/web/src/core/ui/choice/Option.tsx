@@ -18,6 +18,8 @@ export interface OptionProps {
   disabled?: boolean
   /** O motivo do bloqueio, ou o aviso da escolha, à vista embaixo da opção e na descrição dela. */
   reason?: ReactNode
+  /** O id de um texto de fora que também descreve a opção (a linha do limite, no `ChoiceGroup`). */
+  describedBy?: string
   /** A opção que a Ajuda sugere: a borda de 2 px e o fundo dourado. Só com a Ajuda ligada. */
   suggested?: boolean
   /** O do grupo de rádio (só o marcado recebe o Tab); quem passa é o `ChoiceGroup`. */
@@ -39,13 +41,14 @@ export function Option({
   extra,
   disabled = false,
   reason,
+  describedBy: outside,
   suggested = false,
   tabIndex,
   buttonRef,
 }: OptionProps) {
   const id = useId()
   const [lit, setLit] = useState(false)
-  const describedBy = [line != null && `${id}-linha`, extra != null && `${id}-extra`, reason != null && `${id}-motivo`].filter(Boolean).join(' ')
+  const describedBy = [line != null && `${id}-linha`, extra != null && `${id}-extra`, reason != null && `${id}-motivo`, outside].filter(Boolean).join(' ')
   return (
     <div className="grid gap-1">
       <button

@@ -48,7 +48,6 @@ function FightingStyle() {
 
 function Skills() {
   const [chosen, setChosen] = useState<string[]>(['Sobrevivência'])
-  const full = chosen.length >= 2
   return (
     <div className={BOX}>
       <ChoiceGroup
@@ -57,15 +56,15 @@ function Skills() {
         counter={{ chosen: chosen.length, total: 2 }}
         kind="checkbox"
         layout="picks"
+        limitReason="Já são 2: desmarque uma para trocar."
         items={SKILLS.map(skill => {
-          const checked = chosen.includes(skill)
           const fromBackground = FROM_BACKGROUND.includes(skill)
           return {
             value: skill,
             name: skill,
-            checked,
-            disabled: fromBackground || (full && !checked),
-            reason: fromBackground ? 'Já vem do antecedente Soldado.' : full && !checked ? 'Já são 2: desmarque uma para trocar.' : undefined,
+            checked: chosen.includes(skill),
+            disabled: fromBackground,
+            reason: fromBackground ? 'Já vem do antecedente Soldado.' : undefined,
             suggested: skill === 'Percepção',
           }
         })}
@@ -104,6 +103,8 @@ function ClassFocus() {
           title="Escolha a classe"
           headingLevel={4}
           kind="radio"
+          // Marcar troca a lista pelo escolhido: a seta só leva o foco.
+          activation="manual"
           autoFocus={moved}
           items={CLASSES.map(item => ({ ...item, checked: item.value === classId }))}
           onToggle={value => {

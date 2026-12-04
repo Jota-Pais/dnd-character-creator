@@ -24,8 +24,23 @@ export interface ChoiceCounter {
   total: number
 }
 
-export interface ChoiceGroupProps<T extends string> {
-  title: ReactNode
+/**
+ * O nome do grupo: o título à vista ou, quando quem está em cima já diz o que se escolhe (o
+ * `StepIntro` da etapa, o botão da seção que abre), só o nome para o leitor de tela.
+ */
+type ChoiceGroupName =
+  | {
+      /** O título à vista, com o contador ao lado. */
+      title: ReactNode
+      label?: undefined
+    }
+  | {
+      title?: undefined
+      /** Sem título à vista: o nome do grupo para o leitor de tela ("Classes"). */
+      label: string
+    }
+
+interface ChoiceGroupBaseProps<T extends string> {
   headingLevel?: 2 | 3 | 4
   /** O contador ao lado do título: "escolha 2" em `warning`, "feito" em `success`, e o excesso. */
   counter?: ChoiceCounter
@@ -36,12 +51,27 @@ export interface ChoiceGroupProps<T extends string> {
   layout?: 'list' | 'picks'
   items: readonly ChoiceItem<T>[]
   onToggle: (value: T) => void
+  /**
+   * O que as setas fazem no grupo de rádio. `auto`, o padrão, é o da WAI-ARIA: a seta marca a
+   * vizinha. `manual`: a seta só leva o foco, e quem marca é o toque, o Enter ou o Espaço. É para o
+   * grupo em que marcar muda a tela (o catálogo que vira o escolhido, a seção que fecha ao se
+   * completar): a seta não pode trocar a tela a cada passo (WCAG 3.2.2).
+   */
+  activation?: 'auto' | 'manual'
+  /**
+   * Na escolha de caixa com contador: cheia a escolha, as livres se bloqueiam com este motivo ("Já
+   * são 2: desmarque uma para trocar."), numa linha só, embaixo do título, ligada a cada uma. Sem
+   * ele, quem usa decide o bloqueio de cada opção.
+   */
+  limitReason?: string
   /** Ao montar, o foco vai à marcada (ou à primeira livre): é a volta do "Trocar" do `ChoiceFocus`. */
   autoFocus?: boolean
   /** O que vem depois das opções (a nota do que não aparece e por quê). */
   children?: ReactNode
   className?: string
 }
+
+export type ChoiceGroupProps<T extends string> = ChoiceGroupBaseProps<T> & ChoiceGroupName
 
 const NEXT: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
@@ -54,17 +84,21 @@ function describeCounter({ chosen, total }: ChoiceCounter): { text: string; stat
 /**
  * O grupo de escolha (DESIGN.md, Escolha): o título, o contador e as opções, em lista ou em pílulas.
  * No de rádio, o Tab entra só na marcada (ou na primeira livre), e as setas marcam a vizinha livre,
- * dando a volta, como na WAI-ARIA. O motivo de cada bloqueio fica à vista.
+ * dando a volta, como na WAI-ARIA (ou só levam o foco, com `activation="manual"`). O motivo de cada
+ * bloqueio fica à vista.
  */
 export function ChoiceGroup<T extends string>({
   title,
+  label,
   headingLevel = 3,
   counter,
   description,
   kind,
   layout = 'list',
-  items,
+  items: given,
   onToggle,
+  activation = 'auto',
+  limitReason,
   autoFocus = false,
   children,
   className,
@@ -73,6 +107,11 @@ export function ChoiceGroup<T extends string>({
   const buttons = useRef(new Map<T, HTMLButtonElement>())
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4'
   const status = counter && describeCounter(counter)
+  // Cheia a escolha de caixa, as livres ficam bloqueadas pelo motivo do limite.
+  const full = limitReason != null && kind === 'checkbox' && counter != null && counter.chosen >= counter.total
+  const atLimit = (item: ChoiceItem<T>) => full && !item.checked && !item.disabled
+  const items = given.map(item => (atLimit(item) ? { ...item, disabled: true } : item))
+  const limitId = full && given.some(atLimit) ? `${id}-limite` : undefined
   const tabStop = (items.find(item => item.checked) ?? items.find(item => !item.disabled) ?? items[0])?.value
   const focusOnMount = useRef(autoFocus ? tabStop : undefined)
 
@@ -96,7 +135,7 @@ export function ChoiceGroup<T extends string>({
       const button = buttons.current.get(next.value)
       button?.focus()
       // O clique marca e acende o marcador, como o toque.
-      if (!next.checked) button?.click()
+      if (activation === 'auto' && !next.checked) button?.click()
       return
     }
   }
@@ -110,34 +149,45 @@ export function ChoiceGroup<T extends string>({
 
   return (
     <section className={cx('grid gap-2.5 font-sans', className)}>
-      <div className="flex items-baseline justify-between gap-2">
-        <Heading id={`${id}-titulo`} className="font-sans text-body font-semibold text-ink">
-          {title}
-        </Heading>
-        {status && (
-          <span
-            id={`${id}-contador`}
-            data-state={status.state}
-            className="text-meta font-semibold whitespace-nowrap text-warning tabular-nums data-[state=done]:text-success"
-          >
-            {status.text}
-          </span>
-        )}
-      </div>
+      {(title != null || status) && (
+        <div className="flex items-baseline justify-between gap-2">
+          {title != null && (
+            <Heading id={`${id}-titulo`} className="font-sans text-body font-semibold text-ink">
+              {title}
+            </Heading>
+          )}
+          {status && (
+            <span
+              id={`${id}-contador`}
+              data-state={status.state}
+              className="ml-auto text-meta font-semibold whitespace-nowrap text-warning tabular-nums data-[state=done]:text-success"
+            >
+              {status.text}
+            </span>
+          )}
+        </div>
+      )}
       {description != null && (
         <p id={`${id}-descricao`} className="text-small text-ink-muted">
           {description}
         </p>
       )}
+      {limitId && (
+        <p id={limitId} className="text-meta text-ink-muted">
+          {limitReason}
+        </p>
+      )}
       <div
         role={kind === 'radio' ? 'radiogroup' : 'group'}
-        aria-labelledby={`${id}-titulo`}
+        aria-labelledby={title != null ? `${id}-titulo` : undefined}
+        aria-label={title == null ? label : undefined}
         aria-describedby={[status && `${id}-contador`, description != null && `${id}-descricao`].filter(Boolean).join(' ') || undefined}
         onKeyDown={move}
         className={layout === 'picks' ? 'flex flex-wrap gap-2' : 'grid gap-2'}
       >
-        {items.map(item => {
+        {items.map((item, index) => {
           const tabIndex = kind === 'radio' ? (item.value === tabStop ? 0 : -1) : undefined
+          const limited = limitId && atLimit(given[index]) ? limitId : undefined
           return layout === 'picks' ? (
             <Pick
               key={item.value}
@@ -148,7 +198,7 @@ export function ChoiceGroup<T extends string>({
               suggested={item.suggested}
               tabIndex={tabIndex}
               buttonRef={register(item.value)}
-              aria-describedby={item.reason ? reasonId(item.reason) : undefined}
+              aria-describedby={item.reason ? reasonId(item.reason) : limited}
             >
               {item.name}
             </Pick>
@@ -163,6 +213,7 @@ export function ChoiceGroup<T extends string>({
               extra={item.extra}
               disabled={item.disabled}
               reason={item.reason}
+              describedBy={limited}
               suggested={item.suggested}
               tabIndex={tabIndex}
               buttonRef={register(item.value)}

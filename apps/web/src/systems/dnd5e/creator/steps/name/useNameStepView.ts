@@ -3,6 +3,7 @@ import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { useCharacterStore } from '../../../stores/characterStore'
+import { describeLevelDependents } from '../common/levelDependents'
 
 /** O nome mais longo que a etapa aceita (o mesmo do criador de hoje). */
 export const NAME_MAX_LENGTH = 60
@@ -29,11 +30,7 @@ export interface LevelChangeQuestion {
  * nível) fica na ficha, e a etapa dona diz o que deixou de valer.
  */
 export function getLevelLosses(draft: CharacterDraft): string[] {
-  const out: string[] = []
-  const { cantrips, spells } = draft.spellChoices
-  if (cantrips.length + spells.length > 0) out.push('as magias escolhidas')
-  if (draft.asiChoices.some(Boolean)) out.push('os aprimoramentos')
-  if (draft.hpMethod === 'roll' && draft.hpRolls.length > 0) out.push('os pontos de vida rolados')
+  const out = describeLevelDependents(draft, draft.hpMethod)
   const added = draft.additionalClasses.map(entry => getClass(entry.classId)?.name ?? entry.classId)
   if (added.length > 0) out.push(`${added.length === 1 ? 'a classe adicionada' : 'as classes adicionadas'} (${joinPt(added)})`)
   return out

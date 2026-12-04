@@ -8,6 +8,8 @@ import { isBlockPending, type ClassChoiceBlock } from './classChoiceBlocks'
 
 export interface ClassChoicesProps {
   layout: 'flat' | 'levels'
+  /** O título das escolhas por nível: "Escolhas por nível" ou, na multiclasse, de qual classe são. */
+  title: string
   blocks: ClassChoiceBlock[]
   onPick: (block: ClassChoiceBlock, value: string) => void
 }
@@ -45,12 +47,13 @@ function BlockChoice({ block, name, onPick }: {
 }
 
 /**
- * As escolhas que a classe abre (fluxos F2 e F3). No 1º nível de uma classe só, cada uma com o título
- * à vista, como no protótipo. Acima disso, "Escolhas por nível": uma seção que abre e fecha por
- * escolha, com o nível, o contador e o escolhido; a que falta começa aberta, e a que se completa
- * fecha sozinha. As setas só levam o foco: marcar fecha a seção, ou pergunta antes de apagar.
+ * As escolhas que uma classe da ficha abre (fluxos F2 e F3). No 1º nível de uma classe só, cada uma
+ * com o título à vista, como no protótipo. Acima disso, "Escolhas por nível" (na multiclasse, uma
+ * lista por classe, com o nome dela no título): uma seção que abre e fecha por escolha, com o nível,
+ * o contador e o escolhido; a que falta começa aberta, e a que se completa fecha sozinha. As setas só
+ * levam o foco: marcar fecha a seção, ou pergunta antes de apagar.
  */
-export function ClassChoices({ layout, blocks, onPick }: ClassChoicesProps) {
+export function ClassChoices({ layout, title, blocks, onPick }: ClassChoicesProps) {
   if (blocks.length === 0) return null
   // O "Resolver agora" da folha "Falta nesta etapa" leva o foco à primeira que falta.
   const firstPending = blocks.find(isBlockPending)?.key
@@ -64,7 +67,7 @@ export function ClassChoices({ layout, blocks, onPick }: ClassChoicesProps) {
   }
 
   return (
-    <StepSection title="Escolhas por nível">
+    <StepSection title={title}>
       {blocks.map(block => (
         <CollapsibleChoice
           key={block.key}

@@ -6,13 +6,11 @@ import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils
 import { ASI_FEATURE_NAME, getAsiLevels } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import {
   CLASSES,
-  FIGHTING_STYLES,
   SUBCLASS_LABEL,
   getAverageHpPerLevel,
   getBaseClassFeaturesUpToLevel,
   getClass,
   getClassFeaturesUpToLevel,
-  getSpellcastingSource,
   getSubclass,
   getSubclassFeaturesUpToLevel,
 } from '@rpg/rules/systems/dnd5e/utils/classUtils'
@@ -23,6 +21,10 @@ import { BEGINNER_CLASSES } from '../../../presentation/beginner'
 import { useCharacterStore } from '../../../stores/characterStore'
 import { firstSentence } from '../common/text'
 import { getClassChoiceBlocks, type ClassChoiceBlock } from './classChoiceBlocks'
+import { describeClassChoices, describeSpellcasting, reachedSubclass, type ChangeQuestion } from './classEntry'
+import { getMulticlassView, type MulticlassView } from './multiclassView'
+
+export type { ChangeQuestion } from './classEntry'
 
 /** Uma classe da lista. */
 export interface ClassCatalogItem {
@@ -64,17 +66,11 @@ export interface ClassStepView {
    * As escolhas que a classe abre. No 1º nível de uma classe só (`flat`), cada uma com o título à
    * vista, como no protótipo; acima disso (`levels`), em seções que abrem e fecham, pelo nível.
    */
-  choices: { layout: 'flat' | 'levels'; blocks: ClassChoiceBlock[] }
+  choices: { layout: 'flat' | 'levels'; title: string; blocks: ClassChoiceBlock[] }
   /** O que trocar de classe apaga, por extenso (vazio: a troca não pergunta). */
   classLosses: string[]
-}
-
-/** A pergunta antes de uma troca que apaga escolhas. */
-export interface ChangeQuestion {
-  title: string
-  text: string
-  confirmLabel: string
-  cancelLabel: string
+  /** A multiclasse, do 2º nível em diante, com a classe escolhida. */
+  multiclass: MulticlassView | null
 }
 
 /** Quantos níveis adiante a etapa mostra em "Nos próximos níveis". */
@@ -84,24 +80,6 @@ const LATER_LEVELS = 4
 export function getClassCatalog(help: boolean): ClassCatalogItem[] {
   const items = CLASSES.map(cls => ({ id: cls.id, name: cls.name, line: cls.description, suggested: help && BEGINNER_CLASSES.has(cls.id) }))
   return help ? [...items.filter(item => item.suggested), ...items.filter(item => !item.suggested)] : items
-}
-
-/** A subclasse que conta no nível que se tem na classe: escolhida e já alcançada. */
-function reachedSubclass(cls: GameClass, subclassId: string | null, level: number): ClassSubclass | null {
-  if (!subclassId || level < cls.subclassLevel) return null
-  return getSubclass(cls, subclassId) ?? null
-}
-
-/** "conjura com Carisma; as magias se escolhem na etapa Magias", ou de quando começa a conjurar. */
-function describeSpellcasting(cls: GameClass, subclass: ClassSubclass | null, level: number): string | null {
-  const source = getSpellcastingSource(cls, subclass?.id)
-  if (!source) return null
-  const by = source.subclass ? ` pelo ${source.subclass.name},` : ''
-  const ability = ABILITY_LABELS[source.spellcasting.ability].long
-  const start = source.spellcasting.castingStartsAtLevel
-  return level >= start
-    ? `conjura${by} com ${ability}; as magias se escolhem na etapa ${CREATOR_STEP_LABELS.spells}`
-    : `conjura${by} com ${ability} a partir do ${start}º nível`
 }
 
 /** O "Você ganha": os pontos de vida, as resistências, as perícias, a subclasse, a magia e os incrementos. */
@@ -178,18 +156,6 @@ export interface DraftLoss {
   text: string
 }
 
-/** "as perícias e as ferramentas da classe": o que a classe abriu nas proficiências. */
-function describeProficiencyPicks(draft: CharacterDraft): string | null {
-  const { skills, tools, expertiseItems, subclassExtras: extras } = draft.classChoices
-  const kinds = [
-    (skills.length > 0 || expertiseItems.length > 0 || (extras.skills?.length ?? 0) > 0) && 'as perícias',
-    (tools.length > 0 || (extras.tools?.length ?? 0) > 0) && 'as ferramentas',
-    (extras.languages?.length ?? 0) > 0 && 'os idiomas',
-    extras.cantrip && 'o truque',
-  ].filter((kind): kind is string => typeof kind === 'string')
-  return kinds.length > 0 ? `${joinPt(kinds)} da classe` : null
-}
-
 /**
  * O que o `setClass` da store apaga e a pessoa veria sumir: as escolhas da classe, as magias, o
  * equipamento, os aprimoramentos e as classes adicionadas. Sem classe, a primeira escolha não apaga nada.
@@ -197,15 +163,7 @@ function describeProficiencyPicks(draft: CharacterDraft): string | null {
 export function getClassLosses(draft: CharacterDraft): DraftLoss[] {
   const cls = draft.class ? getClass(draft.class) : undefined
   if (!cls) return []
-  const { subclass, fightingStyle, progressionChoices } = draft.classChoices
-  const out: DraftLoss[] = []
-  const subclassName = subclass ? getSubclass(cls, subclass)?.name : undefined
-  if (subclassName) out.push({ key: 'classChoices', text: `a subclasse (${subclassName})` })
-  const style = FIGHTING_STYLES.find(item => item.id === fightingStyle)
-  if (style) out.push({ key: 'classChoices', text: `o Estilo de Luta (${style.name})` })
-  if (Object.values(progressionChoices).some(ids => ids.length > 0)) out.push({ key: 'classChoices', text: 'as escolhas por nível' })
-  const proficiencies = describeProficiencyPicks(draft)
-  if (proficiencies) out.push({ key: 'classChoices', text: proficiencies })
+  const out: DraftLoss[] = describeClassChoices(cls, draft.classChoices).map(text => ({ key: 'classChoices', text }))
   if (draft.spellChoices.cantrips.length + draft.spellChoices.spells.length > 0) out.push({ key: 'spellChoices', text: 'as magias escolhidas' })
   if (JSON.stringify(draft.equipment) !== JSON.stringify(EMPTY_EQUIPMENT_DRAFT)) out.push({ key: 'equipment', text: 'o equipamento escolhido' })
   if (draft.asiChoices.some(Boolean)) out.push({ key: 'asiChoices', text: 'os aprimoramentos' })
@@ -240,12 +198,19 @@ export function getClassStepView(draft: CharacterDraft, help: boolean): ClassSte
   const cls = draft.class ? getClass(draft.class) : undefined
   const level = getPrimaryLevel(draft)
   const blocks = cls ? getClassChoiceBlocks(draft, { cls, level, choices: draft.classChoices, spellChoices: draft.spellChoices }, help) : []
+  const multiclassed = draft.additionalClasses.length > 0
   return {
     classId: cls?.id ?? null,
     catalog: getClassCatalog(help),
     focus: getClassFocus(draft, help, new Set(blocks.map(block => block.title))),
-    choices: { layout: level === 1 && draft.additionalClasses.length === 0 ? 'flat' : 'levels', blocks },
+    choices: {
+      layout: level === 1 && !multiclassed ? 'flat' : 'levels',
+      // Com outra classe, cada uma tem as escolhas dela, e o título diz de quem são.
+      title: multiclassed && cls ? `Escolhas de ${cls.name} por nível` : 'Escolhas por nível',
+      blocks,
+    },
     classLosses: getClassLosses(draft).map(loss => loss.text),
+    multiclass: getMulticlassView(draft, help),
   }
 }
 

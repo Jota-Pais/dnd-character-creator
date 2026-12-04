@@ -502,7 +502,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `IconButton` | `.icon-btn` | 44 × 44, com `aria-label` obrigatório |
 | `LinkButton` | `.link` | Ação de texto em dourado ("Trocar de classe", "Alterar"), com 44 px de alvo |
 | `ToggleButton` | `.help-btn` | `aria-pressed`. A Ajuda é uma pílula que fica dourada quando ligada |
-| `CardButton` | `.opt` sem marcador | O cartão que age no toque, sem marcar nada: a folha "Novo personagem", com o emblema, o nome (o nome do botão) e a linha (a descrição) |
+| `CardButton` | `.opt` sem marcador | O cartão que age no toque, sem marcar nada: a folha "Novo personagem", com o emblema, o nome (o nome do botão) e a linha (a descrição), e a "Adicionar classe" da multiclasse |
 
 ### Campos
 
@@ -522,7 +522,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `ChoiceGroup` | `.group`, `.group-head`, `.counter` | <ul><li>O título do grupo e o contador: "escolha 2" em `warning`, "feito" em `success` e, com escolha a mais (a ficha antiga), "desmarque 1" em `warning`. Cheia com uma marcada que não vale (`needsChange`: o estilo repetido), "trocar".</li><li>As setas movem a escolha no grupo de rádio, como na WAI-ARIA. Onde marcar muda a tela (o catálogo que vira o escolhido, a seção que fecha ao se completar), elas só levam o foco (`activation="manual"`), e quem marca é o toque, o Enter ou o Espaço (WCAG 3.2.2).</li><li>A opção bloqueada diz o motivo à vista. Nas pílulas, o motivo repetido vem numa linha só, embaixo do grupo.</li><li>Cheia a escolha de caixa, `limitReason` bloqueia as livres com um motivo só, embaixo do título ("Já são 2: desmarque uma para trocar.").</li><li>Quando a etapa ou a seção já diz o que se escolhe, o grupo fica sem título à vista e leva o nome em `label`. Sem título, o contador não aparece (quem está em cima já diz o estado) e serve só ao `limitReason`.</li><li>A faixa da Ajuda ligada da escolha (`help`, um `Callout`) fica entre o título e as opções, como no protótipo.</li><li>A lista longa (as magias de todas as classes nos Segredos Mágicos) leva a busca em `toolbar`, logo antes das opções: as marcadas ficam no topo, e as achadas vêm depois, até um limite, com quantas faltam por extenso e a contagem numa região viva. Marcar não reordena a lista, para o foco não pular: as do topo só se refazem quando a busca muda.</li></ul> |
 | `ChoiceFocus` | `.focus-head` | O escolhido com "Trocar". "Trocar" volta à lista, com o foco no escolhido |
 | `CollapsibleChoice` | — | <ul><li>A escolha numa seção que abre e fecha: as escolhas por nível do criador ("3º nível · Arquétipo Marcial"). O botão é o título, com o estado do contador e, embaixo, o escolhido.</li><li>A que falta começa aberta, e a feita, fechada. Completar a escolha, ou trocar a marcada de uma já feita, fecha a seção e leva o foco ao botão dela; a que deixa de estar feita se abre. O foco também vai ao botão quando se perdeu: a troca confirmada num diálogo fecha a seção junto com ele, e o foco não volta à opção escondida.</li><li>Cheia com o que trocar (a opção sem o pré-requisito), o estado diz "trocar", e ela não fecha.</li><li>O grupo dentro dela vai sem título (`label`) e com `activation="manual"`.</li></ul> |
-| `Stepper` | o nível | "−", o número e "+", com `aria-label` em cada botão |
+| `Stepper` | o nível | "−", o número e "+", com `aria-label` em cada botão. No limite, o botão se apaga, e o motivo fica à vista ao lado ("Até 4 níveis: o Bardo fica com pelo menos 1.") |
 
 ### Conteúdo
 
@@ -642,6 +642,7 @@ O mapa das telas, os recipientes e a pilha do voltar estão em `docs/ux/arquitet
    - "Você ganha" (`GainList`);
    - as características;
    - os grupos de escolha que a opção abre (`ChoiceGroup`, com contador).
+   - Na etapa Classe, do 2º nível em diante, a seção "Multiclasse", antes das escolhas: a divisão dos níveis em uma frase, um cartão por classe adicionada (os níveis nela no `Stepper`, o pré-requisito, o que ela dá ao entrar e o "Remover") e o "Adicionar classe", que abre a folha com as outras classes. Cada classe tem as escolhas dela, com o nome no título ("Escolhas de Bardo por nível").
 4. **O rodapé** tem "Falta: …" em `warning` e, numa linha, "Voltar" (fantasma) e "Continuar" (dourado).
    - Na Revisão, o botão dourado é "Concluir ficha".
    - Para quem veio da Revisão, é "Voltar à Revisão".

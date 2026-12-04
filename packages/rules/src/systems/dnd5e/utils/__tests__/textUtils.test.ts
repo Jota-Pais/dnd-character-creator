@@ -19,4 +19,10 @@ describe('textUtils', () => {
     expect(joinPt(['fogo', 'frio'])).toBe('fogo e frio')
     expect(joinPt(['concussão', 'cortante', 'perfurante'])).toBe('concussão, cortante e perfurante')
   })
+
+  it('a lista com "ou" e com "nem"', () => {
+    expect(joinPt(['Força'], 'ou')).toBe('Força')
+    expect(joinPt(['Força', 'Destreza'], 'ou')).toBe('Força ou Destreza')
+    expect(joinPt(['Força', 'Destreza', 'Constituição'], 'nem')).toBe('Força, Destreza nem Constituição')
+  })
 })

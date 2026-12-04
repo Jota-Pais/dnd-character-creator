@@ -643,6 +643,7 @@ O mapa das telas, os recipientes e a pilha do voltar estão em `docs/ux/arquitet
    - as características;
    - os grupos de escolha que a opção abre (`ChoiceGroup`, com contador).
    - Na etapa Classe, do 2º nível em diante, a seção "Multiclasse", antes das escolhas: a divisão dos níveis em uma frase, um cartão por classe adicionada (os níveis nela no `Stepper`, o pré-requisito, o que ela dá ao entrar e o "Remover") e o "Adicionar classe", que abre a folha com as outras classes. Cada classe tem as escolhas dela, com o nome no título ("Escolhas de Bardo por nível").
+   - Na etapa Raça, embaixo do "Você ganha", a sub-raça, ou a "Variação" do humano, que vem com o Padrão marcado. Uma nota diz em que etapa ficam as escolhas que a raça abre: o bônus à escolha e o talento em Atributos; a perícia, a ferramenta e o idioma em Perícias e idiomas; o truque em Magias. Trocar de raça ou de sub-raça apaga essas escolhas, e a troca pergunta antes, com o que se perde. Com a Ajuda e a classe, cada raça e cada sub-raça diz o que soma nos atributos que a Construção Rápida da classe põe em primeiro e em segundo, com a página, e as que mais somam no primeiro ficam em destaque.
 4. **O rodapé** tem "Falta: …" em `warning` e, numa linha, "Voltar" (fantasma) e "Continuar" (dourado).
    - Na Revisão, o botão dourado é "Concluir ficha".
    - Para quem veio da Revisão, é "Voltar à Revisão".

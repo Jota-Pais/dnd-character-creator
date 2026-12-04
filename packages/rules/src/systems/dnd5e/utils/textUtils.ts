@@ -6,9 +6,12 @@ export function pluralize(n: number, singular: string, plural: string): string {
   return n === 1 ? singular : plural
 }
 
-/** Uma lista em português: "a", "a e b", "a, b e c". */
-export function joinPt(items: readonly string[]): string {
-  return items.length > 1 ? `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}` : items.join('')
+/**
+ * Uma lista em português: "a", "a e b", "a, b e c". Com outra conjunção, "Força ou Destreza" e "não
+ * aumenta Força, Destreza nem Constituição".
+ */
+export function joinPt(items: readonly string[], conjunction: 'e' | 'ou' | 'nem' = 'e'): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} ${conjunction} ${items[items.length - 1]}` : items.join('')
 }
 
 /** O número com a palavra concordando: "1 Dado de Vida", "3 Dados de Vida". */

@@ -7,6 +7,7 @@ import {
   getEffectiveSpeed,
   getEffectiveDarkvision,
   getEffectiveAbilityBonuses,
+  getAbilityChoiceOptions,
   getAvailableInnateSpells,
   getEffectiveInnateSpells,
   isRaceStepComplete,
@@ -150,6 +151,28 @@ describe('getEffectiveAbilityBonuses', () => {
     const bonuses = getEffectiveAbilityBonuses(dwarf, mountainDwarf, {})
     expect(bonuses).toContainEqual({ ability: 'CON', value: 2 })
     expect(bonuses).toContainEqual({ ability: 'STR', value: 2 })
+  })
+})
+
+describe('getAbilityChoiceOptions', () => {
+  const abilityChoice = (raceId: string, subraceId?: string) => {
+    const race = getRace(raceId)!
+    const subrace = subraceId ? getSubrace(race, subraceId)! : null
+    const choice = getAllChoices(race, subrace).find(c => c.kind === 'ability')
+    if (choice?.kind !== 'ability') throw new Error(`${raceId} sem bônus à escolha`)
+    return choice
+  }
+
+  it('o meio-elfo escolhe entre os outros cinco: o Carisma ele já aumenta em 2 (p. 39)', () => {
+    expect(getAbilityChoiceOptions(abilityChoice('half-elf'))).toEqual(['STR', 'DEX', 'CON', 'INT', 'WIS'])
+  })
+
+  it('o humano variante escolhe entre os seis', () => {
+    expect(getAbilityChoiceOptions(abilityChoice('human', 'variant-human'))).toEqual(['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'])
+  })
+
+  it('a escolha com lista fica com a lista', () => {
+    expect(getAbilityChoiceOptions({ kind: 'ability', count: 1, from: ['STR', 'CON'], value: 1 })).toEqual(['STR', 'CON'])
   })
 })
 

@@ -161,7 +161,8 @@ describe('a casca do criador novo', () => {
   })
 
   it('a Ajuda começa desligada e fica como a pessoa deixou, no aparelho', async () => {
-    openSheet(COMPLETE_DRAFT, 'race')
+    // Sem a raça, a etapa mostra a lista, que ganha a faixa da Ajuda ligada.
+    openSheet({ ...COMPLETE_DRAFT, race: null }, 'race')
     const { unmount } = render(<CreatorScreen />)
     const help = within(header()).getByRole('button', { name: 'Ajuda' })
     expect(help).toHaveAttribute('aria-pressed', 'false')

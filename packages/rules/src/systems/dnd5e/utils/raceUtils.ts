@@ -1,4 +1,4 @@
-import type { Race, Subrace, AbilityBonus, RaceChoice, AbilityChoice, GrantedProficiency, InnateSpell, RacialTrait } from '../types/race'
+import type { Race, Subrace, AbilityBonus, AbilityScore, RaceChoice, AbilityChoice, GrantedProficiency, InnateSpell, RacialTrait } from '../types/race'
 import type { RaceChoiceSelections } from '../types/character'
 import type { Spell } from '../types/spell'
 import racesData from '../data/races.json'
@@ -6,7 +6,7 @@ import toolsData from '../data/tools.json'
 // Dado bruto, não spellUtils: spellUtils → classUtils → raceUtils fecharia um ciclo de import.
 import spellsData from '../data/spells.json'
 import { getFeat } from './featUtils'
-import { ABILITY_LABELS, formatMeters } from './abilityScoreUtils'
+import { ABILITY_LABELS, ALL_ABILITY_SCORES, formatMeters } from './abilityScoreUtils'
 import { getDragonAncestor } from './dragonAncestors'
 import { getDamageType } from './damageTypes'
 
@@ -289,6 +289,17 @@ export function describeInnateSpellUsage(
     ? `, como magia de ${entry.castLevel}º nível`
     : ''
   return { limited: true, text: `1 uso por descanso longo${castAt}` }
+}
+
+/**
+ * Os atributos que podem receber o bônus à escolha da raça: a lista da escolha, todos, ou todos
+ * menos o Carisma, que o meio-elfo já aumenta em 2 ("outros dois valores de habilidade, à sua
+ * escolha, aumentam em 1", p. 39).
+ */
+export function getAbilityChoiceOptions(choice: AbilityChoice): AbilityScore[] {
+  if (choice.from === 'any') return [...ALL_ABILITY_SCORES]
+  if (choice.from === 'any-except-charisma') return ALL_ABILITY_SCORES.filter(ability => ability !== 'CHA')
+  return [...choice.from]
 }
 
 export function getEffectiveAbilityBonuses(

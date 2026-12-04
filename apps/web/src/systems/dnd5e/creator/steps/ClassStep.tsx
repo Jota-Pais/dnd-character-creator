@@ -3,7 +3,6 @@ import type { GameClass } from '@rpg/rules/systems/dnd5e/types/class'
 import { useCharacterStore } from '../../stores/characterStore'
 import {
   CLASSES,
-  CLASS_PRESENTATION,
   getClass,
   getSubclass,
   isActiveCaster,
@@ -11,6 +10,7 @@ import {
   getBaseClassFeaturesUpToLevel,
   getSubclassFeaturesUpToLevel,
 } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { CLASS_PRESENTATION } from '../../presentation/legacy'
 import { getPrimaryLevel } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { getEntrySpellcasting, getCantripsNeeded } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'

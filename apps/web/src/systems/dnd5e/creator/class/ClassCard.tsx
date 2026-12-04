@@ -1,5 +1,7 @@
 import type { GameClass } from '@rpg/rules/systems/dnd5e/types/class'
-import { CLASS_PRESENTATION, ROLES, isActiveCaster, getHpFormula } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { isActiveCaster, getHpFormula } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { CLASS_PRESENTATION, ROLES } from '../../presentation/legacy'
+import { BEGINNER_CLASSES } from '../../presentation/beginner'
 import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 
 type Props = {
@@ -64,7 +66,7 @@ export function ClassCard({ cls, selected, onSelect }: Props) {
                 {ROLES[r].emoji} {ROLES[r].label}
               </span>
             ))}
-            {presentation.beginnerFriendly && (
+            {BEGINNER_CLASSES.has(cls.id) && (
               <span
                 title={presentation.beginnerNote}
                 className="px-1.5 py-0.5 rounded text-xs font-semibold border bg-gold-500/10 text-gold-400 border-gold-500/40"

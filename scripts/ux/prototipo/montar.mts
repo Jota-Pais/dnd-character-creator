@@ -10,8 +10,10 @@
 // Saída: .ux/prototipo-grimorio.html (fora do git), a página que é publicada para o dono testar.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { CLASSES, CLASS_PRESENTATION, ROLES, FIGHTING_STYLES } from '../../../packages/rules/src/systems/dnd5e/utils/classUtils'
-import { RACES, RACE_PRESENTATION, SKILLS, LANGUAGES } from '../../../packages/rules/src/systems/dnd5e/utils/raceUtils'
+import { CLASSES, FIGHTING_STYLES } from '../../../packages/rules/src/systems/dnd5e/utils/classUtils'
+import { RACES, SKILLS, LANGUAGES } from '../../../packages/rules/src/systems/dnd5e/utils/raceUtils'
+// O selo "Boa para começar" é do app, não do livro: mora no site, não no motor.
+import { BEGINNER_CLASSES, BEGINNER_RACES } from '../../../apps/web/src/systems/dnd5e/presentation/beginner'
 import { BACKGROUNDS, getToolName, getToolsByCategory } from '../../../packages/rules/src/systems/dnd5e/utils/backgroundUtils'
 import { formatWeaponSummary, formatArmorSummary, DAMAGE_TYPE_PT } from '../../../packages/rules/src/systems/dnd5e/utils/weaponFormat'
 import * as eq from '../../../packages/rules/src/systems/dnd5e/utils/equipmentUtils'
@@ -22,19 +24,16 @@ import { contrastFailures, readTokens } from './cores.mts'
 type Loose = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const firstSentence = (text: string) => (text ?? '').split(/(?<=\.)\s/)[0]
 
-const classes = (CLASSES as Loose[]).map(c => {
-  const p: Loose = (CLASS_PRESENTATION as Loose)[c.id] ?? {}
-  return {
-    id: c.id, name: c.name, desc: firstSentence(c.description), hitDie: c.hitDie,
-    primary: c.primaryAbility, saves: c.savingThrows, skills: c.skillChoices,
-    subclassLevel: c.subclassLevel, caster: Boolean(c.isCaster),
-    beginner: Boolean(p.beginnerFriendly), roles: (p.roles ?? []).map((r: string) => (ROLES as Loose)[r]?.label).filter(Boolean),
-    styles: c.fightingStyleGrant ? { level: c.fightingStyleGrant.level, ids: c.fightingStyleGrant.styles } : null,
-    // O que a classe ganha do 1º ao 5º nível, com a primeira frase do texto do app.
-    features: ((progressionFeatures as Loose).classes[c.id] ?? []).filter((f: Loose) => f.level <= 5)
-      .map((f: Loose) => ({ level: f.level, name: f.name, summary: firstSentence(f.description) })),
-  }
-})
+const classes = (CLASSES as Loose[]).map(c => ({
+  id: c.id, name: c.name, desc: firstSentence(c.description), hitDie: c.hitDie,
+  primary: c.primaryAbility, saves: c.savingThrows, skills: c.skillChoices,
+  subclassLevel: c.subclassLevel, caster: Boolean(c.isCaster),
+  beginner: BEGINNER_CLASSES.has(c.id),
+  styles: c.fightingStyleGrant ? { level: c.fightingStyleGrant.level, ids: c.fightingStyleGrant.styles } : null,
+  // O que a classe ganha do 1º ao 5º nível, com a primeira frase do texto do app.
+  features: ((progressionFeatures as Loose).classes[c.id] ?? []).filter((f: Loose) => f.level <= 5)
+    .map((f: Loose) => ({ level: f.level, name: f.name, summary: firstSentence(f.description) })),
+}))
 const fightingStyles = (FIGHTING_STYLES as Loose[]).map(s => ({ id: s.id, name: s.name, desc: s.description }))
 // A escolha da raça: o quanto, o de onde ("any", "any-except-charisma" ou a lista de ferramentas, já com o nome) e o valor.
 const raceChoice = (ch: Loose) => ({
@@ -49,7 +48,7 @@ const granted = (part: Loose) => ({
 const races = (RACES as Loose[]).map(r => ({
   id: r.id, name: r.name, desc: firstSentence(r.description), size: r.size, speed: r.speed, darkvision: r.darkvision,
   bonuses: r.abilityBonuses, choices: (r.choices ?? []).map(raceChoice), languages: r.grantedLanguages ?? [], ...granted(r),
-  beginner: Boolean((RACE_PRESENTATION as Loose)[r.id]?.beginnerFriendly),
+  beginner: BEGINNER_RACES.has(r.id),
   baseOption: r.baseOption ? { name: r.baseOption.name ?? null } : null,
   traits: (r.traits ?? []).map((t: Loose) => ({ name: t.name, summary: firstSentence(t.description) })),
   subraces: (r.subraces ?? []).map((s: Loose) => ({

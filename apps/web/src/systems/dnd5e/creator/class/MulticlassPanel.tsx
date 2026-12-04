@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import { useCharacterStore } from '../../stores/characterStore'
-import { CLASSES, getClass, CLASS_PRESENTATION } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { CLASSES, getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { CLASS_PRESENTATION } from '../../presentation/legacy'
 import {
   getPrimaryLevel,
   getAdditionalLevelsUsed,

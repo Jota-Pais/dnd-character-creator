@@ -12,9 +12,9 @@ import {
   getEffectiveTraits,
   getRaceGrantedToolNames,
   requiresSubrace,
-  RACE_PRESENTATION,
   LANGUAGES,
 } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
+import { RACE_PRESENTATION } from '../../presentation/legacy'
 import {
   getExcludedSkills, getExcludedTools, getExcludedLanguages, getRepeatedProficiencyNotes,
 } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'

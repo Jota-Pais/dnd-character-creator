@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useCharacterStore } from '../../stores/characterStore'
 import {
   BACKGROUNDS,
-  BACKGROUND_PRESENTATION,
   getBackground,
   getSkillName,
   getToolName,
   getBackgroundItemChoices,
 } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
+import { BACKGROUND_PRESENTATION } from '../../presentation/legacy'
 import {
   getExcludedTools,
   getExcludedLanguages,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCharacterStore } from '../../stores/characterStore'
-import { getClass, CLASS_PRESENTATION } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
+import { CLASS_PRESENTATION } from '../../presentation/legacy'
 import { getBackground, resolveBackgroundItems } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import {
   getItemName, getShopCatalog, getPurchasesTotalCopper,

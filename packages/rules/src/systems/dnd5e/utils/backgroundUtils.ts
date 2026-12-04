@@ -41,27 +41,6 @@ export const TOOL_CHOICE_LABEL: Record<string, string> = {
   'gaming-set': 'Conjunto de Jogos',
 }
 
-export type BackgroundPresentation = {
-  emoji: string
-  accent: string
-}
-
-export const BACKGROUND_PRESENTATION: Record<string, BackgroundPresentation> = {
-  acolyte:        { emoji: '🕊️', accent: '#93c5fd' },
-  'guild-artisan': { emoji: '⚒️', accent: '#fb923c' },
-  entertainer:    { emoji: '🎭', accent: '#e879f9' },
-  charlatan:      { emoji: '🃏', accent: '#f43f5e' },
-  criminal:       { emoji: '🗡️', accent: '#94a3b8' },
-  hermit:         { emoji: '🌙', accent: '#6ee7b7' },
-  outlander:      { emoji: '🌲', accent: '#86efac' },
-  'folk-hero':    { emoji: '🛡️', accent: '#60a5fa' },
-  sailor:         { emoji: '⚓', accent: '#38bdf8' },
-  noble:          { emoji: '👑', accent: '#d4900a' },
-  urchin:         { emoji: '🏚️', accent: '#a8a29e' },
-  sage:           { emoji: '📚', accent: '#818cf8' },
-  soldier:        { emoji: '⚔️', accent: '#ef4444' },
-}
-
 export function isBackgroundStepComplete(
   background: Background | null,
   choices: BackgroundChoiceSelections,

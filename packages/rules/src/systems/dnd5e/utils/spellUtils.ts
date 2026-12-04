@@ -1150,25 +1150,3 @@ export function isSpellStepComplete(
 
   return true
 }
-
-export const SCHOOL_COLORS: Record<string, string> = {
-  abjuração:   '#2e86c1',
-  adivinhação: '#8e44ad',
-  conjuração:  '#1e8449',
-  encantamento:'#c0392b',
-  evocação:    '#d35400',
-  ilusão:      '#7d3c98',
-  necromancia: '#2c3e50',
-  transmutação:'#b7770d',
-}
-
-export const SCHOOL_EMOJI: Record<string, string> = {
-  abjuração:   '🛡️',
-  adivinhação: '🔮',
-  conjuração:  '🌀',
-  encantamento:'💫',
-  evocação:    '✨',
-  ilusão:      '👁️',
-  necromancia: '💀',
-  transmutação:'⚗️',
-}

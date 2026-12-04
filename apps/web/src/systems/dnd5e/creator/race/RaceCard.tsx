@@ -1,6 +1,7 @@
 import type { Race } from '@rpg/rules/systems/dnd5e/types/race'
 import { ABILITY_LABELS, formatBonus, formatMeters, formatSpeed } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import { RACE_PRESENTATION } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
+import { RACE_PRESENTATION } from '../../presentation/legacy'
+import { BEGINNER_RACES } from '../../presentation/beginner'
 
 type Props = {
   race: Race
@@ -46,7 +47,7 @@ export function RaceCard({ race, selected, onSelect }: Props) {
           )}
         </div>
 
-        {presentation?.beginnerFriendly && (
+        {BEGINNER_RACES.has(race.id) && (
           <div className="mb-2">
             <span
               title={presentation.beginnerNote}

@@ -1,13 +1,14 @@
 import { useCharacterStore } from '../../stores/characterStore'
 import {
   getRace, getSubrace,
-  getEffectiveDarkvision, RACE_PRESENTATION, getEffectiveTraitsWithChoices,
+  getEffectiveDarkvision, getEffectiveTraitsWithChoices,
   describeInnateSpellUsage,
 } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { getFinalAbilityScores, getCharacterFeats, getSheetClassFeatures } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { RuleText } from '../common/RuleText'
+import { BACKGROUND_PRESENTATION, CLASS_PRESENTATION, RACE_PRESENTATION, SCHOOL_EMOJI } from '../../presentation/legacy'
 import {
-  getClass, CLASS_PRESENTATION,
+  getClass,
 } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import {
   allClassEntries, formatClassLevelLabel,
@@ -16,7 +17,7 @@ import {
   describeResource, groupResourcesBySource, resourceGroupsNeedLabels, resourceSourceLabel,
 } from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
 import {
-  getBackground, BACKGROUND_PRESENTATION, getToolName, SKILLS,
+  getBackground, getToolName, SKILLS,
   getBackgroundDetailPrompt, ROLEPLAY_FIELDS,
 } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import {
@@ -51,7 +52,6 @@ import {
   getCombinedSpellSlots,
   getPactSlots,
   getCasterEntries,
-  SCHOOL_EMOJI,
   describeCastingAids,
   getSpellChoiceOverflows,
   getSecretSpellGroups,

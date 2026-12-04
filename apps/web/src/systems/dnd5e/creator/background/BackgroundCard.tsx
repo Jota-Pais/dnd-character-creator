@@ -1,5 +1,6 @@
 import type { Background } from '@rpg/rules/systems/dnd5e/types/background'
-import { BACKGROUND_PRESENTATION, getSkillName, TOOL_CHOICE_LABEL } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
+import { getSkillName, TOOL_CHOICE_LABEL } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
+import { BACKGROUND_PRESENTATION } from '../../presentation/legacy'
 
 type Props = {
   background: Background

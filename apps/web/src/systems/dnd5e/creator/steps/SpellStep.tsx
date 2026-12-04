@@ -5,6 +5,7 @@ import { getPrimaryLevel } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { InfoTooltip } from '../common/InfoTooltip'
 import { StepNav } from '../../../../core/ui/wizard/StepNav'
 import { RuleText } from '../common/RuleText'
+import { SCHOOL_COLORS, SCHOOL_EMOJI } from '../../presentation/legacy'
 import {
   getSpell,
   getCantrips,
@@ -26,8 +27,6 @@ import {
   getSpellCardNotes,
   formatRepeatedSpell,
   type RepeatedSpell,
-  SCHOOL_COLORS,
-  SCHOOL_EMOJI,
   type CasterEntry,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { calculateModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'

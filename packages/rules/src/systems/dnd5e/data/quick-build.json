@@ -1,0 +1,136 @@
+[
+  {
+    "classId": "barbarian",
+    "page": 47,
+    "bookLines": [3609, 3613],
+    "highest": [{ "ability": "STR" }],
+    "second": [{ "ability": "CON" }],
+    "background": "outlander",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "bard",
+    "page": 52,
+    "bookLines": [4012, 4020],
+    "highest": [{ "ability": "CHA" }],
+    "second": [{ "ability": "DEX" }],
+    "background": "entertainer",
+    "cantrips": ["dancing-lights", "vicious-mockery"],
+    "spells": ["charm-person", "detect-magic", "healing-word", "thunderwave"]
+  },
+  {
+    "classId": "warlock",
+    "page": 57,
+    "bookLines": [4471, 4478],
+    "highest": [{ "ability": "CHA" }],
+    "second": [{ "ability": "CON" }],
+    "background": "charlatan",
+    "cantrips": ["eldritch-blast", "chill-touch"],
+    "spells": ["charm-person", "witch-bolt"]
+  },
+  {
+    "classId": "cleric",
+    "page": 64,
+    "bookLines": [5208, 5212],
+    "highest": [{ "ability": "WIS" }],
+    "second": [{ "ability": "STR" }, { "ability": "CON" }],
+    "background": "acolyte",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "druid",
+    "page": 72,
+    "bookLines": [6016, 6020],
+    "highest": [{ "ability": "WIS" }],
+    "second": [{ "ability": "CON" }],
+    "background": "hermit",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "sorcerer",
+    "page": 78,
+    "bookLines": [6604, 6611],
+    "highest": [{ "ability": "CHA" }],
+    "second": [{ "ability": "CON" }],
+    "background": "hermit",
+    "cantrips": ["light", "prestidigitation", "ray-of-frost", "shocking-grasp"],
+    "spells": ["shield", "magic-missile"]
+  },
+  {
+    "classId": "fighter",
+    "page": 84,
+    "bookLines": [7186, 7194],
+    "highest": [
+      { "ability": "STR", "when": "armas corpo-a-corpo" },
+      { "ability": "DEX", "when": "arquearia (ou em armas de acuidade)" }
+    ],
+    "second": [
+      { "ability": "CON" },
+      { "ability": "INT", "when": "se você planeja adotar o arquétipo marcial Cavaleiro Arcano", "subclass": "eldritch-knight" }
+    ],
+    "background": "soldier",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "rogue",
+    "page": 90,
+    "bookLines": [7780, 7789],
+    "highest": [{ "ability": "DEX" }],
+    "second": [
+      { "ability": "INT", "when": "se quiser se sobressair em Investigação ou planeja adquirir o arquétipo de Trapaceiro Arcano" },
+      { "ability": "CHA", "when": "se planeja enfatizar enganação e interação social" }
+    ],
+    "background": "charlatan",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "wizard",
+    "page": 95,
+    "bookLines": [8275, 8286],
+    "highest": [{ "ability": "INT" }],
+    "second": [
+      { "ability": "CON" },
+      { "ability": "DEX" },
+      { "ability": "CHA", "when": "se você planeja se unir à Escola de Encantamento", "subclass": "enchantment" }
+    ],
+    "background": "sage",
+    "cantrips": ["light", "ray-of-frost"],
+    "spells": ["mage-armor", "charm-person", "burning-hands", "magic-missile", "feather-fall", "sleep"]
+  },
+  {
+    "classId": "monk",
+    "page": 103,
+    "bookLines": [9124, 9128],
+    "highest": [{ "ability": "DEX" }],
+    "second": [{ "ability": "WIS" }],
+    "background": "hermit",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "paladin",
+    "page": 109,
+    "bookLines": [9769, 9773],
+    "highest": [{ "ability": "STR" }],
+    "second": [{ "ability": "CHA" }],
+    "background": "noble",
+    "cantrips": [],
+    "spells": []
+  },
+  {
+    "classId": "ranger",
+    "page": 116,
+    "bookLines": [10463, 10469],
+    "highest": [{ "ability": "DEX" }],
+    "second": [{ "ability": "WIS" }],
+    "note": "Alguns patrulheiros que se focam no combate com duas armas deixam a Força maior que a Destreza.",
+    "background": "outlander",
+    "cantrips": [],
+    "spells": []
+  }
+]

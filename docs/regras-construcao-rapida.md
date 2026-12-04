@@ -1,6 +1,8 @@
 # Construção Rápida (PHB 2014) e o equivalente no Ordem Paranormal
 
-> Digitalizado em 2026-11-26 para a Fase A do redesenho (passo A3; ver "Redesenho em curso" no CLAUDE.md). É a base da hipótese C1, a criação **Rápida**: o que ela preenche sozinho tem de vir do livro, nunca de uma recomendação inventada. Os dados (`packages/rules`) só recebem este conteúdo na construção (etapa C4), com teste contra este documento.
+> Digitalizado em 2026-11-26 para a Fase A do redesenho (passo A3; ver "Redesenho em curso" no CLAUDE.md). Era a base da hipótese C1, a criação **Rápida**, que o dono descartou na pesquisa (`docs/ux/pesquisa.md`, seção 4): o que a Ajuda sugere tem de vir do livro, nunca de uma recomendação inventada.
+>
+> Desde 2026-12-04 (etapa C4), os dados seguem este documento: `packages/rules/src/systems/dnd5e/data/quick-build.json`, lidos por `utils/quickBuild.ts`. O teste `utils/__tests__/quickBuild.test.ts` confere a tabela e o texto de cada classe.
 >
 > Fonte: `docs/_book-extracts/dnd-phb.txt`. A página impressa segue a regra do CLAUDE.md: o número da linha logo depois do marcador `===== PAGINA N =====`, que até o marcador 188 vale N + 1.
 
@@ -14,7 +16,7 @@
 | Classe | Pág. | Linhas | Maior atributo | Segundo | Antecedente | Truques | Magias de 1º nível |
 |---|---|---|---|---|---|---|---|
 | Bárbaro | 47 | 3609-3613 | Força | Constituição | forasteiro | — | — |
-| Bardo | 52 | 4012-4019 | Carisma | Destreza | artista | globos de luz, zombaria viciosa | enfeitiçar pessoa, detectar magia, palavra curativa, onda trovejante |
+| Bardo | 52 | 4012-4020 | Carisma | Destreza | artista | globos de luz, zombaria viciosa | enfeitiçar pessoa, detectar magia, palavra curativa, onda trovejante |
 | Bruxo | 57 | 4471-4478 | Carisma | Constituição | charlatão | rajada mística, toque arrepiante | enfeitiçar pessoa, raio de bruxa |
 | Clérigo | 64 | 5208-5212 | Sabedoria | Força **ou** Constituição | acólito | — (não sugere) | — (não sugere) |
 | Druida | 72 | 6016-6020 | Sabedoria | Constituição | eremita | — (não sugere) | — (não sugere) |
@@ -23,10 +25,14 @@
 | Ladino | 90 | 7780-7789 | Destreza | Inteligência (Investigação, Trapaceiro Arcano) **ou** Carisma (enganação, interação social) | charlatão | — | — |
 | Mago | 95 | 8275-8286 | Inteligência | Constituição **ou** Destreza; Carisma para a Escola de Encantamento | sábio | luz, raio de gelo | grimório: armadura arcana, enfeitiçar pessoa, mãos flamejantes, mísseis mágicos, queda suave, sono |
 | Monge | 103 | 9124-9128 | Destreza | Sabedoria | eremita | — | — |
-| Paladino | 109 | 9770-9774 | Força | Carisma | nobre | — | — |
-| Patrulheiro | 116 | 10464-10469 | Destreza | Sabedoria (alguns, no combate com duas armas, deixam a Força maior que a Destreza) | forasteiro | — | — |
+| Paladino | 109 | 9769-9773 | Força | Carisma | nobre | — | — |
+| Patrulheiro | 116 | 10463-10469 | Destreza | Sabedoria (alguns, no combate com duas armas, deixam a Força maior que a Destreza) | forasteiro | — | — |
 
 A linha do paladino não traz o número da página logo depois do marcador (o extract emenda a tabela da classe); vale a regra N + 1 do marcador 108, e o marcador 107 confirma (108).
+
+As linhas vão do título "CONSTRUÇÃO RÁPIDA" até o fim do texto. Três faixas foram corrigidas na conferência de 2026-12-04:
+- o bardo terminava uma linha antes, no meio das magias;
+- o paladino e o patrulheiro começavam uma linha depois do título, e o paladino incluía o título seguinte.
 
 ## Texto de cada classe
 
@@ -38,7 +44,7 @@ A linha do paladino não traz o número da página logo depois do marcador (o ex
 - **Feiticeiro (p. 78).** "Primeiro, coloque seu valor de habilidade mais alto em Carisma, seguido de Constituição. Segundo, escolha o antecedente eremita. Terceiro, escolha os truques luz, prestidigitação, raio de gelo e toque chocante, além das seguintes magias de 1° nível: escudo arcano e mísseis mágicos."
 - **Guerreiro (p. 84).** "Primeiro, coloque seu valor de habilidade mais alto em Força ou Destreza, a depender de se você quer se focar em armas corpo-a-corpo ou em arquearia (ou em armas de acuidade). Seu próximo valor mais alto deveria ser em Constituição ou Inteligência, se você planeja adotar o arquétipo marcial Cavaleiro Arcano. Segundo, escolha o antecedente soldado."
 - **Ladino (p. 90).** "Primeiro, coloque seu valor de habilidade mais alto em Destreza. Depois, faça Inteligência seu segundo mais alto se quiser se sobressair em Investigação ou planeja adquirir o arquétipo de Trapaceiro Arcano. Escolha Carisma, no entanto, se planeja enfatizar enganação e interação social. Segundo, escolha o antecedente charlatão."
-- **Mago (p. 95).** "Primeiro, coloque seu valor de habilidade mais alto em Inteligência, seguido por Constituição ou Destreza. Se você planeja se unir a Escola de Encantamento, faça com que Carisma seja seu próximo melhor valor. Segundo, escolha o antecedente sábio. Terceiro, escolha os truques luz e raio de gelo, além de adicionar as seguintes magias de 1º nível ao seu grimório: armadura arcana, enfeitiçar pessoas, mãos flamejantes, mísseis mágicos, queda suave e sono."
+- **Mago (p. 95).** "Primeiro, coloque seu valor de habilidade mais alto em Inteligência, seguido por Constituição ou Destreza. Se você planeja se unir à Escola de Encantamento, faça com que Carisma seja seu próximo melhor valor. Segundo, escolha o antecedente sábio. Terceiro, escolha os truques luz e raio de gelo, além de adicionar as seguintes magias de 1º nível ao seu grimório: armadura arcana, enfeitiçar pessoas, mãos flamejantes, mísseis mágicos, queda suave e sono."
 - **Monge (p. 103).** "Primeiro, coloque seu valor de habilidade mais alto em Destreza, seguido de Sabedoria. Segundo, escolha o antecedente eremita."
 - **Paladino (p. 109).** "Primeiro, Força deve ser seu valor de habilidade mais alto, seguido por Carisma. Segundo, escolha o antecedente nobre."
 - **Patrulheiro (p. 116).** "Primeiro, coloque seu valor de habilidade mais alto em Destreza, seguido de Sabedoria. (Alguns patrulheiros que se focam no combate com duas armas deixam a Força maior que a Destreza.) Segundo, escolha o antecedente forasteiro."
@@ -60,6 +66,7 @@ A linha do paladino não traz o número da página logo depois do marcador (o ex
 
 - **Feiticeiro:** o extract diz "misseis mágicos"; o texto acima já traz o acento ("mísseis"). É correção de ortografia, sem efeito de regra, permitida pelo CLAUDE.md.
 - **Mago:** "enfeitiçar pessoas", no plural, é a magia Enfeitiçar Pessoa (`charm-person`).
+- **Mago:** o extract diz "se unir a Escola de Encantamento"; o texto acima e os dados já trazem a crase ("à Escola"). É correção de ortografia, e o teste prende a forma errada fora dos dados.
 
 ## O que a Construção Rápida não cobre
 

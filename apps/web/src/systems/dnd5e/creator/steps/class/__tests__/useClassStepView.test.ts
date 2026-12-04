@@ -3,10 +3,10 @@ import { EMPTY_DRAFT, type CharacterDraft, type ClassChoiceSelections, type Clas
 import { CLASSES, getClass, getSubclass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { BEGINNER_CLASSES } from '../../../../presentation/beginner'
+import { describeChoiceChange } from '../../common/changeQuestion'
 import { useCharacterStore } from '../../../../stores/characterStore'
 import { STYLE_HELP, getSubclassLosses, isBlockPending, type ClassChoiceBlock } from '../classChoiceBlocks'
 import {
-  describeChoiceChange,
   describeClassChange,
   getClassCatalog,
   getClassGains,

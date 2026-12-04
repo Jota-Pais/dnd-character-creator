@@ -21,10 +21,9 @@ import { BEGINNER_CLASSES } from '../../../presentation/beginner'
 import { useCharacterStore } from '../../../stores/characterStore'
 import { firstSentence } from '../common/text'
 import { getClassChoiceBlocks, type ClassChoiceBlock } from './classChoiceBlocks'
-import { describeClassChoices, describeSpellcasting, reachedSubclass, type ChangeQuestion } from './classEntry'
+import type { ChangeQuestion } from '../common/changeQuestion'
+import { describeClassChoices, describeSpellcasting, reachedSubclass } from './classEntry'
 import { getMulticlassView, type MulticlassView } from './multiclassView'
-
-export type { ChangeQuestion } from './classEntry'
 
 /** Uma classe da lista. */
 export interface ClassCatalogItem {
@@ -179,16 +178,6 @@ export function describeClassChange(from: string, to: string, losses: readonly s
   return {
     title: `Trocar ${from} por ${to}?`,
     text: `Trocar de classe apaga o que depende dela: ${joinPt(losses)}.`,
-    confirmLabel: `Trocar por ${to}`,
-    cancelLabel: `Manter ${from}`,
-  }
-}
-
-/** A pergunta antes de trocar uma escolha que apaga outras (a subclasse com escolhas feitas). */
-export function describeChoiceChange(from: string, to: string, losses: readonly string[]): ChangeQuestion {
-  return {
-    title: `Trocar ${from} por ${to}?`,
-    text: `A troca apaga o que dependia da escolha anterior: ${joinPt(losses)}.`,
     confirmLabel: `Trocar por ${to}`,
     cancelLabel: `Manter ${from}`,
   }

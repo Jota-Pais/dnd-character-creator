@@ -5,14 +5,6 @@ import { FIGHTING_STYLES, getSpellcastingSource, getSubclass } from '@rpg/rules/
 import { CREATOR_STEP_LABELS } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 
-/** A pergunta antes de uma troca que apaga escolhas. */
-export interface ChangeQuestion {
-  title: string
-  text: string
-  confirmLabel: string
-  cancelLabel: string
-}
-
 /** A subclasse que conta no nível que se tem na classe: escolhida e já alcançada. */
 export function reachedSubclass(cls: GameClass, subclassId: string | null, level: number): ClassSubclass | null {
   if (!subclassId || level < cls.subclassLevel) return null

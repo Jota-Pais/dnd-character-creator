@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useCharacterStore } from '../../../stores/characterStore'
+import { describeChoiceChange, type ChangeQuestion } from '../common/changeQuestion'
 import type { StepBodyProps } from '../types'
 import { AddClassSheet } from './AddClassSheet'
 import { ClassCatalog } from './ClassCatalog'
@@ -10,7 +11,7 @@ import { ClassFocus } from './ClassFocus'
 import type { ClassChoiceBlock } from './classChoiceBlocks'
 import { MulticlassSection } from './MulticlassSection'
 import { describeAddedLevelChange, describeRemoveClass, type AddedClassView } from './multiclassView'
-import { describeChoiceChange, describeClassChange, useClassStepView, type ChangeQuestion } from './useClassStepView'
+import { describeClassChange, useClassStepView } from './useClassStepView'
 
 /** A troca que espera o "sim" do diálogo. */
 interface AskedChange {

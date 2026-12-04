@@ -658,6 +658,13 @@ O mapa das telas, os recipientes e a pilha do voltar estão em `docs/ux/arquitet
        - O talento vem da lista, com a busca. Escolhido, mostra só ele: o texto inteiro, o "Trocar de talento", o +1 (em texto quando é de um atributo só) e as escolhas que ele abre aqui (as armas do Mestre de Armas, as manobras do Adepto Marcial e o tipo de dano do Adepto Elemental). As de outra etapa ficam numa nota.
        - O talento que outro espaço já tem fica apagado na lista, com onde ele está. O repetido (a ficha antiga) pede a troca, com o motivo e o "Escolher outro talento".
      - Com a Ajuda e a classe, a faixa diz onde a Construção Rápida põe os dois maiores valores, com a página; no arranjo e na rolagem, um botão por combinação do livro, com a condição dele embaixo, põe os dois sem apagar o resto. No bônus da raça, os atributos da Construção Rápida ficam em destaque.
+   - A etapa Perícias e idiomas também não tem catálogo: junta o que a classe, a raça, o antecedente e os talentos dão, e cada escolha continua gravada na fonte dela. Sem a classe ou o antecedente, ela só diz o que falta, com o botão até lá.
+     - Em cima, o "Você já tem", em texto: o fixo de cada tipo, com quem dá.
+     - Embaixo, cada escolha numa seção que abre e fecha (`CollapsibleChoice`), com o dono no título ("Perícias da classe (Guerreiro)"), na ordem da ficha: as classes (as perícias, a ferramenta, as da subclasse e a Especialização), a raça e o talento dela, o antecedente e os talentos dos incrementos.
+     - As opções vêm em pílulas: as perícias pelo nome, as ferramentas por tipo e os idiomas padrões antes dos exóticos. O que outra fonte já dá não aparece, e uma nota diz quem dá. A marcada que não vale (a repetida, a fora da lista, a Especialização sem a proficiência) fica marcada, com o motivo, e a seção diz "trocar".
+     - A de 1 troca a marcada pela tocada; a de N, e a de 1 com marcadas a mais, para no limite, com o motivo.
+     - A perícia ou a ferramenta fixa repetida abre a substituta do antecedente (p. 127): aberta, opcional e sem contador.
+     - Com a Ajuda e os atributos, o bônus de cada perícia fica ao lado do nome (o dobrado, na Especialização), com as de bônus mais alto em destaque; nos idiomas, quem os fala.
 4. **O rodapé** tem "Falta: …" em `warning` e, numa linha, "Voltar" (fantasma) e "Continuar" (dourado).
    - Na Revisão, o botão dourado é "Concluir ficha".
    - Para quem veio da Revisão, é "Voltar à Revisão".

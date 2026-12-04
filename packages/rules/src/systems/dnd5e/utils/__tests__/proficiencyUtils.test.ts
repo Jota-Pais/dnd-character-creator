@@ -392,6 +392,26 @@ describe('idiomas exóticos (p. 125)', () => {
     expect(isExoticLanguage('nao-existe')).toBe(false)
   })
 
+  // A digitalização da p. 125 em `docs/regras-idiomas.md`: "| Idioma | Falado por | Alfabeto |",
+  // uma tabela por seção. O "Falado por" é o que a Ajuda do criador mostra.
+  it('as duas tabelas, com quem fala cada idioma, iguais à digitalização', () => {
+    const doc = Object.values(import.meta.glob<string>('../../../../../../../docs/regras-idiomas.md', {
+      query: '?raw', import: 'default', eager: true,
+    }))[0] ?? ''
+    const table = (title: string) => (doc.split(`## ${title}`)[1]?.split('\n## ')[0] ?? '')
+      .split(/\r?\n/)
+      .filter(line => line.startsWith('| ') && !line.startsWith('| Idioma'))
+      .map(line => line.split('|').slice(1, 3).map(cell => cell.trim()))
+      .map(([name, spokenBy]) => ({ name, spokenBy }))
+    const data = (exotic: boolean) => LANGUAGES.filter(l => l.exotic === exotic).map(l => ({ name: l.name, spokenBy: l.spokenBy }))
+    const byName = (rows: { name: string }[]) => [...rows].sort((a, b) => a.name.localeCompare(b.name))
+
+    expect(table('Idiomas Padrão')).toHaveLength(8)
+    expect(table('Idiomas Exóticos')).toHaveLength(8)
+    expect(byName(data(false))).toEqual(byName(table('Idiomas Padrão')))
+    expect(byName(data(true))).toEqual(byName(table('Idiomas Exóticos')))
+  })
+
   it('humano que escolhe Dracônico na raça: exótico escolhido', () => {
     const d = draft({ race: 'human', subrace: 'variant-human', raceChoices: { languages: ['draconic'] } })
     expect(getChosenExoticLanguages(d)).toEqual(['draconic'])

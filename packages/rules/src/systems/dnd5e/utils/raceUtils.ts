@@ -82,6 +82,8 @@ export const SKILLS = [
 export type Language = {
   id: string
   name: string
+  /** A coluna "Falado por" das tabelas de idiomas (p. 125): o que a Ajuda do criador mostra. */
+  spokenBy: string
   /**
    * Da tabela Idiomas Exóticos (p. 125): só se escolhe com a permissão do Mestre. Os da tabela
    * Idiomas Padrão são a escolha livre. Os ids são estáveis; os nomes seguem o livro em pt-BR.
@@ -89,25 +91,26 @@ export type Language = {
   exotic: boolean
 }
 
+/** As duas tabelas da p. 125, digitalizadas em `docs/regras-idiomas.md`. */
 export const LANGUAGES: readonly Language[] = [
   // Idiomas Padrão (p. 125)
-  { id: 'common', name: 'Comum', exotic: false },
-  { id: 'dwarvish', name: 'Anão', exotic: false },
-  { id: 'elvish', name: 'Élfico', exotic: false },
-  { id: 'giant', name: 'Gigante', exotic: false },
-  { id: 'gnomish', name: 'Gnômico', exotic: false },
-  { id: 'goblin', name: 'Goblin', exotic: false },
-  { id: 'halfling', name: 'Halfling', exotic: false },
-  { id: 'orc', name: 'Orc', exotic: false },
+  { id: 'common', name: 'Comum', spokenBy: 'Humanos', exotic: false },
+  { id: 'dwarvish', name: 'Anão', spokenBy: 'Anões', exotic: false },
+  { id: 'elvish', name: 'Élfico', spokenBy: 'Elfos', exotic: false },
+  { id: 'giant', name: 'Gigante', spokenBy: 'Ogros, gigantes', exotic: false },
+  { id: 'gnomish', name: 'Gnômico', spokenBy: 'Gnomos', exotic: false },
+  { id: 'goblin', name: 'Goblin', spokenBy: 'Goblinoides', exotic: false },
+  { id: 'halfling', name: 'Halfling', spokenBy: 'Halflings', exotic: false },
+  { id: 'orc', name: 'Orc', spokenBy: 'Orcs', exotic: false },
   // Idiomas Exóticos (p. 125)
-  { id: 'abyssal', name: 'Abissal', exotic: true },
-  { id: 'celestial', name: 'Celestial', exotic: true },
-  { id: 'deep-speech', name: 'Dialeto Subterrâneo', exotic: true },
-  { id: 'draconic', name: 'Dracônico', exotic: true },
-  { id: 'infernal', name: 'Infernal', exotic: true },
-  { id: 'primordial', name: 'Primordial', exotic: true },
-  { id: 'sylvan', name: 'Silvestre', exotic: true },
-  { id: 'undercommon', name: 'Subcomum', exotic: true },
+  { id: 'abyssal', name: 'Abissal', spokenBy: 'Demônios', exotic: true },
+  { id: 'celestial', name: 'Celestial', spokenBy: 'Celestiais', exotic: true },
+  { id: 'deep-speech', name: 'Dialeto Subterrâneo', spokenBy: 'Devoradores de mente, observadores', exotic: true },
+  { id: 'draconic', name: 'Dracônico', spokenBy: 'Dragões, draconatos', exotic: true },
+  { id: 'infernal', name: 'Infernal', spokenBy: 'Diabos', exotic: true },
+  { id: 'primordial', name: 'Primordial', spokenBy: 'Elementais', exotic: true },
+  { id: 'sylvan', name: 'Silvestre', spokenBy: 'Criaturas feéricas', exotic: true },
+  { id: 'undercommon', name: 'Subcomum', spokenBy: 'Comerciantes do Subterrâneo', exotic: true },
 ]
 
 export type RacePresentation = {

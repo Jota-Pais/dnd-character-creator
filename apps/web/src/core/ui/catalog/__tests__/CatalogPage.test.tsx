@@ -136,8 +136,9 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     expect(within(steps).getByRole('button', { name: '5. Atributos, atual' })).toHaveFocus()
   })
 
+  // O axe sobre o catálogo inteiro leva uns 4 s sozinho, e mais com a suíte toda rodando junto.
   it('não tem violação do axe', async () => {
     const { container } = render(<CatalogPage />)
     expect(await axeViolations(container)).toEqual([])
-  })
+  }, 30_000)
 })

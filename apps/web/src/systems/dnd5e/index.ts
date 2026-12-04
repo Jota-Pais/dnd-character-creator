@@ -1,6 +1,5 @@
 import { EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character';
 import { getMissingSteps, canPlayDraft } from '@rpg/rules/systems/dnd5e/utils/draftValidation';
-import { Dnd5eApp } from './Dnd5eApp';
 import { lazyScreen } from '../../core/utils/lazyScreen';
 import { useCharacterStore } from './stores/characterStore';
 import { getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils';
@@ -53,5 +52,7 @@ export const dnd5eSystem: IRpgSystem = {
     canPlay: (draft: unknown) => canPlayDraft(draft as CharacterDraft),
     startPlay: (characterId: string) => useCharacterStore.getState().playCharacter(characterId),
   },
-  Component: Dnd5eApp,
+  // O criador e o jogo descem sob demanda, como o Ordem (core/utils/lazyScreen.ts): a galeria abre
+  // sem eles, e eles descem logo depois da abertura (docs/app-instalavel.md, seção 5).
+  Component: lazyScreen(() => import('./Dnd5eApp').then(m => m.Dnd5eApp)),
 };

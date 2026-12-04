@@ -17,6 +17,7 @@ import { EMPTY_DRAFT as ORDEM_EMPTY } from '@rpg/rules/systems/ordem/types/chara
 
 const real = {
   dndSheet: dnd5eSystem.PrintableSheet,
+  dndComponent: dnd5eSystem.Component,
   ordemSheet: ordemSystem.PrintableSheet,
   ordemComponent: ordemSystem.Component,
 }
@@ -28,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   dnd5eSystem.PrintableSheet = real.dndSheet
+  dnd5eSystem.Component = real.dndComponent
   ordemSystem.PrintableSheet = real.ordemSheet
   ordemSystem.Component = real.ordemComponent
 })
@@ -113,6 +115,49 @@ describe('o criador do Ordem ainda descendo', () => {
 
     creator.arrive()
     expect(await screen.findByText('O criador do Ordem')).toBeInTheDocument()
+    expect(screen.queryByText('Carregando…')).toBeNull()
+  })
+})
+
+describe('o criador e o jogo do D&D ainda descendo', () => {
+  /** A galeria com uma ficha pronta (Krusk) e uma com o antecedente por escolher (Lia). */
+  function galleryWithDnd() {
+    const dnd = notYetLoaded('A tela do D&D')
+    dnd5eSystem.Component = dnd.Lazy
+    useCharacterStore.setState({ library: [] })
+    useOrdemStore.setState({ library: [] })
+    useCharacterStore.getState().importDraft({ ...structuredClone(COMPLETE_DRAFT), name: 'Krusk' })
+    useCharacterStore.getState().importDraft({ ...structuredClone(COMPLETE_DRAFT), name: 'Lia', background: null })
+    useCharacterStore.getState().goToGallery()
+    render(<App />)
+    return dnd
+  }
+
+  // O "Jogar" logo que a galeria aparece, na primeira visita, antes de o pedaço do D&D descer.
+  it('o "Jogar" mostra o "Carregando…" no lugar de Personagens, e depois a mesa', async () => {
+    const dnd = galleryWithDnd()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Jogar: Krusk' }))
+    expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
+    expect(useCharacterStore.getState().view).toBe('play')
+    expect(screen.getByText('Carregando…')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'Personagens' })).toBeNull()
+
+    dnd.arrive()
+    expect(await screen.findByText('A tela do D&D')).toBeInTheDocument()
+    expect(screen.queryByText('Carregando…')).toBeNull()
+  })
+
+  it('o "Continuar" da ficha com pendência, o mesmo até o criador', async () => {
+    const dnd = galleryWithDnd()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar: Lia' }))
+    expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
+    expect(useCharacterStore.getState().view).toBe('wizard')
+    expect(screen.getByText('Carregando…')).toBeInTheDocument()
+
+    dnd.arrive()
+    expect(await screen.findByText('A tela do D&D')).toBeInTheDocument()
     expect(screen.queryByText('Carregando…')).toBeNull()
   })
 })

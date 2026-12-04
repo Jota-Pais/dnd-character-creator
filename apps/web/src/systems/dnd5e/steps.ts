@@ -14,7 +14,7 @@ import { ReviewStep } from './creator/steps/ReviewStep';
 
 /**
  * As etapas do criador, com a tela de cada uma. Só o Dnd5eApp as usa: fora do contrato do sistema,
- * como no Ordem, onde elas descem sob demanda com o criador (systems/ordem/steps.ts).
+ * elas descem sob demanda com ele, como as do Ordem com o criador dele (systems/ordem/steps.ts).
  */
 export function getSteps(): StepConfig[] {
   return WIZARD_STEPS.map((id) => {

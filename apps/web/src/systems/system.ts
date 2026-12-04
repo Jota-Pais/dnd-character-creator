@@ -14,7 +14,7 @@ export interface SystemAppearance {
 
 /**
  * Uma etapa do criador de um sistema (o `steps.ts` dele). Fica fora do `IRpgSystem`: só a tela do
- * próprio sistema a usa, e a do Ordem desce sob demanda com ela (core/utils/lazyScreen.ts).
+ * próprio sistema a usa, e as etapas descem sob demanda com ela (core/utils/lazyScreen.ts).
  */
 export interface StepConfig {
   id: string;

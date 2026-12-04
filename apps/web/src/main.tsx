@@ -47,7 +47,7 @@ function startApp() {
     native: isNativeApp(),
   })
 
-  // As telas sob demanda (o Ordem, a ficha imprimível) descem antes de qualquer troca de versão
+  // As telas sob demanda (a de cada sistema, a ficha imprimível) descem antes de qualquer troca de versão
   // (core/utils/lazyScreen.ts): na primeira visita, quando a abertura termina, sem disputar a rede com
   // a primeira tela e as fontes dela; com a página vinda do SW ou escondida, na hora.
   void preloadAfterOpening({

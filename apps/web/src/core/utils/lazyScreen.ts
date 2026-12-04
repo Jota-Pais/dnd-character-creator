@@ -1,9 +1,9 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 
 /**
- * Tela que desce sob demanda (docs/app-instalavel.md, seção 5): o Ordem Paranormal e a ficha
- * imprimível ficam fora do JS da primeira abertura, em pedaços próprios do build (`import()`), e a
- * galeria aparece antes. Quem mostra a tela a põe dentro de um `Suspense`, que segura a vez enquanto
+ * Tela que desce sob demanda (docs/app-instalavel.md, seção 5): a tela de cada sistema (o criador
+ * do Ordem; o criador e o jogo do D&D) e a ficha imprimível ficam fora do JS da primeira abertura, em
+ * pedaços próprios do build (`import()`), e a galeria aparece antes. Quem mostra a tela a põe dentro de um `Suspense`, que segura a vez enquanto
  * o pedaço desce.
  *
  * Todo pedaço desce sozinho na abertura (`preloadAfterOpening`, no `main.tsx`), e não só no

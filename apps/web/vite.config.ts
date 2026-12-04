@@ -19,8 +19,8 @@ export default defineConfig({
       registerType: 'prompt',
       manifest: false,
       workbox: {
-        // O `js` pega também os pedaços sob demanda (o Ordem, as fichas imprimíveis): sem rede, eles
-        // saem daqui como o resto.
+        // O `js` pega também os pedaços sob demanda (a tela de cada sistema, as fichas imprimíveis):
+        // sem rede, eles saem daqui como o resto.
         globPatterns: ['**/*.{html,js,css,woff2,webp,png,svg,webmanifest}'],
         // Subconjuntos das fontes que um texto em português não usa: ficam no build (o navegador
         // os baixa se aparecer um nome em cirílico, com rede), fora do que se guarda.
@@ -49,12 +49,12 @@ export default defineConfig({
     },
   },
   build: {
-    // O aviso voltou em 2026-10-31 com o JS num arquivo só em 2.083 kB (578 kB comprimido). O Ordem e
-    // as fichas imprimíveis passaram a descer sob demanda (src/core/utils/lazyScreen.ts), e o JS da
-    // abertura ficou em 1.891 kB (529 kB comprimido; os dados dos dois sistemas são a maior parte).
-    // Medido no celular (docs/app-instalavel.md, seção 5), a galeria da primeira abertura passou de
-    // 1,30 s para 1,25 s no 4G rápido e de 4,96 s para 4,76 s no lento; as seguintes saem do service
-    // worker. O aviso volta acima de 2 MB: medir de novo (o próximo corte medido é o do D&D).
+    // O aviso voltou em 2026-10-31, com o JS num arquivo só em 2.083 kB, e o Ordem e as fichas
+    // imprimíveis passaram a descer sob demanda (src/core/utils/lazyScreen.ts). Voltou em 2026-12-04,
+    // com 2.000 kB, e o criador e o jogo do D&D também: o JS da abertura ficou em 1.525 kB (425 kB
+    // comprimido; os dados dos dois sistemas são a maior parte), e a galeria da primeira abertura
+    // aparece 0,2 s antes no 4G rápido e 1,3 s antes no lento (docs/app-instalavel.md, seção 5). O
+    // aviso volta acima de 2 MB: medir de novo (scripts/measure-opening.mts).
     chunkSizeWarningLimit: 2048,
   },
   test: {

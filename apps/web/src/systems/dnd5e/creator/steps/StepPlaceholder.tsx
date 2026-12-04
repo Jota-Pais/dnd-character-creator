@@ -8,7 +8,7 @@ import type { StepBodyProps } from './types'
  * A etapa que ainda não tem tela no criador novo (o redesenho Grimório, C4): o nome, o que falta
  * nela e, com a Ajuda ligada, onde a sugestão vai entrar. Some quando a última etapa ganhar a dela.
  */
-export function StepPlaceholder({ step, pending, help }: StepBodyProps & { step: CreatorStep; pending: readonly string[] }) {
+export function StepPlaceholder({ step, pending, help }: StepBodyProps & { step: CreatorStep }) {
   return (
     <>
       <StepIntro title={CREATOR_STEP_LABELS[step]} lead="Esta etapa ainda não tem tela no criador novo." />

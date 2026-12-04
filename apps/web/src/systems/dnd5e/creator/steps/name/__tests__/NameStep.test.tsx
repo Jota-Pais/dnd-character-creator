@@ -17,7 +17,7 @@ const wizard: CharacterDraft = {
 
 function open(draft: CharacterDraft, onContinue = vi.fn()) {
   useCharacterStore.setState({ view: 'wizard', currentId: null, currentStep: 'name', draft: structuredClone(draft) })
-  const { container } = render(<NameStep help={false} onContinue={onContinue} />)
+  const { container } = render(<NameStep help={false} onContinue={onContinue} pending={[]} />)
   return { onContinue, container }
 }
 

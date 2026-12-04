@@ -38,7 +38,7 @@ import {
   getSecretSpellGroups, formatSecretGroupSpellName, getCasterColumnHeadings,
   getRepeatedSpells, formatRepeatedSpell,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
-import { RuleText } from '../creator/common/RuleText'
+import { RuleText } from '../ui/RuleText'
 import { formatAttackDamage } from '@rpg/rules/systems/dnd5e/utils/weaponFormat'
 import { getSheetAttacks } from '@rpg/rules/systems/dnd5e/utils/attackUtils'
 import { REPEATED_FEAT_MANEUVER_NOTE, getClassManeuverSaveDc, isManeuverSlot } from '@rpg/rules/systems/dnd5e/utils/maneuverUtils'

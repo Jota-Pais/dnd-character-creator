@@ -4,7 +4,7 @@ import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { getPrimaryLevel } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { InfoTooltip } from '../common/InfoTooltip'
 import { StepNav } from '../../../../core/ui/wizard/StepNav'
-import { RuleText } from '../common/RuleText'
+import { RuleText } from '../../ui/RuleText'
 import { SCHOOL_COLORS, SCHOOL_EMOJI } from '../../presentation/legacy'
 import {
   getSpell,

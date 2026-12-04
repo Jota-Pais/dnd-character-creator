@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { getSpellGuide, spellGuideRolls } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
-import { RuleText } from '../creator/common/RuleText'
+import { RuleText } from '../ui/RuleText'
 import { Sheet } from '../../../core/ui/layers/Sheet'
 import {
   describeSpellDuration, describeSpellKind, getRuleReference, type RuleDetail, type RuleEntry,

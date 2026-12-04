@@ -46,7 +46,7 @@ describe('cores do app', () => {
     const files = Object.keys(sources)
     for (const file of [
       '../../systems/dnd5e/play/PlayScreen.tsx',
-      '../../systems/dnd5e/creator/common/PendingStepsPanel.tsx',
+      '../../systems/dnd5e/legacyCreator/common/PendingStepsPanel.tsx',
       '../../systems/ordem/creator/steps/ReviewStep.tsx',
       '../../features/gallery/Gallery.tsx',
     ]) {

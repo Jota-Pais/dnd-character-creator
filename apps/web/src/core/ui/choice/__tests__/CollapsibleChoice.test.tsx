@@ -125,6 +125,48 @@ describe('CollapsibleChoice', () => {
     expect(invocations).toHaveTextContent('escolha 1')
   })
 
+  it('a escolha que muda com o foco perdido (o diálogo que a confirmou fechou) leva o foco ao botão da seção', () => {
+    function Confirmed({ subclass }: { subclass: string }) {
+      return (
+        <CollapsibleChoice title="Arquétipo Marcial" meta="3º nível" counter={{ chosen: 1, total: 1 }} summary={subclass}>
+          <ChoiceGroup
+            label="Arquétipo Marcial"
+            kind="radio"
+            items={SUBCLASSES.map(item => ({ ...item, checked: item.name === subclass }))}
+            onToggle={() => {}}
+          />
+        </CollapsibleChoice>
+      )
+    }
+    const { rerender } = render(<Confirmed subclass="Campeão" />)
+    expect(document.body).toHaveFocus()
+    rerender(<Confirmed subclass="Mestre de Batalha" />)
+    expect(section(/Arquétipo Marcial/)).toHaveFocus()
+  })
+
+  it('a escolha que muda com o foco em outro lugar da tela não o tira de lá', async () => {
+    function Elsewhere({ subclass }: { subclass: string }) {
+      return (
+        <>
+          <input aria-label="Nome" />
+          <CollapsibleChoice title="Arquétipo Marcial" meta="3º nível" counter={{ chosen: 1, total: 1 }} summary={subclass}>
+            <ChoiceGroup
+              label="Arquétipo Marcial"
+              kind="radio"
+              items={SUBCLASSES.map(item => ({ ...item, checked: item.name === subclass }))}
+              onToggle={() => {}}
+            />
+          </CollapsibleChoice>
+        </>
+      )
+    }
+    const { rerender } = render(<Elsewhere subclass="Campeão" />)
+    const name = screen.getByRole('textbox', { name: 'Nome' })
+    await userEvent.click(name)
+    rerender(<Elsewhere subclass="Mestre de Batalha" />)
+    expect(name).toHaveFocus()
+  })
+
   it('cheia com o que trocar, diz "trocar" e fica aberta', () => {
     render(<Levels invocations={['agonizing-blast', 'devils-sight']} broken />)
     const invocations = section(/Invocações Místicas/)

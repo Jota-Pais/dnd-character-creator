@@ -39,10 +39,18 @@ type ChoiceGroupName =
 
 interface ChoiceGroupBaseProps<T extends string> {
   headingLevel?: 2 | 3 | 4
-  /** O contador ao lado do título: "escolha 2" em `warning`, "feito" em `success`, e o excesso. */
+  /**
+   * O contador ao lado do título: "escolha 2" em `warning`, "feito" em `success`, e o excesso. Sem
+   * título à vista (`label`), ele não aparece e serve só ao limite: quem está em cima (o botão da
+   * seção que abre) já diz o estado, e a mesma conta não se repete na tela.
+   */
   counter?: ChoiceCounter
+  /** Cheia, mas com uma marcada que não vale (o estilo repetido): o contador diz "trocar". */
+  needsChange?: boolean
   /** A linha embaixo do título ("Como Guerreiro, escolha 2 perícias"). */
   description?: ReactNode
+  /** A faixa da Ajuda ligada (o `Callout` de tom `help`), entre o título e as opções, como no protótipo. */
+  help?: ReactNode
   kind: ChoiceKind
   /** `list` para as opções de uma linha (`Option`), `picks` para as curtas (`Pick`). */
   layout?: 'list' | 'picks'
@@ -83,7 +91,9 @@ export function ChoiceGroup<T extends string>({
   label,
   headingLevel = 3,
   counter,
+  needsChange = false,
   description,
+  help,
   kind,
   layout = 'list',
   items: given,
@@ -97,7 +107,7 @@ export function ChoiceGroup<T extends string>({
   const id = useId()
   const buttons = useRef(new Map<T, HTMLButtonElement>())
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4'
-  const status = counter && describeChoiceCounter(counter)
+  const status = counter && title != null ? describeChoiceCounter(counter, needsChange) : undefined
   // Cheia a escolha de caixa, as livres ficam bloqueadas pelo motivo do limite.
   const full = limitReason != null && kind === 'checkbox' && counter != null && counter.chosen >= counter.total
   const atLimit = (item: ChoiceItem<T>) => full && !item.checked && !item.disabled
@@ -140,13 +150,11 @@ export function ChoiceGroup<T extends string>({
 
   return (
     <section className={cx('grid gap-2.5 font-sans', className)}>
-      {(title != null || status) && (
+      {title != null && (
         <div className="flex items-baseline justify-between gap-2">
-          {title != null && (
-            <Heading id={`${id}-titulo`} className="font-sans text-body font-semibold text-ink">
-              {title}
-            </Heading>
-          )}
+          <Heading id={`${id}-titulo`} className="font-sans text-body font-semibold text-ink">
+            {title}
+          </Heading>
           {status && (
             <span
               id={`${id}-contador`}
@@ -163,6 +171,7 @@ export function ChoiceGroup<T extends string>({
           {description}
         </p>
       )}
+      {help}
       {limitId && (
         <p id={limitId} className="text-meta text-ink-muted">
           {limitReason}

@@ -61,7 +61,9 @@ export function CollapsibleChoice({
     setOpen(!complete)
   }
 
-  // Fechada pelo toque numa opção, a seção leva o foco ao botão dela: a opção sumiu da tela.
+  // Fechada pelo toque numa opção, a seção leva o foco ao botão dela: a opção sumiu da tela. E também
+  // quando o foco se perdeu: a troca confirmada num diálogo fecha a seção junto com ele, e o foco, que
+  // voltaria à opção, não entra nela escondida.
   const mounted = useRef(false)
   useEffect(() => {
     if (!mounted.current) {
@@ -70,7 +72,7 @@ export function CollapsibleChoice({
     }
     if (!complete) return
     const opener = getOpener()
-    if (opener && panel.current?.contains(opener)) header.current?.focus()
+    if (!opener || panel.current?.contains(opener)) header.current?.focus()
   }, [complete, summary])
 
   const Heading = `h${headingLevel}` as 'h3' | 'h4'

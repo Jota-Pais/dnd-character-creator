@@ -166,6 +166,26 @@ describe('ChoiceGroup de rádio', () => {
     expect(screen.getByRole('radiogroup', { name: 'Classes' })).toBeInTheDocument()
     expect(screen.queryByRole('heading')).toBeNull()
   })
+
+  it('sem título à vista, o contador não aparece e serve só ao limite', () => {
+    render(
+      <ChoiceGroup
+        label="Manobras"
+        kind="checkbox"
+        counter={{ chosen: 1, total: 1 }}
+        limitReason="Já é 1: desmarque para trocar."
+        items={[
+          { value: 'parry', name: 'Aparar', checked: true },
+          { value: 'feint', name: 'Finta', checked: false },
+        ]}
+        onToggle={() => {}}
+      />,
+    )
+    const group = screen.getByRole('group', { name: 'Manobras' })
+    expect(group).not.toHaveAttribute('aria-describedby')
+    expect(screen.queryByText(/feito/i)).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Finta' })).toHaveAccessibleDescription('Já é 1: desmarque para trocar.')
+  })
 })
 
 describe('ChoiceGroup com o motivo do limite', () => {

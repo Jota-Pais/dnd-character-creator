@@ -87,9 +87,54 @@ Medido como em 2026-10-30, na mesma sessão para as duas versões, com 3 fichas 
 - **Escondida, também na hora**: a página aberta em segundo plano (o Ctrl+clique, as abas restauradas) ou deixada no meio da abertura não desenha quadro (o `requestAnimationFrame` para), e a espera da primeira tela só andaria na volta à vista. Nesse meio, o "Atualizar agora" de outra aba trocaria a versão, e a página ficaria sem os pedaços da dela. O Playwright deixa toda página visível; conferido no Edge com a página fingindo estar escondida (o `visibilityState` e o `requestAnimationFrame` parado), sem SW: antes, nenhum pedaço descia; agora, descem logo depois do JS da abertura.
 - Já carregada, a tela monta no mesmo render. Só o toque antes de o pedaço descer, na primeira visita e nos primeiros segundos, vê o "Carregando…": no Ordem, em tela cheia; na impressão, no lugar da ficha, com o "← Voltar" na barra e o "Imprimir" só depois dela, para não imprimir o "Carregando…" (conferido no Edge a 390 e 360 px, com o pedaço da ficha segurado).
 - **Sem rede, depois da primeira visita** (Edge, 390 e 360 px): o SW guarda os pedaços (o `**/*.js` do `globPatterns` já os pega), e a galeria, o criador e a impressão do Ordem, a impressão do D&D, o jogo e o agente novo abrem, com os pedaços saindo do SW e o console limpo. O APK abre o mesmo site, na mesma origem e sem interceptar pedidos: o WebView (111 ou mais) carrega os pedaços como o Edge. Não conferido num aparelho; está no roteiro da seção 7.
-- **Um corte a mais, medido e não feito: o D&D** (o criador e o jogo, 451 kB, 135 kB comprimido). A galeria apareceria em 3,93 s no 4G lento (−0,8 s) e em 1,07 s no rápido. Mas quem toca "Jogar" assim que a galeria aparece chegaria à mesa depois: 5,67 s contra 5,15 s no 4G lento, 1,82 s contra 1,67 s no rápido. A espera só mudaria de lugar, do abrir para o primeiro "Jogar".
-- **Como medir de novo.** Sirva o build em `127.0.0.1` (`npm run preview -- --host 127.0.0.1 --port N --strictPort`) e abra esse endereço. Com `localhost`, o servidor escuta só no `::1`, e o Edge às vezes tenta antes o `127.0.0.1`, que demora ~2 s para recusar: a primeira abertura no 4G rápido mediu 3,2 s em vez de 1,3 s nas duas versões.
+- **Um corte a mais, medido e não feito então: o D&D** (o criador e o jogo, 451 kB, 135 kB comprimido; feito em 2026-12-04, abaixo). A galeria apareceria em 3,93 s no 4G lento (−0,8 s) e em 1,07 s no rápido. Mas quem toca "Jogar" assim que a galeria aparece chegaria à mesa depois: 5,67 s contra 5,15 s no 4G lento, 1,82 s contra 1,67 s no rápido. A espera só mudaria de lugar, do abrir para o primeiro "Jogar".
+- **Como medir de novo.** Com o `scripts/measure-opening.mts` (o uso está no topo dele), que entrou em 2026-12-04. Sirva o build em `127.0.0.1` (`npm run preview -- --host 127.0.0.1 --port N --strictPort`) e abra esse endereço. Com `localhost`, o servidor escuta só no `::1`, e o Edge às vezes tenta antes o `127.0.0.1`, que demora ~2 s para recusar: a primeira abertura no 4G rápido mediu 3,2 s em vez de 1,3 s nas duas versões.
 - O aviso continua em 2 MB, com o JS da abertura em 1,89 MB. Quando ele voltar, meça de novo; o próximo corte é o do D&D acima, se a galeria antes do primeiro "Jogar" valer a troca.
+
+### O criador e o jogo do D&D (2026-12-04)
+
+O aviso voltou na construção do redesenho (a C3, `docs/ux/README.md`), com o JS da abertura em 1.999,77 kB (566 kB comprimido). O dono aprovou o corte medido em 2026-10-31, e o criador e o jogo do D&D (o `Dnd5eApp`, com as etapas e a mesa) passaram a descer sob demanda, como o Ordem.
+
+| Arquivo | Tamanho | Comprimido |
+|---|---|---|
+| Antes: o JS da abertura | 1.999,77 kB | 566,10 kB |
+| Depois: o JS da abertura | 1.525,35 kB | 425,15 kB |
+| O criador e o jogo do D&D | 467,35 kB | 139,80 kB |
+| O que eles dividem com o criador do Ordem e com a ficha imprimível do D&D (dois pedaços) | 13,62 kB | 5,45 kB |
+
+Fica no JS da abertura o que a galeria e a sincronização usam dos dois sistemas: os stores e a regra por trás deles, inclusive a do jogo, que o `playStore` monta ao abrir a mesa (`buildPlaySheet`).
+
+Medido com `scripts/measure-opening.mts`, no método de 2026-10-31 (390 × 844 com toque, CPU 4× mais lenta, "Fast 4G" e "Slow 4G", 3 fichas), com três mudanças:
+- o Edge 158;
+- o toque no "Jogar" dado pela própria página, no instante em que a galeria aparece (antes, pelo Playwright, uma ida e volta depois);
+- 5 rodadas, cada uma com as duas versões em seguida.
+
+A máquina estava em uso, e as rodadas 4 e 5 mediram tudo mais lento nas duas versões. Por isso, o número que vale é a mediana da diferença de cada rodada:
+
+| Diferença do corte (depois − antes) | 4G rápido | 4G lento |
+|---|---|---|
+| Galeria, 1ª abertura | −0,23 s (de −0,35 s a −0,15 s) | −1,26 s (de −2,28 s a −0,66 s) |
+| Fontes, 1ª abertura | −0,17 s | −1,32 s |
+| Galeria, abertura repetida | −0,02 s (de −0,71 s a +0,46 s) | −0,40 s (de −1,13 s a −0,22 s) |
+| "Jogar" na 1ª abertura, até a mesa | +0,03 s (de −0,17 s a +0,44 s) | +0,17 s (de −1,67 s a +3,92 s) |
+| "Jogar" numa abertura repetida, da galeria à mesa | −0,15 s | +0,31 s |
+
+Para dar a escala, as medianas de antes do corte:
+- a galeria da primeira abertura, em 1,60 s no 4G rápido e em 6,68 s no lento;
+- a abertura repetida, entre 2,1 s e 2,4 s;
+- a mesa, depois do "Jogar" na primeira abertura, em 2,20 s e em 8,56 s.
+
+O que a medida mostra:
+
+- **A galeria vem antes,** e muito no 4G lento: 1,3 s. A abertura repetida também ganha no lento (−0,4 s), porque o JS da abertura que sai do SW é menor e compila antes.
+- **O primeiro "Jogar" fica onde estava,** e não 0,5 s depois, como em 2026-10-31:
+  - o pedaço desce depois do toque, e o "Carregando…" aparece em 5 de 5 rodadas, mas a galeria chegou antes;
+  - no 4G lento, as rodadas variaram de −1,7 s a +3,9 s;
+  - o toque de verdade vem depois do instante em que a galeria aparece, e o pedaço desce sozinho depois das fontes da primeira tela. Quem lê a lista antes de tocar não espera.
+- **Numa abertura repetida,** o pedaço sai do SW, mas compilar e rodar os 467 kB leva o tempo que a mesa levaria. Antes, a galeria ficava parada até a mesa aparecer. Agora, o "Carregando…" entra no lugar dela (5 de 5 rodadas), e a mesa chega no mesmo tempo.
+- **Os números absolutos não se comparam com os de 2026-10-31.** No Edge 158, com a CPU 4× mais lenta, a abertura repetida mede ~2 s nas duas versões, contra 0,4 s. O JS chega do SW em 55 ms, mas a página só termina de rodá-lo em 1,3 s. Sem a CPU mais lenta, a galeria repetida aparece em 0,15 s.
+- **Achado para a C6:** com a CPU 4× mais lenta, a mesa leva ~2,4 s para aparecer depois do toque numa abertura repetida, nas duas versões. Na primeira visita, leva 0,7 s no 4G rápido. A C6, que refaz o jogo, mede onde vai esse tempo.
+- O aviso continua em 2 MB, com o JS da abertura em 1,53 MB. O que sobra nele é a regra que a galeria e os stores usam, e a maior parte são os dados dos dois sistemas.
 
 ## 6. Conferido nos navegadores (2026-10-29 e 2026-10-30)
 

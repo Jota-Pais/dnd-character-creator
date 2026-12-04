@@ -74,7 +74,7 @@ describe('a casca do criador novo', () => {
     expect(within(pending).getByText('Dar um nome ao personagem')).toBeInTheDocument()
     await userEvent.click(within(pending).getByRole('button', { name: 'Resolver agora' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByText('O que falta nesta etapa').parentElement).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveFocus()
     expect(currentStep()).toBe('name')
 
     await userEvent.click(primary)
@@ -84,6 +84,21 @@ describe('a casca do criador novo', () => {
     // O botão de ouro fica no lugar: o foco volta a ele, e o leitor de tela ouve a etapa nova.
     expect(within(footer()).getByRole('button', { name: 'Continuar' })).toHaveFocus()
     expect(screen.getByText('Classe, etapa 2 de 8')).toBeInTheDocument()
+  })
+
+  it('o Enter no nome é o botão de ouro: sem nome, abre "Falta nesta etapa"; com ele, avança', async () => {
+    openSheet(EMPTY_DRAFT, 'name')
+    render(<CreatorScreen />)
+    const name = screen.getByRole('textbox', { name: 'Nome' })
+    expect(name).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('dialog', { name: 'Falta nesta etapa' })).toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Resolver agora' }))
+    expect(name).toHaveFocus()
+
+    await userEvent.type(name, 'Borin{Enter}')
+    expect(useCharacterStore.getState().draft.name).toBe('Borin')
+    expect(currentStep()).toBe('class')
   })
 
   it('sem pendência, o "Continuar" avança; o "Voltar" do rodapé vai à anterior e, da primeira, aos personagens', async () => {
@@ -183,12 +198,13 @@ describe('a casca do criador novo', () => {
     expect(within(footer()).queryByText(/^Falta:/)).toBeNull()
     await userEvent.click(within(footer()).getByRole('button', { name: 'Concluir ficha' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('Falta resolver 1 coisa antes de concluir.')
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Falta resolver 1 coisa antes de concluir.')
     expect(useCharacterStore.getState().view).toBe('wizard')
 
     // O aviso é da Revisão: fora dela, some.
     act(() => useCharacterStore.getState().goToStep('name'))
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(status).toBeEmptyDOMElement()
     act(() => {
       useCharacterStore.getState().setName('Krusk')
       useCharacterStore.getState().goToStep('review')

@@ -14,7 +14,7 @@ import { AppShell } from '../../../core/ui/shell/AppShell'
 import { ListDetail } from '../../../core/ui/shell/ListDetail'
 import { Page } from '../../../core/ui/shell/Page'
 import { useCharacterStore } from '../stores/characterStore'
-import { StepPlaceholder } from './steps/StepPlaceholder'
+import { StepBody } from './steps/StepBody'
 import { describeMissing, useCreatorView } from './useCreatorView'
 
 /**
@@ -98,7 +98,7 @@ export function CreatorScreen() {
                 {status.step === view.step && status.text}
               </LiveRegion>
               <div className="grid content-start gap-4.5">
-                <StepPlaceholder key={view.step} step={view.step} pending={view.pending} help={help} />
+                <StepBody key={view.step} step={view.step} pending={view.pending} help={help} onContinue={primary} />
               </div>
             </div>
           }

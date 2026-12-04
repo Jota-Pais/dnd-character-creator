@@ -2,12 +2,7 @@ import { CREATOR_STEP_LABELS, type CreatorStep } from '@rpg/rules/systems/dnd5e/
 import { Callout } from '../../../../core/ui/content/Callout'
 import { Card } from '../../../../core/ui/content/Card'
 import { StepIntro } from '../../../../core/ui/creator/StepIntro'
-
-/** O que o corpo de toda etapa recebe da casca. */
-export type StepBodyProps = {
-  /** A Ajuda do topo: ligada, a etapa mostra a sugestão, com a conta. */
-  help: boolean
-}
+import type { StepBodyProps } from './types'
 
 /**
  * A etapa que ainda não tem tela no criador novo (o redesenho Grimório, C4): o nome, o que falta

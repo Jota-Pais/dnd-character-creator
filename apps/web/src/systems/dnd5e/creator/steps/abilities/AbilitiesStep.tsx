@@ -15,6 +15,7 @@ import { QuickBuildHelp } from './QuickBuildHelp'
 import { AbilityMethodPicker } from './AbilityMethodPicker'
 import { EMPTY_SCORES, assignNext, placeQuickBuild } from './abilityPool'
 import { AssignTable } from './AssignTable'
+import { ImprovementsSection } from './improvements/ImprovementsSection'
 import { RaceBonusChoice } from './RaceBonusChoice'
 import { SpendTable } from './SpendTable'
 import {
@@ -33,7 +34,8 @@ interface AskedChange {
  * compra de pontos, a rolagem e o livre trocam a tabela embaixo. No arranjo e na rolagem, cada toque
  * num atributo dá o maior valor que sobrou, e o toque de novo o devolve; na compra e no livre, o "−" e
  * o "+". O final de cada atributo, com o modificador, fica ao lado, e o bônus à escolha da raça (o
- * meio-elfo, o humano variante) vem embaixo. Trocar de método e rolar de novo apagam o que foi feito,
+ * meio-elfo, o humano variante) vem embaixo, com os Aprimoramentos depois, quando há: o talento do
+ * humano variante e os incrementos de nível. Trocar de método e rolar de novo apagam o que foi feito,
  * e por isso perguntam antes.
  *
  * O foco: ao abrir, a etapa não o toma. Nenhum toque daqui tira o controle da tela: a linha do
@@ -125,6 +127,7 @@ export function AbilitiesStep({ help, pending }: StepBodyProps) {
         {!view.needsRoll && view.finalNote && <Note>{view.finalNote}</Note>}
       </div>
       {view.raceBonus && <RaceBonusChoice bonus={view.raceBonus} pending={target === 'raceBonus'} onToggle={toggleBonus} />}
+      {view.improvements && <ImprovementsSection view={view.improvements} pending={target === 'improvements'} />}
       <LiveRegion hidden turn={said.turn}>
         {said.text}
       </LiveRegion>

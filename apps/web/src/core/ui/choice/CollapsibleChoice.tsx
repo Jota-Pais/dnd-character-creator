@@ -25,6 +25,12 @@ export interface CollapsibleChoiceProps {
    * seção aberta, ou o botão dela, fechada.
    */
   pendingTarget?: boolean
+  /**
+   * Com a seção aberta, quem marca o item que falta é o conteúdo, e não o painel inteiro: a seção com
+   * mais de um grupo (o seletor e as opções embaixo dele) marca o exato. Fechada, a seção marca o
+   * botão, como sempre.
+   */
+  pendingInside?: boolean
   /** O grupo de escolha, sem título à vista (`label`): o título é o do botão. */
   children: ReactNode
   className?: string
@@ -45,6 +51,7 @@ export function CollapsibleChoice({
   summary,
   headingLevel = 3,
   pendingTarget = false,
+  pendingInside = false,
   children,
   className,
 }: CollapsibleChoiceProps) {
@@ -76,7 +83,8 @@ export function CollapsibleChoice({
   }, [complete, summary])
 
   const Heading = `h${headingLevel}` as 'h3' | 'h4'
-  const mark = (where: 'panel' | 'button') => (pendingTarget && open === (where === 'panel') ? { [PENDING_TARGET]: '' } : {})
+  const marks = (where: 'panel' | 'button') => pendingTarget && open === (where === 'panel') && !(where === 'panel' && pendingInside)
+  const mark = (where: 'panel' | 'button') => (marks(where) ? { [PENDING_TARGET]: '' } : {})
   return (
     <section className={cx('grid gap-3 border-t border-line pt-3 font-sans', className)}>
       <Heading className="font-sans">

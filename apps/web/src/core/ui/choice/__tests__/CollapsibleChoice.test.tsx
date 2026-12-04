@@ -188,6 +188,26 @@ describe('CollapsibleChoice', () => {
     expect(invocations).toHaveFocus()
   })
 
+  it('com pendingInside, aberta, o conteúdo marca o item exato; fechada, a seção marca o botão', async () => {
+    render(
+      <CollapsibleChoice title="Incremento no Valor de Habilidade" meta="4º nível" counter={{ chosen: 0, total: 1 }} pendingTarget pendingInside>
+        <ChoiceGroup label="O que o incremento dá" kind="radio" items={[{ value: 'plus2', name: '+2 em um', checked: true }]} onToggle={() => {}} />
+        <div data-pending-target="">
+          <ChoiceGroup label="Atributo que ganha +2" kind="radio" items={[{ value: 'STR', name: 'Força', checked: false }]} onToggle={() => {}} />
+        </div>
+      </CollapsibleChoice>,
+    )
+    expect(focusPendingTarget()).toBe(true)
+    expect(screen.getByRole('radio', { name: 'Força' })).toHaveFocus()
+
+    const button = section(/Incremento no Valor de Habilidade/)
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    button.blur()
+    expect(focusPendingTarget()).toBe(true)
+    expect(button).toHaveFocus()
+  })
+
   it('não tem violação do axe, aberta e fechada', async () => {
     const { container } = render(<Levels invocations={['agonizing-blast', 'devils-sight']} />)
     expect(await axeViolations(container)).toEqual([])

@@ -13,6 +13,7 @@ import { useCharacterStore } from '../../../stores/characterStore'
 import type { ChangeQuestion } from '../common/changeQuestion'
 import { EMPTY_SCORES, getFreeValues, getPoolState, getPoolValues, type AssignResult, type PoolValue } from './abilityPool'
 import { getAbilitiesHelp, getRaceBonus, type AbilitiesHelpView, type RaceBonusView } from './abilitiesHelp'
+import { getImprovementsView, type ImprovementsView } from './improvements/improvementsView'
 
 export type { AbilitiesHelpView, QuickSuggestion, RaceBonusView } from './abilitiesHelp'
 
@@ -83,11 +84,14 @@ export interface AbilitiesStepView {
   finalNote: string | null
   help: AbilitiesHelpView | null
   raceBonus: RaceBonusView | null
+  /** Os Aprimoramentos: o talento do humano variante e os incrementos alcançados; null sem nenhum. */
+  improvements: ImprovementsView | null
   /**
    * O primeiro item que falta na etapa, para o "Resolver agora": o método (os seis com valor, sem
-   * método: o arquivo com um método que este app não conhece), os valores ou o bônus da raça.
+   * método: o arquivo com um método que este app não conhece), os valores, o bônus da raça ou um
+   * espaço dos Aprimoramentos.
    */
-  pendingTarget: 'method' | 'scores' | 'raceBonus' | null
+  pendingTarget: 'method' | 'scores' | 'raceBonus' | 'improvements' | null
   /** O que trocar de método apaga; vazio, a troca não pergunta. */
   methodLosses: string[]
 }
@@ -244,6 +248,7 @@ export function getAbilitiesStepView(draft: CharacterDraft, help: boolean): Abil
   // Só o bônus à escolha: o talento do humano variante, também da etapa, mora nos Aprimoramentos.
   const raceBonus = getRaceBonus(draft, help)
   const raceBonusPending = !!raceBonus && raceBonus.counter.chosen < raceBonus.counter.total
+  const improvements = getImprovementsView(draft)
   return {
     method,
     methodSaved: draft.abilityMethod !== null,
@@ -257,7 +262,16 @@ export function getAbilitiesStepView(draft: CharacterDraft, help: boolean): Abil
     finalNote: describeFinalSources(draft),
     help: help ? getAbilitiesHelp(draft, method, pool) : null,
     raceBonus,
-    pendingTarget: methodPending ? 'method' : scoresPending ? 'scores' : raceBonusPending ? 'raceBonus' : null,
+    improvements,
+    pendingTarget: methodPending
+      ? 'method'
+      : scoresPending
+        ? 'scores'
+        : raceBonusPending
+          ? 'raceBonus'
+          : improvements?.firstPending
+            ? 'improvements'
+            : null,
     methodLosses: getMethodLosses(draft),
   }
 }

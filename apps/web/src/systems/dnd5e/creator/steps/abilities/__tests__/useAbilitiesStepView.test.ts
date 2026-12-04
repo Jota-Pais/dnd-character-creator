@@ -206,3 +206,19 @@ describe('o bônus à escolha da raça', () => {
     expect(getAbilitiesStepView(picked, false).finalNote).toBe('O final soma ao valor o bônus da raça (+1 em Força, +1 em Constituição e +2 em Carisma).')
   })
 })
+
+describe('os Aprimoramentos na etapa', () => {
+  const done = { abilityMethod: 'standard-array' as const, abilityScores: { STR: 15, DEX: 14, CON: 13, INT: 12, WIS: 10, CHA: 8 } }
+
+  it('só com um incremento alcançado ou o talento da raça', () => {
+    expect(getAbilitiesStepView(fighter({ level: 3 }), false).improvements).toBeNull()
+    expect(getAbilitiesStepView(fighter({ level: 4 }), false).improvements?.slots.map(slot => slot.meta)).toEqual(['4º nível'])
+  })
+
+  it('depois dos valores e do bônus da raça, o incremento que falta é o item do "Resolver agora"', () => {
+    expect(getAbilitiesStepView(fighter({ level: 4 }), false).pendingTarget).toBe('scores')
+    expect(getAbilitiesStepView(fighter({ level: 4, ...done }), false).pendingTarget).toBe('improvements')
+    const chosen = fighter({ level: 4, ...done, asiChoices: [{ kind: 'asi', abilities: ['STR', 'STR'] }] })
+    expect(getAbilitiesStepView(chosen, false).pendingTarget).toBeNull()
+  })
+})

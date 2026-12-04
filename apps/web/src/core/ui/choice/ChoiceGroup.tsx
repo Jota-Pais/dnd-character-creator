@@ -38,7 +38,7 @@ type ChoiceGroupName =
     }
 
 interface ChoiceGroupBaseProps<T extends string> {
-  headingLevel?: 2 | 3 | 4
+  headingLevel?: 2 | 3 | 4 | 5
   /**
    * O contador ao lado do título: "escolha 2" em `warning`, "feito" em `success`, e o excesso. Sem
    * título à vista (`label`), ele não aparece e serve só ao limite: quem está em cima (o botão da
@@ -109,7 +109,7 @@ export function ChoiceGroup<T extends string>({
 }: ChoiceGroupProps<T>) {
   const id = useId()
   const buttons = useRef(new Map<T, HTMLButtonElement>())
-  const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4'
+  const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4' | 'h5'
   const status = counter && title != null ? describeChoiceCounter(counter, needsChange) : undefined
   // Cheia a escolha de caixa, as livres ficam bloqueadas pelo motivo do limite.
   const full = limitReason != null && kind === 'checkbox' && counter != null && counter.chosen >= counter.total

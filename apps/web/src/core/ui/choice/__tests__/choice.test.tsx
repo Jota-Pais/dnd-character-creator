@@ -278,6 +278,11 @@ describe('ChoiceFocus', () => {
     render(<ChoiceFocus name="Guerreiro" changeLabel="Trocar de classe" onChange={() => {}} />)
     expect(document.body).toHaveFocus()
   })
+
+  it('dentro de uma seção, o título vem no nível e no tamanho pedidos', () => {
+    render(<ChoiceFocus name="Sentinela" changeLabel="Trocar de talento" onChange={() => {}} headingLevel={5} size="heading" />)
+    expect(screen.getByRole('heading', { level: 5, name: 'Sentinela' })).toHaveAttribute('data-size', 'heading')
+  })
 })
 
 describe('Stepper', () => {

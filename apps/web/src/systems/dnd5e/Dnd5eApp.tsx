@@ -5,6 +5,13 @@ import { PrintScreen } from '../../core/ui/PrintScreen'
 import { dnd5eSystem } from './index'
 import { PlayScreen } from './play/PlayScreen'
 import { LegacyWizard } from './legacyCreator/LegacyWizard'
+import { CreatorScreen } from './creator/CreatorScreen'
+
+/**
+ * O criador novo (o redesenho Grimório, C4) convive com o de hoje até a troca: só no `npm run dev`,
+ * em /?criador-novo. No build de produção, o import.meta.env.DEV vale false.
+ */
+const NEW_CREATOR = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('criador-novo')
 
 export function Dnd5eApp() {
   const view = useCharacterStore(state => state.view)
@@ -39,5 +46,5 @@ export function Dnd5eApp() {
 
   if (view === 'print') return <PrintScreen Sheet={PrintableSheet} onBack={exitPrint} />
 
-  return <LegacyWizard />
+  return NEW_CREATOR ? <CreatorScreen /> : <LegacyWizard />
 }

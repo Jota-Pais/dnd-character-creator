@@ -156,6 +156,36 @@ describe('goToStep (navegação livre pelo stepper — F19)', () => {
     useCharacterStore.getState().goToStep('class')
     expect(loadLibrary().some(c => c.draft.name === 'Krusk' && c.step === 'class')).toBe(true)
   })
+
+  it('as etapas do criador novo também valem, e a ficha guarda a etapa', () => {
+    useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
+    useCharacterStore.getState().goToStep('proficiencies')
+    expect(useCharacterStore.getState().currentStep).toBe('proficiencies')
+    expect(loadLibrary().some(c => c.draft.name === 'Krusk' && c.step === 'proficiencies')).toBe(true)
+  })
+
+  it('o "Alterar" da Revisão marca a volta a ela, e qualquer outra navegação desmarca', () => {
+    useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
+    const { goToStep, nextStep } = useCharacterStore.getState()
+    goToStep('class', { fromReview: true })
+    expect(useCharacterStore.getState()).toMatchObject({ currentStep: 'class', returnToReview: true })
+    goToStep('race')
+    expect(useCharacterStore.getState()).toMatchObject({ currentStep: 'race', returnToReview: false })
+    // O "Alterar" da etapa já aberta só marca a volta.
+    goToStep('race', { fromReview: true })
+    expect(useCharacterStore.getState()).toMatchObject({ currentStep: 'race', returnToReview: true })
+    nextStep()
+    expect(useCharacterStore.getState().returnToReview).toBe(false)
+    // Na própria Revisão, não há volta a marcar.
+    goToStep('review', { fromReview: true })
+    expect(useCharacterStore.getState()).toMatchObject({ currentStep: 'review', returnToReview: false })
+
+    goToStep('name', { fromReview: true })
+    const id = useCharacterStore.getState().currentId as string
+    useCharacterStore.getState().goToGallery()
+    useCharacterStore.getState().openCharacter(id)
+    expect(useCharacterStore.getState().returnToReview).toBe(false)
+  })
 })
 
 describe('sair para a galeria global unificada (F14)', () => {

@@ -2,7 +2,8 @@
   "folders": [
     "core/ui",
     "features",
-    "app"
+    "app",
+    "systems/dnd5e/creator"
   ],
   "legacy": [
     "core/ui/Loading.tsx",

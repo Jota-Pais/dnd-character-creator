@@ -1,8 +1,9 @@
 /**
  * O que o app guarda do aparelho, fora das fichas (docs/app-instalavel.md): a resposta do pedido de
- * armazenamento persistente e os avisos da galeria (a dica de instalar no iPhone, o lembrete de
- * cópia de segurança, as cópias de conflito que a sincronização criou). É do aparelho, como as preferências do jogo. Perder isto só faz um aviso
- * voltar: tudo cai no padrão, e uma escrita que falha (cota, navegação privada) não vira erro.
+ * armazenamento persistente, os avisos da galeria (a dica de instalar no iPhone, o lembrete de
+ * cópia de segurança, as cópias de conflito que a sincronização criou) e a Ajuda do criador. É do
+ * aparelho, como as preferências do jogo. Perder isto só faz um aviso voltar ou a Ajuda desligar:
+ * tudo cai no padrão, e uma escrita que falha (cota, navegação privada) não vira erro.
  */
 
 export const DEVICE_KEY = 'app-device'
@@ -29,6 +30,8 @@ export type DeviceState = {
    * e o aviso tem de estar lá na próxima vez que a galeria abrir. Zera no "Entendi".
    */
   unseenConflictCopies: number
+  /** A Ajuda do criador (DESIGN.md, princípio 2): começa desligada e fica como a pessoa deixou. */
+  creatorHelp: boolean
 }
 
 export const DEFAULT_DEVICE_STATE: DeviceState = {
@@ -37,6 +40,7 @@ export const DEFAULT_DEVICE_STATE: DeviceState = {
   lastBackupAt: null,
   backupSnoozedUntil: null,
   unseenConflictCopies: 0,
+  creatorHelp: false,
 }
 
 const timeOrNull = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null)
@@ -53,6 +57,7 @@ function toDeviceState(raw: unknown): DeviceState {
     lastBackupAt: timeOrNull(r.lastBackupAt),
     backupSnoozedUntil: timeOrNull(r.backupSnoozedUntil),
     unseenConflictCopies: typeof r.unseenConflictCopies === 'number' && Number.isInteger(r.unseenConflictCopies) && r.unseenConflictCopies > 0 ? r.unseenConflictCopies : 0,
+    creatorHelp: r.creatorHelp === true,
   }
 }
 

@@ -103,6 +103,16 @@ export const CREATOR_STEP_LABELS: Record<CreatorStep, string> = {
   review: 'Revisão',
 }
 
+/**
+ * A etapa do criador para a etapa guardada na ficha, que pode ser a do criador antigo (a ficha salva
+ * antes, ou vinda de um aparelho com a versão antiga): os Aprimoramentos moram agora em Atributos, e
+ * a etapa desconhecida volta ao começo.
+ */
+export function toCreatorStep(step: string): CreatorStep {
+  if (step === 'improvements') return 'abilities'
+  return (CREATOR_STEPS as readonly string[]).includes(step) ? (step as CreatorStep) : 'name'
+}
+
 /** Uma pendência: a etapa onde se resolve e a tarefa, no infinitivo. */
 export type CreatorPending = { step: CreatorStep; text: string }
 
@@ -729,16 +739,13 @@ export function isCreatorStepComplete(draft: CharacterDraft, step: CreatorStep):
   return getCreatorStepPending(draft, step).length === 0
 }
 
-function visibleSteps(draft: CharacterDraft, pending: CreatorPending[]): CreatorStep[] {
-  return CREATOR_STEPS.filter(step => step !== 'spells' || hasSpellChoices(draft) || pending.some(p => p.step === 'spells'))
-}
-
 /**
  * As etapas que a ficha mostra, na ordem. Só Magias é condicional: aparece com algo a escolher
- * nela, ou com pendência (que nunca fica escondida).
+ * nela, ou com pendência (que nunca fica escondida). `pending`: o `getCreatorPending` da ficha,
+ * quando quem chama já o tem.
  */
-export function getCreatorSteps(draft: CharacterDraft): CreatorStep[] {
-  return visibleSteps(draft, getCreatorPending(draft))
+export function getCreatorSteps(draft: CharacterDraft, pending: readonly CreatorPending[] = getCreatorPending(draft)): CreatorStep[] {
+  return CREATOR_STEPS.filter(step => step !== 'spells' || hasSpellChoices(draft) || pending.some(p => p.step === 'spells'))
 }
 
 /**
@@ -748,18 +755,22 @@ export function getCreatorSteps(draft: CharacterDraft): CreatorStep[] {
 export function getCreatorMissingSteps(draft: CharacterDraft): CreatorStep[] {
   const pending = getCreatorPending(draft)
   const missing = new Set(pending.map(p => p.step))
-  return visibleSteps(draft, pending).filter(step => step !== 'review' && missing.has(step))
+  return getCreatorSteps(draft, pending).filter(step => step !== 'review' && missing.has(step))
 }
 
 /**
  * A etapa está feita: sem pendência e com o que ela precisa já escolhido. As perícias pedem a
  * classe e o antecedente, que sempre dão alguma; o equipamento, a classe. Sem isso, a lista de
- * etapas começava com etapas "feitas" antes de haver ficha.
+ * etapas começava com etapas "feitas" antes de haver ficha. `pending`: como em `getCreatorSteps`.
  */
-export function isCreatorStepDone(draft: CharacterDraft, step: CreatorStep): boolean {
+export function isCreatorStepDone(
+  draft: CharacterDraft,
+  step: CreatorStep,
+  pending: readonly CreatorPending[] = getCreatorPending(draft),
+): boolean {
   const cls = draft.class ? getClass(draft.class) : undefined
   const background = draft.background ? getBackground(draft.background) : undefined
   if (step === 'proficiencies' && !(cls && background)) return false
   if (step === 'equipment' && !cls) return false
-  return isCreatorStepComplete(draft, step)
+  return !pending.some(p => p.step === step)
 }

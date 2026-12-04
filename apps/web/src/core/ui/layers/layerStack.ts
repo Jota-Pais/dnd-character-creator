@@ -31,6 +31,30 @@ export function useEscapeLayer(onEscape: (() => void) | null): void {
 }
 
 /**
+ * O Esc da tela: o voltar dela (o "←" do topo, o voltar do Android), só sem camada aberta. Com uma
+ * folha, um diálogo ou um menu aberto, o Esc é deles; num campo de texto, é do campo. `null` não
+ * registra.
+ */
+export function useScreenEscape(onEscape: (() => void) | null): void {
+  const handlerRef = useRef(onEscape)
+  useLayoutEffect(() => {
+    handlerRef.current = onEscape
+  })
+  const enabled = onEscape !== null
+  useEffect(() => {
+    if (!enabled) return
+    function handleKey(e: KeyboardEvent) {
+      // A tela registra antes da folha que se abre sobre ela: no mesmo Esc, a folha ainda conta como aberta.
+      if (e.key !== 'Escape' || openLayers.length > 0) return
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
+      handlerRef.current?.()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [enabled])
+}
+
+/**
  * O foco de uma camada modal: entra nela ao abrir (em `initial`) e volta para quem a abriu ao fechar
  * ou, se ele sumiu enquanto ela estava aberta, vai à `onFocusAway` — nunca cai no body. A limpeza
  * roda depois da tela já atualizada: o que a tela oferece no lugar de quem abriu já existe. Quem

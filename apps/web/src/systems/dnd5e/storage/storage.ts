@@ -1,5 +1,6 @@
 import type { CharacterDraft, WizardStep } from '@rpg/rules/systems/dnd5e/types/character'
 import { EMPTY_DRAFT, WIZARD_STEPS } from '@rpg/rules/systems/dnd5e/types/character'
+import { CREATOR_STEPS, type CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
 import type { PlayState } from '@rpg/rules/systems/dnd5e/types/playState'
 import { canonicalJson } from '@rpg/rules/core/utils/canonicalJson'
 import { createId } from '@rpg/rules/core/utils/id'
@@ -27,11 +28,19 @@ export const SYSTEM_ID = 'dnd5e'
  */
 export const DRAFT_SYNC_SCHEMA = 1
 
+/**
+ * A etapa em que a ficha parou: a do criador de hoje ou a do criador novo (o redesenho), que convivem
+ * até a troca. O criador novo lê as duas pelo `toCreatorStep` (os Aprimoramentos abrem em Atributos).
+ */
+export type SheetStep = WizardStep | CreatorStep
+
+const SHEET_STEPS: readonly string[] = [...new Set<string>([...WIZARD_STEPS, ...CREATOR_STEPS])]
+
 /** Uma ficha salva na biblioteca (com o passo do wizard em que parou). */
 export type SavedCharacter = {
   id: string
   updatedAt: number
-  step: WizardStep
+  step: SheetStep
   draft: CharacterDraft
 }
 
@@ -56,9 +65,9 @@ function withDraftDefaults(partial: Partial<CharacterDraft> | undefined): Charac
 
 // ── Sessão única (legado — mantida só para migrar para a biblioteca) ─────────
 
-type Session = { version: number; draft: CharacterDraft; step: WizardStep }
+type Session = { version: number; draft: CharacterDraft; step: SheetStep }
 
-export function saveSession(draft: CharacterDraft, step: WizardStep): void {
+export function saveSession(draft: CharacterDraft, step: SheetStep): void {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ version: SESSION_VERSION, draft, step }))
 }
 
@@ -177,7 +186,7 @@ export function deleteCharacterEntry(id: string): SavedCharacter[] {
  */
 export function readSyncedCharacter(raw: { id: string; step: string; draft: unknown; updatedAt: number }): SavedCharacter | null {
   if (!isRecord(raw.draft) || typeof raw.draft.name !== 'string') return null
-  const step = (WIZARD_STEPS as readonly string[]).includes(raw.step) ? (raw.step as WizardStep) : 'name'
+  const step = SHEET_STEPS.includes(raw.step) ? (raw.step as SheetStep) : 'name'
   return { id: raw.id, updatedAt: raw.updatedAt, step, draft: withDraftDefaults(raw.draft as Partial<CharacterDraft>) }
 }
 

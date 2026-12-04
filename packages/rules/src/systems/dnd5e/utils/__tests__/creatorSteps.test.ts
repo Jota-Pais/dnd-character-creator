@@ -4,7 +4,7 @@ import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { canPlayDraft, isStepComplete } from '../draftValidation'
 import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
-  getCreatorStepPending, getCreatorSteps, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone,
+  getCreatorStepPending, getCreatorSteps, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
 } from '../creatorSteps'
 import { ALERT, VARIANT_HUMAN_ALERT, corpus, draft, entry, paladin2 } from './draftCorpus'
 
@@ -24,6 +24,13 @@ describe('as etapas do criador', () => {
     expect(CREATOR_STEPS.map(step => CREATOR_STEP_LABELS[step])).toEqual([
       'Nome e nível', 'Classe', 'Raça', 'Antecedente', 'Atributos', 'Perícias e idiomas', 'Magias', 'Equipamento', 'Revisão',
     ])
+  })
+
+  it('a etapa guardada na ficha: os Aprimoramentos abrem em Atributos, e a desconhecida no começo', () => {
+    expect(toCreatorStep('improvements')).toBe('abilities')
+    for (const step of CREATOR_STEPS) expect(toCreatorStep(step)).toBe(step)
+    for (const step of WIZARD_STEPS.filter(s => s !== 'improvements')) expect(toCreatorStep(step)).toBe(step)
+    expect(toCreatorStep('qualquer')).toBe('name')
   })
 
   it('toda área do draft manda pendência a alguma etapa', () => {

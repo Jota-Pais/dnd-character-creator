@@ -6,6 +6,7 @@ import { Card } from '../content/Card'
 import { PendingList } from '../creator/PendingList'
 import { PendingSummary } from '../creator/PendingSummary'
 import { ReviewSection } from '../creator/ReviewSection'
+import { StepIntro } from '../creator/StepIntro'
 import { StepList, type StepListItem } from '../creator/StepList'
 import { WizardFooter } from '../creator/WizardFooter'
 import { WizardHeader, type WizardHeaderHandle } from '../creator/WizardHeader'
@@ -46,6 +47,13 @@ const ARMOR = [
   { value: 'chain-mail', name: 'Cota de Malha', line: 'Armadura pesada: CA 16.' },
   { value: 'leather', name: 'Couro, Arco Longo e Flechas (20)', line: 'Armadura leve: CA 11 + Destreza, e um arco.' },
 ] as const
+
+/** O título e a linha das etapas que o exemplo mostra abertas, como no protótipo. As feitas abrem no escolhido. */
+const INTRO: Partial<Record<StepId, { title: string; lead: string }>> = {
+  pericias: { title: 'Perícias e idiomas', lead: 'Perícias, ferramentas e idiomas de todas as fontes: o que você já tem e o que falta escolher.' },
+  equipamento: { title: 'Equipamento', lead: 'O equipamento inicial da classe e do antecedente. Cada opção mostra o que dá.' },
+  revisao: { title: 'Revisão', lead: 'Confira tudo. “Alterar” leva à etapa e volta para cá.' },
+}
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
@@ -196,6 +204,7 @@ export function CreatorDemo() {
   }
 
   const pending = pendingOf(step)
+  const intro = INTRO[step]
   return (
     <div className="grid gap-2">
       {/* `isolate`: o topo e o rodapé presos (z-20) ficam dentro do celular, sem passar por cima do catálogo. */}
@@ -213,6 +222,7 @@ export function CreatorDemo() {
           onClose={() => report('Você tocou: Fechar e voltar aos personagens.')}
         />
         <div className="grid flex-1 content-start gap-3 p-4">
+          {intro && <StepIntro title={intro.title} lead={intro.lead} headingLevel={4} />}
           {help && <Callout tone="help" title="Ajuda ligada." text="No criador, a etapa mostra aqui a sugestão, com a conta." />}
           {body()}
         </div>

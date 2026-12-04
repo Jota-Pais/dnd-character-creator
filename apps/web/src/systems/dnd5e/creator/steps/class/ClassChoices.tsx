@@ -1,6 +1,8 @@
-import { ChoiceGroup, type ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
+import { ChoiceGroup } from '../../../../../core/ui/choice/ChoiceGroup'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { Callout } from '../../../../../core/ui/content/Callout'
+import { toChoiceItems } from '../common/choiceItems'
+import { SpellPicker } from '../common/SpellPicker'
 import { StepSection } from '../common/StepSection'
 import { isBlockPending, type ClassChoiceBlock } from './classChoiceBlocks'
 
@@ -10,22 +12,36 @@ export interface ClassChoicesProps {
   onPick: (block: ClassChoiceBlock, value: string) => void
 }
 
-/** As opções de uma escolha, com o que a subclasse dá e o pré-requisito embaixo da linha. */
-function toItems(block: ClassChoiceBlock): ChoiceItem<string>[] {
-  return block.options.map(option => ({
-    value: option.value,
-    name: option.name,
-    line: option.line,
-    extra: option.note ? <span className="text-meta text-ink-faint">{option.note}</span> : undefined,
-    checked: option.checked,
-    disabled: option.disabled,
-    reason: option.reason,
-  }))
-}
-
 /** A faixa da Ajuda ligada de uma escolha (o Estilo de Luta: o livro não sugere). */
 function helpOf(block: ClassChoiceBlock) {
   return block.help ? <Callout tone="help" title="Ajuda ligada." text={block.help} /> : undefined
+}
+
+/**
+ * Uma escolha: o grupo de escolha ou, na lista longa das magias, o mesmo grupo com a busca. Com
+ * `title`, o título e o contador à vista; com `label`, só o nome, porque a seção que abre já os diz.
+ */
+function BlockChoice({ block, name, onPick }: {
+  block: ClassChoiceBlock
+  name: { title: string } | { label: string }
+  onPick: ClassChoicesProps['onPick']
+}) {
+  const group = {
+    ...name,
+    counter: block.counter,
+    needsChange: block.needsChange,
+    description: block.description,
+    help: helpOf(block),
+    kind: block.kind,
+    activation: 'manual' as const,
+    limitReason: block.limitReason,
+    onToggle: (value: string) => onPick(block, value),
+  }
+  return block.picker === 'spells' ? (
+    <SpellPicker {...group} options={block.options} />
+  ) : (
+    <ChoiceGroup {...group} items={toChoiceItems(block.options)} />
+  )
 }
 
 /**
@@ -42,18 +58,7 @@ export function ClassChoices({ layout, blocks, onPick }: ClassChoicesProps) {
   if (layout === 'flat') {
     return blocks.map(block => (
       <div key={block.key} data-pending-target={block.key === firstPending ? '' : undefined}>
-        <ChoiceGroup
-          title={block.title}
-          counter={block.counter}
-          needsChange={block.needsChange}
-          description={block.description}
-          help={helpOf(block)}
-          kind={block.kind}
-          activation="manual"
-          limitReason={block.limitReason}
-          items={toItems(block)}
-          onToggle={value => onPick(block, value)}
-        />
+        <BlockChoice block={block} name={{ title: block.title }} onPick={onPick} />
       </div>
     ))
   }
@@ -71,17 +76,7 @@ export function ClassChoices({ layout, blocks, onPick }: ClassChoicesProps) {
           summary={block.summary}
           pendingTarget={block.key === firstPending}
         >
-          <ChoiceGroup
-            label={block.title}
-            counter={block.counter}
-            description={block.description}
-            help={helpOf(block)}
-            kind={block.kind}
-            activation="manual"
-            limitReason={block.limitReason}
-            items={toItems(block)}
-            onToggle={value => onPick(block, value)}
-          />
+          <BlockChoice block={block} name={{ label: block.title }} onPick={onPick} />
         </CollapsibleChoice>
       ))}
     </StepSection>

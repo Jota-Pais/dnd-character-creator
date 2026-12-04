@@ -52,6 +52,27 @@ describe('focusPendingTarget', () => {
     expect(document.getElementById('cervejeiro')).toHaveFocus()
   })
 
+  it('com a busca antes das opções, o foco vai à primeira opção livre, não ao campo nem ao limpar', () => {
+    mount(
+      '<section data-pending-target><label>Buscar magia <input type="search" value="bola"></label>' +
+        '<button>Limpar a busca</button>' +
+        '<div role="group" aria-label="Segredos Mágicos">' +
+        '<button role="checkbox" aria-checked="false" aria-disabled="true">Luz</button>' +
+        '<button id="bola" role="checkbox" aria-checked="false">Bola de Fogo</button></div></section>',
+    )
+    focusPendingTarget()
+    expect(document.getElementById('bola')).toHaveFocus()
+  })
+
+  it('com o grupo vazio (a busca não achou nada), o foco vai à busca', () => {
+    mount(
+      '<section data-pending-target><label>Buscar magia <input id="busca" type="search" value="xyz"></label>' +
+        '<div role="group" aria-label="Segredos Mágicos"></div></section>',
+    )
+    focusPendingTarget()
+    expect(document.getElementById('busca')).toHaveFocus()
+  })
+
   it('procura só dentro da raiz que recebe', () => {
     mount('<input id="fora" data-pending-target><div id="raiz"><input id="dentro" data-pending-target></div>')
     focusPendingTarget(document.getElementById('raiz')!)

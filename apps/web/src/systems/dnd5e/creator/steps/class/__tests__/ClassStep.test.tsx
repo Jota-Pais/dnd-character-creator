@@ -189,6 +189,34 @@ describe('a etapa Classe', () => {
     expect(screen.getByRole('checkbox', { name: 'Armadura de Sombras' })).toHaveAccessibleDescription(/Já são 2: desmarque uma para trocar\./)
   })
 
+  it('os Segredos Mágicos: a busca na seção, o "Resolver agora" nas opções, e completos, a seção fecha', async () => {
+    const user = userEvent.setup()
+    open(draftOf('bard', 10, { classChoices: choices({ subclass: 'college-of-valor' }) }))
+    const secrets = section(/Segredos Mágicos/)
+    expect(secrets).toHaveAttribute('aria-expanded', 'true')
+    const panel = panelOf(secrets)
+    const search = within(panel).getByRole('searchbox', { name: 'Buscar magia' })
+
+    await user.type(search, 'bola')
+    await user.click(within(panel).getByRole('checkbox', { name: 'Bola de Fogo' }))
+    expect(draft().classChoices.progressionChoices['bard-magical-secrets-10']).toEqual(['fireball'])
+    expect(secrets).toHaveAttribute('aria-expanded', 'true')
+
+    // O que falta se resolve nas opções: o campo de busca abriria o teclado do celular sem resolver nada.
+    search.focus()
+    focusPendingTarget()
+    expect(document.activeElement).toHaveAttribute('role', 'checkbox')
+    expect(panel).toContainElement(document.activeElement as HTMLElement)
+
+    await user.clear(search)
+    await user.type(search, 'contramagica')
+    await user.click(within(panel).getByRole('checkbox', { name: 'Contramágica' }))
+    expect(draft().classChoices.progressionChoices['bard-magical-secrets-10']).toEqual(['fireball', 'counterspell'])
+    expect(secrets).toHaveAttribute('aria-expanded', 'false')
+    expect(secrets).toHaveTextContent('Bola de Fogo, Contramágica')
+    expect(secrets).toHaveFocus()
+  })
+
   it('não tem violação do axe: a lista com a Ajuda, a classe no 1º nível e as escolhas por nível', async () => {
     const catalog = open(draftOf(null, 1), { help: true })
     expect(await axeViolations(catalog.container)).toEqual([])

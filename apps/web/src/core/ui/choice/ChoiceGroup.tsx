@@ -51,6 +51,8 @@ interface ChoiceGroupBaseProps<T extends string> {
   description?: ReactNode
   /** A faixa da Ajuda ligada (o `Callout` de tom `help`), entre o título e as opções, como no protótipo. */
   help?: ReactNode
+  /** O que filtra as opções (a busca da lista longa), logo antes delas. */
+  toolbar?: ReactNode
   kind: ChoiceKind
   /** `list` para as opções de uma linha (`Option`), `picks` para as curtas (`Pick`). */
   layout?: 'list' | 'picks'
@@ -94,6 +96,7 @@ export function ChoiceGroup<T extends string>({
   needsChange = false,
   description,
   help,
+  toolbar,
   kind,
   layout = 'list',
   items: given,
@@ -177,6 +180,7 @@ export function ChoiceGroup<T extends string>({
           {limitReason}
         </p>
       )}
+      {toolbar}
       <div
         role={kind === 'radio' ? 'radiogroup' : 'group'}
         aria-labelledby={title != null ? `${id}-titulo` : undefined}

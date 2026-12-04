@@ -203,7 +203,12 @@ describe('as escolhas que a classe abre', () => {
       }),
     })
     const blocks = blocksOf(warlock)
-    expect(blocks.map(block => block.key)).toEqual(['subclass:warlock', 'slot:warlock-invocations-2', 'slot:warlock-pact-boon-3'])
+    expect(blocks.map(block => block.key)).toEqual([
+      'subclass:warlock',
+      'slot:warlock-invocations-2',
+      'slot:warlock-pact-boon-3',
+      'slot:warlock-pact-tome-cantrips-3',
+    ])
     const invocations = blocks[1]
     expect(invocations).toMatchObject({ kind: 'checkbox', counter: { chosen: 2, total: 2 }, needsChange: true, limitReason: 'Já são 2: desmarque uma para trocar.' })
     expect(option(invocations, 'lamina-sedenta')).toMatchObject({

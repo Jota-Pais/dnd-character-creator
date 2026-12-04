@@ -9,13 +9,22 @@ const TAB_STOP =
   'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), ' +
   'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]'
 
+/** As opções do grupo de escolha (`ChoiceGroup`), dentro do marcado. */
+const OPTIONS = '[role="radiogroup"], [role="group"]'
+
+/** A primeira parada livre: a opção bloqueada (a que outra fonte já dá) não resolve nada. */
+function freeStop(scope: HTMLElement | null): HTMLElement | null {
+  const stops = scope ? [...scope.querySelectorAll<HTMLElement>(TAB_STOP)] : []
+  return stops.find(stop => stop.getAttribute('aria-disabled') !== 'true') ?? null
+}
+
 /** O elemento que recebe o foco: o marcado, se ele o recebe, ou a primeira opção livre dentro dele. */
 function focusTarget(marked: HTMLElement): HTMLElement | null {
   // O próprio controle (o campo do nome), ou o grupo que se marcou focável (tabindex -1), como no protótipo.
   if (marked.matches(TAB_STOP) || marked.hasAttribute('tabindex')) return marked
-  const stops = [...marked.querySelectorAll<HTMLElement>(TAB_STOP)]
-  // A opção bloqueada (a que outra fonte já dá) não resolve nada: o foco vai à primeira livre.
-  return stops.find(stop => stop.getAttribute('aria-disabled') !== 'true') ?? stops[0] ?? null
+  // Com um grupo de escolha dentro, o foco vai às opções dele: a busca de antes delas filtra, não
+  // resolve nada, e no celular o campo abriria o teclado.
+  return freeStop(marked.querySelector<HTMLElement>(OPTIONS)) ?? freeStop(marked) ?? marked.querySelector<HTMLElement>(TAB_STOP)
 }
 
 /**

@@ -17,23 +17,11 @@ import {
 } from '@rpg/rules/systems/dnd5e/utils/progressionChoiceUtils'
 import { describeRequiredPick, getProgressionOptions, getUnmetRequirement } from '@rpg/rules/systems/dnd5e/utils/progressionOptions'
 import { getFeatChoiceSlots, getTakenFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
+import { SPELLS, getMaxSpellLevel, getSecretCantripRoom } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { describeChoiceCounter, type ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
-
-/** Uma opção de uma escolha da etapa Classe, pronta para o `ChoiceGroup`. */
-export interface ClassChoiceOption {
-  value: string
-  name: string
-  /** O que a opção é, embaixo do nome. */
-  line?: string
-  /** O que vem depois da linha: o que a subclasse dá logo de cara, o pré-requisito que o app não confere. */
-  note?: string
-  checked: boolean
-  /** Bloqueada (outra escolha já a tem, falta o pré-requisito), com o motivo em `reason`. */
-  disabled?: boolean
-  /** O motivo do bloqueio, ou o aviso da marcada que não vale. */
-  reason?: string
-}
+import { describeSpellLine } from '../common/spellLine'
+import type { StepOption } from '../common/stepOption'
 
 /**
  * Uma escolha que a classe abre (o Estilo de Luta, a subclasse, as escolhas por nível), com o que
@@ -58,7 +46,9 @@ export interface ClassChoiceBlock {
   help?: string
   /** Na de caixa, o motivo das livres cheia a escolha. */
   limitReason?: string
-  options: ClassChoiceOption[]
+  options: StepOption[]
+  /** `spells`: a escolha entre muitas magias (os Segredos Mágicos), com a busca em cima das opções. */
+  picker?: 'spells'
   /** O que o toque grava nas escolhas da classe; `null` quando não muda nada (o rádio já marcado). */
   patch: (value: string) => Partial<ClassChoiceSelections> | null
   /** O que o toque apaga (a subclasse trocada, com escolhas que dependiam dela); vazio, não pergunta. */
@@ -188,15 +178,21 @@ function getFeatManeuverSources(draft: CharacterDraft): Map<string, string> {
 
 interface SlotContext {
   entry: ClassEntryChoices
-  /** Os slots que o nível já liberou, sem os de magia (que têm seletor próprio). */
+  /** Os slots que o nível já liberou. */
   slots: ProgressionSlot[]
   activePicks: Set<string>
   takenStyles: string[]
   featManeuvers: Map<string, string>
 }
 
+/** Uma opção de um slot e se, marcada, ela não vale (o contador pede a troca). */
+interface SlotOption {
+  choice: StepOption
+  invalid: boolean
+}
+
 /** A opção de um slot, com o bloqueio e o aviso: na ordem, o que impede de valer vem primeiro. */
-function slotOption(context: SlotContext, slot: ProgressionSlot, option: ReturnType<typeof getProgressionOptions>[number]) {
+function slotOption(context: SlotContext, slot: ProgressionSlot, option: ReturnType<typeof getProgressionOptions>[number]): SlotOption {
   const { entry, slots, activePicks, takenStyles, featManeuvers } = context
   const pc = entry.choices.progressionChoices
   const checked = (pc[slot.id] ?? []).includes(option.id)
@@ -220,65 +216,132 @@ function slotOption(context: SlotContext, slot: ProgressionSlot, option: ReturnT
   else if (styleTaken) reason = TAKEN_STYLE
   else if (feat) reason = `Você já a conhece pelo talento ${feat}.`
   else if (unmet) reason = `${capitalize(describeRequiredPick(unmet))}.`
-  const disabled = !checked && reason !== undefined
-  const choice: ClassChoiceOption = {
+  const choice: StepOption = {
     value: option.id,
     name: option.name,
     line: option.description,
     note: option.prerequisite ? `Pré-requisito: ${option.prerequisite}.` : undefined,
     checked,
-    disabled,
+    disabled: !checked && reason !== undefined,
     reason,
   }
   return { choice, invalid }
 }
 
-/** Um slot de progressão (as manobras, as invocações, a Dádiva do Pacto, o Ancestral Dracônico). */
-function slotBlock(context: SlotContext, slot: ProgressionSlot): ClassChoiceBlock {
-  const pc = context.entry.choices.progressionChoices
+/** O que o toque grava no slot; `null` quando não muda nada. */
+function slotPatch(pc: Record<string, string[]>, slot: ProgressionSlot, value: string): Partial<ClassChoiceSelections> | null {
   const picked = pc[slot.id] ?? []
+  // O de 1 é rádio: a marcada não se desmarca, e outra troca a marcada (e a de mais, da ficha antiga).
+  if (isSingleChoiceSlot(slot)) return picked.length === 1 && picked[0] === value ? null : { progressionChoices: { ...pc, [slot.id]: [value] } }
+  const next = toggleChoice(picked, value, slot.count, false)
+  return next ? { progressionChoices: { ...pc, [slot.id]: next } } : null
+}
+
+/** A escolha de um slot de progressão, com as opções já conferidas. */
+function progressionBlock(context: SlotContext, slot: ProgressionSlot, options: SlotOption[], description: string | undefined): ClassChoiceBlock {
+  const pc = context.entry.choices.progressionChoices
   const single = isSingleChoiceSlot(slot)
-  const options = getProgressionOptions(slot.optionsListId).map(option => slotOption(context, slot, option))
   const names = options.filter(({ choice }) => choice.checked).map(({ choice }) => choice.name)
   return {
     key: `slot:${slot.id}`,
     level: slot.level,
     title: slot.label,
     kind: single ? 'radio' : 'checkbox',
-    counter: { chosen: picked.length, total: slot.count },
+    counter: { chosen: (pc[slot.id] ?? []).length, total: slot.count },
     needsChange: options.some(({ invalid }) => invalid),
     summary: names.length > 0 ? names.join(', ') : undefined,
-    description: slot.hint,
+    description,
     limitReason: single ? undefined : `Já são ${slot.count}: desmarque uma para trocar.`,
     options: options.map(({ choice }) => choice),
-    patch: value => {
-      // O de 1 é rádio: a marcada não se desmarca, e outra troca a marcada (e a de mais, da ficha antiga).
-      if (single) return picked.length === 1 && picked[0] === value ? null : { progressionChoices: { ...pc, [slot.id]: [value] } }
-      const next = toggleChoice(picked, value, slot.count, false)
-      return next ? { progressionChoices: { ...pc, [slot.id]: next } } : null
-    },
+    patch: value => slotPatch(pc, slot, value),
     losses: () => [],
   }
 }
 
-/** As escolhas de progressão que o nível na classe liberou, menos as de magia. */
+/** Um slot de progressão (as manobras, as invocações, a Dádiva do Pacto, o Ancestral Dracônico). */
+function slotBlock(context: SlotContext, slot: ProgressionSlot): ClassChoiceBlock {
+  const options = getProgressionOptions(slot.optionsListId).map(option => slotOption(context, slot, option))
+  return progressionBlock(context, slot, options, slot.hint)
+}
+
+/**
+ * O maior nível que o slot de magia aceita: o que a classe conjura pela tabela dela, no nível que se
+ * tem nela ("de um nível que você possa conjurar, como mostrado na tabela O Bardo", pp. 54-55), ou o
+ * teto do slot, o que for menor (0 nos truques do Livro das Sombras, p. 59).
+ */
+function getSpellSlotMaxLevel({ cls, level, choices }: ClassEntryChoices, slot: ProgressionSlot): number {
+  const classMax = getMaxSpellLevel(cls.id, level, choices.subclass)
+  return Math.min(classMax, slot.maxSpellLevel ?? classMax)
+}
+
+/** O que a escolha de magia é, quando o slot não traz a dica: os Segredos Mágicos do bardo e os Adicionais. */
+function describeSpellSlot(cls: GameClass, slot: ProgressionSlot, maxLevel: number): string {
+  if (slot.hint) return slot.hint
+  const what = `Magia de qualquer classe de até ${maxLevel}º nível (o que você conjura pela tabela do ${cls.name}), ou um truque.`
+  return slot.countsAsKnownSpell
+    ? `${what} Ocupa uma vaga das suas Magias Conhecidas, ou dos Truques Conhecidos se for truque, e a etapa Magias pede uma a menos (p. 54).`
+    : `${what} Não conta no número de magias conhecidas: vem por cima das escolhidas na etapa Magias (p. 55).`
+}
+
+/**
+ * As magias de um slot de magia: as de até o nível que ele aceita e as marcadas acima dele (ficha
+ * antiga), que pedem a troca. O Segredo que é truque ocupa vaga de Truques Conhecidos (p. 54): com a
+ * coluna cheia de Segredos, os truques livres se bloqueiam, e, passada dela, os marcados pedem a troca.
+ */
+function spellSlotOptions(context: SlotContext, slot: ProgressionSlot, maxLevel: number): SlotOption[] {
+  const { cls, level, choices } = context.entry
+  const pc = choices.progressionChoices
+  const picked = pc[slot.id] ?? []
+  const room = slot.countsAsKnownSpell ? getSecretCantripRoom(cls.id, choices.subclass, level, pc) : null
+  const others = context.slots.filter(other => other.id !== slot.id && other.optionsListId === slot.optionsListId)
+  return SPELLS.filter(spell => spell.level <= maxLevel || picked.includes(spell.id)).map(spell => {
+    const checked = picked.includes(spell.id)
+    const elsewhere = others.find(other => (pc[other.id] ?? []).includes(spell.id))
+    const cantrip = spell.level === 0
+    let reason: string | undefined
+    let invalid = false
+    if (checked) {
+      if (spell.level > maxLevel) {
+        invalid = true
+        reason = maxLevel === 0 ? 'Aqui só entram truques: troque por um.' : `Você conjura até o ${maxLevel}º nível: troque por outra.`
+      } else if (cantrip && room && room.used.length > room.max) {
+        invalid = true
+        const excess = room.used.length - room.max
+        reason = `São ${room.used.length} truques em Segredos Mágicos, e a coluna Truques Conhecidos tem ${room.max}: troque ${excess === 1 ? 'um' : excess} por magia de 1º nível ou mais.`
+      } else if (elsewhere) reason = `Também escolhida no ${elsewhere.level}º nível.`
+    } else if (elsewhere) reason = `Já escolhida no ${elsewhere.level}º nível.`
+    else if (cantrip && room && room.used.length >= room.max) {
+      reason = `A coluna Truques Conhecidos tem ${room.max}, e todos já são Segredos Mágicos: escolha magia de 1º nível ou mais.`
+    }
+    const choice: StepOption = { value: spell.id, name: spell.name, line: describeSpellLine(spell), checked, disabled: !checked && reason !== undefined, reason }
+    return { choice, invalid }
+  })
+}
+
+/** Um slot de magia (os Segredos Mágicos, os Adicionais do Conhecimento, os truques do Livro das Sombras). */
+function spellSlotBlock(context: SlotContext, slot: ProgressionSlot): ClassChoiceBlock {
+  const maxLevel = getSpellSlotMaxLevel(context.entry, slot)
+  const options = spellSlotOptions(context, slot, maxLevel)
+  return { ...progressionBlock(context, slot, options, describeSpellSlot(context.entry.cls, slot, maxLevel)), picker: 'spells' }
+}
+
+/** As escolhas de progressão que o nível na classe liberou. */
 function progressionBlocks(draft: CharacterDraft, entry: ClassEntryChoices): ClassChoiceBlock[] {
   const { cls, level, choices } = entry
-  const reached = getProgressionSlotsUpToLevel(cls.id, choices.subclass, level, choices.progressionChoices)
   const context: SlotContext = {
     entry,
-    slots: reached.filter(slot => !isSpellChoiceSlot(slot)),
+    slots: getProgressionSlotsUpToLevel(cls.id, choices.subclass, level, choices.progressionChoices),
     activePicks: getActivePicks(cls.id, choices.subclass, level, choices.progressionChoices),
     takenStyles: getTakenFightingStyles(draft, cls.id).slot,
     featManeuvers: getFeatManeuverSources(draft),
   }
-  return context.slots.map(slot => slotBlock(context, slot))
+  return context.slots.map(slot => (isSpellChoiceSlot(slot) ? spellSlotBlock(context, slot) : slotBlock(context, slot)))
 }
 
 /**
  * As escolhas que uma classe da ficha abre, pelo nível em que vêm: o Estilo de Luta, a subclasse e
  * as escolhas por nível. No mesmo nível, nessa ordem. As de magia (os Segredos Mágicos, os truques do
- * Livro das Sombras) têm seletor próprio.
+ * Livro das Sombras) vêm com `picker: 'spells'`: a lista é longa, e elas pedem a busca.
  */
 export function getClassChoiceBlocks(draft: CharacterDraft, entry: ClassEntryChoices, help: boolean): ClassChoiceBlock[] {
   return [...fightingStyleBlock(draft, entry, help), ...subclassBlock(entry), ...progressionBlocks(draft, entry)].sort(

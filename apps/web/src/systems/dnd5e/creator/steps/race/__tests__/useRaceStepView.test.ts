@@ -219,3 +219,14 @@ describe('o que trocar de raça apaga', () => {
     })
   })
 })
+
+describe('a escolha de outra etapa que a raça passou a repetir', () => {
+  it('avisa com a frase pronta; sem a raça, ou sem a repetição, nada', () => {
+    const skilled = { classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['athletics', 'perception'] } }
+    expect(getRaceStepView(fighter({ race: 'elf', ...skilled }), false).caused).toEqual([
+      'Percepção, que a raça também dá, já está entre as escolhas da classe Guerreiro — troque lá por outra perícia',
+    ])
+    expect(getRaceStepView(fighter({ race: 'dwarf', ...skilled }), false).caused).toEqual([])
+    expect(getRaceStepView(fighter(skilled), false).caused).toEqual([])
+  })
+})

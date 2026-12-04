@@ -14,6 +14,7 @@ import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
 import { BEGINNER_RACES } from '../../../presentation/beginner'
 import { useCharacterStore } from '../../../stores/characterStore'
 import type { ChangeQuestion } from '../common/changeQuestion'
+import { getCausedRepetitions } from '../common/repetitions'
 import type { StepOption } from '../common/stepOption'
 import { firstSentence } from '../common/text'
 import { describeSubraceNote, getRaceFocus, skillName, type RaceFocusView } from './raceGains'
@@ -66,6 +67,8 @@ export interface RaceStepView {
   subrace: SubraceChoiceView | null
   /** O que trocar de raça ou de sub-raça apaga: as escolhas que ela abriu nas outras etapas. */
   losses: string[]
+  /** A escolha de outra fonte que a raça passou a repetir ("Percepção, que a raça também dá, …"). */
+  caused: string[]
 }
 
 /** A classe da ficha, para a Ajuda: o nome, a página da Construção Rápida e os atributos dela. */
@@ -223,6 +226,7 @@ export function getRaceStepView(draft: CharacterDraft, help: boolean): RaceStepV
     focus: race ? getRaceFocus(race, subrace) : null,
     subrace: race ? getSubraceChoice(race, subrace, help ? getHelpContext(draft) : null) : null,
     losses: getRaceChoiceLosses(draft),
+    caused: race ? getCausedRepetitions(draft, { kind: 'race' }) : [],
   }
 }
 

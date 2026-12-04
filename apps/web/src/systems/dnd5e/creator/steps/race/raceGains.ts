@@ -1,6 +1,6 @@
 import type { AbilityBonus, AbilityChoice, Race, RaceChoice, Subrace } from '@rpg/rules/systems/dnd5e/types/race'
 import { ABILITY_LABELS, ALL_ABILITY_SCORES, formatBonus, formatMeters } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import { CREATOR_STEP_LABELS, type CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
+import type { CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
 import { getDamageLabel } from '@rpg/rules/systems/dnd5e/utils/damageTypes'
 import { getDragonAncestor } from '@rpg/rules/systems/dnd5e/utils/dragonAncestors'
 import { getWeaponById } from '@rpg/rules/systems/dnd5e/utils/equipmentUtils'
@@ -20,6 +20,7 @@ import {
   getRaceGrantedToolNames,
 } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
+import { describeChoicesByStep } from '../common/choicesByStep'
 
 /** Uma linha do "Você ganha". */
 export interface RaceGain {
@@ -154,20 +155,12 @@ const CHOICE_STEP: Record<RaceChoice['kind'], CreatorStep> = {
   cantrip: 'spells',
 }
 
-const CHOICE_STEPS: readonly CreatorStep[] = ['abilities', 'proficiencies', 'spells']
-
 /**
  * "Na etapa Atributos, você escolhe os atributos do bônus e o talento. Na etapa Perícias e idiomas,
  * a perícia e o idioma." A raça só se escolhe aqui; o que ela deixa escolher mora na etapa dona.
  */
 export function describeChoicesElsewhere(choices: readonly RaceChoice[]): string | null {
-  const steps = CHOICE_STEPS.map(step => ({ step, words: choices.filter(choice => CHOICE_STEP[choice.kind] === step).map(choiceWord) })).filter(
-    entry => entry.words.length > 0,
-  )
-  if (steps.length === 0) return null
-  return steps
-    .map(({ step, words }, index) => `Na etapa ${CREATOR_STEP_LABELS[step]}, ${index === 0 ? 'você escolhe ' : ''}${joinPt(words)}.`)
-    .join(' ')
+  return describeChoicesByStep(choices.map(choice => ({ step: CHOICE_STEP[choice.kind], words: [choiceWord(choice)] })))
 }
 
 /** A raça escolhida, com a sub-raça marcada (ou nenhuma). */

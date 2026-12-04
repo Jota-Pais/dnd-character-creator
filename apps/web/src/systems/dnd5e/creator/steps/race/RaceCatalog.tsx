@@ -1,7 +1,7 @@
 import { ChoiceGroup } from '../../../../../core/ui/choice/ChoiceGroup'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
-import { toMarkedItems } from './raceItems'
+import { toMarkedItems } from '../common/markedItems'
 import type { RaceCatalogView } from './useRaceStepView'
 
 export interface RaceCatalogProps {

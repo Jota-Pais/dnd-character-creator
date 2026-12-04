@@ -1,16 +1,20 @@
 import type { ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
 import { Badge } from '../../../../../core/ui/content/Badge'
 
-/** Uma opção da etapa Raça (a raça, a sub-raça), com o que a Ajuda ligada lhe acrescenta. */
+/**
+ * Uma opção de catálogo que a Ajuda ligada marca (a raça, a sub-raça, o antecedente): o destaque, o
+ * selo e a conta, além do que a opção acrescenta.
+ */
 export interface MarkedOption {
   value: string
   name: string
   line?: string
-  /** O que a sub-raça acrescenta ("Sabedoria +1 · Tenacidade Anã"). */
+  /** O que a opção acrescenta: "Sabedoria +1 · Tenacidade Anã", "Perícias: Intuição e Religião". */
   note?: string
   checked: boolean
   suggested: boolean
   badge: string | null
+  /** A conta da Ajuda, com os números do livro ("+2 em Força e +2 em Constituição."). */
   fit: string | null
 }
 

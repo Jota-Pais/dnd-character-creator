@@ -27,6 +27,7 @@ export function RaceStep({ help, pending }: StepBodyProps) {
   const view = useRaceStepView(help)
   const setRace = useCharacterStore(state => state.setRace)
   const setSubrace = useCharacterStore(state => state.setSubrace)
+  const goToStep = useCharacterStore(state => state.goToStep)
   // A lista aberta pelo "Trocar de raça", com a raça da ficha marcada.
   const [browsing, setBrowsing] = useState(false)
   // Um toque já trocou a tela: o que monta depois leva o foco.
@@ -69,7 +70,15 @@ export function RaceStep({ help, pending }: StepBodyProps) {
   return (
     <>
       {focus ? (
-        <RaceFocus focus={focus} subrace={view.subrace} autoFocus={moved} onChange={browse} onPickSubrace={pickSubrace} />
+        <RaceFocus
+          focus={focus}
+          subrace={view.subrace}
+          autoFocus={moved}
+          onChange={browse}
+          onPickSubrace={pickSubrace}
+          caused={view.caused}
+          onResolveCaused={() => goToStep('proficiencies')}
+        />
       ) : (
         <RaceCatalog catalog={view.catalog} chosen={view.raceId} pending={pending.length > 0} autoFocus={moved} onPick={pickRace} />
       )}

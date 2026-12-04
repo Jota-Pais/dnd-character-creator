@@ -4,8 +4,9 @@ import { Callout } from '../../../../../core/ui/content/Callout'
 import { FeatureList } from '../../../../../core/ui/content/FeatureList'
 import { GainList } from '../../../../../core/ui/content/GainList'
 import { Note } from '../../../../../core/ui/content/Note'
+import { CausedRepetitions } from '../common/CausedRepetitions'
 import { StepSection } from '../common/StepSection'
-import { toMarkedItems } from './raceItems'
+import { toMarkedItems } from '../common/markedItems'
 import type { RaceFocusView, SubraceChoiceView } from './useRaceStepView'
 
 export interface RaceFocusProps {
@@ -16,15 +17,19 @@ export interface RaceFocusProps {
   /** O "Trocar de raça", que volta à lista. */
   onChange: () => void
   onPickSubrace: (value: string) => void
+  /** A escolha de outra fonte que a raça passou a repetir, com a frase pronta. */
+  caused: readonly string[]
+  /** Vai à etapa Perícias e idiomas, onde se troca a repetida. */
+  onResolveCaused: () => void
 }
 
 /**
  * A raça escolhida, no lugar da lista (o protótipo, sRaca): o nome com o "Trocar de raça", o que ela
  * é, o "Você ganha" com os traços, a sub-raça (ou a variação do humano) e onde ficam as escolhas que
- * ela abre. Marcar a sub-raça muda o "Você ganha" e pode perguntar antes, então as setas só levam o
- * foco (`activation="manual"`).
+ * ela abre, com o aviso da escolha de outra fonte que a raça passou a repetir. Marcar a sub-raça muda
+ * o "Você ganha" e pode perguntar antes, então as setas só levam o foco (`activation="manual"`).
  */
-export function RaceFocus({ focus, subrace, autoFocus, onChange, onPickSubrace }: RaceFocusProps) {
+export function RaceFocus({ focus, subrace, autoFocus, onChange, onPickSubrace, caused, onResolveCaused }: RaceFocusProps) {
   return (
     <>
       <ChoiceFocus name={focus.name} changeLabel="Trocar de raça" onChange={onChange} autoFocus={autoFocus}>
@@ -48,6 +53,7 @@ export function RaceFocus({ focus, subrace, autoFocus, onChange, onPickSubrace }
           />
         </div>
       )}
+      <CausedRepetitions texts={caused} onResolve={onResolveCaused} />
       {focus.choicesNote && <Note>{focus.choicesNote}</Note>}
     </>
   )

@@ -159,6 +159,15 @@ describe('a etapa Raça', () => {
     expect(radio('Anão da Colina')).not.toHaveAccessibleDescription(/Combina com/)
   })
 
+  it('a escolha de outra etapa que a raça passou a repetir: o aviso leva à etapa Perícias e idiomas', async () => {
+    open(draftOf('elf', 'high-elf', { class: 'fighter', classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['athletics', 'perception'] } }))
+    expect(
+      screen.getByText('Percepção, que a raça também dá, já está entre as escolhas da classe Guerreiro — troque lá por outra perícia.'),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar em Perícias e idiomas' }))
+    expect(useCharacterStore.getState().currentStep).toBe('proficiencies')
+  })
+
   it('não tem violação do axe: a lista com a Ajuda e a raça com a sub-raça', async () => {
     const catalog = open(draftOf(null, null, { class: 'fighter' }), { help: true })
     expect(await axeViolations(catalog.container)).toEqual([])

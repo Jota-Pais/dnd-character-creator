@@ -999,6 +999,8 @@ export function getCasterColumnHeadings(
 export type SpellChoiceOverflow = {
   /** "Clérigo", ou "Guerreiro (Cavaleiro Arcano)". */
   label: string
+  /** A coluna que passou do teto: os truques, ou as magias conhecidas, preparadas ou do grimório. */
+  list: 'cantrips' | 'known' | 'prepared' | 'spellbook'
   /** Total na coluna: as escolhidas mais as vagas dos Segredos Mágicos. */
   chosen: number
   max: number
@@ -1030,8 +1032,9 @@ export function getSpellChoiceOverflow(
   if (max === Infinity || chosen <= max) return null
   const excess = chosen - max
   const type = caster.casting.spellcasting.type
-  const what = type === 'prepared' ? 'magias preparadas'
-    : type === 'hybrid' ? 'magias no grimório'
+  const list = type === 'prepared' ? 'prepared' : type === 'hybrid' ? 'spellbook' : 'known'
+  const what = list === 'prepared' ? 'magias preparadas'
+    : list === 'spellbook' ? 'magias no grimório'
     : 'magias conhecidas'
   const label = caster.casting.label
   const text = col.fromSecrets > max
@@ -1041,7 +1044,7 @@ export function getSpellChoiceOverflow(
     : `${label}: ${col.chosen} ${what} escolhidas + ${col.fromSecrets} de Segredos Mágicos = ${chosen}, mas o máximo é ${max} — ${excess} a mais. `
       + `Os Segredos Mágicos já ocupam vaga de Magias Conhecidas (p. 54): desmarque ${countWord(excess, 'uma')} das ${col.chosen} escolhidas na etapa Magias `
       + `(fica ${col.chosen - excess} + ${col.fromSecrets} = ${max}).`
-  return { label, chosen, max, excess, fromSecrets: col.fromSecrets, text }
+  return { label, list, chosen, max, excess, fromSecrets: col.fromSecrets, text }
 }
 
 /**
@@ -1083,7 +1086,7 @@ export function getCantripChoiceOverflow(caster: CasterEntry): SpellChoiceOverfl
     : `${label}: ${col.chosen} truques escolhidos + ${col.fromSecrets} de Segredos Mágicos = ${chosen}, mas o máximo é ${max} — ${excess} a mais. `
       + `O Segredo Mágico escolhido como truque ocupa vaga de Truques Conhecidos: desmarque ${countWord(excess, 'um')} dos ${col.chosen} escolhidos na etapa Magias `
       + `(fica ${col.chosen - excess} + ${col.fromSecrets} = ${max}).`
-  return { label, chosen, max, excess, fromSecrets: col.fromSecrets, text }
+  return { label, list: 'cantrips', chosen, max, excess, fromSecrets: col.fromSecrets, text }
 }
 
 /**

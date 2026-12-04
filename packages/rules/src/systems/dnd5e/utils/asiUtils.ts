@@ -216,11 +216,14 @@ export function getRepeatedFeatSlots(draft: CharacterDraft): RepeatedFeatSlot[] 
  * "só uma vez": a trava é da ficha, não do livro.
  */
 export function formatRepeatedFeat(featId: string): string {
-  const feat = getFeat(featId)
-  const why = feat?.repeatable
+  return `${getFeat(featId)?.name ?? featId} já está na ficha — ${getRepeatedFeatRule(featId)}; troque por outro`
+}
+
+/** Por que o espaço repetido trava: a regra do livro, ou só a da ficha no talento que o livro deixa repetir. */
+export function getRepeatedFeatRule(featId: string): string {
+  return getFeat(featId)?.repeatable
     ? 'o livro deixa repetir este talento (p. 167), mas a ficha guarda cada talento uma vez só'
     : 'cada talento só se escolhe uma vez (p. 167)'
-  return `${feat?.name ?? featId} já está na ficha — ${why}; troque por outro`
 }
 
 /**

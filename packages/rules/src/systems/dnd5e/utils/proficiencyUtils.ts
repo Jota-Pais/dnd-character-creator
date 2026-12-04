@@ -383,7 +383,7 @@ export function getFeatRepeatedProficiencies(draft: CharacterDraft, featIds: str
   return getRepeatedProficiencies(draft).filter(r => r.owner.kind === 'feat' && featIds.includes(r.owner.featId))
 }
 
-/** "Atletismo já vem do antecedente Marinheiro — troque por outra perícia": o aviso do seletor e o motivo da pendência. */
+/** O nome da perícia, da ferramenta ou do idioma repetido. */
 function repeatedName(r: RepeatedProficiency): string {
   return r.kind === 'skill' ? getSkillName(r.id) : r.kind === 'language' ? getLanguageName(r.id) : getToolName(r.id)
 }
@@ -396,11 +396,25 @@ function repeatedInstead(r: RepeatedProficiency): string {
   return getToolById(r.id)?.category === 'musical-instrument' ? 'outro instrumento' : 'outra ferramenta'
 }
 
+/** "Atletismo já vem do antecedente Marinheiro — troque por outra perícia": o aviso do seletor e o motivo da pendência. */
 export function formatRepeatedProficiency(r: RepeatedProficiency): string {
   const name = repeatedName(r)
-  // "Ferramentas de Ferreiro", "Suprimentos de Alquimista", "Veículos Terrestres": nome no plural.
-  const verb = /^\S+s\b/.test(name) ? 'vêm' : 'vem'
-  return `${name} já ${verb} ${r.source} — troque por ${repeatedInstead(r)}`
+  return `${name} já ${comesVerb(name)} ${r.source} — troque por ${repeatedInstead(r)}`
+}
+
+/** "Ferramentas de Ferreiro", "Suprimentos de Alquimista", "Veículos Terrestres": nome no plural. */
+function comesVerb(name: string): string {
+  return /^\S+s\b/.test(name) ? 'vêm' : 'vem'
+}
+
+/**
+ * A pendência do criador novo (creatorSteps): o que trocar, de onde ele já vem e qual escolha
+ * troca — "Trocar Atletismo, que já vem do antecedente Marinheiro, por outra perícia da classe
+ * Guerreiro".
+ */
+export function formatRepeatedProficiencyTask(draft: CharacterDraft, r: RepeatedProficiency): string {
+  const name = repeatedName(r)
+  return `Trocar ${name}, que já ${comesVerb(name)} ${r.source}, por ${repeatedInstead(r)} ${describeOwner(draft, r.owner)}`
 }
 
 /** A etapa do wizard onde mora a escolha de um dono — o talento do Humano Variante fica na Raça. */

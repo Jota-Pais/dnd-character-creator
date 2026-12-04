@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
+import { BackgroundStep } from './background/BackgroundStep'
 import { ClassStep } from './class/ClassStep'
 import { NameStep } from './name/NameStep'
 import { RaceStep } from './race/RaceStep'
@@ -11,6 +12,7 @@ const BODIES: Partial<Record<CreatorStep, ComponentType<StepBodyProps>>> = {
   name: NameStep,
   class: ClassStep,
   race: RaceStep,
+  background: BackgroundStep,
 }
 
 /** O corpo da etapa aberta, entre o topo e o rodapé da casca. */

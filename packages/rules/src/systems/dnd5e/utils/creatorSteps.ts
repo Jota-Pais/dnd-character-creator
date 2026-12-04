@@ -290,7 +290,8 @@ const TOOL_WORDS: Record<ToolChoiceSource | BackgroundToolChoice['from'], [strin
   'gaming-set': ['conjunto de jogos', 'conjuntos de jogos'],
 }
 
-function toolWords(from: ToolChoiceSource | BackgroundToolChoice['from']): [string, string] {
+/** O nome de uma escolha de ferramenta por tipo, no singular e no plural: "conjunto de jogos". */
+export function toolWords(from: ToolChoiceSource | BackgroundToolChoice['from']): [string, string] {
   return TOOL_WORDS[from]
 }
 

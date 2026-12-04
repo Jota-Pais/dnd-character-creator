@@ -1,6 +1,7 @@
 import type { GameClass, ClassSubclass, ClassChoiceSelections, ClassSpellcasting, LevelFeature } from '../types/class'
 import type { FeatureEffects } from '../types/effects'
 import { SKILLS } from './raceUtils'
+import { getToolChoiceOptions } from './backgroundUtils'
 import classesData from '../data/classes.json'
 import progressionFeatures from '../data/class-progression-features.json'
 import { isProgressionChoicesComplete } from './progressionChoiceUtils'
@@ -212,6 +213,23 @@ export function getExpertiseCount(cls: GameClass, level: number): number {
 }
 
 /**
+ * Por que a Especialização (ou a Aptidão) de uma classe tem escolhas a mais, para a pendência que
+ * pede para desmarcar: "ela só vem no 3º nível da classe", "no 1º nível da classe, ela dá 2".
+ */
+export function describeExpertiseLimit(cls: GameClass, level: number): string {
+  const grants = cls.expertise?.grants ?? []
+  if (grants.length === 0) return 'a classe não tem essa característica'
+  const count = getExpertiseCount(cls, level)
+  if (count === 0) return `ela só vem no ${Math.min(...grants.map(g => g.level))}º nível da classe`
+  return `no ${level}º nível da classe, ela dá ${count}`
+}
+
+/** O nome da característica que dobra o bônus: a Aptidão do bardo (p. 54), a Especialização do ladino (p. 91). */
+export function getExpertiseFeatureName(cls: GameClass): string {
+  return cls.id === 'bard' ? 'Aptidão' : 'Especialização'
+}
+
+/**
  * Itens elegíveis para Especialização (ladino p. 91, bardo p. 54): "duas das SUAS proficiências
  * em perícia" — qualquer uma, venha de onde vier. Antes só listava as perícias marcadas na lista
  * da classe, o que deixava de fora as do antecedente, da raça e as três do Colégio do
@@ -246,6 +264,16 @@ export function getClassToolChoices(cls: GameClass, multiclass: boolean): GameCl
   return instruments > 0 ? [{ count: instruments, from: 'musical-instrument' }] : []
 }
 
+/**
+ * As ferramentas escolhidas na classe que a escolha dela não oferece. O criador antigo dava ao monge
+ * a tabela inteira, e o livro diz "um tipo de ferramenta de artesão ou um instrumento musical"
+ * (p. 103). A escolha não se apaga: a etapa pede a troca.
+ */
+export function getClassToolsOutOfList(cls: GameClass, tools: readonly string[], multiclass: boolean): string[] {
+  const allowed = new Set(getClassToolChoices(cls, multiclass).flatMap(c => getToolChoiceOptions(c.from).map(t => t.id)))
+  return tools.filter(id => !allowed.has(id))
+}
+
 export function isClassStepComplete(
   cls: GameClass | null,
   choices: ClassChoiceSelections,
@@ -262,6 +290,7 @@ export function isClassStepComplete(
   // Ferramentas e instrumentos à escolha: os da classe inicial, ou o instrumento do bardo adicional.
   const requiredTools = getClassToolChoices(cls, multiclass).reduce((sum, c) => sum + c.count, 0)
   if (choices.tools.length < requiredTools) return false
+  if (getClassToolsOutOfList(cls, choices.tools, multiclass).length > 0) return false
 
   // Estilo de Luta só a partir do nível em que a classe o dá (paladino e patrulheiro, 2º).
   const fightingStyles = getClassFightingStyleOptions(cls, currentLevel)
@@ -280,8 +309,9 @@ export function isClassStepComplete(
     }
   }
 
-  // Escolhas a mais (o nível baixou depois) não travam: o painel corta o excesso.
-  if (choices.expertiseItems.length < getExpertiseCount(cls, currentLevel)) return false
+  // Escolhas a mais (o nível baixou depois) também travam: a etapa pede para desmarcar, em vez de
+  // cortar em silêncio. A que deixou de valer (sem proficiência, já dobrada) é de draftValidation.
+  if (choices.expertiseItems.length !== getExpertiseCount(cls, currentLevel)) return false
 
   if (!isProgressionChoicesComplete(cls.id, choices.subclass, choices, currentLevel)) return false
 

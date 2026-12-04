@@ -6,7 +6,9 @@ import {
   getRace, getSubrace, getRaceGrantedSkills, getRaceGrantedTools,
   getEffectiveGrantedProficiencies, getLanguageName, isExoticLanguage,
 } from './raceUtils'
-import { getClass, getSubclass, getExpertiseCount, getSpellcastingSource } from './classUtils'
+import {
+  getClass, getSubclass, getExpertiseCount, getExpertiseFeatureName, getExpertiseOptions, getSpellcastingSource,
+} from './classUtils'
 import { allClassEntries } from './multiclassUtils'
 import { getBackground, resolveBackgroundItems, getSkillName, getToolName } from './backgroundUtils'
 import { getFeat } from './featUtils'
@@ -95,7 +97,7 @@ export type ProficiencyOwner =
  * repetido), mas o idioma ESCOLHIDO que outra fonte já dá segue a mesma regra da ficha: fica
  * marcado, com o aviso, até o jogador trocar (decisão do usuário, 2026-10-28).
  */
-type ProficiencyKind = 'skill' | 'tool' | 'language'
+export type ProficiencyKind = 'skill' | 'tool' | 'language'
 
 /** Uma perícia ou ferramenta concedida, com o dono e o jeito como chegou. */
 type ProficiencyGrant = {
@@ -314,28 +316,66 @@ function wizardRank(draft: CharacterDraft, owner: ProficiencyOwner): number {
   }
 }
 
-/** "da raça Meio-Orc", "da classe Bardo (Colégio do Conhecimento)", "do talento Perito", "do antecedente Marinheiro". */
-function describeOwner(draft: CharacterDraft, owner: ProficiencyOwner): string {
+/**
+ * Quem dá, pelo nome: "Meio-Orc", "Bardo (Colégio do Conhecimento)", "Perito", "Marinheiro". É
+ * também o título de cada escolha da etapa Perícias e idiomas ("Perícias da classe (Bardo)").
+ */
+export function getProficiencyOwnerName(draft: CharacterDraft, owner: ProficiencyOwner): string {
+  return ownerName(draft, owner)
+}
+
+function ownerName(draft: CharacterDraft, owner: ProficiencyOwner): string {
   switch (owner.kind) {
     case 'race': {
       const race = draft.race ? getRace(draft.race) : undefined
       const subrace = race && draft.subrace ? getSubrace(race, draft.subrace) : undefined
-      return `da raça ${subrace?.name ?? race?.name ?? draft.race}`
+      return subrace?.name ?? race?.name ?? draft.race ?? ''
     }
     case 'class': {
       const cls = getClass(owner.slot.classId)
       const name = cls?.name ?? owner.slot.classId
       const subclassId = classEntries(draft).find(e => e.classId === owner.slot.classId)?.choices.subclass
       const sub = owner.slot.part === 'subclass' && cls && subclassId ? getSubclass(cls, subclassId) : undefined
-      return `da classe ${name}${sub ? ` (${sub.name})` : ''}`
+      return `${name}${sub ? ` (${sub.name})` : ''}`
     }
     case 'feat':
-      return `do talento ${getFeat(owner.featId)?.name ?? owner.featId}`
+      return getFeat(owner.featId)?.name ?? owner.featId
     case 'background': {
       const bg = draft.background ? getBackground(draft.background) : undefined
-      return `do antecedente ${bg?.name ?? draft.background}`
+      return bg?.name ?? draft.background ?? ''
     }
   }
+}
+
+const OWNER_PREFIX: Record<ProficiencyOwner['kind'], string> = {
+  race: 'da raça', class: 'da classe', feat: 'do talento', background: 'do antecedente',
+}
+
+/** "da raça Meio-Orc", "da classe Bardo (Colégio do Conhecimento)", "do talento Perito", "do antecedente Marinheiro". */
+function describeOwner(draft: CharacterDraft, owner: ProficiencyOwner): string {
+  return `${OWNER_PREFIX[owner.kind]} ${ownerName(draft, owner)}`
+}
+
+/** Uma perícia, ferramenta ou idioma do personagem, com quem a dá e o jeito como chegou. */
+export type ProficiencyGrantInfo = {
+  id: string
+  owner: ProficiencyOwner
+  /** Escolhida num seletor; a fixa vem com a fonte. */
+  chosen: boolean
+  /** Quem dá, pelo nome: "Meio-Orc", "Bardo (Colégio do Conhecimento)", "Perito", "Marinheiro". */
+  ownerName: string
+  /** Quem dá, pronto para a frase: "da raça Meio-Orc", "do antecedente Marinheiro". */
+  from: string
+}
+
+/**
+ * Todas as concessões de um tipo, na ordem da ficha (raça, classes, antecedente, talentos), com
+ * quem dá: o "Você já tem" da etapa Perícias e idiomas e a origem do que um seletor não oferece.
+ */
+export function listProficiencyGrants(draft: CharacterDraft, kind: ProficiencyKind): ProficiencyGrantInfo[] {
+  return proficiencyGrants(draft, kind).map(({ id, owner, chosen }) => ({
+    id, owner, chosen, ownerName: ownerName(draft, owner), from: describeOwner(draft, owner),
+  }))
 }
 
 function findRepeated(draft: CharacterDraft, kind: ProficiencyKind): RepeatedProficiency[] {
@@ -403,8 +443,12 @@ export function formatRepeatedProficiency(r: RepeatedProficiency): string {
 }
 
 /** "Ferramentas de Ferreiro", "Suprimentos de Alquimista", "Veículos Terrestres": nome no plural. */
+function isPluralName(name: string): boolean {
+  return /^\S+s\b/.test(name)
+}
+
 function comesVerb(name: string): string {
-  return /^\S+s\b/.test(name) ? 'vêm' : 'vem'
+  return isPluralName(name) ? 'vêm' : 'vem'
 }
 
 /**
@@ -635,11 +679,98 @@ export function getPassiveScore(
  * escolher de novo seria jogar a escolha fora.
  */
 function expertiseOutsideClassPicker(draft: CharacterDraft, classId: string): string[] {
+  return getExpertiseDoubledElsewhere(draft, classId).map(doubled => doubled.id)
+}
+
+/**
+ * O que o seletor de Especialização de uma classe não oferece, com quem já dobra o bônus, pelo nome
+ * ("Clérigo (Domínio do Conhecimento)"): a nota da etapa Perícias e idiomas diz por que a perícia
+ * não aparece. A mesma perícia de duas fontes fica com a primeira.
+ */
+export function getExpertiseDoubledElsewhere(draft: CharacterDraft, classId: string): { id: string; by: string }[] {
   const entries = allClassEntries(draft)
-  return uniq([
-    ...entries.filter(e => e.classId !== classId).flatMap(chosenExpertise),
-    ...entries.flatMap(subclassExpertise),
-  ])
+  const nameOf = (entry: ClassEntry, part: ClassSlot['part']) =>
+    ownerName(draft, { kind: 'class', slot: { classId: entry.classId, part } })
+  const all = [
+    ...entries.filter(e => e.classId !== classId).flatMap(e => chosenExpertise(e).map(id => ({ id, by: nameOf(e, 'base') }))),
+    ...entries.flatMap(e => subclassExpertise(e).map(id => ({ id, by: nameOf(e, 'subclass') }))),
+  ]
+  return all.filter((doubled, index) => all.findIndex(other => other.id === doubled.id) === index)
+}
+
+/**
+ * Uma escolha da Especialização (ladino, p. 91) ou da Aptidão (bardo, p. 54) que deixou de valer:
+ * - `not-proficient`: o personagem não tem mais a proficiência (a raça ou o antecedente trocados);
+ * - `doubled`: outra fonte já dobra o bônus (a subclasse, como o Domínio do Conhecimento, ou a
+ *   característica de uma classe anterior da multiclasse), e ele só se multiplica uma vez (p. 175);
+ * - `not-eligible`: o que a característica não alcança (ficha importada): a Aptidão é só de
+ *   perícias, e a Especialização, de perícias ou das ferramentas de ladrão.
+ * A ficha não a apaga: a etapa pede a troca, com o motivo. O criador antigo cortava em silêncio.
+ */
+export type StaleExpertise = {
+  classId: string
+  id: string
+  /** A perícia ou a ferramenta, pelo nome. */
+  name: string
+  reason: 'not-proficient' | 'doubled' | 'not-eligible'
+  /** Quem já dobra, pelo nome: "Clérigo (Domínio do Conhecimento)". Só no `doubled`. */
+  doubledBy?: string
+}
+
+function expertiseItemName(id: string): string {
+  return id in SKILL_ABILITY ? getSkillName(id) : getToolName(id)
+}
+
+/**
+ * As escolhas de Especialização que deixaram de valer, de todas as classes ou de uma. A classe com
+ * escolhas a mais que o nível dá fica de fora: o excesso é a pendência dela (desmarcar primeiro),
+ * e só depois se confere o que sobrou. Entre duas classes que dobram a mesma perícia, troca a de
+ * depois na ordem da ficha, como na proficiência repetida.
+ */
+export function getStaleExpertise(draft: CharacterDraft, classId?: string): StaleExpertise[] {
+  const skills = getAllGrantedSkills(draft)
+  const tools = getAllGrantedTools(draft)
+  const entries = allClassEntries(draft)
+  const nameOf = (entry: ClassEntry, part: ClassSlot['part']) =>
+    ownerName(draft, { kind: 'class', slot: { classId: entry.classId, part } })
+  // O que uma subclasse dobra vale contra toda classe; a Especialização de outra, só contra as de depois.
+  const bySubclass = entries.flatMap(e => subclassExpertise(e).map(id => ({ id, by: nameOf(e, 'subclass') })))
+  return entries.flatMap((entry, index) => {
+    const cls = getClass(entry.classId)
+    if (!cls || (classId !== undefined && entry.classId !== classId)) return []
+    const items = entry.classChoices.expertiseItems
+    if (items.length > getExpertiseCount(cls, entry.level)) return []
+    const thievesTools = cls.expertise?.includesThievesTools ?? false
+    const eligible = new Set(getExpertiseOptions(skills, tools, thievesTools).map(o => o.id))
+    const earlier = entries.slice(0, index).flatMap(e => chosenExpertise(e).map(id => ({ id, by: nameOf(e, 'base') })))
+    return items.flatMap((id, i): StaleExpertise[] => {
+      const name = expertiseItemName(id)
+      if (!eligible.has(id)) {
+        const proficiency = id in SKILL_ABILITY || (thievesTools && id === 'thieves-tools')
+        return [{ classId: cls.id, id, name, reason: proficiency ? 'not-proficient' : 'not-eligible' }]
+      }
+      // A mesma marcada duas vezes na mesma classe (ficha importada) conta como já dobrada por ela.
+      const other = bySubclass.find(s => s.id === id) ?? earlier.find(s => s.id === id)
+        ?? (items.indexOf(id) < i ? { id, by: nameOf(entry, 'base') } : undefined)
+      return other ? [{ classId: cls.id, id, name, reason: 'doubled', doubledBy: other.by }] : []
+    })
+  })
+}
+
+/** O aviso na opção marcada: "Sem proficiência em Atletismo — troque por outra". */
+export function formatStaleExpertise(stale: StaleExpertise): string {
+  const plural = isPluralName(stale.name)
+  switch (stale.reason) {
+    case 'not-proficient':
+      return `Sem proficiência em ${stale.name} — troque por outra`
+    case 'doubled':
+      return `${stale.name} já ${plural ? 'têm' : 'tem'} o bônus dobrado pela classe ${stale.doubledBy} — troque por outra`
+    case 'not-eligible': {
+      const cls = getClass(stale.classId)
+      const feature = cls ? getExpertiseFeatureName(cls) : 'Especialização'
+      return `${stale.name} não ${plural ? 'entram' : 'entra'} na ${feature} — troque por outra`
+    }
+  }
 }
 
 /**

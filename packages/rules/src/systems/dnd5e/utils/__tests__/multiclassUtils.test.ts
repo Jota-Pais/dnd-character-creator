@@ -297,8 +297,11 @@ describe('multiclasse — validação do passo Classe (isStepComplete)', () => {
     // Ladino nível 1: multiclasse dá 1 perícia; Especialização (feature) exige 2 itens.
     const semPericia = makeDraft({ ...base, additionalClasses: [entry({ classId: 'rogue', level: 1, classChoices: { ...EMPTY_DRAFT.classChoices, expertiseItems: ['a', 'b'] } })] })
     expect(isStepComplete(semPericia, 'class')).toBe(false)
-    const completo = makeDraft({ ...base, additionalClasses: [entry({ classId: 'rogue', level: 1, classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['stealth'], expertiseItems: ['stealth', 'a'] } })] })
+    // A Especialização é de proficiências que o personagem tem: a Atletismo do guerreiro também serve.
+    const completo = makeDraft({ ...base, additionalClasses: [entry({ classId: 'rogue', level: 1, classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['stealth'], expertiseItems: ['stealth', 'athletics'] } })] })
     expect(isStepComplete(completo, 'class')).toBe(true)
+    const semProficiencia = makeDraft({ ...base, additionalClasses: [entry({ classId: 'rogue', level: 1, classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['stealth'], expertiseItems: ['stealth', 'arcana'] } })] })
+    expect(isStepComplete(semProficiencia, 'class')).toBe(false)
   })
 })
 

@@ -5,10 +5,13 @@ import type { AbilityScore } from '../types/race'
 import type { BackgroundChoice } from '../types/background'
 import { getRace, getSubrace, getAllChoices, requiresSubrace } from './raceUtils'
 import {
+  describeExpertiseLimit,
   getClass,
   getClassFightingStyleOptions,
   getClassToolChoices,
+  getClassToolsOutOfList,
   getExpertiseCount,
+  getExpertiseFeatureName,
   isActiveCaster,
   FIGHTING_STYLES,
   SUBCLASS_LABEL,
@@ -17,6 +20,7 @@ import {
   getBackground,
   getBackgroundItemChoices,
   getChosenBackgroundItem,
+  getToolName,
   TOOL_CHOICE_LABEL,
 } from './backgroundUtils'
 import {
@@ -59,8 +63,8 @@ import {
   describeMulticlassPrereq,
 } from './multiclassUtils'
 import {
-  formatRepeatedProficiency, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
-  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies,
+  formatRepeatedProficiency, formatStaleExpertise, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
+  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise,
 } from './proficiencyUtils'
 import { isStepComplete, getMissingSteps } from './draftValidation'
 
@@ -191,7 +195,7 @@ function raceReasons(draft: CharacterDraft): string[] {
 const TOOL_SOURCE_WORDS: Record<ToolChoiceSource, [string, string]> = {
   'musical-instrument': ['instrumento musical', 'instrumentos musicais'],
   artisan: ['ferramenta de artesão', 'ferramentas de artesão'],
-  'any-tool': ['ferramenta ou instrumento', 'ferramentas ou instrumentos'],
+  'any-tool': ['ferramenta de artesão ou instrumento musical', 'ferramentas de artesão ou instrumentos musicais'],
 }
 
 /** "Estilo de Luta do Paladino" / "Arquétipo Marcial do Guerreiro": artigo pelo gênero da palavra. */
@@ -215,9 +219,14 @@ function classEntryReasons(cls: GameClass, choices: ClassChoiceSelections, level
   const toolChoices = getClassToolChoices(cls, multiclass)
   const requiredTools = toolChoices.reduce((sum, c) => sum + c.count, 0)
   const missingTools = requiredTools - choices.tools.length
+  const [oneTool, manyTools] = toolChoices.length === 1 ? TOOL_SOURCE_WORDS[toolChoices[0].from] : ['ferramenta', 'ferramentas']
   if (missingTools > 0) {
-    const [one, many] = toolChoices.length === 1 ? TOOL_SOURCE_WORDS[toolChoices[0].from] : ['ferramenta', 'ferramentas']
-    out.push(`${cls.name}: escolha mais ${plural(missingTools, one, many)}`)
+    out.push(`${cls.name}: escolha mais ${plural(missingTools, oneTool, manyTools)}`)
+  }
+  for (const id of getClassToolsOutOfList(cls, choices.tools, multiclass)) {
+    out.push(toolChoices.length === 0
+      ? `${cls.name}: a classe não dá ferramenta à escolha — desmarque ${getToolName(id)}`
+      : `${cls.name}: ${getToolName(id)} não é ${oneTool} — troque`)
   }
 
   const fightingStyles = getClassFightingStyleOptions(cls, level)
@@ -247,9 +256,11 @@ function classEntryReasons(cls: GameClass, choices: ClassChoiceSelections, level
   }
 
   const expertiseMissing = getExpertiseCount(cls, level) - choices.expertiseItems.length
+  const feature = getExpertiseFeatureName(cls)
   if (expertiseMissing > 0) {
-    const feature = cls.id === 'bard' ? 'Aptidão' : 'Especialização'
     out.push(`${cls.name}: escolha mais ${plural(expertiseMissing, 'perícia', 'perícias')} para a ${feature} (bônus dobrado)`)
+  } else if (expertiseMissing < 0) {
+    out.push(`${cls.name}: ${plural(-expertiseMissing, 'perícia marcada', 'perícias marcadas')} a mais na ${feature} — ${describeExpertiseLimit(cls, level)}; desmarque o excesso`)
   }
 
   for (const slot of getProgressionSlotsUpToLevel(cls.id, choices.subclass, level, choices.progressionChoices)) {
@@ -290,14 +301,17 @@ function countWordMasc(n: number): string {
 
 /**
  * Perícias e ferramentas que uma classe escolheu e outra fonte já dá (getClassRepeatedProficiencies):
- * "Guerreiro: Atletismo já vem do antecedente Marinheiro — troque por outra perícia".
+ * "Guerreiro: Atletismo já vem do antecedente Marinheiro — troque por outra perícia". E a
+ * Especialização que deixou de valer (getStaleExpertise): "Ladino: Sem proficiência em Atletismo — …".
  */
 function classRepeatedReasons(draft: CharacterDraft, cls: GameClass, choices: ClassChoiceSelections): string[] {
   const subclass = choices.subclass ? cls.subclasses.find(s => s.id === choices.subclass) : undefined
-  return getClassRepeatedProficiencies(draft, cls.id).map(r => {
+  const repeated = getClassRepeatedProficiencies(draft, cls.id).map(r => {
     const fromSubclass = r.owner.kind === 'class' && r.owner.slot.part === 'subclass' && subclass
     return `${fromSubclass ? `${cls.name} (${subclass.name})` : cls.name}: ${formatRepeatedProficiency(r)}`
   })
+  const stale = getStaleExpertise(draft, cls.id).map(s => `${cls.name}: ${formatStaleExpertise(s)}`)
+  return [...repeated, ...stale]
 }
 
 function classReasons(draft: CharacterDraft): string[] {

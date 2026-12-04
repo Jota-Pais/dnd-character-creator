@@ -6,7 +6,7 @@ import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
   getCreatorStepPending, getCreatorSteps, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
 } from '../creatorSteps'
-import { ALERT, VARIANT_HUMAN_ALERT, corpus, draft, entry, paladin2 } from './draftCorpus'
+import { ALERT, VARIANT_HUMAN_ALERT, corpus, draft, entry, expertiseCases, monkDruidDraft, paladin2 } from './draftCorpus'
 
 /**
  * Os verbos com que uma tarefa pode começar. A tela mostra a tarefa assim na lista do que falta, e
@@ -279,6 +279,36 @@ describe('o que falta em cada etapa', () => {
     expect(standard[0]).toMatch(/^Escolher entre “.+” e “.+”$/)
     // A escolha de uma opção só não pede "entre": falta o que vem dentro dela.
     for (const text of standard) expect(text).not.toMatch(/^Escolher entre “[^”]+”$/)
+  })
+
+  it('a Especialização que sobra ou deixou de valer pede a troca, com o motivo', () => {
+    const cases = expertiseCases()
+    const pending = (d: CharacterDraft) => getCreatorStepPending(d, 'proficiencies')
+    expect(pending(cases.rogue)).toEqual([])
+    expect(pending(cases.rogueMissing)).toEqual(['Escolher mais 1 perícia para a Especialização da classe Ladino (bônus dobrado)'])
+    expect(pending(cases.rogueExcess)).toEqual(['Desmarcar 2 perícias da Especialização da classe Ladino: no 1º nível da classe, ela dá 2'])
+    expect(pending(cases.bardTooEarly)).toEqual(['Desmarcar 2 perícias da Aptidão da classe Bardo: ela só vem no 3º nível da classe'])
+    expect(pending(cases.barbarianWithExpertise))
+      .toEqual(['Desmarcar 1 perícia da Especialização da classe Bárbaro: a classe não tem essa característica'])
+    expect(pending(cases.rogueNotProficient))
+      .toEqual(['Trocar Arcanismo na Especialização da classe Ladino: você não tem proficiência em Arcanismo'])
+    expect(pending(cases.clericRogueDoubled)).toEqual([
+      'Trocar Arcanismo na Especialização da classe Ladino: a classe Clérigo (Domínio do Conhecimento) já dobra o bônus de Arcanismo, e ele só dobra uma vez (p. 175)',
+    ])
+    expect(pending(cases.bardRogueDoubled)).toEqual([
+      'Trocar Acrobacia na Especialização da classe Ladino: a classe Bardo já dobra o bônus de Acrobacia, e ele só dobra uma vez (p. 175)',
+    ])
+    expect(pending(cases.rogueNotEligible))
+      .toEqual(['Trocar Alaúde na Especialização da classe Ladino: ela vale para perícias e para as ferramentas de ladrão'])
+    expect(pending(cases.bardThievesTools)).toEqual(['Trocar Ferramentas de Ladrão na Aptidão da classe Bardo: ela é só de perícias'])
+  })
+
+  it('o monge escolhe ferramenta de artesão ou instrumento musical (p. 103)', () => {
+    expect(getCreatorStepPending(monkDruidDraft([], 'sailor'), 'proficiencies'))
+      .toEqual(['Escolher 1 ferramenta de artesão ou instrumento musical da classe Monge'])
+    expect(getCreatorStepPending(monkDruidDraft(['lute'], 'sailor'), 'proficiencies')).toEqual([])
+    expect(getCreatorStepPending(monkDruidDraft(['herbalism-kit'], 'sailor'), 'proficiencies'))
+      .toEqual(['Trocar Kit de Herbalismo da classe Monge: só valem ferramentas de artesão ou instrumentos musicais'])
   })
 
   it('o pré-requisito de multiclasse fica na Revisão e não segura o jogo', () => {

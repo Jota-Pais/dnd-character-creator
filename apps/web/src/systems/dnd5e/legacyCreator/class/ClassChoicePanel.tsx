@@ -15,6 +15,7 @@ import { ProgressionOptionCard } from './ProgressionOptionCard'
 import { InfoTooltip } from '../common/InfoTooltip'
 import type { TermId } from '@rpg/rules/systems/dnd5e/utils/glossary'
 import { SKILLS, getLanguageName } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
+import { getToolChoiceOptions } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import { LanguagePicker } from '../common/LanguagePicker'
 import toolsData from '@rpg/rules/systems/dnd5e/data/tools.json'
 import {
@@ -40,10 +41,10 @@ const TOOL_CHOICE_LABELS: Record<ToolChoiceSource, string> = {
   'any-tool': 'Ferramenta',
 }
 
-/** Recorte do catálogo de ferramentas para uma escolha ('any-tool' abre tudo). */
+/** Recorte do catálogo de ferramentas para uma escolha (o 'any-tool' do monge: artesão ou instrumento, p. 103). */
 function filterToolsBySource(from: ToolChoiceSource): Tool[] {
-  if (from === 'any-tool') return ALL_TOOLS
-  return ALL_TOOLS.filter(t => t.category === from)
+  const ids = new Set(getToolChoiceOptions(from).map(t => t.id))
+  return ALL_TOOLS.filter(t => ids.has(t.id))
 }
 
 type Props = {

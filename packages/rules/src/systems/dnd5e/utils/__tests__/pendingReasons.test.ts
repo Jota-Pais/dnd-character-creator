@@ -4,7 +4,7 @@ import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
 import { collectStepReasons, getStepPendingReasons, getPendingSteps, formatPendingHint } from '../pendingReasons'
 import {
-  draft, entry, monkDruidDraft, peritoDruidDraft, paladin2, corpus, ALERT, VARIANT_HUMAN_ALERT,
+  draft, entry, monkDruidDraft, peritoDruidDraft, paladin2, corpus, expertiseCases, ALERT, VARIANT_HUMAN_ALERT,
   repeatedProficiencyDrafts, martialAdeptDrafts, magicInitiateDrafts, draconicAncestorDrafts,
   totemWarriorDrafts, pactBoonDrafts, bardSecretsDrafts,
 } from './draftCorpus'
@@ -191,17 +191,47 @@ describe('getStepPendingReasons — demais regras', () => {
     expect(getStepPendingReasons(ranger, 'class')).toEqual(['Patrulheiro: Sobrevivência já vem da classe Bárbaro — troque por outra perícia'])
   })
 
-  it('druida como classe adicional não dá Kit de Herbalismo: a ferramenta do monge ou do Perito não repete', () => {
+  it('druida como classe adicional não dá Kit de Herbalismo: o do Perito não repete', () => {
     // Proficiências de Multiclasse (p. 164): o druida adicional não dá ferramenta.
-    const monkDruid = monkDruidDraft(['herbalism-kit'], 'sailor')
-    expect(getStepPendingReasons(monkDruid, 'class')).toEqual([])
-    expect(isStepComplete(monkDruid, 'class')).toBe(true)
-    // Com o Eremita, o Kit de Herbalismo vem mesmo de outra fonte.
-    expect(getStepPendingReasons(monkDruidDraft(['herbalism-kit'], 'hermit'), 'class'))
-      .toEqual(['Monge: Kit de Herbalismo já vem do antecedente Eremita — troque por outra ferramenta'])
     const perito = peritoDruidDraft(['herbalism-kit'])
     expect(getStepPendingReasons(perito, 'race')).toEqual([])
     expect(isStepComplete(perito, 'race')).toBe(true)
+  })
+
+  it('o monge escolhe ferramenta de artesão ou instrumento musical (p. 103): a de fora fica marcada, com o motivo', () => {
+    const lute = monkDruidDraft(['lute'], 'sailor')
+    expect(getStepPendingReasons(lute, 'class')).toEqual([])
+    expect(isStepComplete(lute, 'class')).toBe(true)
+    const herbalism = monkDruidDraft(['herbalism-kit'], 'sailor')
+    expect(getStepPendingReasons(herbalism, 'class'))
+      .toEqual(['Monge: Kit de Herbalismo não é ferramenta de artesão ou instrumento musical — troque'])
+    expect(isStepComplete(herbalism, 'class')).toBe(false)
+    // Com o Eremita, o Kit de Herbalismo também já vem de outra fonte.
+    expect(getStepPendingReasons(monkDruidDraft(['herbalism-kit'], 'hermit'), 'class')).toEqual([
+      'Monge: Kit de Herbalismo não é ferramenta de artesão ou instrumento musical — troque',
+      'Monge: Kit de Herbalismo já vem do antecedente Eremita — troque por outra ferramenta',
+    ])
+  })
+
+  it('a Especialização que sobra ou deixou de valer fica marcada, com o motivo', () => {
+    const cases = expertiseCases()
+    expect(getStepPendingReasons(cases.rogue, 'class')).toEqual([])
+    expect(getStepPendingReasons(cases.rogueNotProficient, 'class')).toEqual(['Ladino: Sem proficiência em Arcanismo — troque por outra'])
+    expect(getStepPendingReasons(cases.rogueExcess, 'class'))
+      .toEqual(['Ladino: 2 perícias marcadas a mais na Especialização — no 1º nível da classe, ela dá 2; desmarque o excesso'])
+    expect(getStepPendingReasons(cases.rogueTwice, 'class'))
+      .toEqual(['Ladino: Furtividade já tem o bônus dobrado pela classe Ladino — troque por outra'])
+    expect(getStepPendingReasons(cases.rogueNotEligible, 'class')).toEqual(['Ladino: Alaúde não entra na Especialização — troque por outra'])
+    expect(getStepPendingReasons(cases.bardTooEarly, 'class'))
+      .toEqual(['Bardo: 2 perícias marcadas a mais na Aptidão — ela só vem no 3º nível da classe; desmarque o excesso'])
+    expect(getStepPendingReasons(cases.bardThievesTools, 'class'))
+      .toEqual(['Bardo: Ferramentas de Ladrão não entram na Aptidão — troque por outra'])
+    expect(getStepPendingReasons(cases.clericRogueDoubled, 'class'))
+      .toEqual(['Ladino: Arcanismo já tem o bônus dobrado pela classe Clérigo (Domínio do Conhecimento) — troque por outra'])
+    expect(getStepPendingReasons(cases.bardRogueDoubled, 'class'))
+      .toEqual(['Ladino: Acrobacia já tem o bônus dobrado pela classe Bardo — troque por outra'])
+    expect(getStepPendingReasons(cases.barbarianWithExpertise, 'class'))
+      .toEqual(['Bárbaro: 1 perícia marcada a mais na Especialização — a classe não tem essa característica; desmarque o excesso'])
   })
 
   it('raça, antecedente e talento: a mesma regra, cada um na sua etapa', () => {

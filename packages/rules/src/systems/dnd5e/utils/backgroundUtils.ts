@@ -25,6 +25,17 @@ export function getToolsByCategory(category: string): Tool[] {
   return ALL_TOOLS.filter(t => t.category === category)
 }
 
+/**
+ * As ferramentas de uma escolha por tipo, da classe ou do antecedente. O "um tipo de ferramenta de
+ * artesão ou um instrumento musical" do monge (p. 103) é o `any-tool`: as duas categorias juntas,
+ * nunca a tabela inteira (o criador antigo oferecia também os kits e os veículos).
+ */
+export function getToolChoiceOptions(from: string): Tool[] {
+  return from === 'any-tool'
+    ? ALL_TOOLS.filter(t => t.category === 'artisan' || t.category === 'musical-instrument')
+    : getToolsByCategory(from)
+}
+
 export function getToolName(id: string): string {
   return ALL_TOOLS.find(t => t.id === id)?.name ?? id
 }

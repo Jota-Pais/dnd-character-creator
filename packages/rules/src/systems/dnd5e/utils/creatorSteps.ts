@@ -5,15 +5,18 @@ import type { AbilityScore } from '../types/race'
 import type { BackgroundChoice, BackgroundToolChoice } from '../types/background'
 import { getRace, getSubrace, getAllChoices, requiresSubrace } from './raceUtils'
 import {
+  describeExpertiseLimit,
   getClass,
   getClassFightingStyleOptions,
   getClassToolChoices,
+  getClassToolsOutOfList,
   getExpertiseCount,
+  getExpertiseFeatureName,
   isActiveCaster,
   FIGHTING_STYLES,
   SUBCLASS_LABEL,
 } from './classUtils'
-import { getBackground, getBackgroundItemChoices, getChosenBackgroundItem } from './backgroundUtils'
+import { getBackground, getBackgroundItemChoices, getChosenBackgroundItem, getToolName } from './backgroundUtils'
 import {
   ABILITY_LABELS,
   ALL_ABILITY_SCORES,
@@ -59,7 +62,7 @@ import {
 } from './multiclassUtils'
 import {
   formatRepeatedProficiencyTask, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
-  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies,
+  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise, type StaleExpertise,
 } from './proficiencyUtils'
 
 /**
@@ -286,7 +289,7 @@ function racePending(draft: CharacterDraft): CreatorPending[] {
 const TOOL_WORDS: Record<ToolChoiceSource | BackgroundToolChoice['from'], [string, string]> = {
   'musical-instrument': ['instrumento musical', 'instrumentos musicais'],
   artisan: ['ferramenta de artesão', 'ferramentas de artesão'],
-  'any-tool': ['ferramenta ou instrumento', 'ferramentas ou instrumentos'],
+  'any-tool': ['ferramenta de artesão ou instrumento musical', 'ferramentas de artesão ou instrumentos musicais'],
   'gaming-set': ['conjunto de jogos', 'conjuntos de jogos'],
 }
 
@@ -328,9 +331,14 @@ function classEntryPending(cls: GameClass, choices: ClassChoiceSelections, level
 
   const toolChoices = getClassToolChoices(cls, multiclass)
   const missingTools = toolChoices.reduce((sum, c) => sum + c.count, 0) - choices.tools.length
+  const [oneTool, manyTools] = toolChoices.length === 1 ? toolWords(toolChoices[0].from) : ['ferramenta', 'ferramentas']
   if (missingTools > 0) {
-    const [one, many] = toolChoices.length === 1 ? toolWords(toolChoices[0].from) : ['ferramenta', 'ferramentas']
-    out.push(task('proficiencies', `Escolher ${howMany(missingTools, choices.tools.length, one, many)} ${ofClass}`))
+    out.push(task('proficiencies', `Escolher ${howMany(missingTools, choices.tools.length, oneTool, manyTools)} ${ofClass}`))
+  }
+  for (const id of getClassToolsOutOfList(cls, choices.tools, multiclass)) {
+    out.push(task('proficiencies', toolChoices.length === 0
+      ? `Desmarcar ${getToolName(id)} ${ofClass}: a classe não dá ferramenta à escolha`
+      : `Trocar ${getToolName(id)} ${ofClass}: só valem ${manyTools}`))
   }
 
   const fightingStyles = getClassFightingStyleOptions(cls, level)
@@ -365,10 +373,13 @@ function classEntryPending(cls: GameClass, choices: ClassChoiceSelections, level
   }
 
   const expertiseMissing = getExpertiseCount(cls, level) - choices.expertiseItems.length
+  const expertise = `${getExpertiseFeatureName(cls)} ${ofClass}`
   if (expertiseMissing > 0) {
-    const feature = cls.id === 'bard' ? 'Aptidão' : 'Especialização'
     const what = howMany(expertiseMissing, choices.expertiseItems.length, 'perícia', 'perícias')
-    out.push(task('proficiencies', `Escolher ${what} para a ${feature} ${ofClass} (bônus dobrado)`))
+    out.push(task('proficiencies', `Escolher ${what} para a ${expertise} (bônus dobrado)`))
+  } else if (expertiseMissing < 0) {
+    const what = plural(-expertiseMissing, 'perícia', 'perícias')
+    out.push(task('proficiencies', `Desmarcar ${what} da ${expertise}: ${describeExpertiseLimit(cls, level)}`))
   }
 
   for (const slot of getProgressionSlotsUpToLevel(cls.id, choices.subclass, level, choices.progressionChoices)) {
@@ -407,9 +418,29 @@ function secretSpellIssueTask(className: string, issue: SecretSpellIssue): strin
     + `são ${issue.cantrips.length} truques (${names}), e a coluna Truques Conhecidos tem ${issue.max}`
 }
 
-/** As perícias e ferramentas que uma classe escolheu e outra fonte já dá. */
+/**
+ * As perícias e ferramentas que uma classe escolheu e outra fonte já dá, e a Especialização dela
+ * que deixou de valer.
+ */
 function classRepeatedPending(draft: CharacterDraft, classId: string): CreatorPending[] {
-  return getClassRepeatedProficiencies(draft, classId).map(r => task('proficiencies', formatRepeatedProficiencyTask(draft, r)))
+  return [
+    ...getClassRepeatedProficiencies(draft, classId).map(r => task('proficiencies', formatRepeatedProficiencyTask(draft, r))),
+    ...getStaleExpertise(draft, classId).map(s => task('proficiencies', staleExpertiseTask(s))),
+  ]
+}
+
+/** "Trocar Atletismo na Especialização da classe Ladino: você não tem proficiência em Atletismo". */
+function staleExpertiseTask(stale: StaleExpertise): string {
+  const cls = getClass(stale.classId)
+  const where = cls ? `na ${getExpertiseFeatureName(cls)} da classe ${cls.name}` : 'na Especialização'
+  switch (stale.reason) {
+    case 'not-proficient':
+      return `Trocar ${stale.name} ${where}: você não tem proficiência em ${stale.name}`
+    case 'doubled':
+      return `Trocar ${stale.name} ${where}: a classe ${stale.doubledBy} já dobra o bônus de ${stale.name}, e ele só dobra uma vez (p. 175)`
+    case 'not-eligible':
+      return `Trocar ${stale.name} ${where}: ${cls?.expertise?.includesThievesTools ? 'ela vale para perícias e para as ferramentas de ladrão' : 'ela é só de perícias'}`
+  }
 }
 
 function classPending(draft: CharacterDraft): CreatorPending[] {

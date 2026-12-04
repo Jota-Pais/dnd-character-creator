@@ -4,6 +4,7 @@ import { AbilitiesStep } from './abilities/AbilitiesStep'
 import { BackgroundStep } from './background/BackgroundStep'
 import { ClassStep } from './class/ClassStep'
 import { NameStep } from './name/NameStep'
+import { ProficienciesStep } from './proficiencies/ProficienciesStep'
 import { RaceStep } from './race/RaceStep'
 import { StepPlaceholder } from './StepPlaceholder'
 import type { StepBodyProps } from './types'
@@ -15,6 +16,7 @@ const BODIES: Partial<Record<CreatorStep, ComponentType<StepBodyProps>>> = {
   race: RaceStep,
   background: BackgroundStep,
   abilities: AbilitiesStep,
+  proficiencies: ProficienciesStep,
 }
 
 /** O corpo da etapa aberta, entre o topo e o rodapé da casca. */

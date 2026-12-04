@@ -437,8 +437,8 @@ function classPending(draft: CharacterDraft): CreatorPending[] {
 // ── Atributos ───────────────────────────────────────────────────────────────────
 
 function abilitiesPending(draft: CharacterDraft): CreatorPending[] {
-  const method = draft.abilityMethod
-  if (!method) return [task('abilities', 'Escolher como gerar os atributos')]
+  // Sem método, a etapa já mostra o arranjo padrão marcado (fluxos F2, passo 6): o que falta é distribuí-lo.
+  const method = draft.abilityMethod ?? 'standard-array'
   const empty = ALL_ABILITY_SCORES.filter(a => draft.abilityScores[a] === null)
   if (empty.length > 0) {
     if (method === 'standard-array') return [task('abilities', `Distribuir ${plural(empty.length, 'valor', 'valores')} do arranjo padrão`)]
@@ -449,6 +449,9 @@ function abilitiesPending(draft: CharacterDraft): CreatorPending[] {
     }
     return [task('abilities', `Preencher ${joinAnd(empty.map(a => ABILITY_LABELS[a].long))}`)]
   }
+  // Os seis com valor e sem método (o arquivo com um método que este app não conhece): a etapa só
+  // fecha com o método, como no `isAbilitiesStepComplete`, e um toque no método o grava.
+  if (!draft.abilityMethod) return [task('abilities', 'Escolher como gerar os atributos')]
   const scores = draft.abilityScores as Record<AbilityScore, number>
   const nums = ALL_ABILITY_SCORES.map(a => scores[a])
 

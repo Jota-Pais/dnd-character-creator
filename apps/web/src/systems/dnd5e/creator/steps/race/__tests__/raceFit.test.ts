@@ -1,27 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { getQuickBuild } from '@rpg/rules/systems/dnd5e/utils/quickBuild'
 import { getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
-import { describeFit, getAbilityFit, getQuickAbilities, getRaceCandidates, getRaceFit } from '../raceFit'
+import { getQuickAbilities } from '../../common/quickHelp'
+import { describeFit, getAbilityFit, getRaceCandidates, getRaceFit } from '../raceFit'
 
 const quick = (classId: string, subclassId: string | null = null) => getQuickAbilities(getQuickBuild(classId)!, subclassId)
 const race = (id: string) => getRace(id)!
 const subrace = (raceId: string, id: string) => getSubrace(race(raceId), id)!
 const fighter = quick('fighter')
-
-describe('getQuickAbilities', () => {
-  it('o maior e o segundo da Construção Rápida, sem a opção ligada a uma subclasse que a ficha não tem', () => {
-    expect(fighter).toEqual({ first: ['STR', 'DEX'], second: ['CON'] })
-    expect(quick('wizard')).toEqual({ first: ['INT'], second: ['CON', 'DEX'] })
-    // A opção do livro sem subclasse continua ("se quiser se sobressair em Investigação…").
-    expect(quick('rogue')).toEqual({ first: ['DEX'], second: ['INT', 'CHA'] })
-  })
-
-  it('com a subclasse escolhida, a opção ligada a ela; com outra, as de sempre', () => {
-    expect(quick('fighter', 'eldritch-knight')).toEqual({ first: ['STR', 'DEX'], second: ['INT'] })
-    expect(quick('fighter', 'champion')).toEqual({ first: ['STR', 'DEX'], second: ['CON'] })
-    expect(quick('wizard', 'enchantment').second).toEqual(['CHA'])
-  })
-})
 
 describe('getAbilityFit', () => {
   it('o bônus fixo conta onde está, e o maior atributo vem antes do segundo', () => {

@@ -3,10 +3,7 @@ import type { CharacterDraft, RaceChoiceSelections } from '@rpg/rules/systems/dn
 import type { Race, RaceChoice, Subrace } from '@rpg/rules/systems/dnd5e/types/race'
 import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { getToolName } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
-import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { getFeat } from '@rpg/rules/systems/dnd5e/utils/featUtils'
-import { getPrimaryLevel } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
-import { getQuickBuild } from '@rpg/rules/systems/dnd5e/utils/quickBuild'
 import { RACES, getAllChoices, getLanguageName, getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
@@ -14,11 +11,12 @@ import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
 import { BEGINNER_RACES } from '../../../presentation/beginner'
 import { useCharacterStore } from '../../../stores/characterStore'
 import type { ChangeQuestion } from '../common/changeQuestion'
+import { getHelpContext, type HelpContext } from '../common/quickHelp'
 import { getCausedRepetitions } from '../common/repetitions'
 import type { StepOption } from '../common/stepOption'
 import { firstSentence } from '../common/text'
 import { describeSubraceNote, getRaceFocus, skillName, type RaceFocusView } from './raceGains'
-import { describeFit, getAbilityFit, getQuickAbilities, getRaceCandidates, getRaceFit, type QuickAbilities } from './raceFit'
+import { describeFit, getAbilityFit, getRaceCandidates, getRaceFit } from './raceFit'
 
 export type { RaceFocusView, RaceGain } from './raceGains'
 
@@ -69,22 +67,6 @@ export interface RaceStepView {
   losses: string[]
   /** A escolha de outra fonte que a raça passou a repetir ("Percepção, que a raça também dá, …"). */
   caused: string[]
-}
-
-/** A classe da ficha, para a Ajuda: o nome, a página da Construção Rápida e os atributos dela. */
-export interface HelpContext {
-  className: string
-  page: number
-  quick: QuickAbilities
-}
-
-function getHelpContext(draft: CharacterDraft): HelpContext | null {
-  const cls = draft.class ? getClass(draft.class) : undefined
-  const quickBuild = cls ? getQuickBuild(cls.id) : undefined
-  if (!cls || !quickBuild) return null
-  // A subclasse só conta já alcançada: abaixo do nível dela, a escolha guardada ainda não vale.
-  const subclassId = draft.classChoices.subclass && getPrimaryLevel(draft) >= cls.subclassLevel ? draft.classChoices.subclass : null
-  return { className: cls.name, page: quickBuild.page, quick: getQuickAbilities(quickBuild, subclassId) }
 }
 
 const NO_HELP: HelpMarks = { suggested: false, badge: null, fit: null }

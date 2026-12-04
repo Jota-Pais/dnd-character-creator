@@ -1,34 +1,14 @@
-import type { QuickBuild } from '@rpg/rules/systems/dnd5e/types/quickBuild'
 import type { AbilityChoice, AbilityScore, Race, Subrace } from '@rpg/rules/systems/dnd5e/types/race'
 import { ABILITY_LABELS, formatBonus } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import { getQuickBuildOptions } from '@rpg/rules/systems/dnd5e/utils/quickBuild'
 import { getAbilityChoiceOptions, getAllChoices, getEffectiveAbilityBonuses } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
+import type { QuickAbilities } from '../common/quickHelp'
 
 /*
  * A Ajuda da etapa Raça (fluxos F2, passo 4): o que cada raça soma nos atributos que a Construção
  * Rápida da classe põe no maior valor e no segundo. Tudo sai de número do livro, os bônus da raça e a
  * Construção Rápida (PHB p. 11 e a seção de cada classe), e a tela mostra a conta, nunca uma opinião.
  */
-
-/**
- * Os atributos que a Construção Rápida da classe põe no maior valor (`first`) e no segundo
- * (`second`). A opção que o livro liga a uma subclasse ("se você planeja adotar o arquétipo marcial
- * Cavaleiro Arcano") só conta com ela escolhida: sem ela, a Ajuda mediria um plano que a ficha não fez.
- */
-export interface QuickAbilities {
-  first: AbilityScore[]
-  second: AbilityScore[]
-}
-
-export function getQuickAbilities(quickBuild: QuickBuild, subclassId: string | null): QuickAbilities {
-  const pick = (rank: 'highest' | 'second') => {
-    const options = getQuickBuildOptions(quickBuild, rank, subclassId)
-    const usable = subclassId ? options : options.filter(option => !option.subclass)
-    return [...new Set(usable.map(option => option.ability))]
-  }
-  return { first: pick('highest'), second: pick('second') }
-}
 
 /** O quanto a raça soma num atributo da Construção Rápida, e se é pelo bônus à escolha. */
 export interface FitPart {

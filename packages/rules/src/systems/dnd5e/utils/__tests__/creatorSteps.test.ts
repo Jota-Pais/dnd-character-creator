@@ -94,7 +94,7 @@ describe('o que falta em cada etapa', () => {
       { step: 'class', text: 'Escolher a classe' },
       { step: 'race', text: 'Escolher a raça' },
       { step: 'background', text: 'Escolher o antecedente' },
-      { step: 'abilities', text: 'Escolher como gerar os atributos' },
+      { step: 'abilities', text: 'Distribuir 6 valores do arranjo padrão' },
       { step: 'equipment', text: 'Escolher entre o equipamento da classe e o ouro inicial' },
     ])
     expect(getCreatorPending(COMPLETE_DRAFT)).toEqual([])
@@ -263,6 +263,10 @@ describe('o que falta em cada etapa', () => {
       .toEqual(['Gastar os 27 pontos que sobram da compra (são 27)'])
     expect(getCreatorStepPending(draft({ abilityScores: { STR: 15, DEX: null, CON: 13, INT: 12, WIS: null, CHA: 8 } }), 'abilities'))
       .toEqual(['Distribuir 2 valores do arranjo padrão'])
+    // Os seis com valor e sem método: a etapa só fecha com o método, como no `isStepComplete`.
+    const unknownMethod = draft({ abilityMethod: null, abilityScores: { STR: 15, DEX: 14, CON: 13, INT: 12, WIS: 10, CHA: 8 } })
+    expect(getCreatorStepPending(unknownMethod, 'abilities')).toEqual(['Escolher como gerar os atributos'])
+    expect(getCreatorStepPending({ ...unknownMethod, abilityMethod: 'standard-array' }, 'abilities')).toEqual([])
     expect(getCreatorStepPending(draft({ abilityMethod: 'roll', abilityScores: { ...EMPTY_DRAFT.abilityScores } }), 'abilities'))
       .toEqual(['Rolar os seis valores dos atributos'])
     expect(getCreatorStepPending(draft({ level: 4 }), 'abilities')).toEqual(['Escolher +2 em atributos ou um talento no Incremento do 4º nível'])

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CharacterDraft, ClassEntry, RaceChoiceSelections, ClassChoiceSelections, AbilityMethod, BackgroundChoiceSelections, EquipmentDraft, SpellChoices, HpMethod, AsiChoice, FeatSelections } from '@rpg/rules/systems/dnd5e/types/character'
+import type { CharacterDraft, ClassEntry, RaceChoiceSelections, ClassChoiceSelections, AbilityMethod, BackgroundChoiceSelections, EquipmentDraft, SpellChoices, HpMethod, AsiChoice, FeatSelections, BaseAbilityScores } from '@rpg/rules/systems/dnd5e/types/character'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import type { ChoiceResolution } from '@rpg/rules/systems/dnd5e/types/equipment'
 import { WIZARD_STEPS, EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character'
@@ -114,6 +114,12 @@ type CharacterStore = {
   updateAdditionalSpellChoices: (classId: string, choices: Partial<SpellChoices>) => void
   setAbilityMethod: (method: AbilityMethod) => void
   setAbilityScore: (ability: AbilityScore, score: number | null) => void
+  /**
+   * Os seis valores de uma vez (a distribuição por toque, a sugestão da Ajuda), sem apagar nada. Com
+   * `method`, ele vira o método da ficha: a etapa nova mostra o arranjo padrão marcado antes de a
+   * ficha ter método, e o primeiro toque o grava junto com o valor.
+   */
+  setAbilityScores: (scores: BaseAbilityScores, method?: AbilityMethod) => void
   setRolledValues: (values: number[]) => void
   setAsiChoice: (index: number, choice: AsiChoice | null) => void
   setBackground: (backgroundId: string) => void
@@ -529,6 +535,11 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
         ...state.draft,
         abilityScores: { ...state.draft.abilityScores, [ability]: score },
       },
+    })),
+
+  setAbilityScores: (scores, method) =>
+    editDraft(state => ({
+      draft: { ...state.draft, abilityMethod: method ?? state.draft.abilityMethod, abilityScores: { ...scores } },
     })),
 
   setRolledValues: (values) =>

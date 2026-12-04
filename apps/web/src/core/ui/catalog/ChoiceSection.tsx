@@ -3,6 +3,7 @@ import { ChoiceFocus } from '../choice/ChoiceFocus'
 import { ChoiceGroup } from '../choice/ChoiceGroup'
 import { CollapsibleChoice } from '../choice/CollapsibleChoice'
 import { Stepper } from '../choice/Stepper'
+import { ToggleRow } from '../choice/ToggleRow'
 import { CatalogGroup } from './CatalogGroup'
 import { toggleDemo as toggle } from './demoToggle'
 
@@ -182,6 +183,35 @@ function Level() {
   )
 }
 
+/** Três atributos e três valores: cada toque dá o maior que sobrou, e o toque de novo o devolve. */
+const DEMO_VALUES = [15, 14, 13] as const
+const DEMO_ABILITIES = ['Força', 'Destreza', 'Constituição'] as const
+
+function Distribution() {
+  const [given, setGiven] = useState<Partial<Record<string, number>>>({ Força: 15 })
+  const used = Object.values(given)
+  const toggleAbility = (ability: string) =>
+    setGiven(current => {
+      if (current[ability] != null) return { ...current, [ability]: undefined }
+      const next = DEMO_VALUES.find(value => !Object.values(current).includes(value))
+      return next == null ? current : { ...current, [ability]: next }
+    })
+  return (
+    <div className={`${BOX} grid gap-2`}>
+      <p className="text-small text-ink-muted">Sobram {DEMO_VALUES.filter(value => !used.includes(value)).join(', ') || 'nenhum'}.</p>
+      {DEMO_ABILITIES.map(ability => (
+        <ToggleRow
+          key={ability}
+          name={ability}
+          meta={given[ability] ?? 'tocar'}
+          pressed={given[ability] != null}
+          onPressedChange={() => toggleAbility(ability)}
+        />
+      ))}
+    </div>
+  )
+}
+
 /** As escolhas (DESIGN.md, Escolha), de verdade: o toque segue a regra do criador. */
 export function ChoiceSection() {
   return (
@@ -203,6 +233,9 @@ export function ChoiceSection() {
       </CatalogGroup>
       <CatalogGroup title="Stepper">
         <Level />
+      </CatalogGroup>
+      <CatalogGroup title="ToggleRow: a distribuição por toque">
+        <Distribution />
       </CatalogGroup>
     </div>
   )

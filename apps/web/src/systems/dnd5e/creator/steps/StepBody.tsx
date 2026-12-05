@@ -3,6 +3,7 @@ import type { CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
 import { AbilitiesStep } from './abilities/AbilitiesStep'
 import { BackgroundStep } from './background/BackgroundStep'
 import { ClassStep } from './class/ClassStep'
+import { EquipmentStep } from './equipment/EquipmentStep'
 import { NameStep } from './name/NameStep'
 import { ProficienciesStep } from './proficiencies/ProficienciesStep'
 import { RaceStep } from './race/RaceStep'
@@ -17,6 +18,7 @@ const BODIES: Partial<Record<CreatorStep, ComponentType<StepBodyProps>>> = {
   background: BackgroundStep,
   abilities: AbilitiesStep,
   proficiencies: ProficienciesStep,
+  equipment: EquipmentStep,
 }
 
 /** O corpo da etapa aberta, entre o topo e o rodapé da casca. */

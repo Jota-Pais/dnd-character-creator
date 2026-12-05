@@ -7,6 +7,7 @@ import { EquipmentStep } from './equipment/EquipmentStep'
 import { NameStep } from './name/NameStep'
 import { ProficienciesStep } from './proficiencies/ProficienciesStep'
 import { RaceStep } from './race/RaceStep'
+import { ReviewStep } from './review/ReviewStep'
 import { SpellsStep } from './spells/SpellsStep'
 import { StepPlaceholder } from './StepPlaceholder'
 import type { StepBodyProps } from './types'
@@ -21,6 +22,7 @@ const BODIES: Partial<Record<CreatorStep, ComponentType<StepBodyProps>>> = {
   proficiencies: ProficienciesStep,
   spells: SpellsStep,
   equipment: EquipmentStep,
+  review: ReviewStep,
 }
 
 /** O corpo da etapa aberta, entre o topo e o rodapé da casca. */

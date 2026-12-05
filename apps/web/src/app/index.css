@@ -138,6 +138,18 @@
     from { opacity: 0.4; transform: translateY(24px); }
   }
 
+  /* O selo da ficha pronta carimba (DESIGN.md, Motion): entra 1,6 vez maior e girado −12°, passa um
+     pouco do ponto (0,94 e 2°) e assenta, em 700 ms, com a curva padrão (a do --ease-standard). É o
+     único momento animado da criação, uma vez, e só com `motion-safe:`. Sem `forwards`: o fim é o
+     próprio selo parado, sem transform. */
+  --animate-stamp: stamp 700ms cubic-bezier(0.2, 0, 0, 1);
+
+  @keyframes stamp {
+    0% { opacity: 0; transform: scale(1.6) rotate(-12deg); }
+    60% { opacity: 1; transform: scale(0.94) rotate(2deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
   /* ── Legado: o tema de antes do redesenho, até a limpeza (C8) ────────────────────────────────── */
   --font-fantasy: 'Cinzel Variable', 'Cinzel', 'Georgia', serif;
   --font-body: 'Lora Variable', 'Lora', 'Merriweather', 'Georgia', serif;

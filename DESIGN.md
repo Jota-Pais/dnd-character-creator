@@ -568,13 +568,15 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `WizardHeader` | `.wiz-head`, `.step-title`, `.progress` | <ul><li>O título da etapa abre a lista de etapas e mostra "4 de 9".</li><li>O progresso é real e começa vazio: conta as etapas feitas, sem a Revisão.</li><li>Quando o que foi tocado some com a troca de etapa (o "Alterar" e o "Resolver" da Revisão), a tela leva o foco ao título (`focusTitle`), que diz a etapa nova.</li></ul> |
+| `WizardHeader` | `.wiz-head`, `.step-title`, `.progress` | <ul><li>O título da etapa abre a lista de etapas e mostra "4 de 9".</li><li>O progresso é real e começa vazio: conta as etapas feitas, sem a Revisão.</li><li>Quando o que foi tocado some com a troca de etapa (o "Alterar" e o "Resolver" da Revisão, o "Ajustar" da Ficha pronta), a tela leva o foco ao título (`focusTitle`), que diz a etapa nova. A etapa que pega o foco ao abrir (o campo do nome) fica com ele.</li></ul> |
 | `StepIntro` | `.title`, `.lead` | O título da etapa, que diz o que ela pede ("Escolha a classe"), e a linha embaixo (`lead`). Depois da escolha, quem abre a etapa é o escolhido (`ChoiceFocus`), com o "Trocar" |
 | `StepList` | a folha "Etapas" | <ul><li>Só as etapas que aparecem, cada uma com o número, o nome e o estado em texto: "atual", "feita", "falta 2" ou "a fazer". A Revisão vem sem estado.</li><li>Fica numa folha no celular e na lateral no computador.</li></ul> |
 | `WizardFooter` | `.wiz-foot` | <ul><li>Mostra a primeira pendência por extenso, no `aria-describedby` do botão de ouro.</li><li>"Continuar" nunca fica morto: com pendência, abre "Falta nesta etapa".</li></ul> |
 | `PendingList` | a folha "Falta nesta etapa" | <ul><li>O que falta, item a item, com "Resolver agora" e "Deixar para depois". Na última etapa, só "Resolver agora".</li><li>O item que falta leva `data-pending-target`: o campo ou o grupo. O foco vai ao grupo quando ele se faz focável (`tabIndex={-1}`, como no protótipo), senão à primeira opção livre dele (`focusPendingTarget`), mesmo com a busca antes das opções: o campo não resolve nada e, no celular, abriria o teclado.</li></ul> |
 | `PendingSummary` | a faixa "Falta 2 coisas" da Revisão | O que falta na ficha, item a item, com "Resolver", que diz ao leitor de tela o que resolve |
-| `ReviewSection` | `.review-sec` | Conferir respostas: o título, o resumo e "Alterar" (para o leitor de tela, "Alterar Classe"), que leva à etapa e depois volta à Revisão |
+| `ReviewSection` | `.review-sec` | <ul><li>Conferir respostas: o título, o resumo e "Alterar" (para o leitor de tela, "Alterar Classe"), que leva à etapa e depois volta à Revisão.</li><li>O resumo é um parágrafo. O que não cabe nele vai em `details`, embaixo: o aviso que não trava (`Note`) e o resto da seção longa, fechado num `Disclosure`.</li></ul> |
+| `SheetSummary` | o cartão do nome em `sRevisao` | O nome em `heading` (sem nome, "Sem nome ainda" em `ink-muted`), a linha do resumo e os números (`StatGrid`). Sem cartão em volta: a 360 px, os quatro blocos só cabem com a largura da página |
+| `ReadyPanel` | `.ready` | <ul><li>O selo, "FICHA PRONTA", o nome em `display`, o ornamento, o resumo e as ações, no meio da tela.</li><li>O selo carimba ao montar só quando a tela pede (`stamp`) e só com movimento. Qualquer toque ou tecla o assenta, e as ações valem durante o carimbo.</li><li>Ao abrir, o foco vai ao nome (`autoFocus`), porque o botão que levou até ali sumiu com a troca de tela.</li></ul> |
 
 ### Casca e impressão
 
@@ -689,23 +691,33 @@ O mapa das telas, os recipientes e a pilha do voltar estão em `docs/ux/arquitet
 
 ### Revisão
 
-É "conferir respostas":
-- no topo, o que falta, cada item com "Resolver";
-- depois, uma seção por etapa, com o resumo e "Alterar".
+É "conferir respostas", de cima para baixo:
+1. **O título** "Confira as respostas", com o `lead` que diz o que o "Alterar" faz.
+2. **O que falta** (`PendingSummary`), cada item com "Resolver", que vai à etapa. O que falta na própria Revisão (o pré-requisito de multiclasse, p. 163) vem primeiro e se resolve na Classe. O "Resolver agora" da folha "Falta nesta etapa" leva ao "Resolver" dele.
+3. **Com a Ajuda,** a faixa abre as contas: a CA com de onde vem cada parte e, do 2º nível em diante, a regra dos pontos de vida (p. 15).
+4. **O resumo** (`SheetSummary`): o nome, a linha da galeria e os números em grade (PV, CA, Iniciativa e Desloc.).
+   - Cada número espera só o que ele usa. Até lá, fica "—" ("sem valor ainda" para o leitor de tela), e uma nota embaixo diz por quê.
+   - Do 2º nível em diante, os pontos de vida acima do 1º: "Média" ou "Rolar", em pílulas, e o "Rolar os dados de vida", que vira "Rolar de novo". Rolar de novo e voltar à média apagam as rolagens, e por isso perguntam antes. O PV novo vai à região viva.
+   - O app rola só os níveis da classe inicial. Na multiclasse, uma nota diz que os das outras classes ficam na média.
+5. **Uma seção por etapa que aparece** (`ReviewSection`), com o escolhido em texto, o que falta em `warning` e o "Alterar".
+   - A seção longa (mais de 3 linhas ou de 160 letras) mostra uma linha curta ("Mago: 3 truques e 6 magias") e guarda o resto no "ver mais", fechado.
+   - O aviso que não trava (a magia repetida, a armadura ou a ferramenta sem proficiência) fica na seção da etapa dona, com as palavras do motor.
 
-O nome é cobrado aqui.
+O "Alterar" e o "Resolver" levam à etapa, com o foco no título do topo, e o rodapé dela diz "Voltar à Revisão". O nome é cobrado aqui. O "Concluir ficha" grava a ficha e leva à Ficha pronta; com algo faltando, fica na Revisão e diz quanto falta.
 
 ### Ficha pronta
 
-De cima para baixo:
-1. o selo carimbado;
+Vem do "Concluir ficha", no lugar do criador e sem as barras dele. A ficha já está salva. De cima para baixo:
+1. o selo carimbado, só na conclusão;
 2. "FICHA PRONTA" (`eyebrow`);
-3. o nome (`display`);
+3. o nome (`display`), que recebe o foco;
 4. o ornamento e o resumo;
 5. as ações:
-   - "Jogar", em dourado;
-   - "Imprimir" e "Ajustar", lado a lado;
+   - "Jogar", em dourado, só na ficha que já joga (a mesma regra do "Jogar" da galeria);
+   - "Imprimir" e "Ajustar", lado a lado. A impressão volta para cá, sem carimbar de novo, e o "Ajustar" volta à Revisão, com o foco no título do topo;
    - "Voltar aos personagens".
+
+O voltar (o Esc e o do Android) vai aos personagens.
 
 ### Jogo
 

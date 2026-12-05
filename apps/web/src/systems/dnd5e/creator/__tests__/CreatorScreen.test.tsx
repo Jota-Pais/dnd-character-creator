@@ -14,7 +14,7 @@ import { CreatorScreen } from '../CreatorScreen'
 
 /** A ficha aberta no criador, na etapa guardada, como o "Editar ficha" e o "Continuar" da galeria a deixam. */
 function openSheet(draft: CharacterDraft, step: SheetStep) {
-  useCharacterStore.setState({ view: 'wizard', currentId: 'ficha-teste', currentStep: step, draft: structuredClone(draft), returnToReview: false })
+  useCharacterStore.setState({ view: 'wizard', currentId: 'ficha-teste', currentStep: step, draft: structuredClone(draft), returnToReview: false, ready: false })
 }
 
 const header = () => screen.getByRole('banner')
@@ -211,8 +211,69 @@ describe('a casca do criador novo', () => {
       useCharacterStore.getState().goToStep('review')
     })
     await userEvent.click(within(footer()).getByRole('button', { name: 'Concluir ficha' }))
-    expect(useCharacterStore.getState().view).toBe('gallery')
+    // A ficha fica salva, e o criador dá lugar à Ficha pronta, com o foco no nome e o selo carimbando.
     expect(useCharacterStore.getState().library.map(row => row.draft.name)).toEqual(['Krusk'])
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'wizard', ready: true, returnToReview: false })
+    expect(screen.getByRole('heading', { level: 1, name: 'Krusk' })).toHaveFocus()
+    expect(screen.getByText('Ficha pronta')).toBeInTheDocument()
+    expect(document.querySelector('[data-stamp]')).toHaveAttribute('data-stamp', 'stamping')
+    expect(screen.queryByRole('banner')).toBeNull()
+    expect(screen.queryByRole('contentinfo')).toBeNull()
+  })
+
+  it('o "Alterar" e o "Resolver" da Revisão levam à etapa, com o foco no título, e o rodapé volta à Revisão', async () => {
+    openSheet({ ...COMPLETE_DRAFT, name: '' }, 'review')
+    render(<CreatorScreen />)
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar Raça' }))
+    expect(currentStep()).toBe('race')
+    expect(useCharacterStore.getState().returnToReview).toBe(true)
+    expect(stepTitle()).toHaveAccessibleName('Etapas: Raça, 3 de 8')
+    expect(stepTitle()).toHaveFocus()
+
+    await userEvent.click(within(footer()).getByRole('button', { name: 'Voltar à Revisão' }))
+    expect(currentStep()).toBe('review')
+    // O "Resolver" do nome: a etapa Nome pega o foco ao abrir, no campo, e fica com ele.
+    await userEvent.click(screen.getByRole('button', { name: 'Resolver: Nome e nível, dar um nome ao personagem' }))
+    expect(currentStep()).toBe('name')
+    expect(useCharacterStore.getState().returnToReview).toBe(true)
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveFocus()
+  })
+
+  it('a Ficha pronta: o "Ajustar" volta à Revisão, com o foco no título; a impressão volta a ela, sem carimbar', async () => {
+    openSheet({ ...COMPLETE_DRAFT, name: 'Krusk' }, 'review')
+    const { unmount } = render(<CreatorScreen />)
+    await userEvent.click(within(footer()).getByRole('button', { name: 'Concluir ficha' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar' }))
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'wizard', ready: false, currentStep: 'review' })
+    expect(stepTitle()).toHaveAccessibleName('Etapas: Revisão, 8 de 8')
+    expect(stepTitle()).toHaveFocus()
+
+    await userEvent.click(within(footer()).getByRole('button', { name: 'Concluir ficha' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Imprimir' }))
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'print', printFrom: 'wizard' })
+    // A impressão é outra tela (Dnd5eApp): o criador sai e volta montado de novo.
+    unmount()
+    act(() => useCharacterStore.getState().exitPrint())
+    render(<CreatorScreen />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Krusk' })).toHaveFocus()
+    expect(document.querySelector('[data-stamp]')).toHaveAttribute('data-stamp', 'still')
+  })
+
+  it('da Ficha pronta, o Esc e o voltar do Android vão aos personagens', async () => {
+    openSheet({ ...COMPLETE_DRAFT, name: 'Krusk' }, 'review')
+    render(<CreatorScreen />)
+    await userEvent.click(within(footer()).getByRole('button', { name: 'Concluir ficha' }))
+    await userEvent.keyboard('{Escape}')
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'gallery', ready: false })
+
+    cleanup()
+    openSheet({ ...COMPLETE_DRAFT, name: 'Krusk' }, 'review')
+    render(<CreatorScreen />)
+    await userEvent.click(within(footer()).getByRole('button', { name: 'Concluir ficha' }))
+    act(() => {
+      expect(handleBack()).toBe(true)
+    })
+    expect(useCharacterStore.getState().view).toBe('gallery')
   })
 
   it('o que falta na própria Revisão abre "Falta nesta etapa", sem "Deixar para depois"', async () => {
@@ -235,6 +296,13 @@ describe('a casca do criador novo', () => {
     const pending = screen.getByRole('dialog', { name: 'Falta nesta etapa' })
     expect(within(pending).getByText(/Mago exige INT 13 para multiclassar/)).toBeInTheDocument()
     expect(within(pending).queryByRole('button', { name: 'Deixar para depois' })).toBeNull()
+    // "Resolver agora" leva ao "Resolver" dele, no topo da Revisão, que vai à etapa Classe.
+    await userEvent.click(within(pending).getByRole('button', { name: 'Resolver agora' }))
+    const resolve = screen.getByRole('button', { name: /^Resolver: Classe, ajustar os atributos ou as classes: Mago exige INT 13/ })
+    expect(resolve).toHaveFocus()
+    await userEvent.click(resolve)
+    expect(currentStep()).toBe('class')
+    expect(stepTitle()).toHaveFocus()
   })
 
   it('não tem violação do axe, com e sem a folha aberta', async () => {

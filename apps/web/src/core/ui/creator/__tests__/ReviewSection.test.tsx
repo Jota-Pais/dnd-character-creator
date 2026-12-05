@@ -38,6 +38,25 @@ describe('ReviewSection', () => {
     expect(screen.getByText('Guerreiro').closest('[data-pending]')).toBeNull()
   })
 
+  it('o que não cabe no resumo vem embaixo dele, dentro da seção', () => {
+    render(
+      <Card list>
+        <ReviewSection title="Magias" onChange={() => {}} details={<p>Escudo Arcano aparece em Mago e em Iniciado em Magia.</p>}>
+          Mago: 3 truques e 6 magias
+        </ReviewSection>
+        <ReviewSection title="Equipamento" onChange={() => {}}>
+          Cota de Malha
+        </ReviewSection>
+      </Card>,
+    )
+    // A seção é o bloco do título: o detalhe fica nela, e não na seção seguinte.
+    const magic = screen.getByRole('heading', { name: 'Magias' }).parentElement!.parentElement!
+    const equipment = screen.getByRole('heading', { name: 'Equipamento' }).parentElement!.parentElement!
+    expect(magic).toHaveTextContent('Escudo Arcano aparece em Mago e em Iniciado em Magia.')
+    expect(equipment).not.toHaveTextContent('Escudo Arcano')
+    expect(screen.getByText('Mago: 3 truques e 6 magias').tagName).toBe('P')
+  })
+
   it('o nível do título vem da tela', () => {
     render(
       <ReviewSection title="Antecedente" onChange={() => {}} headingLevel={4}>

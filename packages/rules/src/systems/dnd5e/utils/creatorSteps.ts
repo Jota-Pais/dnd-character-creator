@@ -698,12 +698,14 @@ function backgroundPending(draft: CharacterDraft): CreatorPending[] {
 
 function equipmentPending(draft: CharacterDraft): CreatorPending[] {
   const { equipment } = draft
-  if (!equipment.method) return [task('equipment', 'Escolher entre o equipamento da classe e o ouro inicial')]
-  if (equipment.method === 'wealth') return equipment.rolledGold === null ? [task('equipment', 'Rolar o ouro inicial')] : []
+  // Sem método, a etapa já mostra o equipamento inicial marcado (fluxos F2, passo 9): o que falta são
+  // as escolhas dele.
+  const method = equipment.method ?? 'standard'
+  if (method === 'wealth') return equipment.rolledGold === null ? [task('equipment', 'Rolar o ouro inicial')] : []
   const cls = draft.class ? getClass(draft.class) : undefined
   if (!cls) return [task('equipment', 'Escolher a classe, de onde vem o equipamento inicial')]
   const quoted = (option: Parameters<typeof describeEquipmentOption>[0]) => `“${describeEquipmentOption(option)}”`
-  return cls.startingEquipment.choices.flatMap((choice, idx) => {
+  const choices = cls.startingEquipment.choices.flatMap((choice, idx) => {
     const resolution = equipment.classResolutions[idx]
     if (isChoiceResolved(choice, resolution)) return []
     // A escolha de uma opção só ("Qualquer arma simples") já é essa opção: falta o que vem dentro dela.
@@ -713,6 +715,10 @@ function equipmentPending(draft: CharacterDraft): CreatorPending[] {
     if (!option) return [task('equipment', `Escolher entre ${joinAnd(choice.options.map(quoted))}`)]
     return [task('equipment', `Escolher o que falta em ${quoted(option)}`)]
   })
+  // As escolhas feitas e sem método (o arquivo que tem as escolhas, mas não o método): a etapa só
+  // fecha com ele, como no `isEquipmentStepComplete`, e o toque no marcado o grava.
+  if (choices.length === 0 && !equipment.method) return [task('equipment', 'Escolher entre o equipamento da classe e o ouro inicial')]
+  return choices
 }
 
 // ── Revisão (pré-requisito de multiclasse) ───────────────────────────────────────

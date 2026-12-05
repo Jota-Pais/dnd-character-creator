@@ -95,7 +95,7 @@ describe('o que falta em cada etapa', () => {
       { step: 'race', text: 'Escolher a raça' },
       { step: 'background', text: 'Escolher o antecedente' },
       { step: 'abilities', text: 'Distribuir 6 valores do arranjo padrão' },
-      { step: 'equipment', text: 'Escolher entre o equipamento da classe e o ouro inicial' },
+      { step: 'equipment', text: 'Escolher a classe, de onde vem o equipamento inicial' },
     ])
     expect(getCreatorPending(COMPLETE_DRAFT)).toEqual([])
   })
@@ -279,6 +279,23 @@ describe('o que falta em cada etapa', () => {
     expect(standard[0]).toMatch(/^Escolher entre “.+” e “.+”$/)
     // A escolha de uma opção só não pede "entre": falta o que vem dentro dela.
     for (const text of standard) expect(text).not.toMatch(/^Escolher entre “[^”]+”$/)
+  })
+
+  it('equipamento sem método: o inicial já vem marcado, e o que falta são as escolhas dele', () => {
+    const none = { method: null, classResolutions: [], rolledGold: null, purchasedItems: [] }
+    const fighter = draft({ class: 'fighter', equipment: none })
+    expect(getCreatorStepPending(fighter, 'equipment')).toEqual([
+      'Escolher entre “Cota de Malha” e “Couro + Arco Longo + Flechas (20)”',
+      'Escolher entre “Qualquer arma marcial + Escudo” e “2 armas marciais quaisquer”',
+      'Escolher entre “Besta Leve + Virotes (20)” e “2× Machadinha”',
+      'Escolher entre “Pacote de Aventureiro” e “Pacote de Explorador”',
+    ])
+    // As escolhas feitas e sem o método gravado: a etapa só fecha com ele, como no `isStepComplete`.
+    const resolved = [{ optionIndex: 0, pickedIds: [] }, { optionIndex: 1, pickedIds: ['longsword', 'rapier'] }, { optionIndex: 1, pickedIds: [] }, { optionIndex: 0, pickedIds: [] }]
+    const unsaved = draft({ class: 'fighter', equipment: { ...none, classResolutions: resolved } })
+    expect(getCreatorStepPending(unsaved, 'equipment')).toEqual(['Escolher entre o equipamento da classe e o ouro inicial'])
+    expect(getCreatorStepPending({ ...unsaved, equipment: { ...unsaved.equipment, method: 'standard' } }, 'equipment')).toEqual([])
+    expect(getCreatorStepPending(draft({ class: null, equipment: none }), 'equipment')).toEqual(['Escolher a classe, de onde vem o equipamento inicial'])
   })
 
   it('a Especialização que sobra ou deixou de valer pede a troca, com o motivo', () => {

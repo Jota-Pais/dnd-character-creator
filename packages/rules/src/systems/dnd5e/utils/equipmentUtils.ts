@@ -350,6 +350,10 @@ const WEAPON_CAT_LABEL: Record<string, string> = {
   simple: 'simples',
   martial: 'marcial',
 }
+const WEAPON_CAT_PLURAL: Record<string, string> = {
+  simple: 'simples',
+  martial: 'marciais',
+}
 const WEAPON_TYPE_LABEL: Record<string, string> = {
   melee: 'corpo a corpo',
   ranged: 'à distância',
@@ -375,8 +379,13 @@ export function describeEquipmentOption(option: EquipmentChoiceItem[]): string {
         return item.quantity > 1 ? `${item.quantity}× ${name}` : name
       }
       case 'weapon-filter': {
-        const cat = item.filter.category ? `arma ${WEAPON_CAT_LABEL[item.filter.category]}` : 'qualquer arma'
         const type = item.filter.weaponType ? ` ${WEAPON_TYPE_LABEL[item.filter.weaponType]}` : ''
+        // "Duas armas marciais" (p. 72): a quantidade vai no nome, senão a opção parece a de uma arma só.
+        if (item.picks > 1) {
+          const plural = item.filter.category ? ` ${WEAPON_CAT_PLURAL[item.filter.category]}` : ''
+          return `${item.picks} armas${plural}${type} quaisquer`
+        }
+        const cat = item.filter.category ? `arma ${WEAPON_CAT_LABEL[item.filter.category]}` : 'qualquer arma'
         return `Qualquer ${cat}${type}`
       }
       case 'tool-filter':

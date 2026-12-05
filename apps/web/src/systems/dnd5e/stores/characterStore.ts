@@ -70,6 +70,11 @@ type CharacterStore = {
    * à Revisão". Qualquer outra navegação desfaz.
    */
   returnToReview: boolean
+  /**
+   * O criador novo: a ficha acabou de ser concluída, e ele mostra a Ficha pronta. A impressão aberta
+   * por ela volta a ela; qualquer navegação de etapa ou de ficha desfaz.
+   */
+  ready: boolean
 
   /** De onde se chegou à impressão: do criador (a Revisão) ou da galeria (o "⋯" da ficha). Sair dela volta para lá. */
   printFrom: 'wizard' | 'gallery'
@@ -134,6 +139,8 @@ type CharacterStore = {
   /** Vai à etapa. `fromReview`: o "Alterar" da Revisão, que volta a ela (`returnToReview`). */
   goToStep: (step: SheetStep, options?: { fromReview?: boolean }) => void
   reset: () => void
+  /** O "Concluir ficha" do criador novo: grava a ficha, como o `reset`, e fica nele, na Ficha pronta (`ready`). */
+  conclude: () => void
   /** Ficha lida de um arquivo: entra como ficha nova, com o estado de jogo que veio nele (se veio). */
   importDraft: (draft: CharacterDraft, playState?: PlayState | null) => void
   /**
@@ -230,11 +237,12 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
   currentStep: resumedPlay?.step ?? 'name',
   draft: resumedPlay?.draft ?? { ...EMPTY_DRAFT },
   returnToReview: false,
+  ready: false,
   printFrom: 'wizard',
 
   newCharacter: () => {
     flushAutosave()
-    set({ view: 'wizard', currentId: newId(), currentStep: 'name', draft: { ...EMPTY_DRAFT }, returnToReview: false })
+    set({ view: 'wizard', currentId: newId(), currentStep: 'name', draft: { ...EMPTY_DRAFT }, returnToReview: false, ready: false })
   },
 
   openCharacter: (id, step) => {
@@ -242,7 +250,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     set(state => {
       const char = state.library.find(c => c.id === id)
       if (!char) return {}
-      return { view: 'wizard', currentId: id, currentStep: step ?? char.step, draft: char.draft, returnToReview: false }
+      return { view: 'wizard', currentId: id, currentStep: step ?? char.step, draft: char.draft, returnToReview: false, ready: false }
     })
   },
 
@@ -278,9 +286,9 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       // salva a ficha atual antes de sair (se tem o que guardar)
       if (shouldPersist(state)) {
         const { library } = persistCurrent(state.currentId, state.draft, state.currentStep)
-        return { view: 'gallery', library }
+        return { view: 'gallery', library, ready: false }
       }
-      return { view: 'gallery' }
+      return { view: 'gallery', ready: false }
     })
     // Sai para a galeria GLOBAL unificada (os dois sistemas juntos), não a galeria interna
     // deste sistema — senão a lista só mostra os personagens deste sistema até dar refresh.
@@ -631,9 +639,9 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     if (idx < WIZARD_STEPS.length - 1) {
       const next = WIZARD_STEPS[idx + 1]
       cancelAutosave() // a navegação já grava o draft inteiro
-      if (!shouldPersist(get())) return set({ currentStep: next, returnToReview: false })
+      if (!shouldPersist(get())) return set({ currentStep: next, returnToReview: false, ready: false })
       const { id, library } = persistCurrent(currentId, draft, next)
-      set({ currentStep: next, currentId: id, library, returnToReview: false })
+      set({ currentStep: next, currentId: id, library, returnToReview: false, ready: false })
     }
   },
 
@@ -643,9 +651,9 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     if (idx > 0) {
       const prev = WIZARD_STEPS[idx - 1]
       cancelAutosave()
-      if (!shouldPersist(get())) return set({ currentStep: prev, returnToReview: false })
+      if (!shouldPersist(get())) return set({ currentStep: prev, returnToReview: false, ready: false })
       const { id, library } = persistCurrent(currentId, draft, prev)
-      set({ currentStep: prev, currentId: id, library, returnToReview: false })
+      set({ currentStep: prev, currentId: id, library, returnToReview: false, ready: false })
     }
   },
 
@@ -656,11 +664,11 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     const known = (WIZARD_STEPS as readonly string[]).includes(step) || (CREATOR_STEPS as readonly string[]).includes(step)
     const returnToReview = options?.fromReview === true && step !== 'review'
     if (!known) return
-    if (step === currentStep) return set({ returnToReview })
+    if (step === currentStep) return set({ returnToReview, ready: false })
     cancelAutosave()
-    if (!shouldPersist(get())) return set({ currentStep: step, returnToReview })
+    if (!shouldPersist(get())) return set({ currentStep: step, returnToReview, ready: false })
     const { id, library } = persistCurrent(currentId, draft, step)
-    set({ currentStep: step, currentId: id, library, returnToReview })
+    set({ currentStep: step, currentId: id, library, returnToReview, ready: false })
   },
 
   // "Concluir/Recomeçar" na Revisão: mantém a ficha salva e volta para a galeria global
@@ -670,8 +678,17 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     const library = shouldPersist(get())
       ? persistCurrent(currentId, draft, currentStep).library
       : get().library
-    set({ view: 'gallery', library, currentId: null })
+    set({ view: 'gallery', library, currentId: null, ready: false })
     useAppStore.getState().setActiveSystem(null)
+  },
+
+  // "Concluir ficha" do criador novo: grava como o `reset`, mas fica no criador, na Ficha pronta.
+  conclude: () => {
+    flushAutosave()
+    const state = get()
+    if (!shouldPersist(state)) return set({ ready: true, returnToReview: false })
+    const { id, library } = persistCurrent(state.currentId, state.draft, state.currentStep)
+    set({ currentId: id, library, ready: true, returnToReview: false })
   },
 
   importDraft: (draft, playState = null) => {
@@ -683,7 +700,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     // nunca toca a ficha (nem o estado) que já está aqui, então não há dois estados a misturar. Os
     // máximos dele se encaixam na ficha importada ao abrir o jogo (`reconcileLoadedPlayState`).
     if (playState) savePlayState({ ...playState, characterId: id })
-    set({ view: 'wizard', draft, currentStep: step, currentId: id, library, returnToReview: false })
+    set({ view: 'wizard', draft, currentStep: step, currentId: id, library, returnToReview: false, ready: false })
   },
 
   restoreCharacters: (characters) => {

@@ -10,6 +10,11 @@ export interface ReviewSectionProps {
   onChange: () => void
   /** Falta algo na etapa: o resumo vem em `warning`. */
   pending?: boolean
+  /**
+   * O que vem embaixo do resumo, dentro da seção: o aviso que não trava (`Note`) e o resto da seção
+   * longa, fechado num `Disclosure`. O resumo é um parágrafo; o que não cabe nele vem aqui.
+   */
+  details?: ReactNode
   headingLevel?: 2 | 3 | 4
 }
 
@@ -18,7 +23,7 @@ export interface ReviewSectionProps {
  * "Alterar". O "Alterar" diz ao leitor de tela o que altera ("Alterar Classe"). Vai num `Card list`,
  * uma seção embaixo da outra, separadas por uma linha.
  */
-export function ReviewSection({ title, children, onChange, pending = false, headingLevel = 3 }: ReviewSectionProps) {
+export function ReviewSection({ title, children, onChange, pending = false, details, headingLevel = 3 }: ReviewSectionProps) {
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4'
   return (
     <div
@@ -32,6 +37,7 @@ export function ReviewSection({ title, children, onChange, pending = false, head
         </LinkButton>
       </div>
       <p className="text-small text-ink-muted group-data-pending/review:text-warning">{children}</p>
+      {details}
     </div>
   )
 }

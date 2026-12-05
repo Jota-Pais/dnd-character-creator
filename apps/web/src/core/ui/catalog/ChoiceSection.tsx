@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { BookOpen } from 'lucide-react'
+import { IconButton } from '../actions/IconButton'
 import { ChoiceFocus } from '../choice/ChoiceFocus'
 import { ChoiceGroup } from '../choice/ChoiceGroup'
 import { CollapsibleChoice } from '../choice/CollapsibleChoice'
 import { Stepper } from '../choice/Stepper'
 import { ToggleRow } from '../choice/ToggleRow'
+import { Sheet } from '../layers/Sheet'
 import { CatalogGroup } from './CatalogGroup'
 import { toggleDemo as toggle } from './demoToggle'
 
@@ -88,6 +91,46 @@ function Tool() {
         items={TOOLS.map(tool => ({ value: tool, name: tool, checked: chosen.includes(tool) }))}
         onToggle={value => setChosen(current => toggle(current, value, 1))}
       />
+    </div>
+  )
+}
+
+const SPELLS = [
+  { value: 'magic-missile', name: 'Mísseis Mágicos', line: '1º nível · evocação', text: 'Você cria três dardos brilhantes de energia mística.' },
+  { value: 'shield', name: 'Escudo Arcano', line: '1º nível · abjuração', text: 'Uma barreira de energia invisível aparece e protege você.' },
+  { value: 'sleep', name: 'Sono', line: '1º nível · encantamento', text: 'Essa magia põe as criaturas num entorpecimento mágico.' },
+] as const
+
+/** A lista com o botão ao lado de cada opção (`end`): o "Ler" abre o texto numa folha, sem marcar nada. */
+function Spells() {
+  const [chosen, setChosen] = useState<string[]>([])
+  const [reading, setReading] = useState<string | null>(null)
+  const spell = SPELLS.find(item => item.value === reading)
+  return (
+    <div className={BOX}>
+      <ChoiceGroup
+        title="Magias conhecidas"
+        counter={{ chosen: chosen.length, total: 2 }}
+        kind="checkbox"
+        limitReason="Já são 2: desmarque uma para trocar."
+        items={SPELLS.map(item => ({
+          value: item.value,
+          name: item.name,
+          line: item.line,
+          checked: chosen.includes(item.value),
+          end: (
+            <IconButton label={`Ler ${item.name}`} aria-haspopup="dialog" onClick={() => setReading(item.value)}>
+              <BookOpen size={22} strokeWidth={1.75} />
+            </IconButton>
+          ),
+        }))}
+        onToggle={value => setChosen(current => toggle(current, value, 2))}
+      />
+      {spell && (
+        <Sheet title={spell.name} onClose={() => setReading(null)}>
+          <p className="text-body text-ink">{spell.text}</p>
+        </Sheet>
+      )}
     </div>
   )
 }
@@ -218,6 +261,9 @@ export function ChoiceSection() {
     <div className="space-y-6">
       <CatalogGroup title="ChoiceGroup em lista (Option), de rádio">
         <FightingStyle />
+      </CatalogGroup>
+      <CatalogGroup title="ChoiceGroup em lista, de caixa, com o botão ao lado (end)">
+        <Spells />
       </CatalogGroup>
       <CatalogGroup title="ChoiceGroup em pílulas (Pick), de caixa e de rádio">
         <div className="space-y-3">

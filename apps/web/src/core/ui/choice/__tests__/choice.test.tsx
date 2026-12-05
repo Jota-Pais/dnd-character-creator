@@ -2,7 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { useState } from 'react'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { BookOpen } from 'lucide-react'
 import { axeViolations } from '../../../../test/axe'
+import { IconButton } from '../../actions/IconButton'
 import { ChoiceFocus } from '../ChoiceFocus'
 import { ChoiceGroup, type ChoiceItem } from '../ChoiceGroup'
 import { Option } from '../Option'
@@ -56,6 +58,30 @@ describe('Option', () => {
   it('a sugerida pela Ajuda sai em data-suggested', () => {
     render(<Option kind="radio" checked={false} onToggle={() => {}} name="Guerreiro" suggested />)
     expect(screen.getByRole('radio', { name: 'Guerreiro' })).toHaveAttribute('data-suggested')
+  })
+
+  it('o que fica ao lado sai fora do botão: não entra no nome nem na descrição, e o toque nele não marca', async () => {
+    const toggle = vi.fn()
+    const read = vi.fn()
+    render(
+      <Option
+        kind="checkbox"
+        checked={false}
+        onToggle={toggle}
+        name="Sono"
+        line="1º nível · encantamento"
+        end={<IconButton label="Ler Sono" onClick={read}><BookOpen size={22} /></IconButton>}
+      />,
+    )
+    const box = screen.getByRole('checkbox', { name: 'Sono' })
+    const end = screen.getByRole('button', { name: 'Ler Sono' })
+    expect(box).not.toContainElement(end)
+    expect(box).toHaveAccessibleDescription('1º nível · encantamento')
+    await userEvent.click(end)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(toggle).not.toHaveBeenCalled()
+    await userEvent.click(box)
+    expect(toggle).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -327,6 +353,20 @@ describe('as escolhas no axe', () => {
           items={[
             { value: 'a', name: 'Atletismo', checked: true, suggested: true },
             { value: 'b', name: 'Acrobacia', checked: false, disabled: true, reason: 'Já são 2.' },
+          ]}
+          onToggle={() => {}}
+        />
+        <ChoiceGroup
+          label="Magias"
+          kind="checkbox"
+          items={[
+            {
+              value: 'sleep',
+              name: 'Sono',
+              line: '1º nível · encantamento',
+              checked: false,
+              end: <IconButton label="Ler Sono" onClick={() => {}}><BookOpen size={22} /></IconButton>,
+            },
           ]}
           onToggle={() => {}}
         />

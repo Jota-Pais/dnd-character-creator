@@ -3,8 +3,9 @@ import type { CantripChoice } from '@rpg/rules/systems/dnd5e/types/race'
 import type { Spell, SpellClass } from '@rpg/rules/systems/dnd5e/types/spell'
 import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { getClass, getSubclass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
-import { getAllChoices, getRace, getSubrace, requiresSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
+import { describeInnateSpellUsage, getAllChoices, getRace, getSubrace, requiresSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { getFeatChoiceSlots, type FeatChoiceSlot } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
+import { getKnownSpells, getOtherSpellcastings } from '@rpg/rules/systems/dnd5e/utils/sheetModel'
 import {
   SPELLS,
   getCantrips,
@@ -14,12 +15,24 @@ import {
   getRepeatedSpellNotes,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { describeChoiceChange } from '../common/changeQuestion'
-import { listOptions, makeGroup, spellNames, type SpellContext, type SpellGroup, type SpellOption, type SpellPatch, type SpellSource } from './spellGroups'
+import {
+  listOptions,
+  makeGroup,
+  plainName,
+  spellNames,
+  type SpellContext,
+  type SpellFact,
+  type SpellGroup,
+  type SpellOption,
+  type SpellPatch,
+  type SpellSource,
+} from './spellGroups'
 
 /*
- * As fontes de magia de fora da conjuração da classe: o truque da raça (o Alto Elfo), o da subclasse
- * (o Domínio da Natureza) e as magias dos talentos (o Iniciado em Magia). Cada escolha continua no
- * campo dela no draft, e o estado de cada grupo é o que `creatorSteps` cobra.
+ * As fontes de magia de fora da conjuração da classe: as da raça (as inatas, em texto, e o truque do
+ * Alto Elfo), o truque da subclasse (o Domínio da Natureza) e as magias dos talentos (o Iniciado em
+ * Magia). Cada escolha continua no campo dela no draft, e o estado de cada grupo é o que
+ * `creatorSteps` cobra.
  */
 
 const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name, 'pt-BR')
@@ -31,7 +44,36 @@ function singleCantrip(picked: string | undefined) {
   return { chosen, counter: { chosen: chosen.length, total: 1 }, limit: 1 }
 }
 
-/** O truque da raça (o Alto Elfo, PHB p. 24), quando a raça e a sub-raça já estão escolhidas. */
+/** O truque à escolha da raça (o Alto Elfo, PHB p. 24). */
+function raceCantripGroup(context: SpellContext, choice: CantripChoice, name: string): SpellGroup {
+  const list = (choice.from === 'wizard-list' ? getCantrips('wizard') : SPELLS.filter(spell => spell.level === 0 && choice.from.includes(spell.id))).sort(byName)
+  const from = choice.from === 'wizard-list' ? 'da lista de truques do mago' : `entre ${spellNames(choice.from)}`
+  const state = singleCantrip(context.draft.raceChoices.cantrip)
+  return makeGroup({
+    key: 'race:cantrip',
+    title: 'Truque',
+    label: `Truque de ${name}`,
+    description: `Um truque ${from}, à sua escolha.`,
+    help: context.help ? NO_SUGGESTION : null,
+    options: listOptions({
+      list,
+      chosen: state.chosen,
+      repeatNotes: getRepeatedSpellNotes(context.repeated, 'race-cantrip'),
+      outOfList: `Não é ${choice.from === 'wizard-list' ? 'truque de mago' : 'um dos truques da raça'}: escolha um da lista.`,
+    }),
+    ...state,
+    noun: 'truque',
+    patch: next => ({ to: 'race', choices: { cantrip: next[0] } }),
+  })
+}
+
+/**
+ * As magias da raça, quando a raça e a sub-raça já estão escolhidas: as inatas que já valem no nível
+ * da ficha, em texto, com o jeito de usar (a Taumaturgia do tiferino, os Globos de Luz do drow e a
+ * Ilusão Menor do gnomo da floresta, PHB p. 43, 24 e 37), e o truque à escolha do Alto Elfo. A lista e
+ * o atributo vêm do modelo de ficha (`getKnownSpells`, `getOtherSpellcastings`), o mesmo da Revisão e
+ * do jogo.
+ */
 export function raceSource(context: SpellContext): SpellSource | null {
   const { draft } = context
   const race = draft.race ? getRace(draft.race) : undefined
@@ -40,35 +82,24 @@ export function raceSource(context: SpellContext): SpellSource | null {
   // Sem a sub-raça que a raça pede, o motor nem chega às escolhas dela.
   if (requiresSubrace(race) && !subrace) return null
   const choice = getAllChoices(race, subrace).find((item): item is CantripChoice => item.kind === 'cantrip')
-  if (!choice) return null
+  const innate = getKnownSpells(draft, context.scores).innate
+  if (!choice && innate.length === 0) return null
   const name = subrace?.name ?? race.name
-  const list = (choice.from === 'wizard-list' ? getCantrips('wizard') : SPELLS.filter(spell => spell.level === 0 && choice.from.includes(spell.id))).sort(byName)
-  const from = choice.from === 'wizard-list' ? 'da lista de truques do mago' : `entre ${spellNames(choice.from)}`
-  const state = singleCantrip(draft.raceChoices.cantrip)
+  const origin = plainName(name)
+  // Um atributo só por raça e sub-raça (o teste do modelo de ficha confere): o da escolha ou o das inatas.
+  const ability = choice?.spellcastingAbility ?? getOtherSpellcastings(draft).find(other => other.kind === 'race')?.ability
+  const known = innate.map(({ innate: entry, spell }) => `${spell.name} (${origin}): ${describeInnateSpellUsage(entry, spell.level).text}`)
+  const facts: SpellFact[] = [
+    ...(ability ? [{ label: 'Conjura com', value: ABILITY_LABELS[ability].long }] : []),
+    ...(known.length > 0 ? [{ label: 'Já conhece', value: known }] : []),
+  ]
   return {
     key: 'race',
-    title: `${name} (raça)`,
-    facts: [{ label: 'Conjura com', value: ABILITY_LABELS[choice.spellcastingAbility].long }],
+    title: `${origin} (raça)`,
+    facts,
     classNotes: [],
     warnings: [],
-    groups: [
-      makeGroup({
-        key: 'race:cantrip',
-        title: 'Truque',
-        label: `Truque de ${name}`,
-        description: `Um truque ${from}, à sua escolha.`,
-        help: context.help ? NO_SUGGESTION : null,
-        options: listOptions({
-          list,
-          chosen: state.chosen,
-          repeatNotes: getRepeatedSpellNotes(context.repeated, 'race-cantrip'),
-          outOfList: `Não é ${choice.from === 'wizard-list' ? 'truque de mago' : 'um dos truques da raça'}: escolha um da lista.`,
-        }),
-        ...state,
-        noun: 'truque',
-        patch: next => ({ to: 'race', choices: { cantrip: next[0] } }),
-      }),
-    ],
+    groups: choice ? [raceCantripGroup(context, choice, name)] : [],
     owns: source => source.key === 'race-cantrip' || source.key === 'race-innate',
   }
 }

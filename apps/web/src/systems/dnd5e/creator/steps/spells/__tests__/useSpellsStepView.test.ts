@@ -187,6 +187,47 @@ describe('as magias do talento', () => {
   })
 })
 
+describe('as magias da raça que vêm prontas ficam em texto', () => {
+  /** O bruxo tiferino: a Taumaturgia no 1º nível; a Repreensão Infernal no 3º e a Escuridão no 5º (PHB p. 43). */
+  const tiefling = (level: number) => draftOf({ class: 'warlock', race: 'tiefling', level, abilityScores: scores({ CHA: 15 }) })
+  const raceOf = (draft: CharacterDraft) => view(draft).sources.find(source => source.key === 'race')
+
+  it('só as liberadas no nível da ficha, com a origem, o jeito de usar e o atributo', () => {
+    expect(raceOf(tiefling(1))).toMatchObject({
+      title: 'Tiefling (raça)',
+      facts: [
+        { label: 'Conjura com', value: 'Carisma' },
+        { label: 'Já conhece', value: ['Taumaturgia (Tiefling): truque, à vontade'] },
+      ],
+      groups: [],
+    })
+    expect(raceOf(tiefling(5))?.facts[1].value).toEqual([
+      'Taumaturgia (Tiefling): truque, à vontade',
+      'Repreensão Infernal (Tiefling): 1 uso por descanso longo, como magia de 2º nível',
+      'Escuridão (Tiefling): 1 uso por descanso longo',
+    ])
+  })
+
+  it('o drow e o gnomo da floresta, cada um com o atributo dele, sem escolha a mais', () => {
+    const drow = view(wizard({ subrace: 'drow', level: 3 }))
+    expect(drow.sources.map(source => source.title)).toEqual(['Mago', 'Elfo Negro, Drow (raça)'])
+    expect(drow.sources[1].facts).toEqual([
+      { label: 'Conjura com', value: 'Carisma' },
+      { label: 'Já conhece', value: ['Globos de Luz (Elfo Negro, Drow): truque, à vontade', 'Fogo das Fadas (Elfo Negro, Drow): 1 uso por descanso longo'] },
+    ])
+    const gnome = raceOf(wizard({ race: 'gnome', subrace: 'forest-gnome' }))
+    expect(gnome?.facts).toEqual([
+      { label: 'Conjura com', value: 'Inteligência' },
+      { label: 'Já conhece', value: ['Ilusão Menor (Gnomo da Floresta): truque, à vontade'] },
+    ])
+    expect(gnome?.groups).toEqual([])
+  })
+
+  it('a raça sem magia não abre seção', () => {
+    expect(raceOf(cleric({ race: 'dwarf', subrace: 'hill-dwarf' }))).toBeUndefined()
+  })
+})
+
 describe('a magia repetida avisa sem pender', () => {
   it('o aviso na primeira seção que a tem, e a nota em cada opção marcada', () => {
     const draft = wizard({
@@ -249,6 +290,7 @@ describe('o que a etapa marca como pendente é o que o motor cobra', () => {
       spellChoices: { cantrips: ['light', 'mage-hand', 'vicious-mockery', 'dancing-lights'], spells: ['sleep', 'charm-person', 'healing-word', 'thunderwave', 'detect-magic', 'feather-fall', 'disguise-self', 'cure-wounds', 'bane', 'heroism', 'faerie-fire', 'longstrider'] },
     })],
     ['bruxo', draftOf({ class: 'warlock', abilityScores: scores(), spellChoices: { cantrips: ['eldritch-blast', 'chill-touch'], spells: ['witch-bolt', 'charm-person'] } })],
+    ['bruxo tiferino de 5º', draftOf({ class: 'warlock', race: 'tiefling', level: 5, abilityScores: scores(), spellChoices: { cantrips: ['eldritch-blast', 'chill-touch', 'mage-hand'], spells: ['witch-bolt', 'charm-person', 'hex', 'armor-of-agathys', 'misty-step', 'hold-person'] } })],
     ['multiclasse guerreiro e mago', draftOf({ class: 'fighter', level: 2, abilityScores: scores(), additionalClasses: [entry('wizard')] })],
   ]
 

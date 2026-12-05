@@ -120,6 +120,20 @@ describe('a etapa Magias', () => {
     expect(draft().featSelections['iniciado-em-magia']).toEqual({ spellClass: 'cleric', cantrips: [], spells: [] })
   })
 
+  it('as magias da raça que vêm prontas ficam em texto, uma por linha, sem marcador', async () => {
+    open(draftOf({ class: 'warlock', race: 'tiefling', level: 5, abilityScores: scores({ CHA: 15 }) }))
+    const race = screen.getByRole('region', { name: 'Tiefling (raça)' })
+    expect(within(race).getByText('Conjura com').nextElementSibling).toHaveTextContent('Carisma')
+    expect(within(race).getAllByRole('listitem').map(item => item.textContent)).toEqual([
+      'Taumaturgia (Tiefling): truque, à vontade',
+      'Repreensão Infernal (Tiefling): 1 uso por descanso longo, como magia de 2º nível',
+      'Escuridão (Tiefling): 1 uso por descanso longo',
+    ])
+    expect(within(race).queryByRole('checkbox')).toBeNull()
+    expect(within(race).queryByRole('radio')).toBeNull()
+    expect(await axeViolations(race)).toEqual([])
+  })
+
   it('o "Resolver agora" leva o foco à primeira opção livre do primeiro grupo que falta', () => {
     open(wizard({ spellChoices: { cantrips: ['light', 'fire-bolt', 'ray-of-frost'], spells: [] } }), { pending: ['Escolher 6 magias para o grimório da classe Mago'] })
     expect(focusPendingTarget()).toBe(true)

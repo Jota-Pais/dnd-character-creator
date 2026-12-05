@@ -79,12 +79,18 @@ export interface SpellGroup {
   ask?: (next: string) => ChangeQuestion | null
 }
 
+/** Uma linha do que vem pronto, no `GainList` da seção: o valor, ou uma linha por magia. */
+export interface SpellFact {
+  label: string
+  value: string | readonly string[]
+}
+
 /** Uma fonte de magias numa seção: o fixo em texto, os avisos e as escolhas. */
 export interface SpellSource {
   key: string
   title: string
   /** O que vem pronto, em texto ("Conjura com", "Já conhece"). */
-  facts: { label: string; value: string }[]
+  facts: SpellFact[]
   /** O que vem pronto e se troca em outra etapa (os Segredos Mágicos, na etapa Classe). */
   classNotes: string[]
   /** O que passou do limite e a magia repetida: avisos, que a etapa não apaga. */
@@ -96,6 +102,12 @@ export interface SpellSource {
 
 export const spellsOf = (ids: readonly string[]): Spell[] => ids.map(getSpell).filter((spell): spell is Spell => spell !== undefined)
 export const spellNames = (ids: readonly string[]): string => joinPt(spellsOf(ids).map(spell => spell.name))
+
+/**
+ * "Elfo Negro (Drow)" vira "Elfo Negro, Drow": o nome vai entre parênteses no título e na lista, como
+ * na etapa Perícias e idiomas.
+ */
+export const plainName = (name: string): string => name.replace(/^(.+) \((.+)\)$/, '$1, $2')
 
 /** "também em Feiticeiro" vira o aviso da opção: "Também em Feiticeiro." */
 const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`

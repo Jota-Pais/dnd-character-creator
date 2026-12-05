@@ -12,7 +12,7 @@ import { StepSection } from '../common/StepSection'
 import type { StepBodyProps } from '../types'
 import { useApplySpellPatch } from './applyPatch'
 import { SpellChoice } from './SpellChoice'
-import type { SpellGroup, SpellSource } from './spellGroups'
+import type { SpellFact, SpellGroup, SpellSource } from './spellGroups'
 import { SpellSheet } from './SpellSheet'
 import { useSpellsStepView } from './useSpellsStepView'
 
@@ -31,11 +31,24 @@ interface SourceProps {
   onRead: (spellId: string) => void
 }
 
+/** O valor do que vem pronto: a linha, ou uma linha por magia (as inatas da raça). */
+function factValue(value: SpellFact['value']) {
+  if (typeof value === 'string') return value
+  if (value.length === 1) return value[0]
+  return (
+    <ul className="grid gap-1">
+      {value.map(line => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  )
+}
+
 /** Uma fonte numa seção: o que vem pronto, em texto, os avisos e as escolhas. */
 function SpellSourceSection({ source, target, onToggle, onRead }: SourceProps) {
   return (
     <StepSection title={source.title}>
-      {source.facts.length > 0 && <GainList items={source.facts} />}
+      {source.facts.length > 0 && <GainList items={source.facts.map(fact => ({ label: fact.label, value: factValue(fact.value) }))} />}
       {source.classNotes.map(note => (
         <Note key={note}>{note}</Note>
       ))}

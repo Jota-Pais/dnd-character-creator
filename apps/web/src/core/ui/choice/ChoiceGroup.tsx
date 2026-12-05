@@ -17,6 +17,8 @@ export interface ChoiceItem<T extends string> {
   /** O motivo, à vista: embaixo da opção, na lista; numa linha só por motivo, embaixo das pílulas. */
   reason?: string
   suggested?: boolean
+  /** O que fica ao lado da opção, fora do botão (o "Ler" de cada magia). Só na lista: a pílula não tem. */
+  end?: ReactNode
 }
 
 export type { ChoiceCounter } from './choiceCounter'
@@ -218,6 +220,7 @@ export function ChoiceGroup<T extends string>({
               disabled={item.disabled}
               reason={item.reason}
               describedBy={limited}
+              end={item.end}
               suggested={item.suggested}
               tabIndex={tabIndex}
               buttonRef={register(item.value)}

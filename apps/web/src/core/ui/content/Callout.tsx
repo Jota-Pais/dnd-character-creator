@@ -6,7 +6,7 @@ export type CalloutTone = 'warning' | 'help'
 export interface CalloutProps {
   /** A pendência e o aviso de estado (`warning`), ou a faixa da Ajuda ligada (`help`, dourada). */
   tone?: CalloutTone
-  /** O começo em negrito ("Falta 2 coisas", "Ajuda ligada."). */
+  /** O começo em negrito ("Faltam 2 coisas", "Ajuda ligada."). */
   title: ReactNode
   /** O texto que segue o título, na mesma linha. */
   text?: ReactNode

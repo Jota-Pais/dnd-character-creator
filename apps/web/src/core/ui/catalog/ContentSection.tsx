@@ -48,7 +48,7 @@ function Gains() {
 function Callouts() {
   return (
     <div className="space-y-3">
-      <Callout title="Falta 2 coisas">
+      <Callout title="Faltam 2 coisas">
         <div className="flex items-center gap-3">
           <span className="flex-1 text-small">Classe: escolher o Estilo de Luta</span>
           <Button>Resolver</Button>
@@ -107,7 +107,7 @@ export function ContentSection() {
         <div className="flex flex-wrap gap-2">
           <Badge>proficiente</Badge>
           <Badge tone="success">feita</Badge>
-          <Badge tone="warning">falta 2</Badge>
+          <Badge tone="warning">faltam 2</Badge>
           <Badge tone="suggested">Boa para começar</Badge>
         </div>
       </CatalogGroup>

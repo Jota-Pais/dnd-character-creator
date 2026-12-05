@@ -86,7 +86,7 @@ function headingsWithoutFont(source: string): string[] {
 
 /**
  * O trecho só para o leitor de tela (`sr-only`) que começa com pontuação. Ele é posicionado, e o
- * navegador o separa com espaços no nome do controle: "2. Classe , falta 2", "Resolver : Classe". O
+ * navegador o separa com espaços no nome do controle: "2. Classe , faltam 2", "Resolver : Classe". O
  * jsdom dos testes não vê isso, porque não lê o CSS. O nome com pontuação vai por extenso no
  * `aria-label`, ou o trecho começa por palavra, com o espaço fora dele (`Alterar <span>Classe</span>`).
  */

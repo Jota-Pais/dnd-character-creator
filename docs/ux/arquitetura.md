@@ -71,7 +71,7 @@ Personagens (o início) ── menu da conta · avisos · "Novo personagem"
 **Topo no celular**
 - ← volta pelo caminho desta visita.
 - O título da etapa ("Antecedente") e "4 de 8", com uma barra fina de progresso.
-- **Tocar no título abre a lista de etapas (folha):** cada etapa com o estado (feita, "falta 2", atual). A etapa que não se aplica não aparece.
+- **Tocar no título abre a lista de etapas (folha):** cada etapa com o estado (feita, "faltam 2", atual). A etapa que não se aplica não aparece.
 - **"Ajuda"**, desligada por padrão. A preferência fica no aparelho.
 
 **No computador**

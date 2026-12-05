@@ -10,7 +10,7 @@ export interface StepListItem<Id extends string> {
   id: Id
   name: string
   state?: StepState
-  /** Quantas coisas faltam, na etapa com pendência ("falta 2"). */
+  /** Quantas coisas faltam, na etapa com pendência ("faltam 2"). */
   missing?: number
 }
 
@@ -23,6 +23,11 @@ export interface StepListProps<Id extends string> {
   label?: string
 }
 
+/** O que falta na etapa, com o verbo no número: "falta 1", "faltam 2". */
+function describeStepMissing(missing: number): string {
+  return missing === 1 ? 'falta 1' : `faltam ${missing}`
+}
+
 function stateBadge(step: StepListItem<string>): { tone: BadgeTone; text: string } | null {
   switch (step.state) {
     case 'current':
@@ -30,7 +35,7 @@ function stateBadge(step: StepListItem<string>): { tone: BadgeTone; text: string
     case 'done':
       return { tone: 'success', text: 'feita' }
     case 'pending':
-      return { tone: 'warning', text: `falta ${step.missing ?? 1}` }
+      return { tone: 'warning', text: describeStepMissing(step.missing ?? 1) }
     case 'todo':
       return { tone: 'neutral', text: 'a fazer' }
     default:
@@ -40,7 +45,7 @@ function stateBadge(step: StepListItem<string>): { tone: BadgeTone; text: string
 
 /**
  * A lista de etapas (DESIGN.md, Criador: o `WizardHeader` a abre). Cada etapa é um botão com o
- * número, o nome e o estado em texto ("atual", "feita", "falta 2", "a fazer"); a aberta leva
+ * número, o nome e o estado em texto ("atual", "feita", "faltam 2", "a fazer"); a aberta leva
  * `aria-current="step"`. No celular, mora numa folha; no computador, na lateral, sempre à vista.
  */
 export function StepList<Id extends string>({ items, onSelect, label = 'Etapas da ficha' }: StepListProps<Id>) {
@@ -52,9 +57,9 @@ export function StepList<Id extends string>({ items, onSelect, label = 'Etapas d
           const name = `${index + 1}. ${step.name}`
           return (
             <li key={step.id}>
-              {/* O nome vai por extenso, com a vírgula ("2. Classe, falta 2"): numa vírgula só para o leitor
+              {/* O nome vai por extenso, com a vírgula ("2. Classe, faltam 2"): numa vírgula só para o leitor
                   de tela, o trecho escondido é posicionado, e o navegador o separa com espaços
-                  ("2. Classe , falta 2"). */}
+                  ("2. Classe , faltam 2"). */}
               <button
                 type="button"
                 aria-current={step.state === 'current' ? 'step' : undefined}

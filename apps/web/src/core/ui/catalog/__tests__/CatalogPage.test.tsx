@@ -109,7 +109,7 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     expect(within(steps).getByRole('button', { name: '6. Perícias e idiomas, atual' })).toHaveAttribute('aria-current', 'step')
     await userEvent.click(within(steps).getByRole('button', { name: '8. Revisão' }))
     expect(within(creator).getByRole('button', { name: 'Etapas: Revisão, 8 de 8' })).toHaveFocus()
-    expect(within(creator).getByText('Falta 2 coisas')).toBeInTheDocument()
+    expect(within(creator).getByText('Faltam 2 coisas')).toBeInTheDocument()
 
     await userEvent.click(within(creator).getByRole('button', { name: 'Alterar Classe' }))
     expect(within(creator).getByRole('button', { name: 'Etapas: Classe, 2 de 8' })).toHaveFocus()

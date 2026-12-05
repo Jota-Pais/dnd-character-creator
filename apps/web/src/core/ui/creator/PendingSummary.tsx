@@ -18,13 +18,13 @@ export interface PendingSummaryProps<Id extends string> {
 }
 
 /**
- * O que falta, no topo da Revisão (DESIGN.md, Criador): "Falta 2 coisas" e, item a item, a etapa, o
+ * O que falta, no topo da Revisão (DESIGN.md, Criador): "Faltam 2 coisas" e, item a item, a etapa, o
  * que falta e "Resolver". O "Resolver" diz ao leitor de tela o que resolve, porque são vários.
  */
 export function PendingSummary<Id extends string>({ items, onResolve }: PendingSummaryProps<Id>) {
   if (items.length === 0) return null
   return (
-    <Callout title={items.length === 1 ? 'Falta 1 coisa' : `Falta ${items.length} coisas`}>
+    <Callout title={items.length === 1 ? 'Falta 1 coisa' : `Faltam ${items.length} coisas`}>
       <ul className="grid gap-1">
         {items.map((item, index) => (
           <li key={`${item.step}-${index}`} className="flex items-center gap-3">

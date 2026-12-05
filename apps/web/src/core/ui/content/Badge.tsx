@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cx } from '../cx'
 
 /**
- * `neutral` ("proficiente", "atual"), `success` ("feita"), `warning` ("falta 2", "desvantagem") e
+ * `neutral` ("proficiente", "atual"), `success` ("feita"), `warning` ("faltam 2", "desvantagem") e
  * `suggested`, o dourado da Ajuda ("Boa para começar"), que só aparece com ela ligada.
  */
 export type BadgeTone = 'neutral' | 'success' | 'warning' | 'suggested'

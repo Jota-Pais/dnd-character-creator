@@ -41,7 +41,7 @@ describe('a etapa Revisão', () => {
   it('o que falta vem no topo, cada item com "Resolver"; cada etapa tem a sua seção, com "Alterar"', async () => {
     const { onOpenStep } = open(EMPTY_DRAFT)
     expect(screen.getByRole('heading', { level: 2, name: 'Confira as respostas' })).toBeInTheDocument()
-    expect(screen.getByText('Falta 6 coisas')).toBeInTheDocument()
+    expect(screen.getByText('Faltam 6 coisas')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Resolver: Classe, escolher a classe' }))
     expect(onOpenStep).toHaveBeenLastCalledWith('class')
     await userEvent.click(screen.getByRole('button', { name: 'Alterar Raça' }))

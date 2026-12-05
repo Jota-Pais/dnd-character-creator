@@ -22,12 +22,12 @@ describe('StepList', () => {
   it('cada etapa diz o número, o nome e o estado em texto; a Revisão vem sem estado', () => {
     render(<StepList items={STEPS} onSelect={() => {}} />)
     const nav = screen.getByRole('navigation', { name: 'Etapas da ficha' })
-    const names = ['1. Nome e nível, feita', '2. Classe, falta 2', '3. Perícias e idiomas, atual', '4. Equipamento, a fazer', '5. Revisão']
+    const names = ['1. Nome e nível, feita', '2. Classe, faltam 2', '3. Perícias e idiomas, atual', '4. Equipamento, a fazer', '5. Revisão']
     expect(within(nav).getAllByRole('button')).toEqual(names.map(name => within(nav).getByRole('button', { name })))
     // À vista, o número com o nome e o selo do estado.
-    const classe = within(nav).getByRole('button', { name: '2. Classe, falta 2' })
+    const classe = within(nav).getByRole('button', { name: '2. Classe, faltam 2' })
     expect(within(classe).getByText('2. Classe')).toBeVisible()
-    expect(within(classe).getByText('falta 2')).toBeVisible()
+    expect(within(classe).getByText('faltam 2')).toBeVisible()
   })
 
   it('a etapa aberta é a atual, e só ela', () => {
@@ -40,7 +40,7 @@ describe('StepList', () => {
   it('o toque vai à etapa', async () => {
     const onSelect = vi.fn()
     render(<StepList items={STEPS} onSelect={onSelect} />)
-    await userEvent.click(screen.getByRole('button', { name: '2. Classe, falta 2' }))
+    await userEvent.click(screen.getByRole('button', { name: '2. Classe, faltam 2' }))
     expect(onSelect).toHaveBeenCalledWith('classe')
   })
 

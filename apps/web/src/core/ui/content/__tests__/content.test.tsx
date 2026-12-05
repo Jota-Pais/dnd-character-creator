@@ -136,7 +136,7 @@ describe('o conteúdo no axe', () => {
         <Callout tone="help" title="Ajuda ligada." />
         <Note>Uma observação.</Note>
         <Badge tone="success">feita</Badge>
-        <Badge tone="warning">falta 2</Badge>
+        <Badge tone="warning">faltam 2</Badge>
         <Term definition="quão difícil é te acertar">CA</Term>
         <Avatar emblem="sigil" />
         <SystemEmblem emblem="d20" label="D&D 5e" />

@@ -25,7 +25,7 @@ describe('PendingSummary', () => {
     const { rerender } = render(<PendingSummary items={TWO.slice(0, 1)} onResolve={() => {}} />)
     expect(screen.getByText('Falta 1 coisa')).toBeInTheDocument()
     rerender(<PendingSummary items={TWO} onResolve={() => {}} />)
-    expect(screen.getByText('Falta 2 coisas')).toBeInTheDocument()
+    expect(screen.getByText('Faltam 2 coisas')).toBeInTheDocument()
   })
 
   it('cada "Resolver" diz o que resolve e leva à etapa', async () => {

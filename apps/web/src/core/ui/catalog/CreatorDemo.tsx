@@ -130,13 +130,18 @@ export function CreatorDemo() {
   })
   const done = STEPS.filter(s => s.id !== 'revisao' && visited.has(s.id) && pendingOf(s.id).length === 0).length
 
+  /** O escolhido da etapa, para a Revisão. */
   function summary(id: StepId): string {
-    if (id === 'pericias') {
-      const names = [...FROM_BACKGROUND, ...skills].join(', ')
-      return pendingOf(id).length ? `${names} · falta escolher ${SKILL_COUNT - skills.length}` : names
-    }
-    if (id === 'equipamento') return ARMOR.find(a => a.value === armor)?.name ?? 'Falta escolher'
+    if (id === 'pericias') return [...FROM_BACKGROUND, ...skills].join(', ')
+    if (id === 'equipamento') return ARMOR.find(a => a.value === armor)?.name ?? ''
     return DONE[id] ?? ''
+  }
+
+  /** O que falta na etapa, para a Revisão: a linha em laranja embaixo do escolhido. */
+  function missingOf(id: StepId): string | undefined {
+    if (pendingOf(id).length === 0) return undefined
+    if (id === 'pericias') return `Falta escolher ${SKILL_COUNT - skills.length}.`
+    return 'Falta escolher.'
   }
 
   function body() {
@@ -186,7 +191,7 @@ export function CreatorDemo() {
             <PendingSummary items={allPending} onResolve={id => goAndFocus(id, false)} />
             <Card list>
               {STEPS.filter(s => s.id !== 'revisao').map(s => (
-                <ReviewSection key={s.id} title={s.name} headingLevel={4} pending={pendingOf(s.id).length > 0} onChange={() => goAndFocus(s.id, true)}>
+                <ReviewSection key={s.id} title={s.name} headingLevel={4} missing={missingOf(s.id)} onChange={() => goAndFocus(s.id, true)}>
                   {summary(s.id)}
                 </ReviewSection>
               ))}

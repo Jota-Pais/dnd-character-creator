@@ -29,13 +29,30 @@ describe('ReviewSection', () => {
         <ReviewSection title="Classe" onChange={() => {}}>
           Guerreiro
         </ReviewSection>
-        <ReviewSection title="Equipamento" onChange={() => {}} pending>
-          Falta escolher
+        <ReviewSection title="Equipamento" onChange={() => {}} missing="Falta escolher.">
+          Cota de Malha
         </ReviewSection>
       </Card>,
     )
-    expect(screen.getByText('Falta escolher').closest('[data-pending]')).not.toBeNull()
+    expect(screen.getByText('Falta escolher.').closest('[data-pending]')).not.toBeNull()
     expect(screen.getByText('Guerreiro').closest('[data-pending]')).toBeNull()
+  })
+
+  it('só o que falta vem em laranja: o escolhido fica no tom do resumo, e sem escolhido vem só o que falta', () => {
+    render(
+      <Card list>
+        <ReviewSection title="Perícias e idiomas" onChange={() => {}} missing="Falta: escolher 2 perícias da classe Guerreiro.">
+          Perícias: Atletismo e Intimidação
+        </ReviewSection>
+        <ReviewSection title="Equipamento" onChange={() => {}} missing="Falta: escolher o equipamento.">
+          {false}
+        </ReviewSection>
+      </Card>,
+    )
+    expect(screen.getByText('Perícias: Atletismo e Intimidação')).toHaveClass('text-ink-muted')
+    expect(screen.getByText('Falta: escolher 2 perícias da classe Guerreiro.')).toHaveClass('text-warning')
+    const equipment = screen.getByRole('heading', { name: 'Equipamento' }).parentElement!.parentElement!
+    expect(equipment.querySelectorAll('p')).toHaveLength(1)
   })
 
   it('o que não cabe no resumo vem embaixo dele, dentro da seção', () => {
@@ -72,8 +89,8 @@ describe('ReviewSection', () => {
         <ReviewSection title="Classe" onChange={() => {}}>
           Guerreiro · Defesa
         </ReviewSection>
-        <ReviewSection title="Equipamento" onChange={() => {}} pending>
-          Falta escolher
+        <ReviewSection title="Equipamento" onChange={() => {}} missing="Falta escolher.">
+          Cota de Malha
         </ReviewSection>
       </Card>,
     )

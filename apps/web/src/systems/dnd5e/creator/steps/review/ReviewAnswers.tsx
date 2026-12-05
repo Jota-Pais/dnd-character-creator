@@ -36,16 +36,16 @@ export function ReviewAnswers({ sections, onChange }: { sections: readonly Revie
         <ReviewSection
           key={section.step}
           title={section.title}
-          pending={section.pending}
+          missing={section.missing}
           onChange={() => onChange(section.step)}
           details={section.notes.length > 0 || section.more.length > 0 ? <SectionDetails section={section} /> : undefined}
         >
-          {section.summary.map((line, index) => (
-            <span key={`${index}-${line}`} className="block">
-              {line}
-            </span>
-          ))}
-          {section.missing && <span className="block">{section.missing}</span>}
+          {section.summary.length > 0 &&
+            section.summary.map((line, index) => (
+              <span key={`${index}-${line}`} className="block">
+                {line}
+              </span>
+            ))}
         </ReviewSection>
       ))}
     </Card>

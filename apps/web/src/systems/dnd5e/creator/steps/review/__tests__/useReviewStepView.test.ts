@@ -33,7 +33,7 @@ describe('a vista da Revisão', () => {
     })
     // Sem magia, a seção Magias não aparece, como a etapa.
     expect(view.sections.map(item => item.step)).toEqual(['name', 'class', 'race', 'background', 'abilities', 'proficiencies', 'equipment'])
-    expect(view.sections.every(item => !item.pending && item.missing === null)).toBe(true)
+    expect(view.sections.every(item => item.missing === null)).toBe(true)
     expect(section(view.sections, 'name').summary).toEqual(['Krusk · nível 1'])
     expect(section(view.sections, 'race').summary).toEqual(['Meio-Orc'])
     expect(section(view.sections, 'background').summary).toEqual(['Marinheiro'])
@@ -58,10 +58,10 @@ describe('a vista da Revisão', () => {
     expect(view.pending[0]).toEqual({ step: 'name', stepName: 'Nome e nível', text: 'dar um nome ao personagem' })
     expect(view.numbers).toMatchObject({ name: 'Sem nome ainda', unnamed: true, line: 'Nível 1', incomplete: true, hpAnnouncement: '' })
     expect(view.numbers.stats.every(stat => stat.value === null)).toBe(true)
-    expect(section(view.sections, 'name')).toMatchObject({ summary: ['Nível 1'], missing: 'Falta: dar um nome ao personagem.', pending: true })
-    expect(section(view.sections, 'class')).toMatchObject({ summary: [], missing: 'Falta: escolher a classe.', pending: true })
+    expect(section(view.sections, 'name')).toMatchObject({ summary: ['Nível 1'], missing: 'Falta: dar um nome ao personagem.' })
+    expect(section(view.sections, 'class')).toMatchObject({ summary: [], missing: 'Falta: escolher a classe.' })
     // Sem classe, raça e antecedente, não há perícia a escolher: nada falta, e nada foi escolhido.
-    expect(section(view.sections, 'proficiencies')).toMatchObject({ summary: ['Nada escolhido ainda.'], missing: null, pending: false })
+    expect(section(view.sections, 'proficiencies')).toMatchObject({ summary: ['Nada escolhido ainda.'], missing: null })
   })
 
   it('cada número espera só o que ele usa: sem a subclasse do 3º nível, a iniciativa já sai', () => {
@@ -109,10 +109,10 @@ describe('a vista da Revisão', () => {
       ],
       moreLabel: 'Ver as magias',
       notes: ['Mãos Mágicas aparece em Mago e Alto Elfo (raça). Repetir não é proibido, mas gasta uma escolha à toa — provavelmente foi engano: troque uma delas.'],
-      pending: false,
+      missing: null,
     })
     const equipment = section(view.sections, 'equipment')
-    expect(equipment).toMatchObject({ summary: ['6 itens e 35 po'], moreLabel: 'Ver o equipamento', pending: false })
+    expect(equipment).toMatchObject({ summary: ['6 itens e 35 po'], moreLabel: 'Ver o equipamento', missing: null })
     expect(equipment.more).toEqual([
       'Compras: Cota de Malha',
       'Do antecedente: Tinta (Frasco de 30ml), Pena, Faca Pequena, Carta de um Colega e Roupas Comuns',

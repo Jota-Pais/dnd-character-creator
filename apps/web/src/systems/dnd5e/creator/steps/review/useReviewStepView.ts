@@ -33,7 +33,6 @@ export interface ReviewSectionView {
   missing: string | null
   /** O que não trava (a magia repetida, a armadura sem proficiência), embaixo do resumo. */
   notes: string[]
-  pending: boolean
 }
 
 /** Um número do topo; null enquanto falta o que ele precisa ("—"). */
@@ -114,7 +113,6 @@ function getSections(draft: CharacterDraft, all: readonly CreatorPending[]): Rev
         moreLabel,
         missing: missing.length > 0 ? `Falta: ${missing.join('; ')}.` : null,
         notes,
-        pending: missing.length > 0,
       }
     })
 }

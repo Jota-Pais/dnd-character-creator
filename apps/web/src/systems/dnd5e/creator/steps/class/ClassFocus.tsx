@@ -2,7 +2,7 @@ import { ChoiceFocus } from '../../../../../core/ui/choice/ChoiceFocus'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { FeatureList } from '../../../../../core/ui/content/FeatureList'
 import { GainList } from '../../../../../core/ui/content/GainList'
-import { StepSection } from '../common/StepSection'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import type { ClassFocusView } from './useClassStepView'
 
 export interface ClassFocusProps {

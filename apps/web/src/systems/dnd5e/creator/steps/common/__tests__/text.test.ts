@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import features from '@rpg/rules/systems/dnd5e/data/class-progression-features.json'
-import { firstSentence } from '../text'
+import { firstSentence } from '../../../../../../core/utils/firstSentence'
 
 /** A abreviação que, no fim da primeira frase, diria que a frase foi cortada no meio. */
 const ABBREVIATION = /\b(?:mod|p|pág|págs|ex|cf|nº|etc)\.$/iu

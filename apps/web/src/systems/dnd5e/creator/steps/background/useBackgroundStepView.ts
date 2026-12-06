@@ -18,10 +18,10 @@ import { getLanguageName } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import type { GainItem } from '../../../../../core/ui/content/GainList'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../common/changeQuestion'
+import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import { describeChoicesByStep, type ChoicesInStep } from '../common/choicesByStep'
 import { getCausedRepetitions } from '../common/repetitions'
-import { firstSentence } from '../common/text'
+import { firstSentence } from '../../../../../core/utils/firstSentence'
 
 /** Um antecedente da lista. */
 export interface BackgroundCatalogItem {

@@ -1,4 +1,4 @@
-import { SearchPicker, type DistributiveOmit, type SearchPickerProps, type SearchTexts } from './SearchPicker'
+import { SearchPicker, type DistributiveOmit, type SearchPickerProps, type SearchTexts } from '../../../../../core/ui/creator/SearchPicker'
 
 /** Quantas aparecem além das marcadas: a lista inteira são até as 361 magias do jogo. */
 export const SHOWN_SPELLS = 20

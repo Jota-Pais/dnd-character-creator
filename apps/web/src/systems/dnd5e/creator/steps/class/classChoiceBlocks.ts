@@ -21,7 +21,7 @@ import { SPELLS, getMaxSpellLevel, getSecretCantripRoom } from '@rpg/rules/syste
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { describeChoiceCounter, type ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
 import { describeSpellLine } from '../common/spellLine'
-import type { StepOption } from '../common/stepOption'
+import type { StepOption } from '../../../../../core/ui/creator/stepOption'
 
 /**
  * Uma escolha que a classe abre (o Estilo de Luta, a subclasse, as escolhas por nível), com o que

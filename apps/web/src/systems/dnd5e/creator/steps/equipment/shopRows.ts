@@ -6,8 +6,8 @@ import {
 import { hasArmorProficiency, hasWeaponProficiency } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { formatSheetArmorSummary } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { formatWeaponSummary } from '@rpg/rules/systems/dnd5e/utils/weaponFormat'
-import { getVisibleChoices, type VisibleChoices } from '../common/searchChoices'
-import type { StepOption } from '../common/stepOption'
+import { getVisibleChoices, type VisibleChoices } from '../../../../../core/ui/creator/searchChoices'
+import type { StepOption } from '../../../../../core/ui/creator/stepOption'
 
 /** O tipo de item que a loja mostra: um do capítulo 5 ou todos. */
 export type ShopFilter = ShopCategory | 'all'

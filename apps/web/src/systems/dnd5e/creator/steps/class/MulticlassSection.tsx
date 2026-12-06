@@ -5,7 +5,7 @@ import { Stepper } from '../../../../../core/ui/choice/Stepper'
 import { Card } from '../../../../../core/ui/content/Card'
 import { GainList } from '../../../../../core/ui/content/GainList'
 import { PENDING_TARGET } from '../../../../../core/ui/creator/pendingTarget'
-import { StepSection } from '../common/StepSection'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import type { AddedClassView, MulticlassView } from './multiclassView'
 
 export interface MulticlassSectionProps {

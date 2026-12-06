@@ -8,7 +8,7 @@ import { allClassEntries } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { getAllChoices, getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { describeChoiceCounter, type ChoiceCounter } from '../../../../../../core/ui/choice/choiceCounter'
-import type { StepOption } from '../../common/stepOption'
+import type { StepOption } from '../../../../../../core/ui/creator/stepOption'
 import { countFeatPicks, getChosenFeat, getFeatOptions, type AbilityPicksView, type ChosenFeatView, type FeatHolder } from './featView'
 
 const abilityName = (ability: AbilityScore) => ABILITY_LABELS[ability].long

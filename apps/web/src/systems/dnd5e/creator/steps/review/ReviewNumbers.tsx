@@ -9,7 +9,7 @@ import { SegmentedControl } from '../../../../../core/ui/fields/SegmentedControl
 import { ChangeAnnouncer } from '../../../../../core/ui/layers/ChangeAnnouncer'
 import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../common/changeQuestion'
+import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { ReviewNumbersView } from './useReviewStepView'
 
 const HP_METHODS: readonly { value: HpMethod; label: string }[] = [

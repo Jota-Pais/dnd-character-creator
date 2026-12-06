@@ -4,7 +4,7 @@ import { FeatureList } from '../../../../../core/ui/content/FeatureList'
 import { GainList } from '../../../../../core/ui/content/GainList'
 import { Note } from '../../../../../core/ui/content/Note'
 import { CausedRepetitions } from '../common/CausedRepetitions'
-import { StepSection } from '../common/StepSection'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import type { BackgroundFocusView } from './useBackgroundStepView'
 
 export interface BackgroundFocusProps {

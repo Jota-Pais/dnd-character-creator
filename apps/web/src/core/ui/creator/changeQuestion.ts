@@ -1,4 +1,4 @@
-import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
+import { joinPt } from '@rpg/rules/core/utils/text'
 
 /** A pergunta antes de uma troca que apaga escolhas, com os verbos do `Dialog`. */
 export interface ChangeQuestion {

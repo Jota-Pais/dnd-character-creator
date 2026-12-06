@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countLabel, joinPt, pluralize } from '../textUtils'
+import { countLabel, joinPt, pluralize } from '../text'
 
 describe('textUtils', () => {
   it('singular só com exatamente 1', () => {

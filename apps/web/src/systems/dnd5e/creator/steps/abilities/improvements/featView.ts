@@ -14,7 +14,7 @@ import { stripInlineBold } from '@rpg/rules/systems/dnd5e/utils/ruleText'
 import { getFeatChoiceSlots, getRepeatedFeatManeuvers, type FeatChoiceSlot } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import type { ChoiceCounter } from '../../../../../../core/ui/choice/choiceCounter'
-import type { StepOption } from '../../common/stepOption'
+import type { StepOption } from '../../../../../../core/ui/creator/stepOption'
 
 const abilityName = (ability: AbilityScore) => ABILITY_LABELS[ability].long
 

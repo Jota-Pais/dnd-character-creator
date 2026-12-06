@@ -17,7 +17,7 @@ import { ARMOR_PROFICIENCY_LABELS } from '@rpg/rules/systems/dnd5e/utils/profici
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { describeLevelDependents } from '../common/levelDependents'
 import { getClassChoiceBlocks, type ClassChoiceBlock } from './classChoiceBlocks'
-import type { ChangeQuestion } from '../common/changeQuestion'
+import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import { describeClassChoices, describeSpellcasting, reachedSubclass } from './classEntry'
 
 /** Uma linha do que a classe adicionada é (o pré-requisito, os pontos de vida, o que ela dá ao entrar). */

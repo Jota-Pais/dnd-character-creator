@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../../../../core/ui/actions/Button'
 import { NumberField } from '../../../../../core/ui/fields/NumberField'
 import { LiveRegion } from '../../../../../core/ui/layers/LiveRegion'
-import { StepSection } from '../common/StepSection'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import { describeSumRange, describeWealthRoll, readDiceSum, rollWealth, type WealthView } from './wealth'
 
 export interface WealthSectionProps {

@@ -1,4 +1,4 @@
-import { matchesSearch } from '../../../../../core/utils/searchText'
+import { matchesSearch } from '../../utils/searchText'
 import type { StepOption } from './stepOption'
 
 /** O que a lista longa mostra agora. */

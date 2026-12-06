@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../common/changeQuestion'
+import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { StepBodyProps } from '../types'
 import { RaceCatalog } from './RaceCatalog'
 import { RaceFocus } from './RaceFocus'

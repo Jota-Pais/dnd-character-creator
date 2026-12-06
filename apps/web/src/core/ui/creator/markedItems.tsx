@@ -1,5 +1,5 @@
-import type { ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
-import { Badge } from '../../../../../core/ui/content/Badge'
+import type { ChoiceItem } from '../choice/ChoiceGroup'
+import { Badge } from '../content/Badge'
 
 /**
  * Uma opção de catálogo que a Ajuda ligada marca (a raça, a sub-raça, o antecedente): o destaque, o

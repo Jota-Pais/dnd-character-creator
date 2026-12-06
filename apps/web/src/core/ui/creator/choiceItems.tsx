@@ -1,4 +1,4 @@
-import type { ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
+import type { ChoiceItem } from '../choice/ChoiceGroup'
 import type { StepOption } from './stepOption'
 
 /** As opções da etapa para o `ChoiceGroup`: a nota (o que a subclasse dá, o pré-requisito) embaixo da linha. */

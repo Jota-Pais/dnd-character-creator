@@ -1,9 +1,9 @@
 import { ChoiceGroup } from '../../../../../core/ui/choice/ChoiceGroup'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { Callout } from '../../../../../core/ui/content/Callout'
-import { toChoiceItems } from '../common/choiceItems'
+import { toChoiceItems } from '../../../../../core/ui/creator/choiceItems'
 import { SpellPicker } from '../common/SpellPicker'
-import { StepSection } from '../common/StepSection'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import { isBlockPending, type ClassChoiceBlock } from './classChoiceBlocks'
 
 export interface ClassChoicesProps {

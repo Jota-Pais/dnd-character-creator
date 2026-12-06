@@ -5,8 +5,8 @@ import type { Spell, SpellChoices } from '@rpg/rules/systems/dnd5e/types/spell'
 import { getSpell, type RepeatedSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
-import type { ChangeQuestion } from '../common/changeQuestion'
-import type { StepOption } from '../common/stepOption'
+import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
+import type { StepOption } from '../../../../../core/ui/creator/stepOption'
 import { describeSpellOptionLine, summarizeSpell } from './spellText'
 
 /** O selo da sugestão da Construção Rápida, com a Ajuda ligada. */

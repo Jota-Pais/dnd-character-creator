@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useCharacterStore } from '../../../../stores/characterStore'
-import { StepSection } from '../../common/StepSection'
+import { StepSection } from '../../../../../../core/ui/creator/StepSection'
 import { ImprovementSlot, type SlotActions } from './ImprovementSlot'
 import type { ImprovementsView } from './improvementsView'
 

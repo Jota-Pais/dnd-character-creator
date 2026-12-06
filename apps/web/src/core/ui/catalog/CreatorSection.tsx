@@ -9,7 +9,9 @@ import { StepList, type StepListItem } from '../creator/StepList'
 import { PendingList } from '../creator/PendingList'
 import { ReadyPanel } from '../creator/ReadyPanel'
 import { ReviewSection } from '../creator/ReviewSection'
+import { SearchPicker, type SearchTexts } from '../creator/SearchPicker'
 import { SheetSummary } from '../creator/SheetSummary'
+import { StepSection } from '../creator/StepSection'
 import { WizardFooter } from '../creator/WizardFooter'
 import { TextField } from '../fields/TextField'
 import { LiveRegion } from '../layers/LiveRegion'
@@ -168,6 +170,55 @@ function ReadyDemo() {
   )
 }
 
+/** Magias de mago de 1º nível, para a lista longa com busca. */
+const SPELL_OPTIONS = [
+  ['alarme', 'Alarme', 'Abjuração, ritual'],
+  ['armadura-arcana', 'Armadura Arcana', 'Abjuração'],
+  ['compreender-idiomas', 'Compreender Idiomas', 'Adivinhação, ritual'],
+  ['detectar-magia', 'Detectar Magia', 'Adivinhação, ritual'],
+  ['disfarcar-se', 'Disfarçar-se', 'Ilusão'],
+  ['enfeiticar-pessoa', 'Enfeitiçar Pessoa', 'Encantamento'],
+  ['escudo-arcano', 'Escudo Arcano', 'Abjuração'],
+  ['identificacao', 'Identificação', 'Adivinhação, ritual'],
+  ['leque-cromatico', 'Leque Cromático', 'Ilusão'],
+  ['maos-flamejantes', 'Mãos Flamejantes', 'Evocação'],
+  ['misseis-magicos', 'Mísseis Mágicos', 'Evocação'],
+  ['queda-suave', 'Queda Suave', 'Transmutação'],
+  ['servo-invisivel', 'Servo Invisível', 'Conjuração, ritual'],
+  ['sono', 'Sono', 'Encantamento'],
+] as const
+
+const SEARCH_TEXTS: SearchTexts = {
+  label: 'Buscar magia',
+  hint: 'Pelo nome ou pela escola ("evocação").',
+  found: count => (count === 0 ? 'Nenhuma magia encontrada.' : count === 1 ? '1 magia encontrada.' : `${count} magias encontradas.`),
+  more: count => `${count === 1 ? 'Mais 1 magia' : `Mais ${count} magias`}: busque pelo nome ou pela escola.`,
+}
+
+/** A lista longa com a busca, numa seção da etapa: as marcadas no topo, e quantas a busca deixou de fora. */
+function SearchDemo() {
+  const [chosen, setChosen] = useState<string[]>(['escudo-arcano'])
+  const toggle = (value: string) =>
+    setChosen(current => (current.includes(value) ? current.filter(v => v !== value) : current.length < 2 ? [...current, value] : current))
+  return (
+    <div className="max-w-90 rounded-card border border-line bg-canvas p-4">
+      <StepSection title="Magias de 1º nível">
+        <SearchPicker
+          title="Magias"
+          headingLevel={4}
+          kind="checkbox"
+          counter={{ chosen: chosen.length, total: 2 }}
+          limitReason="Já são 2: desmarque uma para trocar."
+          options={SPELL_OPTIONS.map(([value, name, line]) => ({ value, name, line, checked: chosen.includes(value) }))}
+          onToggle={toggle}
+          texts={SEARCH_TEXTS}
+          limit={5}
+        />
+      </StepSection>
+    </div>
+  )
+}
+
 /** O criador (DESIGN.md, Criador): uma etapa de verdade e os estados que ela não mostra de uma vez. */
 export function CreatorSection() {
   return (
@@ -192,6 +243,9 @@ export function CreatorSection() {
       </CatalogGroup>
       <CatalogGroup title="ReadyPanel: a ficha pronta, com o selo">
         <ReadyDemo />
+      </CatalogGroup>
+      <CatalogGroup title="StepSection e SearchPicker: a lista longa com a busca">
+        <SearchDemo />
       </CatalogGroup>
     </div>
   )

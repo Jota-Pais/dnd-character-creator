@@ -14,7 +14,7 @@ import {
   getFeatSpellPicks,
   getRepeatedSpellNotes,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
-import { describeChoiceChange } from '../common/changeQuestion'
+import { describeChoiceChange } from '../../../../../core/ui/creator/changeQuestion'
 import {
   listOptions,
   makeGroup,

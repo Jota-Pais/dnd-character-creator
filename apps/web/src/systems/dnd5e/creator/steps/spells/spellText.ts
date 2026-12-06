@@ -1,6 +1,6 @@
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
 import { stripInlineBold } from '@rpg/rules/systems/dnd5e/utils/ruleText'
-import { firstSentence } from '../common/text'
+import { firstSentence } from '../../../../../core/utils/firstSentence'
 
 /*
  * O que a etapa Magias diz de cada magia: a linha da lista, o resumo e o que a folha do "Ler" mostra.

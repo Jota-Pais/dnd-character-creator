@@ -6,8 +6,8 @@ import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoi
 import { describeChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
 import { Badge } from '../../../../../core/ui/content/Badge'
 import { Callout } from '../../../../../core/ui/content/Callout'
-import { SearchPicker, type SearchTexts } from '../common/SearchPicker'
-import type { StepOption } from '../common/stepOption'
+import { SearchPicker, type SearchTexts } from '../../../../../core/ui/creator/SearchPicker'
+import type { StepOption } from '../../../../../core/ui/creator/stepOption'
 import type { SpellGroup } from './spellGroups'
 
 const SEARCH_TEXTS: SearchTexts = {

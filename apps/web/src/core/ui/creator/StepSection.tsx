@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { cx } from '../../../../../core/ui/cx'
+import { cx } from '../cx'
 
 /**
  * Um bloco da etapa com o rótulo em cima, em maiúsculas pequenas (o `eyebrow` do protótipo): "Você

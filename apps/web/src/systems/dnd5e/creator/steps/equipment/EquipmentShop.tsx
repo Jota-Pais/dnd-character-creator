@@ -6,7 +6,7 @@ import { Stepper } from '../../../../../core/ui/choice/Stepper'
 import { SearchField } from '../../../../../core/ui/fields/SearchField'
 import { ChangeAnnouncer } from '../../../../../core/ui/layers/ChangeAnnouncer'
 import { LiveRegion } from '../../../../../core/ui/layers/LiveRegion'
-import { StepSection } from '../common/StepSection'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import { SHOP_FILTERS, getShopRows, getShownShopRows, pinPurchased, type ShopFilter, type ShopRow } from './shopRows'
 import type { WealthView } from './wealth'
 

@@ -5,8 +5,8 @@ import { FeatureList } from '../../../../../core/ui/content/FeatureList'
 import { GainList } from '../../../../../core/ui/content/GainList'
 import { Note } from '../../../../../core/ui/content/Note'
 import { CausedRepetitions } from '../common/CausedRepetitions'
-import { StepSection } from '../common/StepSection'
-import { toMarkedItems } from '../common/markedItems'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
+import { toMarkedItems } from '../../../../../core/ui/creator/markedItems'
 import type { RaceFocusView, SubraceChoiceView } from './useRaceStepView'
 
 export interface RaceFocusProps {

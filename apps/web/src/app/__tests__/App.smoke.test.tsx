@@ -126,13 +126,12 @@ describe('App (smoke) — Personagens', () => {
 })
 
 describe('App (smoke) — D&D 5e', () => {
-  it('renderiza o wizard (NameStep) de um personagem novo', () => {
+  it('renderiza o criador (Nome e nível) de um personagem novo', () => {
     useAppStore.getState().setActiveSystem('dnd5e')
     useCharacterStore.getState().newCharacter()
     render(<App />)
-    expect(screen.getByText('Criador de Personagem')).toBeInTheDocument()
-    expect(screen.getByText(/Como és conhecido/)).toBeInTheDocument()
-    expect(screen.getByPlaceholderText(/Thalindra/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Nome e nível' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveAttribute('placeholder', expect.stringMatching(/Thalindra/))
   })
 
   it('renderiza a Revisão de uma ficha completa sem quebrar', () => {
@@ -140,8 +139,10 @@ describe('App (smoke) — D&D 5e', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
     expect(useCharacterStore.getState().currentStep).toBe('review')
     render(<App />)
-    expect(screen.getByText('Percep. Passiva')).toBeInTheDocument()
-    expect(screen.getAllByText(/Concluir/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Confira as respostas' })).toBeInTheDocument()
+    // Os números da ficha em grade, e o "Concluir ficha" no rodapé.
+    expect(screen.getAllByText('CA').length).toBeGreaterThan(0)
+    expect(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Concluir ficha' })).toBeInTheDocument()
   })
 
   it('renderiza a ficha imprimível sem quebrar', () => {

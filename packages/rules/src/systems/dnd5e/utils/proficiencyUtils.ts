@@ -452,7 +452,7 @@ function comesVerb(name: string): string {
 }
 
 /**
- * A pendência do criador novo (creatorSteps): o que trocar, de onde ele já vem e qual escolha
+ * A pendência do criador (creatorSteps): o que trocar, de onde ele já vem e qual escolha
  * troca — "Trocar Atletismo, que já vem do antecedente Marinheiro, por outra perícia da classe
  * Guerreiro".
  */

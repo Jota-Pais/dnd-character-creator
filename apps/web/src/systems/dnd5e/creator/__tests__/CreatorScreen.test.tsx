@@ -30,7 +30,7 @@ beforeEach(() => {
 })
 afterEach(() => cleanup())
 
-describe('a casca do criador novo', () => {
+describe('a casca do criador', () => {
   it('o topo diz a etapa e "N de M", e a lista de etapas, numa folha, leva à etapa escolhida', async () => {
     openSheet(COMPLETE_DRAFT, 'name')
     render(<CreatorScreen />)

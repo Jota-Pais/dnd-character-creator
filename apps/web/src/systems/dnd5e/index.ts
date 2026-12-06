@@ -1,5 +1,6 @@
 import { EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character';
-import { getMissingSteps, canPlayDraft } from '@rpg/rules/systems/dnd5e/utils/draftValidation';
+import { canPlayDraft } from '@rpg/rules/systems/dnd5e/utils/draftValidation';
+import { getCreatorMissingSteps } from '@rpg/rules/systems/dnd5e/utils/creatorSteps';
 import { lazyScreen } from '../../core/utils/lazyScreen';
 import { useCharacterStore } from './stores/characterStore';
 import { getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils';
@@ -44,7 +45,8 @@ export const dnd5eSystem: IRpgSystem = {
       classValue: (d.class ? getClass(d.class)?.name : null) ?? null,
       originLabel: 'Raça',
       originValue: subrace?.name ?? race?.name ?? null,
-      missingCount: getMissingSteps(d).length,
+      // As etapas do criador com pendência: o número que a lista de etapas dele mostra.
+      missingCount: getCreatorMissingSteps(d).length,
     };
   },
   // O modo de jogo (ficha viva): só ficha sem etapa pendente; o estado de jogo fica no playStore.

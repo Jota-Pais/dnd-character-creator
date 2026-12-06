@@ -118,7 +118,7 @@ describe('o que vem do servidor não marca nada', () => {
 
   it('etapa desconhecida vira a primeira; o que não parece ficha é recusado', () => {
     expect(readSyncedCharacter({ id: 'k1', step: 'etapa-nova', draft: { name: 'x' }, updatedAt: 1 })?.step).toBe('name')
-    // A etapa do criador novo (o redesenho) chega como está: o criador a lê pelo `toCreatorStep`.
+    // A etapa do criador de hoje chega como está, e a do antigo também: o criador lê as duas pelo `toCreatorStep`.
     expect(readSyncedCharacter({ id: 'k1', step: 'proficiencies', draft: { name: 'x' }, updatedAt: 1 })?.step).toBe('proficiencies')
     for (const draft of [null, 'texto', ['lista'], { level: 3 }, { name: 42 }]) {
       expect(readSyncedCharacter({ id: 'k1', step: 'name', draft, updatedAt: 1 })).toBeNull()

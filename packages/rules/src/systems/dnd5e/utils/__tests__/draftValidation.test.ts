@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { sanitizeImportedDraft, getFirstIncompleteStep, getMissingSteps, isStepComplete } from '../draftValidation'
+import { sanitizeImportedDraft, getMissingSteps, isStepComplete } from '../draftValidation'
 import { EMPTY_DRAFT, type CharacterDraft } from '../../types/character'
 import { SPELLS } from '../spellUtils'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
@@ -155,44 +155,6 @@ describe('sanitizeImportedDraft', () => {
     expect(draft?.hpRolls[0]).toBe(5)
     expect(draft?.hpRolls[1]).toBeUndefined()
     expect(draft?.hpRolls.length).toBeLessThanOrEqual(2)
-  })
-})
-
-describe('getFirstIncompleteStep', () => {
-  it('ficha vazia começa em name', () => {
-    expect(getFirstIncompleteStep(structuredClone(EMPTY_DRAFT))).toBe('name')
-  })
-
-  it('só nome preenchido leva a race', () => {
-    expect(getFirstIncompleteStep({ ...structuredClone(EMPTY_DRAFT), name: 'Conan' })).toBe('race')
-  })
-
-  it('ficha completa vai direto para review', () => {
-    expect(getFirstIncompleteStep(COMPLETE_DRAFT)).toBe('review')
-  })
-
-  it('sem escolhas de classe leva a class', () => {
-    const draft = {
-      ...COMPLETE_DRAFT,
-      classChoices: { ...COMPLETE_DRAFT.classChoices, skills: [] },
-    }
-    expect(getFirstIncompleteStep(draft)).toBe('class')
-  })
-
-  it('sem método de atributos leva a abilities', () => {
-    expect(getFirstIncompleteStep({ ...COMPLETE_DRAFT, abilityMethod: null })).toBe('abilities')
-  })
-
-  it('sem antecedente leva a background', () => {
-    expect(getFirstIncompleteStep({ ...COMPLETE_DRAFT, background: null })).toBe('background')
-  })
-
-  it('sem equipamento leva a equipment', () => {
-    const draft: CharacterDraft = {
-      ...COMPLETE_DRAFT,
-      equipment: { method: null, classResolutions: [], rolledGold: null, purchasedItems: [] },
-    }
-    expect(getFirstIncompleteStep(draft)).toBe('equipment')
   })
 })
 

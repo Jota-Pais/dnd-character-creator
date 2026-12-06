@@ -1,5 +1,5 @@
 // Glossário de jargão de D&D em linguagem simples, para iniciantes.
-// Cada definição tem no máximo uma frase — exibida sob demanda via <InfoTooltip />.
+// Cada definição tem no máximo uma frase, mostrada ao lado do termo (a CA da Revisão do criador).
 
 export type GlossaryEntry = {
   term: string

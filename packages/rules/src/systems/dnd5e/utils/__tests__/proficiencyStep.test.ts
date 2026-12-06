@@ -5,7 +5,7 @@ import { describeExpertiseLimit, getClass, getClassToolsOutOfList, getExpertiseF
 import { getToolChoiceOptions, getToolsByCategory } from '../backgroundUtils'
 import { draft, expertiseCases } from './draftCorpus'
 
-/** O que a etapa Perícias e idiomas do criador novo lê do motor. */
+/** O que a etapa Perícias e idiomas do criador lê do motor. */
 
 describe('as ferramentas de uma escolha por tipo', () => {
   it('o monge escolhe uma ferramenta de artesão ou um instrumento musical (p. 103), nunca a tabela inteira', () => {

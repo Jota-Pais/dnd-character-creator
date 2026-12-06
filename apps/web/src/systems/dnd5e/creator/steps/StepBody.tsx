@@ -9,11 +9,10 @@ import { ProficienciesStep } from './proficiencies/ProficienciesStep'
 import { RaceStep } from './race/RaceStep'
 import { ReviewStep } from './review/ReviewStep'
 import { SpellsStep } from './spells/SpellsStep'
-import { StepPlaceholder } from './StepPlaceholder'
 import type { StepBodyProps } from './types'
 
-/** A tela de cada etapa. A que ainda não tem a dela mostra o `StepPlaceholder`. */
-const BODIES: Partial<Record<CreatorStep, ComponentType<StepBodyProps>>> = {
+/** A tela de cada etapa: o tipo cobra uma para cada etapa do criador. */
+const BODIES: Record<CreatorStep, ComponentType<StepBodyProps>> = {
   name: NameStep,
   class: ClassStep,
   race: RaceStep,
@@ -28,5 +27,5 @@ const BODIES: Partial<Record<CreatorStep, ComponentType<StepBodyProps>>> = {
 /** O corpo da etapa aberta, entre o topo e o rodapé da casca. */
 export function StepBody({ step, ...props }: StepBodyProps & { step: CreatorStep }) {
   const Body = BODIES[step]
-  return Body ? <Body {...props} /> : <StepPlaceholder step={step} {...props} />
+  return <Body {...props} />
 }

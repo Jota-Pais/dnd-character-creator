@@ -33,28 +33,6 @@ function hidePage(): void {
 const libraryWrites = (setItem: { mock: { calls: unknown[][] } }) =>
   setItem.mock.calls.filter(([key]) => key === LIBRARY_KEY).length
 
-describe('nextStep (navegação livre)', () => {
-  it('avança mesmo com o passo atual incompleto (o gate é só na Revisão)', () => {
-    useCharacterStore.getState().nextStep()
-    expect(useCharacterStore.getState().currentStep).toBe('race')
-  })
-
-  it('não passa do último passo', () => {
-    useCharacterStore.getState().goToStep('review')
-    useCharacterStore.getState().nextStep()
-    expect(useCharacterStore.getState().currentStep).toBe('review')
-  })
-
-  it('avança quando o passo atual está completo e persiste na biblioteca', () => {
-    useCharacterStore.getState().setName('Conan')
-    useCharacterStore.getState().nextStep()
-    expect(useCharacterStore.getState().currentStep).toBe('race')
-    // a ficha foi salva na biblioteca
-    expect(useCharacterStore.getState().library.some(c => c.draft.name === 'Conan')).toBe(true)
-    expect(loadLibrary().some(c => c.draft.name === 'Conan')).toBe(true)
-  })
-})
-
 describe('importDraft', () => {
   it('leva ficha completa direto à revisão, no modo wizard, salva na biblioteca', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
@@ -64,9 +42,9 @@ describe('importDraft', () => {
     expect(loadLibrary().some(c => c.draft.name === 'Krusk')).toBe(true)
   })
 
-  it('retoma ficha incompleta no primeiro passo pendente', () => {
+  it('retoma ficha incompleta na primeira etapa pendente, na ordem do criador (a Classe antes da Raça)', () => {
     useCharacterStore.getState().importDraft({ ...structuredClone(EMPTY_DRAFT), name: 'Conan' })
-    expect(useCharacterStore.getState().currentStep).toBe('race')
+    expect(useCharacterStore.getState().currentStep).toBe('class')
   })
 
   it('ficha sem antecedente retoma em background', () => {
@@ -144,21 +122,19 @@ describe('goToStep (navegação livre pelo stepper — F19)', () => {
     expect(useCharacterStore.getState().currentStep).toBe('background')
   })
 
-  it('ignora etapa inexistente', () => {
+  it('ignora etapa inexistente, e a do criador antigo (os Aprimoramentos moram em Atributos)', () => {
     useCharacterStore.getState().goToStep('spells')
     // @ts-expect-error — passo inválido vindo de fora (ex.: ficha salva de uma versão antiga)
     useCharacterStore.getState().goToStep('nao-existe')
+    // @ts-expect-error — a etapa do criador antigo não é destino: a ficha que a guarda abre em Atributos
+    useCharacterStore.getState().goToStep('improvements')
     expect(useCharacterStore.getState().currentStep).toBe('spells')
   })
 
-  it('navegar persiste a ficha na biblioteca (como próximo/anterior)', () => {
+  it('navegar persiste a ficha na biblioteca, com a etapa', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
     useCharacterStore.getState().goToStep('class')
     expect(loadLibrary().some(c => c.draft.name === 'Krusk' && c.step === 'class')).toBe(true)
-  })
-
-  it('as etapas do criador novo também valem, e a ficha guarda a etapa', () => {
-    useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
     useCharacterStore.getState().goToStep('proficiencies')
     expect(useCharacterStore.getState().currentStep).toBe('proficiencies')
     expect(loadLibrary().some(c => c.draft.name === 'Krusk' && c.step === 'proficiencies')).toBe(true)
@@ -166,7 +142,7 @@ describe('goToStep (navegação livre pelo stepper — F19)', () => {
 
   it('o "Alterar" da Revisão marca a volta a ela, e qualquer outra navegação desmarca', () => {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
-    const { goToStep, nextStep } = useCharacterStore.getState()
+    const { goToStep } = useCharacterStore.getState()
     goToStep('class', { fromReview: true })
     expect(useCharacterStore.getState()).toMatchObject({ currentStep: 'class', returnToReview: true })
     goToStep('race')
@@ -174,7 +150,7 @@ describe('goToStep (navegação livre pelo stepper — F19)', () => {
     // O "Alterar" da etapa já aberta só marca a volta.
     goToStep('race', { fromReview: true })
     expect(useCharacterStore.getState()).toMatchObject({ currentStep: 'race', returnToReview: true })
-    nextStep()
+    goToStep('background')
     expect(useCharacterStore.getState().returnToReview).toBe(false)
     // Na própria Revisão, não há volta a marcar.
     goToStep('review', { fromReview: true })
@@ -195,11 +171,13 @@ describe('sair para a galeria global unificada (F14)', () => {
     expect(useAppStore.getState().activeSystemId).toBeNull()
   })
 
-  it('reset() (Concluir) zera o activeSystemId', () => {
+  it('o "Concluir ficha" (conclude) grava a ficha e fica no criador, na Ficha pronta: a galeria é o passo seguinte', () => {
     useAppStore.getState().setActiveSystem('dnd5e')
     useCharacterStore.getState().setName('Krusk')
-    useCharacterStore.getState().reset()
-    expect(useAppStore.getState().activeSystemId).toBeNull()
+    useCharacterStore.getState().conclude()
+    expect(useAppStore.getState().activeSystemId).toBe('dnd5e')
+    expect(useCharacterStore.getState()).toMatchObject({ view: 'wizard', ready: true })
+    expect(loadLibrary().some(c => c.draft.name === 'Krusk')).toBe(true)
   })
 })
 
@@ -468,11 +446,11 @@ describe('salvamento automático a cada alteração (decisão de 2026-10-26)', (
     expect(stored(id)?.step).toBe('name')
   })
 
-  it('percorrer o wizard em branco não deixa "(sem nome)" na galeria', () => {
-    const { nextStep, goToStep, prevStep, goToGallery } = useCharacterStore.getState()
-    nextStep()
+  it('percorrer o criador em branco não deixa "(sem nome)" na galeria', () => {
+    const { goToStep, goToGallery } = useCharacterStore.getState()
+    goToStep('class')
     goToStep('background')
-    prevStep()
+    goToStep('spells')
     expect(useCharacterStore.getState().currentStep).toBe('spells')
     goToGallery()
     expect(loadLibrary()).toEqual([])
@@ -487,7 +465,7 @@ describe('salvamento automático a cada alteração (decisão de 2026-10-26)', (
 
     useCharacterStore.getState().newCharacter()
     useCharacterStore.getState().setRace('elf')
-    useCharacterStore.getState().nextStep() // a navegação também grava
+    useCharacterStore.getState().goToStep('class') // a navegação também grava
     expect(loadLibrary().map(c => c.draft.race).sort()).toEqual(['elf', 'half-orc'])
   })
 

@@ -5,9 +5,9 @@ import type { ClassChoiceView } from './classChoices'
 import type { EquipmentMethod, EquipmentStepView } from './useEquipmentStepView'
 
 /**
- * O que cada toque da etapa grava, pelas ações da store que o criador antigo usa: o método, a opção e
- * os itens de cada escolha da classe, o item do antecedente, o ouro e as compras. Nada se apaga ao
- * trocar de método: as escolhas da classe e o carrinho ficam no draft, à espera da volta.
+ * O que cada toque da etapa grava, pelas ações da store: o método, a opção e os itens de cada
+ * escolha da classe, o item do antecedente, o ouro e as compras. Nada se apaga ao trocar de método:
+ * as escolhas da classe e o carrinho ficam no draft, à espera da volta.
  */
 export function useEquipmentActions(view: Pick<EquipmentStepView, 'method' | 'methodSaved'>) {
   const setEquipmentMethod = useCharacterStore(state => state.setEquipmentMethod)

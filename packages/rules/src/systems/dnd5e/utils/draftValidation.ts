@@ -446,18 +446,6 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
 }
 
 /**
- * Percorre os passos do wizard na ordem e devolve o primeiro que ainda não está
- * completo — usado para levar uma ficha importada ao ponto certo do fluxo em vez
- * de assumir que ela está pronta para a Revisão.
- */
-export function getFirstIncompleteStep(draft: CharacterDraft): WizardStep {
-  for (const step of WIZARD_STEPS) {
-    if (!isStepComplete(draft, step)) return step
-  }
-  return 'review'
-}
-
-/**
  * Etapas que ainda faltam preencher, na ordem do wizard. Com navegação livre, é isso que a
  * Revisão cobra antes de deixar concluir — a única trava do fluxo.
  * A própria Revisão fica fora da lista: ela não é preenchimento, é o pré-requisito de

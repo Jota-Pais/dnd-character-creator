@@ -29,8 +29,9 @@ export const SYSTEM_ID = 'dnd5e'
 export const DRAFT_SYNC_SCHEMA = 1
 
 /**
- * A etapa em que a ficha parou: a do criador de hoje ou a do criador novo (o redesenho), que convivem
- * até a troca. O criador novo lê as duas pelo `toCreatorStep` (os Aprimoramentos abrem em Atributos).
+ * A etapa em que a ficha parou: a do criador ou, na ficha salva antes do redesenho (ou vinda de um
+ * aparelho com a versão antiga do app), a do criador antigo. O criador lê as duas pelo
+ * `toCreatorStep` (os Aprimoramentos abrem em Atributos) e grava só as dele.
  */
 export type SheetStep = WizardStep | CreatorStep
 

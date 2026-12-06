@@ -38,8 +38,8 @@ describe('o criador', () => {
 
     markAllSynced()
     useCharacterStore.getState().goToStep('race')
-    useCharacterStore.getState().nextStep()
-    useCharacterStore.getState().prevStep()
+    useCharacterStore.getState().goToStep('background')
+    useCharacterStore.getState().goToStep('race')
     expect(docs()[sheetKey(id)]).toEqual({ revision: 1, dirty: false })
 
     useCharacterStore.getState().setName('Krusk, o Velho')

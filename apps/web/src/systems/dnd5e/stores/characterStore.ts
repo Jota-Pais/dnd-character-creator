@@ -2,14 +2,14 @@ import { create } from 'zustand'
 import type { CharacterDraft, ClassEntry, RaceChoiceSelections, ClassChoiceSelections, AbilityMethod, BackgroundChoiceSelections, EquipmentDraft, SpellChoices, HpMethod, AsiChoice, FeatSelections, BaseAbilityScores } from '@rpg/rules/systems/dnd5e/types/character'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import type { ChoiceResolution } from '@rpg/rules/systems/dnd5e/types/equipment'
-import { WIZARD_STEPS, EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character'
-import { CREATOR_STEPS } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
+import { EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character'
+import { CREATOR_STEPS, getResumeStep, type CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
 import { getClass, subclassChangesSpellcasting } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { getAdditionalLevelsUsed } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { EMPTY_EQUIPMENT_DRAFT } from '@rpg/rules/systems/dnd5e/types/equipment'
 import { EMPTY_SPELL_CHOICES } from '@rpg/rules/systems/dnd5e/types/spell'
 import { loadLibrary, saveCharacterEntry, deleteCharacterEntry, newId, type ImportedCharacter, type SavedCharacter, type SheetStep } from '../storage/storage'
-import { canPlayDraft, getFirstIncompleteStep } from '@rpg/rules/systems/dnd5e/utils/draftValidation'
+import { canPlayDraft } from '@rpg/rules/systems/dnd5e/utils/draftValidation'
 import { useAppStore } from '../../../core/stores/appStore'
 import { cryptoRoller, type DieRoller } from '@rpg/rules/core/dice'
 import { canonicalJson } from '@rpg/rules/core/utils/canonicalJson'
@@ -66,12 +66,12 @@ type CharacterStore = {
   currentStep: SheetStep
   draft: CharacterDraft
   /**
-   * O criador novo: a etapa foi aberta pelo "Alterar" da Revisão, e o botão de ouro dela vira "Voltar
+   * A etapa foi aberta pelo "Alterar" da Revisão, e o botão de ouro dela vira "Voltar
    * à Revisão". Qualquer outra navegação desfaz.
    */
   returnToReview: boolean
   /**
-   * O criador novo: a ficha acabou de ser concluída, e ele mostra a Ficha pronta. A impressão aberta
+   * A ficha acabou de ser concluída, e o criador mostra a Ficha pronta. A impressão aberta
    * por ela volta a ela; qualquer navegação de etapa ou de ficha desfaz.
    */
   ready: boolean
@@ -134,12 +134,9 @@ type CharacterStore = {
   setRolledGold: (gold: number | null) => void
   addPurchasedItem: (itemId: string) => void
   removePurchasedItem: (itemId: string) => void
-  nextStep: () => void
-  prevStep: () => void
   /** Vai à etapa. `fromReview`: o "Alterar" da Revisão, que volta a ela (`returnToReview`). */
-  goToStep: (step: SheetStep, options?: { fromReview?: boolean }) => void
-  reset: () => void
-  /** O "Concluir ficha" do criador novo: grava a ficha, como o `reset`, e fica nele, na Ficha pronta (`ready`). */
+  goToStep: (step: CreatorStep, options?: { fromReview?: boolean }) => void
+  /** O "Concluir ficha": grava a ficha e fica no criador, na Ficha pronta (`ready`). */
   conclude: () => void
   /** Ficha lida de um arquivo: entra como ficha nova, com o estado de jogo que veio nele (se veio). */
   importDraft: (draft: CharacterDraft, playState?: PlayState | null) => void
@@ -631,39 +628,12 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       return { draft: { ...state.draft, equipment: { ...state.draft.equipment, purchasedItems: items } } }
     }),
 
-  // Avança mesmo com o passo atual incompleto: a ordem de preenchimento é do jogador, e a
-  // cobrança das pendências acontece só no fim (ver getMissingSteps e o gate da Revisão).
-  nextStep: () => {
-    const { currentStep, draft, currentId } = get()
-    const idx = (WIZARD_STEPS as readonly string[]).indexOf(currentStep)
-    if (idx < WIZARD_STEPS.length - 1) {
-      const next = WIZARD_STEPS[idx + 1]
-      cancelAutosave() // a navegação já grava o draft inteiro
-      if (!shouldPersist(get())) return set({ currentStep: next, returnToReview: false, ready: false })
-      const { id, library } = persistCurrent(currentId, draft, next)
-      set({ currentStep: next, currentId: id, library, returnToReview: false, ready: false })
-    }
-  },
-
-  prevStep: () => {
-    const { currentStep, draft, currentId } = get()
-    const idx = (WIZARD_STEPS as readonly string[]).indexOf(currentStep)
-    if (idx > 0) {
-      const prev = WIZARD_STEPS[idx - 1]
-      cancelAutosave()
-      if (!shouldPersist(get())) return set({ currentStep: prev, returnToReview: false, ready: false })
-      const { id, library } = persistCurrent(currentId, draft, prev)
-      set({ currentStep: prev, currentId: id, library, returnToReview: false, ready: false })
-    }
-  },
-
-  // Navegação livre pelo stepper: qualquer etapa, em qualquer ordem, completa ou não —
-  // o jogador escolhe por onde começar; a Revisão é quem cobra o que ficou pendente.
+  // Navegação livre: qualquer etapa, em qualquer ordem, completa ou não. O jogador escolhe por onde
+  // começar, e a Revisão é quem cobra o que ficou pendente. A navegação já grava o draft inteiro.
   goToStep: (step, options) => {
     const { currentStep, draft, currentId } = get()
-    const known = (WIZARD_STEPS as readonly string[]).includes(step) || (CREATOR_STEPS as readonly string[]).includes(step)
     const returnToReview = options?.fromReview === true && step !== 'review'
-    if (!known) return
+    if (!(CREATOR_STEPS as readonly string[]).includes(step)) return
     if (step === currentStep) return set({ returnToReview, ready: false })
     cancelAutosave()
     if (!shouldPersist(get())) return set({ currentStep: step, returnToReview, ready: false })
@@ -671,18 +641,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     set({ currentStep: step, currentId: id, library, returnToReview, ready: false })
   },
 
-  // "Concluir/Recomeçar" na Revisão: mantém a ficha salva e volta para a galeria global
-  reset: () => {
-    flushAutosave()
-    const { currentId, draft, currentStep } = get()
-    const library = shouldPersist(get())
-      ? persistCurrent(currentId, draft, currentStep).library
-      : get().library
-    set({ view: 'gallery', library, currentId: null, ready: false })
-    useAppStore.getState().setActiveSystem(null)
-  },
-
-  // "Concluir ficha" do criador novo: grava como o `reset`, mas fica no criador, na Ficha pronta.
+  // "Concluir ficha": grava a ficha e fica no criador, na Ficha pronta.
   conclude: () => {
     flushAutosave()
     const state = get()
@@ -693,8 +652,8 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
 
   importDraft: (draft, playState = null) => {
     flushAutosave()
-    // Ficha importada vira uma nova ficha da biblioteca, retomada no 1º passo pendente
-    const step = getFirstIncompleteStep(draft)
+    // Ficha importada vira uma nova ficha da biblioteca, retomada na 1ª etapa pendente
+    const step = getResumeStep(draft)
     const { id, library } = persistCurrent(newId(), draft, step)
     // O estado de jogo do arquivo vai só para a ficha nova: importar de novo a mesma personagem
     // nunca toca a ficha (nem o estado) que já está aqui, então não há dois estados a misturar. Os
@@ -709,7 +668,7 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
     let library = get().library
     for (const { draft, playState } of characters) {
       const id = newId()
-      library = saveCharacterEntry({ id, updatedAt: Date.now(), step: getFirstIncompleteStep(draft), draft })
+      library = saveCharacterEntry({ id, updatedAt: Date.now(), step: getResumeStep(draft), draft })
       if (playState) savePlayState({ ...playState, characterId: id })
     }
     set({ library })

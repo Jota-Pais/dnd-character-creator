@@ -5,7 +5,8 @@
     "app",
     "systems/dnd5e/creator",
     "systems/dnd5e/presentation",
-    "systems/ordem/creator"
+    "systems/ordem/creator",
+    "systems/ordem/presentation"
   ],
   "legacy": [
     "core/ui/Loading.tsx",

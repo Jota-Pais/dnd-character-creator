@@ -19,6 +19,9 @@ import { SKILLS, getSkillName } from './skillUtils'
 
 export const EQUIPMENTS = equipmentsJson as OrdemEquipment[]
 
+/** A categoria de um item como o livro a escreve: 0, I, II, III e IV (Tabela 3.1). */
+export const CATEGORY_ROMAN = ['0', 'I', 'II', 'III', 'IV'] as const
+
 export function getEquipmentById(id: string): OrdemEquipment | undefined {
   return EQUIPMENTS.find(e => e.id === id)
 }

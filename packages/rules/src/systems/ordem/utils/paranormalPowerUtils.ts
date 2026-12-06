@@ -133,6 +133,11 @@ export type ParanormalInstance = {
   valid: boolean
   /** Motivos legíveis (pt-BR) das violações; vazio quando só falta preencher escolha. */
   problems: string[]
+  /**
+   * Os motivos de `problems` que vêm do ritual escolhido no Aprender Ritual (desconhecido, elemento
+   * indisponível, círculo alto, já conhecido): o ritual se escolhe e se troca na etapa Rituais.
+   */
+  ritualProblems: string[]
 }
 
 /** Elemento efetivo de um poder para uma escolha (null enquanto a sub-escolha não resolve). */
@@ -214,7 +219,7 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
     const choice = draft.paranormalPowerChoices[key] ?? null
     const instance: ParanormalInstance = {
       key, acquisitionNex, choice, power: null, element: null,
-      isAffinityCopy: false, complete: false, valid: false, problems: [],
+      isAffinityCopy: false, complete: false, valid: false, problems: [], ritualProblems: [],
     }
     result.push(instance)
     if (!choice) continue
@@ -237,27 +242,29 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
     // instância incompleta: a pendência é cobrada pelo gate daquele passo (getLearnRitualSlots).
     // Enquanto o ritual não existe, o poder não conta para elemento nenhum nos pré-requisitos.
     let ritualKey: string | null = null
+    const ritualProblems: string[] = []
     if (power.choice?.kind === 'ritual' && choice.ritualId) {
       const ritual = getRitualById(choice.ritualId)
-      if (!ritual) problems.push('Ritual desconhecido')
+      if (!ritual) ritualProblems.push('Ritual desconhecido')
       else {
         const isMulti = ritual.elements.length > 1
         if (isMulti && choice.ritualElement && !ritual.elements.includes(choice.ritualElement)) {
-          problems.push('Elemento indisponível para este ritual')
+          ritualProblems.push('Elemento indisponível para este ritual')
         }
         const maxCircle = getLearnRitualMaxCircle(acquisitionNex)
         if (ritual.circle > maxCircle) {
-          problems.push(`Ritual de ${ritual.circle}º círculo — nesta escolha (NEX ${acquisitionNex}%) o máximo é o ${maxCircle}º`)
+          ritualProblems.push(`Ritual de ${ritual.circle}º círculo — nesta escolha (NEX ${acquisitionNex}%) o máximo é o ${maxCircle}º`)
         }
         const element = isMulti ? choice.ritualElement : ritual.elements[0]
         if (element) {
           ritualKey = ritualInstanceKey(ritual.id, element)
           if (occupiedRituals.has(ritualKey) || learnedRitualKeys.has(ritualKey)) {
-            problems.push('Ritual já conhecido por outra fonte')
+            ritualProblems.push('Ritual já conhecido por outra fonte')
           }
         }
       }
     }
+    problems.push(...ritualProblems)
     let expansionTarget: ClassPower | null = null
     if (power.choice?.kind === 'class-power') {
       if (!choice.classPowerId) complete = false
@@ -332,6 +339,7 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
 
     instance.complete = complete
     instance.problems = problems
+    instance.ritualProblems = ritualProblems
     instance.valid = complete && problems.length === 0
 
     if (instance.valid) {

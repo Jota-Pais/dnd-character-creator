@@ -1,0 +1,379 @@
+import { EMPTY_DRAFT, type OrdemAttributes, type OrdemCharacterDraft, type ParanormalPowerChoice, type ParanormalSourceKey, type VersatilityChoice } from '../../types/character'
+import { getOrdemClass } from '../classUtils'
+import { getOrigin } from '../originUtils'
+import { SKILLS } from '../skillUtils'
+import {
+  POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions, getAvailablePowerOptions, getAvailableTrilhaOptions,
+  getBonusRitualSlots, getEligibleSkillGradeOptions, getExpertSkillOptions, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
+  getRequiredFreeSkillCount, getRequiredPowerSlots, getRequiredSkillGradeSlots, getTrainedSkills, getTrilhaGrantedRituals, hasExpertAbility,
+} from '../characterUtils'
+import { getActiveParanormalSources, getAvailableExpansionPowers, getAvailableParanormalPowers, getLearnRitualSlots } from '../paranormalPowerUtils'
+import { RITUALS, getMaxRitualCircle, getRitualSlotsCount } from '../ritualUtils'
+import { hasTrilha, hasVersatility } from '../progressionUtils'
+
+/**
+ * O leque de fichas do Ordem para o teste das pendências (`creatorSteps.test.ts`): fichas completas
+ * de cada classe em vários NEX, montadas pelas próprias funções de opção do motor, e cada uma das
+ * formas de ficar incompleta que o validador conhece.
+ */
+
+/** Uma ficha a partir da vazia, com os campos dados. */
+export function ordemDraft(overrides: Partial<OrdemCharacterDraft> = {}): OrdemCharacterDraft {
+  return { ...structuredClone(EMPTY_DRAFT), ...structuredClone(overrides) }
+}
+
+const ALL_SKILLS = SKILLS.map(s => s.id)
+const BALANCED: OrdemAttributes = { agility: 2, strength: 1, intellect: 2, presence: 2, vigor: 2 }
+
+/** Os poderes que o preenchimento não escolhe sozinho: os que abrem outra escolha. */
+const NOT_BY_DEFAULT = ['transcend', 'skill-training', 'element-specialist', 'element-master']
+
+/** Rituais de um elemento só, para o preenchimento não precisar escolher elemento. */
+const SINGLE_RITUALS = RITUALS.filter(r => r.elements.length === 1)
+
+export type Fill = {
+  /** O poder de cada espaço de poder de classe, na ordem; o que faltar o preenchimento escolhe. */
+  powers?: (string | undefined)[]
+  versatility?: VersatilityChoice
+  /** O poder paranormal de cada fonte; o que faltar o preenchimento escolhe. */
+  paranormal?: Partial<Record<ParanormalSourceKey, ParanormalPowerChoice>>
+}
+
+/**
+ * Completa a ficha na ordem do criador, com as opções que o motor oferece em cada escolha. O teste
+ * confere que o resultado passa em todas as áreas de `isStepComplete`: assim o leque nunca testa
+ * uma ficha "completa" que o validador recusaria.
+ */
+export function completeDraft(overrides: Partial<OrdemCharacterDraft>, fill: Fill = {}): OrdemCharacterDraft {
+  const d = ordemDraft({ name: 'Agente', attributes: { ...BALANCED }, origin: 'academic', class: 'combatant', ...overrides })
+  const origin = getOrigin(d.origin!)!
+  if (origin.skillProficiencies.length === 0 && d.originGmSkillChoices.length === 0) d.originGmSkillChoices = ['stealth', 'perception']
+
+  const cls = getOrdemClass(d.class!)!
+  if (d.classChoiceGroupPicks.length === 0) {
+    d.classChoiceGroupPicks = cls.skills.choiceGroups.map((group, i) => getAvailableChoiceGroupOptions(d, cls, i)[0] ?? group.from[0])
+  }
+  if (d.classFreeSkillChoices.length === 0) {
+    d.classFreeSkillChoices = getAvailableFreeSkillOptions(d, cls, ALL_SKILLS).slice(0, getRequiredFreeSkillCount(d, cls))
+  }
+  if (hasTrilha(d.nex) && !d.trilha) d.trilha = getAvailableTrilhaOptions(d, cls)[0].id
+
+  const increases = getRequiredAttributeIncreaseSlots(d.nex)
+  const order: (keyof OrdemAttributes)[] = ['strength', 'agility', 'intellect', 'vigor']
+  for (let i = d.attributeIncreaseChoices.length; i < increases; i++) d.attributeIncreaseChoices[i] = order[i % order.length]
+
+  // Os poderes de classe, espaço a espaço: a disponibilidade de um depende dos anteriores.
+  for (let i = 0; i < getRequiredPowerSlots(d.nex); i++) {
+    if (d.powerChoices[i]) continue
+    d.powerChoices[i] = fill.powers?.[i] ?? getAvailablePowerOptions(d, cls, i).find(p => !NOT_BY_DEFAULT.includes(p.id))!.id
+  }
+  if (hasVersatility(d.nex) && !d.versatilityChoice) {
+    d.versatilityChoice = fill.versatility
+      ?? { kind: 'power', powerId: getAvailablePowerOptions(d, cls).find(p => !NOT_BY_DEFAULT.includes(p.id))!.id }
+  }
+  fillPowerParams(d)
+
+  // O Perito escolhe entre as treinadas, que os parâmetros do Treinamento em Perícia acabaram de mudar.
+  if (hasExpertAbility(d) && d.expertSkillChoices.length === 0) d.expertSkillChoices = getExpertSkillOptions(d).slice(0, 2)
+
+  const gradeCount = cls.skillGradeCount + d.attributes.intellect
+  for (let i = 0; i < getRequiredSkillGradeSlots(d.nex); i++) {
+    if (Array.isArray(d.skillGradeChoices[i])) continue
+    d.skillGradeChoices[i] = getEligibleSkillGradeOptions(d).slice(0, gradeCount)
+  }
+
+  if (d.nex >= 50 && !d.affinityElement) d.affinityElement = 'blood'
+  for (const key of getActiveParanormalSources(d)) {
+    if (d.paranormalPowerChoices[key]) continue
+    d.paranormalPowerChoices[key] = fill.paranormal?.[key] ?? defaultParanormal(d, key)
+  }
+
+  fillRituals(d)
+  return d
+}
+
+/** O parâmetro de cada poder que o pede: duas perícias ainda não treinadas, ou o elemento Sangue. */
+function fillPowerParams(d: OrdemCharacterDraft): void {
+  for (const { key, powerId } of getPowerParamSlots(d)) {
+    if (d.powerParams[key]?.length) continue
+    const spec = POWER_PARAM_SPECS[powerId]
+    if (spec.kind === 'element') {
+      d.powerParams[key] = ['blood']
+      continue
+    }
+    const trained = getTrainedSkills(d)
+    d.powerParams[key] = ALL_SKILLS.filter(id => !trained.includes(id)).slice(0, spec.count)
+  }
+}
+
+/** Um poder paranormal sem escolha embutida que a fonte aceita. */
+function defaultParanormal(d: OrdemCharacterDraft, key: ParanormalSourceKey): ParanormalPowerChoice {
+  const option = getAvailableParanormalPowers(d, key).find(o => o.available && !o.power.choice)
+  return { powerId: option!.power.id }
+}
+
+/**
+ * Os rituais: os do Ocultista primeiro (o Aprender Ritual não pode repetir um deles), depois os
+ * do Aprender Ritual e os dos espaços bônus da trilha, todos diferentes entre si.
+ */
+function fillRituals(d: OrdemCharacterDraft): void {
+  const used = new Set<string>([
+    ...d.ritualChoices.filter((id): id is string => Boolean(id)),
+    ...getTrilhaGrantedRituals(d).map(g => g.ritual.id),
+    ...Object.values(d.bonusRitualChoices),
+    ...Object.values(d.paranormalPowerChoices).flatMap(c => (c?.ritualId ? [c.ritualId] : [])),
+  ])
+  const take = (maxCircle: number, circles?: number[]): string => {
+    const ritual = SINGLE_RITUALS.find(r => !used.has(r.id) && r.circle <= maxCircle && (!circles || circles.includes(r.circle)))!
+    used.add(ritual.id)
+    return ritual.id
+  }
+  if (d.class === 'occultist') {
+    const count = getRitualSlotsCount(d.nex)
+    for (let i = 0; i < count; i++) if (!d.ritualChoices[i]) d.ritualChoices[i] = take(getMaxRitualCircle(d.nex))
+  }
+  for (const slot of getLearnRitualSlots(d)) {
+    const choice = d.paranormalPowerChoices[slot.key]!
+    if (!choice.ritualId) choice.ritualId = take(slot.maxCircle)
+  }
+  for (const slot of getBonusRitualSlots(d)) {
+    if (!d.bonusRitualChoices[slot.key]) d.bonusRitualChoices[slot.key] = take(4, slot.circles)
+  }
+}
+
+/** Fichas completas de cada classe, origem e caminho de escolha que muda o que a ficha pede. */
+export function completeDrafts(): OrdemCharacterDraft[] {
+  const drafts: OrdemCharacterDraft[] = []
+  for (const cls of ['combatant', 'specialist', 'occultist'] as const) {
+    for (const nex of [5, 10, 15, 20, 35, 40, 50, 55, 70, 99]) drafts.push(completeDraft({ class: cls, nex }))
+  }
+  drafts.push(
+    completeDraft({ origin: 'amnesiac', class: 'specialist', nex: 35 }),
+    completeDraft({ origin: 'repentant-cultist', class: 'occultist', nex: 5 }),
+    completeDraft({ origin: 'repentant-cultist', class: 'combatant', nex: 50 }),
+    completeDraft({ origin: 'brawler', class: 'combatant', nex: 15 }),
+    // Os poderes com escolha: o Treinamento em Perícia, o Especialista em Elemento e o Transcender.
+    completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training', 'skill-training'] }),
+    completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist'] }),
+    completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } }),
+    completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } }),
+    expansionDraft(),
+    completeDraft({ class: 'occultist', nex: 60 }, { versatility: { kind: 'power', powerId: 'transcend' } }),
+    completeDraft({ class: 'specialist', nex: 50 }, { versatility: { kind: 'trilha', trilhaId: 'negotiator' } }),
+    completeDraft({ class: 'specialist', nex: 50, origin: 'healthcare-worker', trilha: 'field-medic' }),
+    // O Graduado: o Saber Ampliado no NEX 10% e o Grimório Ritualístico no 40%, com um espaço por círculo novo.
+    completeDraft({ class: 'occultist', nex: 10, trilha: 'scholar' }),
+    completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' }),
+    // A Lâmina Paranormal ganha o Amaldiçoar Arma no NEX 10%: o elemento dele é opcional.
+    completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' }),
+    ...loadouts(),
+  )
+  return drafts
+}
+
+/** Dois Transcender: um poder de Conhecimento, e a Expansão de Conhecimento que ele libera. */
+export function expansionDraft(target?: { classPowerId: string; classPowerParams?: string[] }): OrdemCharacterDraft {
+  const base = completeDraft(
+    { class: 'combatant', nex: 30 },
+    { powers: ['transcend', 'transcend'], paranormal: { 'slot-0': { powerId: 'paranormal-perception' } } },
+  )
+  const pick = target ?? (() => {
+    const option = getAvailableExpansionPowers(base, 'slot-1').find(o => o.available && !POWER_PARAM_SPECS[o.power.id])!
+    return { classPowerId: option.power.id }
+  })()
+  base.paranormalPowerChoices['slot-1'] = { powerId: 'knowledge-expansion', ...pick }
+  return base
+}
+
+/** Equipamentos que passam: com maldição, modificação, acessório, kit e item de elemento. */
+function loadouts(): OrdemCharacterDraft[] {
+  return [
+    completeDraft({ class: 'combatant', nex: 5, equipmentChoices: ['faca', 'revolver'] }),
+    // Cinco unidades de categoria II (a maldição sobe duas, a modificação uma): o Oficial de Operações tem vaga.
+    completeDraft({
+      class: 'combatant', nex: 35, patente: 'oficial-operacoes', attributes: { agility: 2, strength: 3, intellect: 1, presence: 1, vigor: 2 },
+      equipmentChoices: ['faca', 'faca#2', 'utensilio', 'vestimenta', 'kit-pericia', 'amarras-elemento'],
+      equipmentCurses: { faca: ['lancinante'], 'faca#2': ['antielemento'] },
+      equipmentCurseChoices: { 'faca#2:antielemento': 'blood' },
+      equipmentModifications: { vestimenta: ['funcao-adicional'], utensilio: ['instrumental'] },
+      accessorySkillChoices: { utensilio: ['stealth'], vestimenta: ['diplomacy', 'intimidation'] },
+      kitSkillChoices: { 'kit-pericia': 'medicine', utensilio: 'crime' },
+      equipmentElementChoices: { 'amarras-elemento': 'energy' },
+    }),
+  ]
+}
+
+/** Uma mudança numa ficha completa, com o nome do caso para a mensagem do teste. */
+type Mutation = [label: string, draft: OrdemCharacterDraft]
+
+function mutate(base: OrdemCharacterDraft, change: (d: OrdemCharacterDraft) => void): OrdemCharacterDraft {
+  const d = structuredClone(base)
+  change(d)
+  return d
+}
+
+/** Cada forma de ficar incompleta que o validador conhece, uma por ficha. */
+export function incompleteDrafts(): Mutation[] {
+  const combatant5 = completeDraft({ class: 'combatant', nex: 5 })
+  const combatant35 = completeDraft({ class: 'combatant', nex: 35 })
+  const specialist5 = completeDraft({ class: 'specialist', nex: 5 })
+  const specialist50 = completeDraft({ class: 'specialist', nex: 50 })
+  const occultist55 = completeDraft({ class: 'occultist', nex: 55 })
+  const amnesiac = completeDraft({ origin: 'amnesiac', class: 'combatant', nex: 5 })
+  const training = completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training'] })
+  const elementSpec = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['element-specialist'] })
+  const learn = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
+  const resist = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } })
+  const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
+  const geared = loadouts()[1]
+
+  const cases: Mutation[] = [
+    ['ficha em branco', ordemDraft()],
+    ['ficha em branco no NEX 50%', ordemDraft({ nex: 50 })],
+    ['só nome e atributos', ordemDraft({ name: 'X', attributes: { ...BALANCED } })],
+    ['sem nome', mutate(combatant35, d => { d.name = '  ' })],
+    // Atributos
+    ['atributos sem distribuir', mutate(combatant35, d => { d.attributes = { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 } })],
+    ['um ponto sobrando', mutate(combatant35, d => { d.attributes.vigor = 1 })],
+    ['pontos demais', mutate(combatant35, d => { d.attributes.vigor = 3 })],
+    ['dois atributos em 0', mutate(combatant35, d => { d.attributes = { agility: 0, strength: 0, intellect: 3, presence: 3, vigor: 3 } })],
+    ['atributo acima de 3', mutate(combatant35, d => { d.attributes = { agility: 4, strength: 0, intellect: 2, presence: 2, vigor: 1 } })],
+    // Origem
+    ['sem origem', mutate(combatant35, d => { d.origin = null })],
+    ['origem desconhecida', mutate(combatant35, d => { d.origin = 'pirata' })],
+    ['Amnésico sem as perícias', mutate(amnesiac, d => { d.originGmSkillChoices = [] })],
+    ['Amnésico com uma perícia', mutate(amnesiac, d => { d.originGmSkillChoices = ['stealth'] })],
+    ['Amnésico com três perícias', mutate(amnesiac, d => { d.originGmSkillChoices = ['stealth', 'perception', 'crime'] })],
+    // Classe
+    ['sem classe', mutate(combatant35, d => { d.class = null })],
+    ['classe desconhecida', mutate(combatant35, d => { (d as { class: string }).class = 'mago' })],
+    // Perícias
+    ['grupo de perícia vazio', mutate(combatant35, d => { d.classChoiceGroupPicks = ['fighting', null] })],
+    ['grupos sem escolha', mutate(combatant35, d => { d.classChoiceGroupPicks = [] })],
+    ['escolha a mais nos grupos', mutate(combatant35, d => { d.classChoiceGroupPicks = ['fighting', 'fortitude', 'stealth'] })],
+    ['grupo numa classe sem grupos', mutate(specialist5, d => { d.classChoiceGroupPicks = ['fighting'] })],
+    ['sem perícias livres', mutate(combatant35, d => { d.classFreeSkillChoices = [] })],
+    ['perícias livres pela metade', mutate(specialist5, d => { d.classFreeSkillChoices = d.classFreeSkillChoices.slice(0, 4) })],
+    ['perícias livres demais', mutate(combatant35, d => { d.classFreeSkillChoices = [...d.classFreeSkillChoices, 'piloting'] })],
+    ['Perito vazio', mutate(specialist5, d => { d.expertSkillChoices = [] })],
+    ['Perito com uma', mutate(specialist5, d => { d.expertSkillChoices = d.expertSkillChoices.slice(0, 1) })],
+    ['Perito com Luta', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'fighting'] })],
+    ['Perito com perícia não treinada', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'piloting'] })],
+    ['Perito com três', mutate(specialist5, d => { d.expertSkillChoices = getExpertSkillOptions(d).slice(0, 3) })],
+    // Trilha e poderes
+    ['sem trilha', mutate(combatant35, d => { d.trilha = null })],
+    ['trilha de outra classe', mutate(combatant35, d => { d.trilha = 'infiltrator' })],
+    ['trilha desconhecida', mutate(combatant35, d => { d.trilha = 'samurai' })],
+    ['Médico de Campo sem Medicina', mutate(specialist50, d => { d.trilha = 'field-medic' })],
+    ['sem os poderes', mutate(combatant35, d => { d.powerChoices = [] })],
+    ['um poder vazio', mutate(combatant35, d => { d.powerChoices = [d.powerChoices[0], null] })],
+    ['poder sem o pré-requisito', mutate(combatant35, d => { d.powerChoices[0] = 'two-weapon-fighting' })],
+    ['poder de outra classe', mutate(combatant35, d => { d.powerChoices[0] = 'hacker' })],
+    ['poder repetido', mutate(combatant35, d => { d.powerChoices = ['tireless', 'tireless'] })],
+    ['sem o aumento de atributo', mutate(combatant35, d => { d.attributeIncreaseChoices = [] })],
+    ['sem a Versatilidade', mutate(specialist50, d => { d.versatilityChoice = null })],
+    ['Versatilidade com poder já escolhido', mutate(specialist50, d => { d.versatilityChoice = { kind: 'power', powerId: d.powerChoices[0]! } })],
+    ['Versatilidade com trilha de outra classe', mutate(specialist50, d => { d.versatilityChoice = { kind: 'trilha', trilhaId: 'warrior' } })],
+    ['grau sem escolha', mutate(combatant35, d => { d.skillGradeChoices = [] })],
+    ['grau pela metade', mutate(specialist50, d => { d.skillGradeChoices = [d.skillGradeChoices[0].slice(0, 2)] })],
+    ['grau a mais', mutate(combatant35, d => { d.skillGradeChoices = [[...d.skillGradeChoices[0], 'piloting']] })],
+    ['Treinamento sem perícias', mutate(training, d => { d.powerParams['slot-0'] = [] })],
+    ['Treinamento com uma perícia', mutate(training, d => { d.powerParams['slot-0'] = d.powerParams['slot-0'].slice(0, 1) })],
+    ['Treinamento com três perícias', mutate(training, d => { d.powerParams['slot-0'] = [...d.powerParams['slot-0'], 'piloting'] })],
+    ['Especialista em Elemento sem elemento', mutate(elementSpec, d => { d.powerParams['slot-0'] = [] })],
+    // O motor recusa o Mestre em Elemento em todo espaço de poder de classe (lista de correções da C5).
+    ['Mestre em Elemento', mutate(completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist'] }), d => {
+      d.powerChoices[2] = 'element-master'
+      d.powerParams['slot-2'] = [...d.powerParams['slot-0']]
+    })],
+    ['Versatilidade com Treinamento sem perícias', mutate(specialist50, d => { d.versatilityChoice = { kind: 'power', powerId: 'skill-training' } })],
+    // Poderes paranormais
+    ['sem elemento de afinidade', mutate(specialist50, d => { d.affinityElement = null })],
+    ['Transcender sem poder', mutate(resist, d => { d.paranormalPowerChoices = {} })],
+    ['poder paranormal desconhecido', mutate(resist, d => { d.paranormalPowerChoices['slot-0'] = { powerId: 'telecinese' } })],
+    ['Resistir a Elemento sem elemento', mutate(resist, d => { d.paranormalPowerChoices['slot-0'] = { powerId: 'resist-element' } })],
+    ['poder paranormal sem o pré-requisito', mutate(resist, d => { d.paranormalPowerChoices['slot-0'] = { powerId: 'precognition' } })],
+    ['Expansão sem poder de classe', expansionDraftWith(undefined)],
+    ['Expansão com poder de classe desconhecido', expansionDraftWith({ classPowerId: 'voar' })],
+    ['Expansão com poder da própria classe', expansionDraftWith({ classPowerId: 'tireless' })],
+    ['Expansão com poder sem o pré-requisito', expansionDraftWith({ classPowerId: 'quick-hands' })],
+    ['Expansão com Especialista em Elemento sem elemento', expansionDraftWith({ classPowerId: 'element-specialist' })],
+    ['Expansão com Especialista em Elemento e dois elementos', expansionDraftWith({ classPowerId: 'element-specialist', classPowerParams: ['blood', 'death'] })],
+    ['Expansão sem um poder de Conhecimento antes', mutate(expansionDraft(), d => { d.paranormalPowerChoices['slot-0'] = { powerId: 'fortunate' } })],
+    ['poder repetido sem afinidade', mutate(completeDraft({ class: 'combatant', nex: 30 }, { powers: ['transcend', 'transcend'] }), d => {
+      d.paranormalPowerChoices['slot-1'] = { ...d.paranormalPowerChoices['slot-0']! }
+    })],
+    ['Aprender Ritual com ritual de círculo alto', mutate(learn, d => { d.paranormalPowerChoices['slot-0']!.ritualId = ritualOfCircle(2) })],
+    ['Aprender Ritual com ritual desconhecido', mutate(learn, d => { d.paranormalPowerChoices['slot-0']!.ritualId = 'invocar-dragao' })],
+    ['Aprender Ritual além do Intelecto', mutate(learn, d => { d.attributes = { agility: 3, strength: 3, intellect: 0, presence: 2, vigor: 1 } })],
+    ['Aprender Ritual com ritual já conhecido', mutate(occultistLearn(), d => {
+      d.paranormalPowerChoices['slot-0']!.ritualId = d.ritualChoices[0]!
+    })],
+    // Rituais
+    ['Aprender Ritual sem ritual', mutate(learn, d => { delete d.paranormalPowerChoices['slot-0']!.ritualId })],
+    ['Aprender Ritual multi-elemento sem elemento', mutate(learn, d => { d.paranormalPowerChoices['slot-0']!.ritualId = 'amaldicoar-arma' })],
+    ['Aprender Ritual com elemento que o ritual não tem', mutate(learn, d => {
+      d.paranormalPowerChoices['slot-0']!.ritualId = 'amaldicoar-arma'
+      d.paranormalPowerChoices['slot-0']!.ritualElement = 'fear'
+    })],
+    ['espaço bônus vazio', mutate(scholar, d => { d.bonusRitualChoices = {} })],
+    ['espaço bônus com ritual fora do círculo', mutate(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = ritualOfCircle(3) })],
+    ['espaço bônus multi-elemento sem elemento', mutate(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma' })],
+    ['Ocultista sem rituais', mutate(occultist55, d => { d.ritualChoices = [] })],
+    ['Ocultista com rituais pela metade', mutate(occultist55, d => { d.ritualChoices = d.ritualChoices.slice(0, 2) })],
+    ['Ocultista com multi-elemento sem elemento', mutate(occultist55, d => { d.ritualChoices[0] = 'amaldicoar-arma' })],
+    ['Ocultista com ritual repetido', mutate(occultist55, d => { d.ritualChoices[1] = d.ritualChoices[0] })],
+    ['Ocultista com multi-elemento repetido', mutate(occultist55, d => {
+      d.ritualChoices[0] = 'amaldicoar-arma'
+      d.ritualChoices[1] = 'amaldicoar-arma'
+      d.ritualElementChoices = { 0: 'blood', 1: 'blood' }
+    })],
+    // Equipamento
+    // Força 0 carrega 2 espaços, e o dobro é 4: a Proteção Leve (2) e três facas dão 5.
+    ['carga acima do dobro', mutate(combatant5, d => {
+      d.attributes = { agility: 3, strength: 0, intellect: 2, presence: 2, vigor: 2 }
+      d.equipmentChoices = ['protecao-leve', 'faca', 'faca#2', 'faca#3']
+    })],
+    ['itens demais para a patente', mutate(combatant35, d => { d.equipmentChoices = ['revolver', 'pistola', 'protecao-leve'] })],
+    ['item de categoria II na patente Recruta', mutate(combatant35, d => { d.equipmentChoices = ['fuzil-assalto'] })],
+    ['maldição na patente Operador', mutate(geared, d => { d.patente = 'operador' })],
+    ['maldição em item desconhecido', mutate(geared, d => {
+      d.equipmentChoices.push('canhao')
+      d.equipmentCurses.canhao = ['lancinante']
+    })],
+    ['maldição desconhecida', mutate(geared, d => { d.equipmentCurses.faca = ['praga'] })],
+    ['maldição de proteção na arma', mutate(geared, d => { d.equipmentCurses.faca = ['regenerativa'] })],
+    ['maldição repetida', mutate(geared, d => { d.equipmentCurses.faca = ['lancinante', 'lancinante'] })],
+    ['maldições de elementos opostos', mutate(geared, d => { d.equipmentCurses.faca = ['lancinante', 'ritualistica'] })],
+    ['maldição sem a escolha', mutate(geared, d => { d.equipmentCurseChoices = {} })],
+    ['Conjuração sem o ritual', mutate(geared, d => { d.equipmentCurses.vestimenta = ['conjuracao'] })],
+    ['acessório sem perícia', mutate(geared, d => { d.accessorySkillChoices.utensilio = [] })],
+    ['Função Adicional sem a segunda perícia', mutate(geared, d => { d.accessorySkillChoices.vestimenta = ['diplomacy'] })],
+    ['kit sem perícia', mutate(geared, d => { delete d.kitSkillChoices['kit-pericia'] })],
+    ['Instrumental sem o kit', mutate(geared, d => { delete d.kitSkillChoices.utensilio })],
+    ['item de elemento sem elemento', mutate(geared, d => { d.equipmentElementChoices = {} })],
+  ]
+  return cases
+}
+
+/** A Expansão de Conhecimento com um poder de classe dado (ou nenhum). */
+function expansionDraftWith(target: { classPowerId: string; classPowerParams?: string[] } | undefined): OrdemCharacterDraft {
+  const d = expansionDraft()
+  d.paranormalPowerChoices['slot-1'] = { powerId: 'knowledge-expansion', ...target }
+  return d
+}
+
+/** Um Ocultista com o Aprender Ritual, para repetir no poder um ritual que ele já conhece. */
+function occultistLearn(): OrdemCharacterDraft {
+  return completeDraft({ class: 'occultist', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
+}
+
+/** O primeiro ritual de um elemento só daquele círculo. */
+export function ritualOfCircle(circle: number): string {
+  return SINGLE_RITUALS.find(r => r.circle === circle)!.id
+}
+
+/** Todo o leque: as completas e as incompletas. */
+export function corpus(): OrdemCharacterDraft[] {
+  return [...completeDrafts(), ...incompleteDrafts().map(([, d]) => d)]
+}

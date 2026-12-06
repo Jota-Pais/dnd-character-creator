@@ -10,6 +10,7 @@ import { LiveRegion } from '../../core/ui/layers/LiveRegion'
 import { TopBar } from '../../core/ui/navigation/TopBar'
 import { AppShell } from '../../core/ui/shell/AppShell'
 import { Page } from '../../core/ui/shell/Page'
+import { BAR_CONTENT_WIDTH } from '../../core/ui/shell/pageWidth'
 import { AccountMenu } from '../auth/AccountMenu'
 import { ReauthSheet } from '../auth/ReauthSheet'
 import { useAuthStore } from '../auth/authStore'
@@ -30,7 +31,7 @@ function NewCharacterBar({ id, onClick }: { id: string; onClick: () => void }) {
         'pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]'
       }
     >
-      <div className="mx-auto md:max-w-152">
+      <div className={`mx-auto ${BAR_CONTENT_WIDTH.column}`}>
         <Button id={id} variant="primary" block icon={<Plus size={20} strokeWidth={1.75} />} onClick={onClick}>
           Novo personagem
         </Button>

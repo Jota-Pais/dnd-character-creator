@@ -1,20 +1,20 @@
-import { EMPTY_DRAFT, type OrdemAttributes, type OrdemCharacterDraft, type ParanormalPowerChoice, type ParanormalSourceKey, type VersatilityChoice } from '../../types/character'
-import { getOrdemClass } from '../classUtils'
-import { getOrigin } from '../originUtils'
-import { SKILLS } from '../skillUtils'
+import { EMPTY_DRAFT, type OrdemAttributes, type OrdemCharacterDraft, type ParanormalPowerChoice, type ParanormalSourceKey, type VersatilityChoice } from '../systems/ordem/types/character'
+import { getOrdemClass } from '../systems/ordem/utils/classUtils'
+import { getOrigin } from '../systems/ordem/utils/originUtils'
+import { SKILLS } from '../systems/ordem/utils/skillUtils'
 import {
   POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions, getAvailablePowerOptions, getAvailableTrilhaOptions,
   getBonusRitualSlots, getEligibleSkillGradeOptions, getExpertSkillOptions, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, getRequiredSkillGradeSlots, getTrainedSkills, getTrilhaGrantedRituals, hasExpertAbility,
-} from '../characterUtils'
-import { getActiveParanormalSources, getAvailableExpansionPowers, getAvailableParanormalPowers, getLearnRitualSlots } from '../paranormalPowerUtils'
-import { RITUALS, getMaxRitualCircle, getRitualSlotsCount } from '../ritualUtils'
-import { hasTrilha, hasVersatility } from '../progressionUtils'
+} from '../systems/ordem/utils/characterUtils'
+import { getActiveParanormalSources, getAvailableExpansionPowers, getAvailableParanormalPowers, getLearnRitualSlots } from '../systems/ordem/utils/paranormalPowerUtils'
+import { RITUALS, getMaxRitualCircle, getRitualSlotsCount } from '../systems/ordem/utils/ritualUtils'
+import { hasTrilha, hasVersatility } from '../systems/ordem/utils/progressionUtils'
 
 /**
- * O leque de fichas do Ordem para o teste das pendências (`creatorSteps.test.ts`): fichas completas
- * de cada classe em vários NEX, montadas pelas próprias funções de opção do motor, e cada uma das
- * formas de ficar incompleta que o validador conhece.
+ * O leque de fichas do Ordem para os testes (o das pendências, `creatorSteps.test.ts`, e os do
+ * site): fichas completas de cada classe em vários NEX, montadas pelas próprias funções de opção do
+ * motor, e cada uma das formas de ficar incompleta que o validador conhece.
  */
 
 /** Uma ficha a partir da vazia, com os campos dados. */

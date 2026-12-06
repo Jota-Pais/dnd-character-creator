@@ -6,7 +6,7 @@ import {
   getCreatorStepPending, getCreatorSteps, getResumeStep, hasParanormalChoices, hasProgressionChoices, hasRitualChoices,
   isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
 } from '../creatorSteps'
-import { completeDraft, completeDrafts, corpus, expansionDraft, incompleteDrafts, ordemDraft, ritualOfCircle } from './ordemCorpus'
+import { completeDraft, completeDrafts, corpus, expansionDraft, incompleteDrafts, ordemDraft, ritualOfCircle } from '../../../../test/ordemFixtures'
 
 /**
  * Os verbos com que uma tarefa pode começar. A tela mostra a tarefa assim na lista do que falta, e

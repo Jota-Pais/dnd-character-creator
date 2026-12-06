@@ -3,7 +3,8 @@
     "core/ui",
     "features",
     "app",
-    "systems/dnd5e/creator"
+    "systems/dnd5e/creator",
+    "systems/dnd5e/presentation"
   ],
   "legacy": [
     "core/ui/Loading.tsx",

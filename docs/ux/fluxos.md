@@ -104,19 +104,21 @@ A **Ajuda** começa desligada. O caminho abaixo é o sem ela; o que muda com ela
 2. "Alterar" na seção leva à etapa, já no ponto. Feita a troca, "Voltar à Revisão" no lugar do "Continuar".
 3. O que a troca invalidou aparece como pendência na Revisão.
 
-## F5. Criar uma ficha do Ordem Paranormal (proposta, a validar no protótipo)
+## F5. Criar uma ficha do Ordem Paranormal (ordem decidida pelo dono em 2026-12-06)
 
 1. Nome e NEX
-2. Classe
-3. Origem (com o sorteio 2d20 da Tabela 1.1 como opção, p. 16)
-4. Atributos
+2. Atributos
+3. Origem
+4. Classe
 5. Perícias (por fonte, como no D&D)
-6. Trilha e poderes
+6. Trilha e poderes (quando houver)
 7. Poderes paranormais (quando houver)
 8. Rituais (quando houver)
-9. Equipamento e patente (com o "equipamento padrão" do livro, p. 53)
+9. Equipamento e patente
 10. Revisão
 11. Ficha pronta
+
+O sorteio 2d20 da origem (Tabela 1.1, p. 16) e o "equipamento padrão" do livro (p. 53) ficaram fora da C5.
 
 Os mesmos desvios do F2 valem aqui. O equipamento do Ordem é o caso mais denso (unidades, modificações, maldições, vagas da patente): cada unidade vira um cartão, e as modificações abrem numa folha.
 

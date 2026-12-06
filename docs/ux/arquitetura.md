@@ -171,19 +171,19 @@ Onde o livro não sugere (o estilo de luta, o equipamento), a Ajuda diz isso.
 
 A regra não muda: o draft continua guardando cada escolha onde guarda hoje (`classChoices.skills`, `raceChoices`, `backgroundChoices`). Muda só a tela onde ela é feita.
 
-### Ordem Paranormal (proposta, a validar no protótipo)
+### Ordem Paranormal (decidido pelo dono em 2026-12-06)
 
-O mesmo molde: etapa vazia não aparece, as perícias ficam numa etapa só, e a primeira tela é só o nome e o NEX, como o nome e o nível no D&D. Depois dela, a ordem fica perto da do livro e da de hoje:
+O mesmo molde: etapa vazia não aparece, as perícias ficam numa etapa só, e a primeira tela é só o nome e o NEX, como o nome e o nível no D&D. Depois dela, o dono ficou com a ordem do criador de hoje, com os atributos primeiro:
 
 1. Nome e NEX
-2. Classe
+2. Atributos (com os aumentos de atributo do NEX)
 3. Origem
-4. Atributos
-5. Perícias
-6. Trilha e poderes
+4. Classe
+5. Perícias (toda escolha de perícia: a da origem Amnésico, as da classe, o Perito, os Graus de Treinamento e as do poder Treinamento em Perícia)
+6. Trilha e poderes (quando houver)
 7. Poderes paranormais (quando houver)
-8. Rituais (quando houver)
-9. Equipamento e patente
+8. Rituais (quando houver, com o ritual predileto)
+9. Equipamento e patente (com o ritual da arma Ritualística e a perícia da Lâmina Maldita, no cartão da arma)
 10. Revisão
 
 ## 4. Recipientes: o que é tela, folha, diálogo, menu e aviso

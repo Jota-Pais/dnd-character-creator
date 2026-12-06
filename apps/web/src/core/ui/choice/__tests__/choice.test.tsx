@@ -338,6 +338,32 @@ describe('Stepper', () => {
     await userEvent.click(minus)
     expect(screen.getByRole('status')).toHaveTextContent('Nível 1')
   })
+
+  it('com o `format`, o valor é a posição nos degraus, e a tela mostra e diz o degrau', async () => {
+    const STEPS = [0, 5, 10, 99]
+    function Nex() {
+      const [index, setIndex] = useState(1)
+      return (
+        <Stepper
+          label="NEX"
+          value={index}
+          min={0}
+          max={STEPS.length - 1}
+          onValueChange={setIndex}
+          decreaseLabel="Diminuir o NEX"
+          increaseLabel="Aumentar o NEX"
+          format={i => `${STEPS[i]}%`}
+        />
+      )
+    }
+    render(<Nex />)
+    const output = screen.getByRole('status')
+    expect(output).toHaveTextContent('NEX 5%')
+    await userEvent.click(screen.getByRole('button', { name: 'Aumentar o NEX' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Aumentar o NEX' }))
+    expect(output).toHaveTextContent('NEX 99%')
+    expect(screen.getByRole('button', { name: 'Aumentar o NEX' })).toHaveAttribute('aria-disabled', 'true')
+  })
 })
 
 describe('as escolhas no axe', () => {

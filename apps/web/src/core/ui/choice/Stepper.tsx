@@ -12,6 +12,11 @@ export interface StepperProps {
   /** O nome do "−" ("Diminuir o nível") e o do "+" ("Aumentar o nível"). */
   decreaseLabel: string
   increaseLabel: string
+  /**
+   * Como o número aparece e é dito, quando não é ele mesmo: o NEX anda pelos degraus da tabela, então
+   * o valor é a posição neles, e a tela mostra "35%".
+   */
+  format?: (value: number) => string
   className?: string
 }
 
@@ -20,7 +25,7 @@ export interface StepperProps {
  * e continua no lugar, com o foco. O número novo é dito numa região viva que existe desde o começo,
  * com o nome antes ("Nível 3"), e nunca ao montar.
  */
-export function Stepper({ label, value, min, max, onValueChange, decreaseLabel, increaseLabel, className }: StepperProps) {
+export function Stepper({ label, value, min, max, onValueChange, decreaseLabel, increaseLabel, format, className }: StepperProps) {
   return (
     <div role="group" aria-label={label} className={cx('inline-flex items-center gap-2 font-sans', className)}>
       <Button aria-label={decreaseLabel} disabled={value <= min} onClick={() => onValueChange(Math.max(min, value - 1))}>
@@ -28,7 +33,7 @@ export function Stepper({ label, value, min, max, onValueChange, decreaseLabel, 
       </Button>
       <output aria-live="polite" className="min-w-7 text-center text-body font-semibold text-ink tabular-nums">
         <span className="sr-only">{label} </span>
-        {value}
+        {format ? format(value) : value}
       </output>
       <Button aria-label={increaseLabel} disabled={value >= max} onClick={() => onValueChange(Math.min(max, value + 1))}>
         <Plus size={18} strokeWidth={1.75} />

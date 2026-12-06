@@ -5,9 +5,6 @@ import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { useCharacterStore } from '../../../stores/characterStore'
 import { describeLevelDependents } from '../common/levelDependents'
 
-/** O nome mais longo que a etapa aceita (o mesmo do criador de hoje). */
-export const NAME_MAX_LENGTH = 60
-
 export interface NameStepView {
   name: string
   level: number

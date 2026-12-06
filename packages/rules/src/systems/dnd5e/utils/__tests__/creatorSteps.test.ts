@@ -4,7 +4,7 @@ import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { canPlayDraft, isStepComplete } from '../draftValidation'
 import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
-  getCreatorStepPending, getCreatorSteps, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
+  getCreatorStepPending, getCreatorSteps, getResumeStep, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
 } from '../creatorSteps'
 import { ALERT, VARIANT_HUMAN_ALERT, corpus, draft, entry, expertiseCases, monkDruidDraft, paladin2 } from './draftCorpus'
 
@@ -363,5 +363,18 @@ describe('etapas que a ficha mostra e etapas feitas', () => {
     expect(isCreatorStepDone(empty, 'name')).toBe(false)
     expect(getCreatorMissingSteps(empty)).toEqual(['name', 'class', 'race', 'background', 'abilities', 'equipment'])
     for (const step of getCreatorSteps(COMPLETE_DRAFT)) expect(isCreatorStepDone(COMPLETE_DRAFT, step), step).toBe(true)
+  })
+
+  it('a ficha que chega de fora abre na primeira etapa com pendência, na ordem do criador, ou na Revisão', () => {
+    expect(getResumeStep(structuredClone(EMPTY_DRAFT))).toBe('name')
+    // Com o nome, a Classe vem antes da Raça: na ordem antiga, a ficha abriria na Raça.
+    expect(getResumeStep({ ...structuredClone(EMPTY_DRAFT), name: 'Borin' })).toBe('class')
+    expect(getResumeStep({ ...structuredClone(COMPLETE_DRAFT), background: null })).toBe('background')
+    expect(getResumeStep({ ...structuredClone(COMPLETE_DRAFT), abilityMethod: null })).toBe('abilities')
+    // As perícias da classe moram na etapa Perícias, ferramentas e idiomas, não na Classe.
+    expect(getResumeStep({ ...structuredClone(COMPLETE_DRAFT), classChoices: { ...COMPLETE_DRAFT.classChoices, skills: [] } }))
+      .toBe('proficiencies')
+    expect(getResumeStep({ ...structuredClone(COMPLETE_DRAFT), equipment: { ...COMPLETE_DRAFT.equipment, method: null } })).toBe('equipment')
+    expect(getResumeStep(COMPLETE_DRAFT)).toBe('review')
   })
 })

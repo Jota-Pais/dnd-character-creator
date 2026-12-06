@@ -66,10 +66,11 @@ import {
 } from './proficiencyUtils'
 
 /**
- * As etapas do criador novo (o redesenho Grimório, `docs/ux/fluxos.md`) e o que falta em cada uma.
+ * As etapas do criador (o redesenho Grimório, `docs/ux/fluxos.md`) e o que falta em cada uma.
  *
- * Mora ao lado do modelo do criador antigo (`WizardStep`, `isStepComplete`, `pendingReasons.ts`)
- * até a troca. As escolhas continuam onde o draft as guarda; muda a etapa que as mostra:
+ * Por baixo, a validação continua por área do draft: as áreas são as etapas do criador antigo
+ * (`WizardStep`), cada uma com o seu validador (`isStepComplete`), que a galeria e o jogo também
+ * usam. As escolhas continuam onde o draft as guarda; muda a etapa que as mostra:
  * - perícias, ferramentas e idiomas, de qualquer fonte (classe, raça, antecedente, talento), vão a
  *   Perícias e idiomas;
  * - o bônus racial à escolha e os talentos (o do Humano Variante e os dos Incrementos), com o que
@@ -797,6 +798,14 @@ export function getCreatorMissingSteps(draft: CharacterDraft): CreatorStep[] {
   const pending = getCreatorPending(draft)
   const missing = new Set(pending.map(p => p.step))
   return getCreatorSteps(draft, pending).filter(step => step !== 'review' && missing.has(step))
+}
+
+/**
+ * A etapa em que abre a ficha que chega de fora (o arquivo importado, a cópia de segurança): a
+ * primeira com pendência antes da Revisão, na ordem do criador, ou a Revisão, sem nenhuma.
+ */
+export function getResumeStep(draft: CharacterDraft): CreatorStep {
+  return getCreatorMissingSteps(draft)[0] ?? 'review'
 }
 
 /**

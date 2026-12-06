@@ -4,7 +4,8 @@
     "features",
     "app",
     "systems/dnd5e/creator",
-    "systems/dnd5e/presentation"
+    "systems/dnd5e/presentation",
+    "systems/ordem/creator"
   ],
   "legacy": [
     "core/ui/Loading.tsx",

@@ -4,6 +4,13 @@ import { useOrdemStore } from './stores/characterStore'
 import { PrintScreen } from '../../core/ui/PrintScreen'
 import { ordemSystem } from './index'
 import { LegacyWizard } from './legacyCreator/LegacyWizard'
+import { CreatorScreen } from './creator/CreatorScreen'
+
+/**
+ * O criador novo (o redesenho Grimório, C5), enquanto as etapas são montadas: só em desenvolvimento,
+ * com `?criador-novo` no endereço. O de hoje continua sendo o do app até a troca.
+ */
+const NEW_CREATOR = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('criador-novo')
 
 export function OrdemApp() {
   const view = useOrdemStore(state => state.view)
@@ -31,5 +38,5 @@ export function OrdemApp() {
 
   if (view === 'print') return <PrintScreen Sheet={PrintableSheet} onBack={exitPrint} className="theme-ordem" />
 
-  return <LegacyWizard />
+  return NEW_CREATOR ? <CreatorScreen /> : <LegacyWizard />
 }

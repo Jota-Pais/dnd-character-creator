@@ -198,7 +198,7 @@ function attributesPending(draft: OrdemCharacterDraft): CreatorPending[] {
 // ── Origem ──────────────────────────────────────────────────────────────────────
 
 /** As perícias "à escolha do mestre" da origem sem perícias fixas (o Amnésico), que o jogador escolhe. */
-const GM_SKILL_COUNT = 2
+export const GM_SKILL_COUNT = 2
 
 function originPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (!draft.origin) return [task('origin', 'Escolher a origem')]

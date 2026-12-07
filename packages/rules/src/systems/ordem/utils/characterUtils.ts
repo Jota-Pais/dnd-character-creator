@@ -114,7 +114,7 @@ export function getFixedSkillOverlapWithOrigin(draft: OrdemCharacterDraft, cls: 
 // ── Perito (habilidade do Especialista) ────────────────────────────────────────
 
 /** Perícias que o Perito nunca pode escolher (ressalva da habilidade). */
-const EXPERT_FORBIDDEN_SKILLS = ['fighting', 'aim']
+export const EXPERT_FORBIDDEN_SKILLS: readonly string[] = ['fighting', 'aim']
 
 /** Quantas perícias o Perito escolhe. */
 export const EXPERT_SKILL_COUNT = 2

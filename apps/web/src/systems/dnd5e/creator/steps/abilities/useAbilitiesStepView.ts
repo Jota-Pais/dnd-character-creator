@@ -11,6 +11,7 @@ import { joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
 import { formatSigned } from '../../../../../core/utils/formatSigned'
 import { useCharacterStore } from '../../../stores/characterStore'
 import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
+import type { LimitReasons } from '../../../../../core/ui/creator/scoreTable'
 import { EMPTY_SCORES, getFreeValues, getPoolState, getPoolValues, type AssignResult, type PoolValue } from './abilityPool'
 import { getAbilitiesHelp, getRaceBonus, type AbilitiesHelpView, type RaceBonusView } from './abilitiesHelp'
 import { getImprovementsView, type ImprovementsView } from './improvements/improvementsView'
@@ -52,6 +53,11 @@ export interface AbilityRowView {
   range: { min: number; max: number } | null
   /** Na compra: o custo do valor ("custa 9"). */
   cost: string | null
+  /**
+   * O motivo de cada botão apagado, dito com ele: a nota embaixo da tabela (o custo de cada valor, a
+   * faixa do livre) ou, na compra, o que sobra dos pontos.
+   */
+  reasons: LimitReasons
 }
 
 /** O arranjo padrão e a rolagem, depois de rolar: o conjunto e o que sobra. */
@@ -216,12 +222,20 @@ function getRows(draft: CharacterDraft, method: AbilityMethod): AbilityRowView[]
       finalText: final === null ? '—' : `${final} (${formatSigned(calculateModifier(final))})`,
       range: null,
       cost: null,
+      reasons: { decrease: null, increase: null },
     }
     if (method === 'point-buy') {
       const value = base ?? 8
-      return { ...row, range: { min: 8, max: getAffordableMax(value, remaining) }, cost: `custa ${getPointBuyCost(value)}` }
+      const max = getAffordableMax(value, remaining)
+      // O "+" para no 15, o fim da tabela de custos, ou onde os pontos acabam.
+      const reasons: LimitReasons = { decrease: value <= 8 ? 'note' : null, increase: value >= max ? (value >= 15 ? 'note' : 'budget') : null }
+      return { ...row, range: { min: 8, max }, cost: `custa ${getPointBuyCost(value)}`, reasons }
     }
-    if (method === 'custom') return { ...row, range: { min: CUSTOM_MIN, max: CUSTOM_MAX } }
+    if (method === 'custom') {
+      const value = base ?? CUSTOM_MIN
+      const reasons: LimitReasons = { decrease: value <= CUSTOM_MIN ? 'note' : null, increase: value >= CUSTOM_MAX ? 'note' : null }
+      return { ...row, range: { min: CUSTOM_MIN, max: CUSTOM_MAX }, reasons }
+    }
     return row
   })
 }

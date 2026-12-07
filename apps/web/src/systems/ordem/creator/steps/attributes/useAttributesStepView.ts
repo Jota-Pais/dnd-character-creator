@@ -5,6 +5,7 @@ import { EMPTY_DRAFT, type OrdemCharacterDraft } from '@rpg/rules/systems/ordem/
 import { ATTRIBUTES, ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttributeSum } from '@rpg/rules/systems/ordem/utils/attributeUtils'
 import { getAreaPending } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import { getReachedAttributeIncreaseSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
+import type { LimitReasons } from '../../../../../core/ui/creator/scoreTable'
 import { useOrdemStore } from '../../../stores/characterStore'
 import { ATTRIBUTES_HELP, getAttributeHelp, type AttributeHelp } from './attributeHelp'
 import { getAttributesAtNex } from './attributesAtNex'
@@ -26,6 +27,8 @@ export interface AttributeRowView {
   /** O valor no NEX da ficha, com os aumentos alcançados. */
   final: number
   note: AttributeNote | null
+  /** O motivo de cada botão apagado, dito com ele: a linha embaixo (`note`) ou o que sobra dos pontos. */
+  reasons: LimitReasons
   help: AttributeHelp | null
 }
 
@@ -88,6 +91,12 @@ function describeRows(draft: OrdemCharacterDraft, help: boolean): AttributeRowVi
       max,
       final: atNex[attribute.id],
       note: describeNote(value, min, max, othersAtZero),
+      reasons: {
+        // O "−" para no mínimo, ou no 1 com outro em 0: a linha embaixo sempre diz qual.
+        decrease: value <= min ? 'note' : null,
+        // O "+" para no máximo, com a linha, ou onde os pontos acabam, com o que sobra em cima.
+        increase: value >= max ? (value >= ATTRIBUTE_MAX ? 'note' : 'budget') : null,
+      },
       help: help ? getAttributeHelp(draft, attribute.id, atNex) : null,
     }
   })

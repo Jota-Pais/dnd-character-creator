@@ -61,6 +61,9 @@ describe('a vista da etapa Atributos', () => {
     expect(view.rows[0]).toMatchObject({ base: 15, range: { min: 8, max: 15 }, cost: 'custa 9' })
     // Com 6 pontos, o 8 vai até o 13 (5 pontos): o 14 custaria 7.
     expect(view.rows[3]).toMatchObject({ base: 8, range: { min: 8, max: 13 }, cost: 'custa 0' })
+    // O motivo de cada botão apagado: o 8 e o 15 são o começo e o fim da tabela de custos, na nota.
+    expect(view.rows[0].reasons).toEqual({ decrease: null, increase: 'note' })
+    expect(view.rows[3].reasons).toEqual({ decrease: 'note', increase: null })
     expect(view.rangeNote).toBe(
       'O custo de cada valor (PHB p. 13): 8 custa 0, 9 custa 1, 10 custa 2, 11 custa 3, 12 custa 4, 13 custa 5, 14 custa 7 e 15 custa 9.',
     )
@@ -69,6 +72,9 @@ describe('a vista da etapa Atributos', () => {
     expect(spent.pendingTarget).toBeNull()
     const one = getAbilitiesStepView(draftOf({ abilityMethod: 'point-buy', abilityScores: { ...all(8), STR: 15, DEX: 15, CON: 14, INT: 9 } }), false)
     expect(one.budget).toBe('Sobra 1 ponto de 27.')
+    // O 14 não vai ao 15 (custaria 2): o motivo é o que sobra; o 9 ainda vai ao 10.
+    expect(one.rows[2].reasons).toEqual({ decrease: null, increase: 'budget' })
+    expect(one.rows[3].reasons).toEqual({ decrease: null, increase: null })
     const over = getAbilitiesStepView(draftOf({ abilityMethod: 'point-buy', abilityScores: { ...all(8), STR: 15, DEX: 15, CON: 15, INT: 10 } }), false)
     expect(over.budget).toBe('A compra passou 2 pontos do limite de 27.')
   })
@@ -84,6 +90,10 @@ describe('a vista da etapa Atributos', () => {
     const custom = getAbilitiesStepView(draftOf({ abilityMethod: 'custom', abilityScores: all(10) }), false)
     expect(custom.rows[0].range).toEqual({ min: 3, max: 18 })
     expect(custom.rangeNote).toBe('Cada atributo vai de 3 a 18, a faixa dos dados.')
+    expect(custom.rows[0].reasons).toEqual({ decrease: null, increase: null })
+    const edges = getAbilitiesStepView(draftOf({ abilityMethod: 'custom', abilityScores: { ...all(10), STR: 18, DEX: 3 } }), false)
+    expect(edges.rows[0].reasons).toEqual({ decrease: null, increase: 'note' })
+    expect(edges.rows[1].reasons).toEqual({ decrease: 'note', increase: null })
     expect(custom.methodLine).toMatch(/^Fora do livro: cada atributo de 3 a 18/)
 
     const before = getAbilitiesStepView(draftOf({ abilityMethod: 'roll' }), false)

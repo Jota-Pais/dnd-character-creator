@@ -2,7 +2,7 @@ import { Fragment, useId } from 'react'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import { LinkButton } from '../../../../../core/ui/actions/LinkButton'
 import { ToggleRow } from '../../../../../core/ui/choice/ToggleRow'
-import { FinalCell, TableHead } from './abilityTable'
+import { FinalCell, TableHead } from '../../../../../core/ui/creator/scoreTable'
 import type { AbilityRowView, AssignView } from './useAbilitiesStepView'
 
 export interface AssignTableProps {

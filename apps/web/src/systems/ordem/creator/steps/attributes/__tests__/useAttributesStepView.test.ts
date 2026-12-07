@@ -42,6 +42,14 @@ describe('a vista da etapa Atributos', () => {
     // O "+" apagado por falta de pontos não ganha linha: o que sobra já diz.
     expect(row(one, 'intellect')).toMatchObject({ max: 2, note: null })
     expect(one.budget).toBe('Todos os pontos distribuídos. Para subir um atributo, tire de outro.')
+    // O motivo de cada botão apagado: a linha embaixo ou o que sobra, em cima.
+    expect(one.rows.map(item => [item.id, item.reasons.decrease, item.reasons.increase])).toEqual([
+      ['agility', 'note', 'budget'],
+      ['strength', 'note', 'budget'],
+      ['intellect', null, 'budget'],
+      ['presence', null, 'note'],
+      ['vigor', null, 'note'],
+    ])
 
     const two = getAttributesStepView(ordemDraft({ attributes: { agility: 0, strength: 0, intellect: 3, presence: 3, vigor: 3 } }), false)
     expect(row(two, 'agility').note).toEqual({ text: 'Só um atributo pode ficar em 0, e Força também está.', tone: 'problem' })
@@ -49,6 +57,7 @@ describe('a vista da etapa Atributos', () => {
 
     const high = getAttributesStepView(ordemDraft({ attributes: { agility: 4, strength: 0, intellect: 2, presence: 2, vigor: 1 } }), false)
     expect(row(high, 'agility')).toMatchObject({ max: 3, note: { text: 'Passou de 3, o máximo na criação: diminua.', tone: 'problem' } })
+    expect(row(high, 'agility').reasons).toEqual({ decrease: null, increase: 'note' })
 
     expect(getAttributesStepView(ordemDraft({ attributes: { ...BALANCED, vigor: 3 } }), false).budget).toBe('Passou 1 ponto do total: tire de algum atributo.')
     expect(getAttributesStepView(ordemDraft({ attributes: { ...BALANCED, vigor: 1 } }), false).budget).toBe('Sobra 1 ponto.')

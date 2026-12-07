@@ -1,9 +1,9 @@
-import { Fragment } from 'react'
+import { Fragment, useId } from 'react'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import { Stepper } from '../../../../../core/ui/choice/Stepper'
 import { Note } from '../../../../../core/ui/content/Note'
+import { FinalCell, TableHead, type LimitReason } from '../../../../../core/ui/creator/scoreTable'
 import { ChangeAnnouncer } from '../../../../../core/ui/layers/ChangeAnnouncer'
-import { FinalCell, TableHead } from './abilityTable'
 import type { AbilityRowView } from './useAbilitiesStepView'
 
 export interface SpendTableProps {
@@ -20,14 +20,22 @@ export interface SpendTableProps {
 /**
  * A compra de pontos e o modo livre: o "−" e o "+" de cada atributo, com o final ao lado. Na compra, o
  * "+" só vai até onde os pontos pagam, e cada linha diz o custo do valor; o que sobra fica em cima e é
- * dito a cada mudança.
+ * dito a cada mudança. O botão apagado diz por quê ao leitor de tela: a nota embaixo (o custo de cada
+ * valor, a faixa do livre) e, sem pontos, o que sobra.
  */
 export function SpendTable({ rows, budget, note, pending, onChange }: SpendTableProps) {
+  const id = useId()
+  const budgetId = `${id}-budget`
+  const noteId = `${id}-note`
+  const reasonId = (reason: LimitReason | null) => {
+    const ids = reason === 'budget' ? [budget && budgetId, note && noteId] : reason === 'note' ? [note && noteId] : []
+    return ids.filter(Boolean).join(' ') || undefined
+  }
   return (
     <div className="grid gap-3">
       {budget && (
         <>
-          <p className="font-semibold text-ink tabular-nums">{budget}</p>
+          <p id={budgetId} className="font-semibold text-ink tabular-nums">{budget}</p>
           <ChangeAnnouncer text={budget} />
         </>
       )}
@@ -49,13 +57,15 @@ export function SpendTable({ rows, budget, note, pending, onChange }: SpendTable
                 onValueChange={value => onChange(row.ability, value)}
                 decreaseLabel={`Diminuir ${row.name}`}
                 increaseLabel={`Aumentar ${row.name}`}
+                decreaseDescribedBy={reasonId(row.reasons.decrease)}
+                increaseDescribedBy={reasonId(row.reasons.increase)}
               />
               <FinalCell text={row.finalText} />
             </Fragment>
           )
         })}
       </div>
-      {note && <Note>{note}</Note>}
+      {note && <Note id={noteId}>{note}</Note>}
     </div>
   )
 }

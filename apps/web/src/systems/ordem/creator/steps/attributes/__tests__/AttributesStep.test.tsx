@@ -49,6 +49,9 @@ describe('a etapa Atributos', () => {
     expect(draft().attributes.agility).toBe(3)
     expect(button('Aumentar Agilidade')).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByText('3 é o máximo na criação.')).toBeInTheDocument()
+    // O motivo à vista é dito com o botão apagado, e só com ele.
+    expect(button('Aumentar Agilidade')).toHaveAccessibleDescription('3 é o máximo na criação.')
+    expect(button('Diminuir Agilidade')).toHaveAccessibleDescription('')
     expect(budget('Sobram 2 pontos.')).toBeInTheDocument()
     await userEvent.click(button('Aumentar Agilidade'))
     expect(draft().attributes.agility).toBe(3)
@@ -56,8 +59,9 @@ describe('a etapa Atributos', () => {
     await userEvent.click(button('Aumentar Força'))
     await userEvent.click(button('Aumentar Força'))
     expect(budget('Todos os pontos distribuídos. Para subir um atributo, tire de outro.')).toBeInTheDocument()
-    // Sem pontos, o "+" se apaga sem linha própria: o que sobra, em cima, já diz.
+    // Sem pontos, o "+" se apaga sem linha própria: o que sobra, em cima, já diz, e é o motivo dele.
     expect(button('Aumentar Intelecto')).toHaveAttribute('aria-disabled', 'true')
+    expect(button('Aumentar Intelecto')).toHaveAccessibleDescription('Todos os pontos distribuídos. Para subir um atributo, tire de outro.')
     expect(screen.getAllByText('3 é o máximo na criação.')).toHaveLength(2)
     await userEvent.click(button('Aumentar Intelecto'))
     expect(draft().attributes.intellect).toBe(1)
@@ -69,8 +73,10 @@ describe('a etapa Atributos', () => {
     expect(draft().attributes.vigor).toBe(0)
     expect(button('Diminuir Vigor')).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByText('0 é o mínimo.')).toBeInTheDocument()
+    expect(button('Diminuir Vigor')).toHaveAccessibleDescription('0 é o mínimo.')
     expect(budget('Sobra 1 ponto.')).toBeInTheDocument()
     expect(button('Diminuir Presença')).toHaveAttribute('aria-disabled', 'true')
+    expect(button('Diminuir Presença')).toHaveAccessibleDescription('Só um atributo pode ficar em 0, e Vigor já está.')
     expect(screen.getAllByText('Só um atributo pode ficar em 0, e Vigor já está.')).toHaveLength(2)
 
     await userEvent.click(button('Aumentar Intelecto'))

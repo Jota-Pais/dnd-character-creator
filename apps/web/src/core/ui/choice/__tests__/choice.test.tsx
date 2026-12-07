@@ -339,6 +339,26 @@ describe('Stepper', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Nível 1')
   })
 
+  it('o motivo à vista entra na descrição do botão apagado', () => {
+    render(
+      <>
+        <Stepper
+          label="Força"
+          value={3}
+          min={0}
+          max={3}
+          onValueChange={() => {}}
+          decreaseLabel="Diminuir Força"
+          increaseLabel="Aumentar Força"
+          increaseDescribedBy="motivo"
+        />
+        <p id="motivo">3 é o máximo.</p>
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Aumentar Força' })).toHaveAccessibleDescription('3 é o máximo.')
+    expect(screen.getByRole('button', { name: 'Diminuir Força' })).not.toHaveAttribute('aria-describedby')
+  })
+
   it('com o `format`, o valor é a posição nos degraus, e a tela mostra e diz o degrau', async () => {
     const STEPS = [0, 5, 10, 99]
     function Nex() {

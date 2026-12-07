@@ -107,6 +107,9 @@ describe('a etapa Atributos', () => {
     open(draftOf({ abilityMethod: 'point-buy', abilityScores: { STR: 8, DEX: 8, CON: 8, INT: 8, WIS: 8, CHA: 8 } }), { pending: ['Gastar os 27 pontos'] })
     expect(screen.getByText('Sobram 27 pontos de 27.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Diminuir Força' })).toHaveAttribute('aria-disabled', 'true')
+    // O 8 é o começo da tabela de custos, na nota embaixo: o motivo do "−" apagado, dito com ele.
+    expect(screen.getByRole('button', { name: 'Diminuir Força' })).toHaveAccessibleDescription(/^O custo de cada valor \(PHB p\. 13\): 8 custa 0/)
+    expect(screen.getByRole('button', { name: 'Aumentar Força' })).toHaveAccessibleDescription('')
     expect(focusPendingTarget()).toBe(true)
     expect(screen.getByRole('button', { name: 'Aumentar Força' })).toHaveFocus()
 
@@ -122,6 +125,9 @@ describe('a etapa Atributos', () => {
     expect(screen.getByText('Os 27 pontos foram gastos.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Aumentar Inteligência' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'Aumentar Força' })).toHaveAttribute('aria-disabled', 'true')
+    // Sem pontos, o motivo é o que sobra, com os custos; no 15, o fim da tabela de custos.
+    expect(screen.getByRole('button', { name: 'Aumentar Inteligência' })).toHaveAccessibleDescription(/^Os 27 pontos foram gastos\. O custo de cada valor/)
+    expect(screen.getByRole('button', { name: 'Aumentar Força' })).toHaveAccessibleDescription(/^O custo de cada valor/)
   })
 
   it('o livre vai de 3 a 18, sem pergunta para trocar quando nada mudou', async () => {

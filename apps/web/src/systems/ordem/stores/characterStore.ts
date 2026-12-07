@@ -267,7 +267,8 @@ export const useOrdemStore = create<CharacterStore>((set, get) => ({
         expertSkillChoices: [],
         trilha: null,
         powerChoices: [],
-        attributeIncreaseChoices: [],
+        // Os aumentos de atributo (NEX 20%, 50%, 80% e 95%) ficam: não dependem da classe, e no
+        // criador a etapa Atributos, onde eles se escolhem, vem antes da Classe.
         skillGradeChoices: [],
         versatilityChoice: null,
         // Rituais são exclusivos do Ocultista — trocar de classe descarta escolhas

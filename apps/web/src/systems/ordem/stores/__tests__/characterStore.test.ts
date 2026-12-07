@@ -180,6 +180,16 @@ describe('useOrdemStore — setClass', () => {
     expect(draft.paranormalPowerChoices).toEqual({ origin: { powerId: 'sensitive' } })
     expect(draft.affinityElement).toBe('death')
   })
+
+  it('trocar de classe mantém os aumentos de atributo, que não dependem dela e se escolhem antes, na etapa Atributos', () => {
+    const store = useOrdemStore.getState()
+    store.updateDraft({ nex: 50 })
+    store.setAttributeIncreaseChoice(0, 'vigor')
+    store.setAttributeIncreaseChoice(1, 'presence')
+    store.setClass('occultist')
+    store.setClass('combatant')
+    expect(useOrdemStore.getState().draft.attributeIncreaseChoices).toEqual(['vigor', 'presence'])
+  })
 })
 
 describe('useOrdemStore — escolhas de poder paranormal', () => {

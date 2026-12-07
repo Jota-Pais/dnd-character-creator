@@ -13,7 +13,7 @@ import { getSubclassDetails } from '@rpg/rules/systems/dnd5e/utils/progressionOp
 import { getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { getRollGuide, type RollGuide, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { getSheetArmorClass, getSheetSpeed } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import type { NumberSource } from './numberSources'
+import type { NumberSource } from './recipe/numberSources'
 import type { PlayTabId } from './playTabs'
 
 /**

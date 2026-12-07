@@ -1,11 +1,11 @@
 import type { ComponentType } from 'react'
 import type { PlayTabProps } from './usePlayView'
-import { ActionsTab } from './ActionsTab'
-import { ChecksTab } from './ChecksTab'
-import { MagicTab } from './MagicTab'
-import { NotesTab } from './NotesTab'
-import { RulesTab } from './RulesTab'
-import { StatusTab } from './StatusTab'
+import { ActionsTab } from './actions/ActionsTab'
+import { ChecksTab } from './checks/ChecksTab'
+import { MagicTab } from './magic/MagicTab'
+import { NotesTab } from './notes/NotesTab'
+import { RulesTab } from './rules/RulesTab'
+import { StatusTab } from './status/StatusTab'
 
 export type PlayTabId = 'checks' | 'actions' | 'magic' | 'rules' | 'status' | 'notes'
 

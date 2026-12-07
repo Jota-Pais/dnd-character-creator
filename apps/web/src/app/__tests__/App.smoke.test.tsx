@@ -179,13 +179,14 @@ describe('App (smoke) — Ordem Paranormal', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.setState({ draft: seedOrdemAgent(), view: 'wizard', currentStep: 'review' })
     render(<App />)
-    expect(screen.getAllByText('Bianca').length).toBeGreaterThan(0) // cabeçalho + título da revisão
-    expect(screen.getByText('Defesa')).toBeInTheDocument() // Defesa = 10 + Agilidade (+ proteção)
-    expect(screen.getByText(/Rituais Conhecidos/)).toBeInTheDocument()
-    expect(screen.getByText(RITUALS[0].name)).toBeInTheDocument()
-    // Amaldiçoar Arma exibe só o elemento escolhido (Sangue), não os 4 (F9) — e o custo em PE (F24)
-    expect(screen.getByText(/\(Sangue, 1º Círculo — custo \d+ PE/)).toBeInTheDocument()
-    expect(screen.getByText(/Equipamento \(/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Confira as respostas' })).toBeInTheDocument()
+    expect(screen.getByText('Bianca · NEX 5%')).toBeInTheDocument()
+    expect(screen.getByText('Defesa')).toBeInTheDocument() // os números: PV, PE, Sanidade e Defesa
+    expect(screen.getByText(new RegExp(`^${RITUALS[0].name} · `))).toBeInTheDocument()
+    // Amaldiçoar Arma só com o elemento escolhido (Sangue), não os 4 (F9), e o custo em PE (F24).
+    expect(screen.getByText(/^Amaldiçoar Arma de Sangue · 1º círculo · \d+ PE$/)).toBeInTheDocument()
+    expect(screen.getByText(/^Carga: \d+ de \d+ espaços$/)).toBeInTheDocument()
+    expect(within(screen.getByRole('contentinfo')).getByRole('button', { name: 'Concluir ficha' })).toBeInTheDocument()
   })
 
   it('renderiza a ficha imprimível do agente sem quebrar (formato oficial em 2 páginas)', () => {
@@ -223,9 +224,7 @@ describe('App (smoke) — Ordem Paranormal', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.setState({ draft: seedConduitAt99(), view: 'wizard', currentStep: 'review' })
     render(<App />)
-    expect(screen.getByText(/Rituais Conhecidos/)).toBeInTheDocument()
-    expect(screen.getByText('Canalizar o Medo')).toBeInTheDocument()
-    expect(screen.getByText(/concedido pela Trilha Conduíte/)).toBeInTheDocument()
+    expect(screen.getByText(/^Canalizar o Medo · \d+º círculo · .+ \(Trilha Conduíte\)$/)).toBeInTheDocument()
   })
 
   it('Ficha imprimível do Conduíte NEX 99%: Canalizar o Medo consta na seção Rituais', () => {
@@ -250,18 +249,11 @@ describe('App (smoke) — Ordem Paranormal', () => {
     }
   }
 
-  it('Revisão do Graduado NEX 65%: DT do ritual soma +5 (Rituais Eficientes)', () => {
-    useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.setState({ draft: seedScholarAt65(), view: 'wizard', currentStep: 'review' })
-    render(<App />)
-    // Base: 10 + limite de PE (NEX 65% → 13) + Presença 3 = 26; +5 (Rituais Eficientes) = 31.
-    expect(screen.getByText(/DT 31 \(Rituais Eficientes \+5\)/)).toBeInTheDocument()
-  })
-
   it('Ficha imprimível do Graduado NEX 65%: DT Base fica em 26 e o ritual mostra 31 com a nota', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.setState({ draft: seedScholarAt65(), view: 'print' })
     render(<App />)
+    // Base: 10 + limite de PE (NEX 65% → 13) + Presença 3 = 26; +5 (Rituais Eficientes) = 31.
     expect(screen.getByText(/DT Base: 26/)).toBeInTheDocument()
     expect(screen.getByText(/DT 31 \(Rituais Eficientes \+5\)/)).toBeInTheDocument()
   })
@@ -279,13 +271,6 @@ describe('App (smoke) — Ordem Paranormal', () => {
       ritualChoices: ['armadura-de-sangue'],
     }
   }
-
-  it('Revisão do Intuitivo NEX 40%: mostra o limite de PE extra pra conjurar rituais', () => {
-    useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.setState({ draft: seedIntuitiveAt40(), view: 'wizard', currentStep: 'review' })
-    render(<App />)
-    expect(screen.getByText(/ao conjurar rituais — Presença Poderosa/)).toBeInTheDocument()
-  })
 
   it('Ficha imprimível do Intuitivo NEX 40%: mostra o badge de Limite PE p/ Ritual', () => {
     useAppStore.getState().setActiveSystem('ordem')
@@ -310,9 +295,9 @@ describe('App (smoke) — Ordem Paranormal', () => {
     }
   }
 
-  it('Revisão: mostra Mente Sã, Inabalável e Eu Já Sabia somados corretamente', () => {
+  it('Ficha imprimível: mostra a seção Resistências com Mente Sã, Inabalável e Eu Já Sabia somados', () => {
     useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.setState({ draft: seedIntuitiveAt65WithConspiracyOrigin(), view: 'wizard', currentStep: 'review' })
+    useOrdemStore.setState({ draft: seedIntuitiveAt65WithConspiracyOrigin(), view: 'print' })
     render(<App />)
     expect(screen.getByText('Resistências')).toBeInTheDocument()
     expect(screen.getByText(/Teste de resistência paranormal: \+5/)).toBeInTheDocument()
@@ -320,17 +305,8 @@ describe('App (smoke) — Ordem Paranormal', () => {
     expect(screen.getByText(/Resistência a dano paranormal: 10/)).toBeInTheDocument()
   })
 
-  it('Ficha imprimível: mostra a seção Resistências com as resistências somadas', () => {
-    useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.setState({ draft: seedIntuitiveAt65WithConspiracyOrigin(), view: 'print' })
-    render(<App />)
-    expect(screen.getByText('Resistências')).toBeInTheDocument()
-    expect(screen.getByText(/Resistência a dano mental: 15/)).toBeInTheDocument()
-    expect(screen.getByText(/Resistência a dano paranormal: 10/)).toBeInTheDocument()
-  })
-
   // Inventário Otimizado (Técnico NEX 10%) soma Intelecto à Força pro cálculo de carga (Fase 4).
-  // A seção "Equipamento" só renderiza com pelo menos 1 item — por isso a faca.
+  // A Revisão só mostra a carga com pelo menos 1 item — por isso a faca.
   function seedTechnicianAt10() {
     return {
       ...ORDEM_EMPTY,
@@ -349,7 +325,7 @@ describe('App (smoke) — Ordem Paranormal', () => {
     useOrdemStore.setState({ draft: seedTechnicianAt10(), view: 'wizard', currentStep: 'review' })
     render(<App />)
     // Faca ocupa 1 espaço; capacidade (1 Força + 3 Intelecto) × 5 = 20.
-    expect(screen.getByText(/Equipamento \(1\/20 espaços\)/)).toBeInTheDocument()
+    expect(screen.getByText('Carga: 1 de 20 espaços')).toBeInTheDocument()
   })
 
   // Ferramenta de Trabalho (origem Operário) soma +1 ataque/dano/margem de ameaça na arma escolhida (Fase 5).
@@ -366,16 +342,16 @@ describe('App (smoke) — Ordem Paranormal', () => {
     }
   }
 
-  it('Revisão: Ferramenta de Trabalho soma +1 no dano e amplia a margem de ameaça da machadinha', () => {
+  it('Ficha imprimível: Ferramenta de Trabalho soma +1 no dano e amplia a margem de ameaça da machadinha', () => {
     useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.setState({ draft: seedLaborerWithWorkTool(), view: 'wizard', currentStep: 'review' })
+    useOrdemStore.setState({ draft: seedLaborerWithWorkTool(), view: 'print' })
     render(<App />)
     // Dano: Força 2 + Ferramenta 1 = +3. Margem de ameaça: x3 (19-20) → 19/x3 (18-20).
     // A machadinha tem alcance, então rende duas linhas (corpo a corpo e arremesso) com o
     // mesmo dano — o bônus da Ferramenta de Trabalho vale nas duas.
     expect(screen.getAllByText(/1d6\+3 corte/).length).toBe(2)
-    expect(screen.getAllByText(/Crít\. 19\/x3/).length).toBe(2)
-    // "Machadinha" aparece nos Ataques e no Equipamento; a linha de arremesso é única.
+    expect(screen.getAllByText(/19\/x3/).length).toBe(2)
+    // "Machadinha" aparece nos Ataques e no Inventário; a linha de arremesso é única.
     expect(screen.getByText('Machadinha (arremesso)')).toBeInTheDocument()
   })
 
@@ -392,15 +368,7 @@ describe('App (smoke) — Ordem Paranormal', () => {
     }
   }
 
-  it('Revisão: Artista Marcial mostra o ataque Desarmado (1d8 em NEX 35%+, com Força)', () => {
-    useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.setState({ draft: seedMartialArtistAt35(), view: 'wizard', currentStep: 'review' })
-    render(<App />)
-    expect(screen.getByText('Desarmado')).toBeInTheDocument()
-    expect(screen.getByText(/1d8\+2 impacto/)).toBeInTheDocument()
-  })
-
-  it('Ficha imprimível: Artista Marcial mostra o ataque Desarmado', () => {
+  it('Ficha imprimível: Artista Marcial mostra o ataque Desarmado (1d8 em NEX 35%+, com Força)', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.setState({ draft: seedMartialArtistAt35(), view: 'print' })
     render(<App />)

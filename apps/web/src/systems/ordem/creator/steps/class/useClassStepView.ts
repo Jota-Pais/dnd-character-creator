@@ -177,7 +177,7 @@ function describeFocus(draft: OrdemCharacterDraft, cls: OrdemClass, atNex: Ordem
 }
 
 /**
- * A etapa Classe do criador novo: a lista das três classes, cada uma com o papel; escolhida, só ela,
+ * A etapa Classe do criador: a lista das três classes, cada uma com o papel; escolhida, só ela,
  * com o "Você ganha" (PV, PE e Sanidade, as proficiências, as perícias fixas, a habilidade e a
  * progressão por NEX). Com a Ajuda, os PV e os PE de cada classe pelos atributos da ficha.
  */

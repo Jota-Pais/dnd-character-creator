@@ -47,7 +47,7 @@ describe('cores do app', () => {
     for (const file of [
       '../../systems/dnd5e/play/PlayScreen.tsx',
       '../../systems/dnd5e/creator/CreatorScreen.tsx',
-      '../../systems/ordem/legacyCreator/steps/ReviewStep.tsx',
+      '../../systems/ordem/creator/CreatorScreen.tsx',
       '../../features/gallery/Gallery.tsx',
     ]) {
       expect(files, file).toContain(file)

@@ -54,8 +54,7 @@ export function handleBack(): boolean {
  * voltar, pelo "← Voltar" do rodapé ou pelo stepper) a tira. Devolve a etapa de onde se veio, ou
  * null na primeira que se abriu: a de uma ficha nova, ou a do "Abrir" na galeria (a Revisão, numa
  * ficha pronta), de onde o voltar leva de volta à galeria. O "Voltar" do rodapé vai à etapa
- * anterior do fluxo; o Esc, no criador do D&D, refaz o caminho, como o voltar, e no do Ordem vai à
- * etapa anterior do fluxo.
+ * anterior do fluxo; o Esc refaz o caminho, como o voltar.
  */
 export function useStepPath<Step extends string>(step: Step): () => Step | null {
   const path = useRef<Step[]>([])

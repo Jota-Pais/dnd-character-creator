@@ -133,7 +133,7 @@ function describeLosses(draft: OrdemCharacterDraft): string[] {
 }
 
 /**
- * A etapa Origem do criador novo: a lista das origens, cada uma com as perícias que treina; escolhida,
+ * A etapa Origem do criador: a lista das origens, cada uma com as perícias que treina; escolhida,
  * só ela, com o "Você ganha" (as perícias e o poder). As 2 perícias do Amnésico se marcam em Perícias;
  * o sorteio de 2d20 da origem fica fora desta etapa.
  */

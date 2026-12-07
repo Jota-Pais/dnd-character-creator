@@ -1,5 +1,5 @@
 import { EMPTY_DRAFT } from '@rpg/rules/systems/ordem/types/character'
-import { getMissingSteps } from '@rpg/rules/systems/ordem/utils/draftValidation'
+import { getCreatorMissingSteps } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import { getOrigin } from '@rpg/rules/systems/ordem/utils/originUtils'
 import { getOrdemClass } from '@rpg/rules/systems/ordem/utils/classUtils'
 import { lazyScreen } from '../../core/utils/lazyScreen'
@@ -32,7 +32,8 @@ export const ordemSystem: IRpgSystem = {
       classValue: (d.class ? getOrdemClass(d.class)?.name : null) ?? null,
       originLabel: 'Origem',
       originValue: (d.origin ? getOrigin(d.origin)?.name : null) ?? null,
-      missingCount: getMissingSteps(d).length,
+      // As etapas do criador com pendência: o número que a lista de etapas dele mostra.
+      missingCount: getCreatorMissingSteps(d).length,
     }
   },
   // O criador do Ordem desce sob demanda (core/utils/lazyScreen.ts): a galeria, que abre o app, só

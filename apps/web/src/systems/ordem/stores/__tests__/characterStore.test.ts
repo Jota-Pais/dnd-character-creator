@@ -29,12 +29,6 @@ function openSaved(name = 'Agente Lia'): string {
 }
 
 describe('useOrdemStore — sair para a galeria global', () => {
-  it('reset() volta para a galeria global unificada (activeSystemId = null)', () => {
-    useAppStore.getState().setActiveSystem('ordem')
-    useOrdemStore.getState().reset()
-    expect(useAppStore.getState().activeSystemId).toBeNull()
-  })
-
   it('goToGallery() volta para a galeria global unificada (activeSystemId = null)', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.getState().goToGallery()
@@ -59,25 +53,13 @@ describe('useOrdemStore — navegação livre entre etapas', () => {
     expect(useOrdemStore.getState().currentStep).toBe('rituals')
   })
 
-  it('nextStep avança com o passo atual incompleto (o gate é só na Revisão)', () => {
-    expect(useOrdemStore.getState().currentStep).toBe('name')
-    useOrdemStore.getState().nextStep()
-    expect(useOrdemStore.getState().currentStep).toBe('attributes')
-  })
-
-  it('nextStep não passa da última etapa', () => {
-    useOrdemStore.getState().goToStep('review')
-    useOrdemStore.getState().nextStep()
-    expect(useOrdemStore.getState().currentStep).toBe('review')
-  })
-
   it('navegar grava a ficha que tem o que guardar, na etapa em que ela ficou; a em branco, não', () => {
     useOrdemStore.getState().goToStep('origin')
     expect(loadLibrary()).toEqual([])
     useOrdemStore.getState().setName('Agente Lia')
     useOrdemStore.getState().goToStep('class')
     expect(loadLibrary().some(c => c.draft.name === 'Agente Lia' && c.step === 'class')).toBe(true)
-    useOrdemStore.getState().prevStep()
+    useOrdemStore.getState().goToStep('origin')
     expect(loadLibrary().some(c => c.draft.name === 'Agente Lia' && c.step === 'origin')).toBe(true)
   })
 
@@ -142,10 +124,6 @@ describe('useOrdemStore — importar e concluir', () => {
 })
 
 describe('useOrdemStore — setClass', () => {
-  beforeEach(() => {
-    useOrdemStore.getState().reset()
-  })
-
   it('trocar de classe descarta escolhas dependentes de classe, incluindo rituais', () => {
     const store = useOrdemStore.getState()
 
@@ -262,8 +240,8 @@ describe('useOrdemStore — powerParams órfãos ao trocar o poder', () => {
   })
 })
 
-// O mesmo salvamento automático do D&D (decisão de 2026-10-26), que o criador novo do Ordem
-// (o redesenho Grimório, C5) passou a ter: o criador não tem mais botão de salvar.
+// O mesmo salvamento automático do D&D (decisão de 2026-10-26), que o criador do Ordem ganhou
+// com o redesenho Grimório (C5): o criador não tem botão de salvar.
 describe('useOrdemStore — salvamento automático a cada alteração', () => {
   const stored = (id: string) => loadLibrary().find(c => c.id === id)
 
@@ -308,7 +286,6 @@ describe('useOrdemStore — salvamento automático a cada alteração', () => {
     openSaved()
     const setItem = vi.spyOn(Storage.prototype, 'setItem')
     useOrdemStore.getState().setParanormalSubChoice('slot-3', { element: 'death' }) // fonte sem escolha: nada muda
-    useOrdemStore.getState().clearPowerChoice(5) // espaço vazio: nada muda
     vi.advanceTimersByTime(AUTOSAVE_DELAY_MS)
     expect(setItem).not.toHaveBeenCalled()
 
@@ -333,9 +310,9 @@ describe('useOrdemStore — salvamento automático a cada alteração', () => {
   })
 
   it('percorrer o criador em branco não deixa "(sem nome)" na galeria', () => {
-    const { goToStep, nextStep, goToGallery } = useOrdemStore.getState()
+    const { goToStep, goToGallery } = useOrdemStore.getState()
     goToStep('class')
-    nextStep()
+    goToStep('skills')
     goToStep('rituals')
     expect(useOrdemStore.getState().currentStep).toBe('rituals')
     goToGallery()

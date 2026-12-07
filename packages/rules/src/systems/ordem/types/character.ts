@@ -15,19 +15,6 @@ export type WizardStep = 'name' | 'attributes' | 'origin' | 'class' | 'skills' |
 // Aprender Ritual precisa existir antes do passo de rituais).
 export const WIZARD_STEPS: WizardStep[] = ['name', 'attributes', 'origin', 'class', 'skills', 'progression', 'paranormal', 'rituals', 'equipment', 'review']
 
-export const STEP_LABELS: Record<WizardStep, string> = {
-  name: 'Nome',
-  attributes: 'Atributos',
-  origin: 'Origem',
-  class: 'Classe',
-  skills: 'Perícias',
-  progression: 'Progressão',
-  paranormal: 'Poderes Paranormais',
-  rituals: 'Rituais',
-  equipment: 'Equipamento',
-  review: 'Revisão',
-}
-
 export type VersatilityChoice =
   | { kind: 'power'; powerId: string }
   | { kind: 'trilha'; trilhaId: string }

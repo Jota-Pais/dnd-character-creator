@@ -395,6 +395,9 @@ describe('as etapas que aparecem', () => {
   })
 
   it('a ficha que chega de fora abre na primeira etapa com pendência, ou na Revisão', () => {
+    // Em branco, falta o começo: as Perícias e a Trilha mandam escolher a classe na etapa Classe, os
+    // Poderes paranormais e os Rituais não têm o que escolher, e o Equipamento é opcional.
+    expect(getCreatorMissingSteps(ordemDraft())).toEqual(['name', 'attributes', 'origin', 'class'])
     expect(getResumeStep(ordemDraft())).toBe('name')
     expect(getResumeStep(completeDraft({ class: 'occultist', nex: 55 }))).toBe('review')
     expect(getResumeStep(edit(completeDraft({ class: 'occultist', nex: 55 }), d => { d.ritualChoices = [] }))).toBe('rituals')

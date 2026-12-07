@@ -115,7 +115,7 @@ function findPendingTarget(draft: OrdemCharacterDraft): AttributesTarget | null 
 }
 
 /**
- * A etapa Atributos do criador novo: os cinco atributos com o "−" e o "+" (todos começam em 1, com 4
+ * A etapa Atributos do criador: os cinco atributos com o "−" e o "+" (todos começam em 1, com 4
  * pontos, até 3, e um em 0 dá mais um ponto), o que sobra, o motivo de cada botão apagado e, com o NEX,
  * os aumentos de atributo e o valor final.
  */

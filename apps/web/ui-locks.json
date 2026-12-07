@@ -10,7 +10,6 @@
   ],
   "legacy": [
     "core/ui/Loading.tsx",
-    "core/ui/PrintScreen.tsx",
-    "core/ui/wizard/**"
+    "core/ui/PrintScreen.tsx"
   ]
 }

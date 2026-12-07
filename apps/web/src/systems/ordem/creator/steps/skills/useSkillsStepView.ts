@@ -72,7 +72,7 @@ function describeHelp(scored: boolean): string {
 }
 
 /**
- * A etapa Perícias do criador novo: toda escolha de perícia, de toda fonte, numa tela (decisão do dono
+ * A etapa Perícias do criador: toda escolha de perícia, de toda fonte, numa tela (decisão do dono
  * de 2026-12-06), gravada onde o draft já a guardava. Sem a origem ou a classe, ela diz o que falta e
  * mostra o que já dá para escolher: o motor cobra aqui as do Amnésico mesmo sem a classe, e as da
  * classe mesmo sem a origem.

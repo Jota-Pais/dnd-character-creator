@@ -9,7 +9,7 @@ import { ReviewNumbers } from './ReviewNumbers'
 import { useReviewStepView } from './useReviewStepView'
 
 /**
- * A Revisão do criador novo do Ordem, no modelo "conferir respostas" da do D&D. De cima para baixo:
+ * A Revisão do criador do Ordem, no modelo "conferir respostas" da do D&D. De cima para baixo:
  * o que falta na ficha, cada item com "Resolver"; o nome, a linha e os números (PV, PE, Sanidade e
  * Defesa) em grade; e uma seção por etapa, com o resumo, o que falta, os avisos que não travam e o
  * "Alterar". O "Resolver" e o "Alterar" levam à etapa, e o rodapé dela passa a dizer "Voltar à

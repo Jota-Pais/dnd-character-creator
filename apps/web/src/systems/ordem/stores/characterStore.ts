@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { OrdemAttributes, OrdemCharacterDraft, ParanormalPowerChoice, ParanormalSourceKey, WizardStep } from '@rpg/rules/systems/ordem/types/character'
 import type { ParanormalElement } from '@rpg/rules/systems/ordem/types/ritual'
-import { WIZARD_STEPS, EMPTY_DRAFT } from '@rpg/rules/systems/ordem/types/character'
+import { EMPTY_DRAFT } from '@rpg/rules/systems/ordem/types/character'
 import { CREATOR_STEPS, getResumeStep } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import { canonicalJson } from '@rpg/rules/core/utils/canonicalJson'
 import { loadLibrary, saveCharacterEntry, deleteCharacterEntry, newId, type SavedCharacter } from '../storage/storage'
@@ -45,7 +45,6 @@ type CharacterStore = {
   setFreeSkillChoices: (skillIds: string[]) => void
   setTrilha: (trilhaId: string) => void
   setPowerChoice: (slotIndex: number, powerId: string) => void
-  clearPowerChoice: (slotIndex: number) => void
   setAttributeIncreaseChoice: (slotIndex: number, attribute: keyof OrdemAttributes) => void
   setSkillGradeChoice: (slotIndex: number, skillIds: string[]) => void
   setVersatilityChoice: (choice: OrdemCharacterDraft['versatilityChoice']) => void
@@ -54,12 +53,8 @@ type CharacterStore = {
   setAffinityElement: (element: ParanormalElement | null) => void
   updateDraft: (partial: Partial<OrdemCharacterDraft>) => void
 
-  /** O "Continuar" e o "Voltar" do criador de hoje (`legacyCreator`), até a troca. */
-  nextStep: () => void
-  prevStep: () => void
   /** Vai à etapa. `fromReview`: o "Alterar" da Revisão, que volta a ela (`returnToReview`). */
   goToStep: (step: WizardStep, options?: { fromReview?: boolean }) => void
-  reset: () => void
   /** "Concluir ficha": grava a ficha e mostra a Ficha pronta (`ready`), no lugar do criador. */
   conclude: () => void
   /** Ficha lida de um arquivo: entra como ficha nova, na primeira etapa com pendência (ou na Revisão). */
@@ -317,21 +312,6 @@ export const useOrdemStore = create<CharacterStore>((set, get) => ({
       return { draft: { ...state.draft, powerChoices: choices, powerParams, paranormalPowerChoices } }
     }),
 
-  // Soltar um poder escolhido (o card do catálogo desmarca): o slot volta a ficar livre e leva
-  // consigo o que só existia por causa dele — parâmetros e, se era Transcender, o poder paranormal.
-  clearPowerChoice: (slotIndex) =>
-    editDraft(state => {
-      const choices = [...state.draft.powerChoices]
-      const previous = choices[slotIndex]
-      if (!previous) return {}
-      choices[slotIndex] = null
-      const powerParams = { ...state.draft.powerParams }
-      delete powerParams[`slot-${slotIndex}`]
-      const paranormalPowerChoices = { ...state.draft.paranormalPowerChoices }
-      if (previous === 'transcend') delete paranormalPowerChoices[`slot-${slotIndex}` as ParanormalSourceKey]
-      return { draft: { ...state.draft, powerChoices: choices, powerParams, paranormalPowerChoices } }
-    }),
-
   setAttributeIncreaseChoice: (slotIndex, attribute) =>
     editDraft(state => {
       const choices = [...state.draft.attributeIncreaseChoices]
@@ -385,18 +365,6 @@ export const useOrdemStore = create<CharacterStore>((set, get) => ({
   updateDraft: (partial) =>
     editDraft(state => ({ draft: { ...state.draft, ...partial } })),
 
-  // Avança mesmo com o passo atual incompleto: a ordem de preenchimento é do jogador, e a
-  // cobrança das pendências acontece só no fim (ver getMissingSteps e o gate da Revisão).
-  nextStep: () => {
-    const idx = WIZARD_STEPS.indexOf(get().currentStep)
-    if (idx < WIZARD_STEPS.length - 1) moveTo(WIZARD_STEPS[idx + 1], false)
-  },
-
-  prevStep: () => {
-    const idx = WIZARD_STEPS.indexOf(get().currentStep)
-    if (idx > 0) moveTo(WIZARD_STEPS[idx - 1], false)
-  },
-
   // Navegação livre: qualquer etapa, em qualquer ordem, completa ou não. O jogador escolhe por onde
   // começar, e a Revisão é quem cobra o que ficou pendente. A navegação já grava o draft inteiro.
   goToStep: (step, options) => {
@@ -404,16 +372,6 @@ export const useOrdemStore = create<CharacterStore>((set, get) => ({
     if (!(CREATOR_STEPS as readonly string[]).includes(step)) return
     if (step === get().currentStep) return set({ returnToReview, ready: false })
     moveTo(step, returnToReview)
-  },
-
-  reset: () => {
-    flushAutosave()
-    const state = get()
-    const library = shouldPersist(state)
-      ? persistCurrent(state.currentId, state.draft, state.currentStep).library
-      : state.library
-    set({ view: 'gallery', library, currentId: null, ready: false })
-    useAppStore.getState().setActiveSystem(null)
   },
 
   // "Concluir ficha": grava a ficha e fica no criador, na Ficha pronta.

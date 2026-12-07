@@ -71,7 +71,7 @@ function findFirstPending(trilha: TrilhaView | null, slots: PowerSlotView[], ver
 }
 
 /**
- * A etapa Trilha e poderes do criador novo: a trilha do NEX 10%, um espaço por poder de classe que o
+ * A etapa Trilha e poderes do criador: a trilha do NEX 10%, um espaço por poder de classe que o
  * NEX alcança e a Versatilidade do NEX 50%, com o elemento dos poderes que o pedem. As outras escolhas
  * que esses poderes abrem (o Transcender, as perícias do Treinamento) moram nas etapas donas delas.
  */

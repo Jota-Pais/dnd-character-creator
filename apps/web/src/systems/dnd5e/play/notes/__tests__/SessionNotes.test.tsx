@@ -6,6 +6,7 @@ import { roll, sequenceRoller } from '@rpg/rules/core/dice'
 import { applyDamage, emptyTurn, recordRoll, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { loadPlayState } from '../../../storage/playStorage'
 import { openKrusk, openMore, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
 
 beforeEach(resetPlay)
 afterEach(() => {
@@ -21,12 +22,21 @@ function openNotes() {
   openMore('Notas da sessão')
 }
 
-describe('NotesTab', () => {
+describe('SessionNotes', () => {
+  it('a folha inteira, com o rolador, o histórico e a pergunta da nova sessão, passa no axe', async () => {
+    usePlayStore.getState().setAppDice(true)
+    openKrusk()
+    usePlayStore.getState().logRoll(roll('1d20+5', { label: 'Atletismo', roller: sequenceRoller([20]), at: 1 }))
+    openNotes()
+    fireEvent.click(screen.getByRole('button', { name: 'Nova sessão' }))
+    expect(await axeViolations(screen.getByRole('dialog', { name: 'Notas da sessão' }))).toEqual([])
+  })
+
   it('grava a anotação numa pausa da digitação, sem um passo do desfazer por letra', () => {
     vi.useFakeTimers()
     openKrusk()
     openNotes()
-    const field = screen.getByLabelText('Anotações da sessão')
+    const field = screen.getByLabelText('Anotações')
     fireEvent.change(field, { target: { value: 'O' } })
     fireEvent.change(field, { target: { value: 'O ferreiro' } })
     expect(playState().note).toBe('')
@@ -39,7 +49,7 @@ describe('NotesTab', () => {
   it('sair do campo grava na hora', () => {
     openKrusk()
     openNotes()
-    const field = screen.getByLabelText('Anotações da sessão')
+    const field = screen.getByLabelText('Anotações')
     fireEvent.change(field, { target: { value: 'Dever 10 PO ao taverneiro' } })
     fireEvent.blur(field)
     expect(playState().note).toBe('Dever 10 PO ao taverneiro')
@@ -48,7 +58,7 @@ describe('NotesTab', () => {
   it('fechar a folha sem tirar o foco do campo grava a nota, e ela fica ao sair do jogo', () => {
     const id = openKrusk()
     openNotes()
-    fireEvent.change(screen.getByLabelText('Anotações da sessão'), { target: { value: 'O ferreiro mentiu' } })
+    fireEvent.change(screen.getByLabelText('Anotações'), { target: { value: 'O ferreiro mentiu' } })
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(playState().note).toBe('O ferreiro mentiu')
     fireEvent.click(screen.getByRole('button', { name: 'Voltar aos personagens' }))
@@ -59,7 +69,7 @@ describe('NotesTab', () => {
   it('a página sumir (trocar de app, fechar a aba) grava a nota na hora', () => {
     openKrusk()
     openNotes()
-    const field = screen.getByLabelText('Anotações da sessão')
+    const field = screen.getByLabelText('Anotações')
     fireEvent.change(field, { target: { value: 'Pista: o selo do duque' } })
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     fireEvent(document, new Event('visibilitychange'))
@@ -78,7 +88,7 @@ describe('NotesTab', () => {
     openNotes()
     // O aviso que já estava na fila quando a tela montou aparece no quadro seguinte (NoticeToast).
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('CD 10'))
-    const field = screen.getByLabelText('Anotações da sessão')
+    const field = screen.getByLabelText('Anotações')
     fireEvent.change(field, { target: { value: 'Ogro na ponte' } })
     fireEvent.blur(field)
     expect(playState().note).toBe('Ogro na ponte')
@@ -158,7 +168,7 @@ describe('NotesTab', () => {
   })
 })
 
-describe('NotesTab — rolador livre', () => {
+describe('SessionNotes — rolador livre', () => {
   const dieButton = (name: string) => within(screen.getByRole('group', { name: 'Dado' })).getByRole('button', { name })
 
   it('só com os dados do app', () => {
@@ -201,7 +211,7 @@ describe('NotesTab — rolador livre', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rolar 100d100 - 1' }))
     expect(playState().rolls.at(-1)!.notation).toBe('100d100-1')
     expect(screen.getByLabelText('Quantidade')).toHaveValue('100')
-    expect(screen.getByRole('button', { name: 'Diminuir quantidade' })).toHaveAttribute('aria-disabled', 'false')
+    expect(screen.getByRole('button', { name: 'Diminuir quantidade' })).not.toHaveAttribute('aria-disabled')
     expect(screen.getByRole('button', { name: 'Aumentar quantidade' })).toHaveAttribute('aria-disabled', 'true')
   })
 

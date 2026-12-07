@@ -21,7 +21,7 @@ import { HpSheet } from './hp/HpSheet'
 import type { HpAction } from './hp/hpEntry'
 import { SpellCastSheet } from './magic/SpellCastSheet'
 import { NoticeToast } from './NoticeToast'
-import { NotesTab } from './notes/NotesTab'
+import { SessionNotes } from './notes/SessionNotes'
 import { getPlayTabs, resolvePlayTab, type PlayTabId } from './playTabs'
 import { NumberSourceSheet } from './recipe/NumberSourceSheet'
 import type { NumberSource } from './recipe/numberSources'
@@ -256,7 +256,7 @@ export function PlayScreen() {
       {hpAction && <HpSheet view={view} action={hpAction} onClose={() => setHpAction(null)} onFocusAway={focusAfterHp} />}
       {more === 'notes' && (
         <Sheet title="Notas da sessão" onClose={() => setMore(null)}>
-          <NotesTab {...tabProps} />
+          <SessionNotes {...tabProps} />
         </Sheet>
       )}
       {more === 'settings' && (

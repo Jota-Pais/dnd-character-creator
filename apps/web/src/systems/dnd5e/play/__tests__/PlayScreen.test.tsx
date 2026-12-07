@@ -82,7 +82,7 @@ describe('PlayScreen — casca', () => {
     openKrusk()
     render(<PlayScreen />)
     const notes = openMore('Notas da sessão')
-    expect(within(notes).getByRole('textbox', { name: 'Anotações da sessão' })).toBeInTheDocument()
+    expect(within(notes).getByRole('textbox', { name: 'Anotações' })).toBeInTheDocument()
     expect(selectedTab()).toHaveTextContent('Ações')
   })
 })
@@ -173,7 +173,7 @@ describe('PlayScreen — deslizar entre as abas', () => {
     swipe(screen.getByRole('textbox', { name: 'Magia em que vai se concentrar' }), -120)
     expect(selectedTab()).toHaveTextContent('Estado')
     const notes = openMore('Notas da sessão')
-    swipe(within(notes).getByRole('textbox', { name: 'Anotações da sessão' }), 120)
+    swipe(within(notes).getByRole('textbox', { name: 'Anotações' }), 120)
     expect(selectedTab()).toHaveTextContent('Estado')
   })
 

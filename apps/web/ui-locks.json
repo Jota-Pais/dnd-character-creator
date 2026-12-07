@@ -5,6 +5,10 @@
     "app",
     "systems/dnd5e/creator",
     "systems/dnd5e/presentation",
+    "systems/dnd5e/play/header",
+    "systems/dnd5e/play/lines",
+    "systems/dnd5e/play/notes",
+    "systems/dnd5e/play/settings",
     "systems/ordem/creator",
     "systems/ordem/presentation"
   ],

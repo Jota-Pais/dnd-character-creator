@@ -6,6 +6,7 @@ import { loadPlayState } from '../../../storage/playStorage'
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { hpValue, openDraft, openHpSheet, openKrusk, openPlayTab, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -316,5 +317,38 @@ describe('StatusTab — Defesas', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Amedrontado' }))
     expect(playState().conditions).toEqual([])
     expect(screen.getByText('Imune a Amedrontado (Aura de Coragem): a condição não foi aplicada.')).toBeInTheDocument()
+  })
+})
+
+describe('StatusTab — acessibilidade', () => {
+  it('a ordem das seções e o título de cada uma', () => {
+    openDraft({ ...structuredClone(COMPLETE_DRAFT), name: 'Tielle', race: 'tiefling' })
+    render(<PlayScreen />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Estado' }))
+    expect(within(screen.getByRole('tabpanel')).getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
+      'Efeitos ativos', 'Condições', 'Exaustão', 'Concentração', 'Defesas', 'Descansos', 'Bolsa', 'Recursos',
+    ])
+  })
+
+  it('passa no axe com a condição ligada e a regra aberta, a exaustão, a concentração e as defesas', async () => {
+    openDraft({ ...structuredClone(COMPLETE_DRAFT), name: 'Tielle', race: 'tiefling' })
+    render(<PlayScreen />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Estado' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Caído' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Regra de Caído' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Exaustão 2' }))
+    fireEvent.change(screen.getByLabelText('Magia em que vai se concentrar'), { target: { value: 'Bênção' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Concentrar' }))
+    expect(playState().concentration?.label).toBe('Bênção')
+    expect(screen.getByRole('heading', { name: 'Defesas' })).toBeInTheDocument()
+    expect(await axeViolations(screen.getByRole('tabpanel'))).toEqual([])
+  })
+
+  it('passa no axe com a condição derivada e a regra dela aberta', async () => {
+    openStatus()
+    fireEvent.click(screen.getByRole('switch', { name: 'Paralisado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Regra de Incapacitado' }))
+    expect(screen.getByRole('button', { name: 'Regra de Incapacitado' })).toHaveAttribute('aria-expanded', 'true')
+    expect(await axeViolations(screen.getByRole('tabpanel'))).toEqual([])
   })
 })

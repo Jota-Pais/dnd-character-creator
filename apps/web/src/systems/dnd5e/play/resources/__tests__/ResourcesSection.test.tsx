@@ -5,6 +5,7 @@ import { usePlayStore } from '../../../stores/playStore'
 import { completeLongRest } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
+import { axeViolations } from '../../../../../test/axe'
 import { liveRegions, openDraft, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
@@ -53,7 +54,7 @@ describe('os recursos da ficha, na aba Estado', () => {
 
   it('o uso da magia de 1º do Iniciado em Magia, com o nome dela, gasta e recupera; o descanso longo devolve', () => {
     openStatus(FIGHTER_INITIATE)
-    expect(screen.getByText('Iniciado em Magia (talento)')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Iniciado em Magia (talento)' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Gastar: Curar Ferimentos' }))
     expect(usePlayStore.getState().state!.resourcesSpent['magic-initiate-spell']).toBe(1)
     expect(screen.getByRole('group', { name: 'Curar Ferimentos: 0 de 1' })).toBeInTheDocument()
@@ -74,14 +75,14 @@ describe('os recursos da ficha, na aba Estado', () => {
     const spend = within(poolForm(name)).getByRole('button', { name: 'Gastar' })
     spend.focus()
     fireEvent.click(spend)
-    expect(remaining()).toHaveTextContent('restam 1 de 5 PV')
+    expect(remaining()).toHaveTextContent('Restam 1 de 5 PV')
     expect(spend).toHaveAttribute('aria-disabled', 'true')
     expect(spend).toHaveFocus()
 
     const lower = screen.getByRole('button', { name: `Gastar 1: ${name}` })
     lower.focus()
     fireEvent.click(lower)
-    expect(remaining()).toHaveTextContent('restam 0 de 5 PV')
+    expect(remaining()).toHaveTextContent('Restam 0 de 5 PV')
     expect(lower).toHaveAttribute('aria-disabled', 'true')
     expect(lower).toHaveFocus()
     // Apagado, não faz nada: nem um passo do desfazer, nem um aviso de recusa.
@@ -93,7 +94,7 @@ describe('os recursos da ficha, na aba Estado', () => {
     const raise = screen.getByRole('button', { name: `Recuperar 1: ${name}` })
     raise.focus()
     for (let i = 0; i < 5; i++) fireEvent.click(raise)
-    expect(remaining()).toHaveTextContent('restam 5 de 5 PV')
+    expect(remaining()).toHaveTextContent('Restam 5 de 5 PV')
     expect(raise).toHaveAttribute('aria-disabled', 'true')
     expect(raise).toHaveFocus()
   })
@@ -108,7 +109,17 @@ describe('os recursos da ficha, na aba Estado', () => {
     field.addEventListener('invalid', invalid)
     fireEvent.click(spend)
     expect(invalid).not.toHaveBeenCalled()
-    expect(screen.getByTestId('remaining-Cura pelas Mãos')).toHaveTextContent('restam 5 de 5 PV')
+    expect(screen.getByTestId('remaining-Cura pelas Mãos')).toHaveTextContent('Restam 5 de 5 PV')
+  })
+
+  it('sem violações do axe: as bolinhas, o poço com o campo e os títulos de cada origem', async () => {
+    openStatus(PALADIN)
+    expect(await axeViolations(screen.getByTestId('remaining-Cura pelas Mãos').closest('ul')!)).toEqual([])
+    cleanup()
+    resetPlay()
+    openStatus(FIGHTER_INITIATE)
+    const initiate = screen.getByRole('heading', { name: 'Iniciado em Magia (talento)' }).closest('section')!
+    expect(await axeViolations(initiate.parentElement!)).toEqual([])
   })
 
   it('o leitor de tela ouve a contagem quando um uso é gasto (abrir a aba não anuncia)', () => {

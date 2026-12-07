@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
@@ -35,16 +36,7 @@ export function VersatilitySection({
   view, classLabel, pendingTarget, onPickPower, onPickTrilha, onElement, onRead, onReadTrilha, onSkills,
 }: VersatilitySectionProps) {
   const [mode, setMode] = useState<VersatilityMode>(view.saved ?? 'power')
-  const [browsing, setBrowsing] = useState(false)
-  const [moved, setMoved] = useState(false)
-  const browse = () => {
-    setBrowsing(true)
-    setMoved(true)
-  }
-  const showChosen = () => {
-    setBrowsing(false)
-    setMoved(true)
-  }
+  const { browsing, moved, browse, showChosen, reset } = useCatalogFocus()
 
   return (
     <CollapsibleChoice
@@ -65,8 +57,8 @@ export function VersatilitySection({
           value={mode}
           onValueChange={next => {
             setMode(next)
-            setBrowsing(false)
-            setMoved(false)
+            // O seletor fica com o foco: o escolhido do outro modo entra sem tomá-lo.
+            reset()
           }}
         />
         {view.saved !== null && view.saved !== mode && view.savedNote && <Note>{view.savedNote}</Note>}

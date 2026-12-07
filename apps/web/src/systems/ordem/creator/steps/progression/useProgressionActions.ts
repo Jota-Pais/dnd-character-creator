@@ -2,17 +2,11 @@ import { useState } from 'react'
 import type { VersatilityChoice } from '@rpg/rules/systems/ordem/types/character'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { getTrilha } from '@rpg/rules/systems/ordem/utils/trilhaUtils'
-import { describeChoiceChange, type ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
+import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useOrdemStore } from '../../../stores/characterStore'
 import { pickElement } from './elementChoice'
 import { powerLosses, storedPowerId } from './powerView'
 import type { ReadingView } from './reading'
-
-/** A troca que espera o "sim" do diálogo. */
-export interface AskedChange {
-  question: ChangeQuestion
-  apply: () => void
-}
 
 function powerName(powerId: string | null): string {
   return powerId ? getPower(powerId)?.name ?? powerId : ''
@@ -42,11 +36,11 @@ export function useProgressionActions() {
   const setVersatilityChoice = useOrdemStore(state => state.setVersatilityChoice)
   const setParanormalPowerChoice = useOrdemStore(state => state.setParanormalPowerChoice)
   const updateDraft = useOrdemStore(state => state.updateDraft)
-  const [asked, setAsked] = useState<AskedChange | null>(null)
+  const { asked, ask, confirm, cancel } = useAskedChange()
   const [reading, setReading] = useState<ReadingView | null>(null)
 
   function change(from: string, to: string, losses: readonly string[], apply: () => void) {
-    if (losses.length > 0) setAsked({ question: describeChoiceChange(from, to, losses), apply })
+    if (losses.length > 0) ask({ question: describeChoiceChange(from, to, losses), apply })
     else apply()
   }
 
@@ -55,14 +49,11 @@ export function useProgressionActions() {
 
   return {
     asked,
+    confirm,
+    cancel,
     reading,
     read: (view: ReadingView | null) => setReading(view),
     closeReading: () => setReading(null),
-    confirm: () => {
-      asked?.apply()
-      setAsked(null)
-    },
-    cancel: () => setAsked(null),
 
     pickTrilha(trilhaId: string) {
       if (trilhaId !== draftNow().trilha) setTrilha(trilhaId)

@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { Button } from '../../../../../core/ui/actions/Button'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
 import { ChoiceFocus } from '../../../../../core/ui/choice/ChoiceFocus'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
@@ -36,12 +36,7 @@ export interface ExpansionChoiceProps {
  * com o elemento que ele pede e o "Trocar". Sem a classe, não há "outra classe": o botão leva à Classe.
  */
 export function ExpansionChoice({ view, target, onPick, onElement, onRead, onClass }: ExpansionChoiceProps) {
-  const [browsing, setBrowsing] = useState(false)
-  const [moved, setMoved] = useState(false)
-  const browse = () => {
-    setBrowsing(true)
-    setMoved(true)
-  }
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
 
   if (view.noClass) {
     return (
@@ -65,12 +60,7 @@ export function ExpansionChoice({ view, target, onPick, onElement, onRead, onCla
         texts={EXPANSION_SEARCH}
         pendingTarget={isExpansionPending(target)}
         autoFocus={browsing && moved}
-        onPick={powerId =>
-          onPick(powerId, () => {
-            setBrowsing(false)
-            setMoved(true)
-          })
-        }
+        onPick={powerId => onPick(powerId, showChosen)}
         onRead={powerId => onRead(expansionReading(powerId))}
       />
     )

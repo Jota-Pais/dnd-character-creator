@@ -1,8 +1,8 @@
-import { describeChoiceChange } from '../../../../../core/ui/creator/changeQuestion'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useOrdemStore } from '../../../stores/characterStore'
 import type { StepBodyProps } from '../types'
-import { useCatalogFocus } from './catalogFocus'
 import { OriginCatalog } from './OriginCatalog'
 import { OriginFocus } from './OriginFocus'
 import { useOriginStepView } from './useOriginStepView'
@@ -19,7 +19,8 @@ import { useOriginStepView } from './useOriginStepView'
 export function OriginStep({ help, pending }: StepBodyProps) {
   const view = useOriginStepView(help)
   const setOrigin = useOrdemStore(state => state.setOrigin)
-  const { browsing, moved, asked, ask, showChosen, browse, confirm, cancel } = useCatalogFocus()
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
+  const asking = useAskedChange()
 
   function pick(originId: string) {
     // A mesma origem só volta a ela: o `setOrigin` apagaria as perícias à escolha do Mestre.
@@ -29,7 +30,7 @@ export function OriginStep({ help, pending }: StepBodyProps) {
       showChosen()
     }
     const to = view.catalog.items.find(item => item.id === originId)?.name ?? originId
-    if (view.currentName && view.losses.length > 0) ask({ question: describeChoiceChange(view.currentName, to, view.losses), apply })
+    if (view.currentName && view.losses.length > 0) asking.ask({ question: describeChoiceChange(view.currentName, to, view.losses), apply })
     else apply()
   }
 
@@ -47,7 +48,7 @@ export function OriginStep({ help, pending }: StepBodyProps) {
           onPick={pick}
         />
       )}
-      {asked && <Dialog {...asked.question} onConfirm={confirm} onCancel={cancel} />}
+      <ChangeDialog asking={asking} />
     </>
   )
 }

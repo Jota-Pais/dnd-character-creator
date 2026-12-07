@@ -4,10 +4,10 @@ import { Button } from '../../../../../core/ui/actions/Button'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { GainList } from '../../../../../core/ui/content/GainList'
 import { Note } from '../../../../../core/ui/content/Note'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import type { StepBodyProps } from '../types'
 import { useApplySpellPatch } from './applyPatch'
@@ -78,7 +78,7 @@ export function SpellsStep({ help, pending }: StepBodyProps) {
   const goToStep = useCharacterStore(state => state.goToStep)
   const apply = useApplySpellPatch()
   const [reading, setReading] = useState<string | null>(null)
-  const [asked, setAsked] = useState<{ question: ChangeQuestion; apply: () => void } | null>(null)
+  const asking = useAskedChange()
   const target = pending.length > 0 ? view.firstPending : null
 
   function toggle(group: SpellGroup, value: string) {
@@ -89,7 +89,7 @@ export function SpellsStep({ help, pending }: StepBodyProps) {
     if (!next) return
     const save = () => apply(group.patch(next))
     const question = group.ask?.(value) ?? null
-    if (question) setAsked({ question, apply: save })
+    if (question) asking.ask({ question, apply: save })
     else save()
   }
 
@@ -116,16 +116,7 @@ export function SpellsStep({ help, pending }: StepBodyProps) {
         <p className="text-small text-ink-muted">Nada a escolher: a classe, a raça e os talentos desta ficha não dão magias.</p>
       )}
       {reading && <SpellSheet spellId={reading} onClose={() => setReading(null)} />}
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { PowerChoice } from './PowerChoice'
 import type { PowerSlotView } from './powerView'
@@ -22,9 +22,7 @@ export interface PowerSlotProps {
  */
 export function PowerSlot({ view, classLabel, pendingTarget, onPick, onElement, onRead }: PowerSlotProps) {
   // A lista aberta pelo "Trocar de poder", com o poder do espaço marcado.
-  const [browsing, setBrowsing] = useState(false)
-  // Um toque já trocou a lista pelo escolhido (ou o contrário): o que monta depois leva o foco.
-  const [moved, setMoved] = useState(false)
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
   return (
     <CollapsibleChoice
       title={`Poder de ${classLabel}`}
@@ -42,16 +40,8 @@ export function PowerSlot({ view, classLabel, pendingTarget, onPick, onElement, 
         browsing={browsing}
         moved={moved}
         pendingTarget={pendingTarget}
-        onBrowse={() => {
-          setBrowsing(true)
-          setMoved(true)
-        }}
-        onPick={powerId =>
-          onPick(powerId, () => {
-            setBrowsing(false)
-            setMoved(true)
-          })
-        }
+        onBrowse={browse}
+        onPick={powerId => onPick(powerId, showChosen)}
         onElement={onElement}
         onRead={onRead}
       />

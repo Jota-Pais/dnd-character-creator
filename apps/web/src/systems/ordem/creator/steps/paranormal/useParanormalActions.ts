@@ -2,11 +2,10 @@ import { useState } from 'react'
 import type { ParanormalSourceKey } from '@rpg/rules/systems/ordem/types/character'
 import { getParanormalPower, isParanormalElement } from '@rpg/rules/systems/ordem/utils/paranormalPowerUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
-import { describeChoiceChange } from '../../../../../core/ui/creator/changeQuestion'
+import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useOrdemStore } from '../../../stores/characterStore'
 import { pickElement } from '../progression/elementChoice'
 import type { ReadingView } from '../progression/reading'
-import type { AskedChange } from '../progression/useProgressionActions'
 import { targetLosses } from './expansionView'
 import { sourceLosses } from './sourceView'
 
@@ -23,11 +22,11 @@ export function useParanormalActions() {
   const setParanormalPowerChoice = useOrdemStore(state => state.setParanormalPowerChoice)
   const setParanormalSubChoice = useOrdemStore(state => state.setParanormalSubChoice)
   const setAffinityElement = useOrdemStore(state => state.setAffinityElement)
-  const [asked, setAsked] = useState<AskedChange | null>(null)
+  const { asked, ask, confirm, cancel } = useAskedChange()
   const [reading, setReading] = useState<ReadingView | null>(null)
 
   function change(from: string, to: string, losses: readonly string[], apply: () => void) {
-    if (losses.length > 0) setAsked({ question: describeChoiceChange(from, to, losses), apply })
+    if (losses.length > 0) ask({ question: describeChoiceChange(from, to, losses), apply })
     else apply()
   }
 
@@ -36,14 +35,11 @@ export function useParanormalActions() {
 
   return {
     asked,
+    confirm,
+    cancel,
     reading,
     read: (view: ReadingView | null) => setReading(view),
     closeReading: () => setReading(null),
-    confirm: () => {
-      asked?.apply()
-      setAsked(null)
-    },
-    cancel: () => setAsked(null),
 
     pickPower(key: ParanormalSourceKey, powerId: string, then: () => void) {
       const choice = choiceNow(key)

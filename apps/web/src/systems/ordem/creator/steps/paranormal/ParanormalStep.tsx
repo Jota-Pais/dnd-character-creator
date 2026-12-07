@@ -1,6 +1,6 @@
 import { Note } from '../../../../../core/ui/content/Note'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useOrdemStore } from '../../../stores/characterStore'
 import { ReadingSheet } from '../progression/ReadingSheet'
 import type { StepBodyProps } from '../types'
@@ -51,7 +51,7 @@ export function ParanormalStep({ help, pending }: StepBodyProps) {
         </div>
       )}
       {view.dormant && <Note>{view.dormant}</Note>}
-      {actions.asked && <Dialog {...actions.asked.question} onConfirm={actions.confirm} onCancel={actions.cancel} />}
+      <ChangeDialog asking={actions} />
       {actions.reading && <ReadingSheet reading={actions.reading} onClose={actions.closeReading} />}
     </div>
   )

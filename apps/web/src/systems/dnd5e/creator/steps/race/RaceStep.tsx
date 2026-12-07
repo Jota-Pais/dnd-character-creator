@@ -1,17 +1,11 @@
-import { useState } from 'react'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { StepBodyProps } from '../types'
 import { RaceCatalog } from './RaceCatalog'
 import { RaceFocus } from './RaceFocus'
 import { describeRaceChange, describeSubraceChange, useRaceStepView } from './useRaceStepView'
-
-/** A troca que espera o "sim" do diálogo. */
-interface AskedChange {
-  question: ChangeQuestion
-  apply: () => void
-}
 
 /**
  * A etapa Raça (o protótipo, sRaca; fluxos F2, passo 4). Sem raça, a lista; escolhida, só ela, com o
@@ -28,21 +22,8 @@ export function RaceStep({ help, pending }: StepBodyProps) {
   const setRace = useCharacterStore(state => state.setRace)
   const setSubrace = useCharacterStore(state => state.setSubrace)
   const goToStep = useCharacterStore(state => state.goToStep)
-  // A lista aberta pelo "Trocar de raça", com a raça da ficha marcada.
-  const [browsing, setBrowsing] = useState(false)
-  // Um toque já trocou a tela: o que monta depois leva o foco.
-  const [moved, setMoved] = useState(false)
-  const [asked, setAsked] = useState<AskedChange | null>(null)
-
-  function showChosen() {
-    setBrowsing(false)
-    setMoved(true)
-  }
-
-  function browse() {
-    setBrowsing(true)
-    setMoved(true)
-  }
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
+  const asking = useAskedChange()
 
   function pickRace(raceId: string) {
     if (raceId === view.raceId) return showChosen()
@@ -51,7 +32,7 @@ export function RaceStep({ help, pending }: StepBodyProps) {
       showChosen()
     }
     const to = view.catalog.items.find(item => item.id === raceId)?.name ?? raceId
-    if (view.focus && view.losses.length > 0) setAsked({ question: describeRaceChange(view.focus.name, to, view.losses), apply })
+    if (view.focus && view.losses.length > 0) asking.ask({ question: describeRaceChange(view.focus.name, to, view.losses), apply })
     else apply()
   }
 
@@ -63,7 +44,7 @@ export function RaceStep({ help, pending }: StepBodyProps) {
     const apply = () => setSubrace(value === view.raceId ? null : value)
     if (view.losses.length === 0) return apply()
     const from = choice.options.find(item => item.checked)?.name ?? null
-    setAsked({ question: describeSubraceChange(choice.noun, from, option.name, view.losses), apply })
+    asking.ask({ question: describeSubraceChange(choice.noun, from, option.name, view.losses), apply })
   }
 
   const focus = browsing ? null : view.focus
@@ -82,16 +63,7 @@ export function RaceStep({ help, pending }: StepBodyProps) {
       ) : (
         <RaceCatalog catalog={view.catalog} chosen={view.raceId} pending={pending.length > 0} autoFocus={moved} onPick={pickRace} />
       )}
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </>
   )
 }

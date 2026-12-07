@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { NameStepFields } from '../../../../../core/ui/creator/NameStepFields'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useCharacterStore } from '../../../stores/characterStore'
 import type { StepBodyProps } from '../types'
 import { describeLevelChange, useNameStepView } from './useNameStepView'
@@ -14,15 +14,14 @@ export function NameStep({ onContinue }: StepBodyProps) {
   const view = useNameStepView()
   const setName = useCharacterStore(state => state.setName)
   const setLevel = useCharacterStore(state => state.setLevel)
-  // O nível pedido enquanto o diálogo pergunta.
-  const [askedLevel, setAskedLevel] = useState<number | null>(null)
+  const asking = useAskedChange()
 
   function requestLevel(level: number) {
-    if (view.levelLosses.length > 0) setAskedLevel(level)
-    else setLevel(level)
+    const apply = () => setLevel(level)
+    if (view.levelLosses.length > 0) asking.ask({ question: describeLevelChange(view.level, level, view.levelLosses), apply })
+    else apply()
   }
 
-  const question = askedLevel === null ? null : describeLevelChange(view.level, askedLevel, view.levelLosses)
   return (
     <>
       <NameStepFields
@@ -42,16 +41,7 @@ export function NameStep({ onContinue }: StepBodyProps) {
           increaseLabel: 'Aumentar o nível',
         }}
       />
-      {question && askedLevel !== null && (
-        <Dialog
-          {...question}
-          onConfirm={() => {
-            setLevel(askedLevel)
-            setAskedLevel(null)
-          }}
-          onCancel={() => setAskedLevel(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </>
   )
 }

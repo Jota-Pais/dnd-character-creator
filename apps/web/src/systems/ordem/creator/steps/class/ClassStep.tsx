@@ -1,8 +1,8 @@
 import { ORDEM_CLASSES } from '@rpg/rules/systems/ordem/utils/classUtils'
-import { describeChoiceChange } from '../../../../../core/ui/creator/changeQuestion'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useOrdemStore } from '../../../stores/characterStore'
-import { useCatalogFocus } from '../origin/catalogFocus'
 import type { StepBodyProps } from '../types'
 import { ClassCatalog } from './ClassCatalog'
 import { ClassFocus } from './ClassFocus'
@@ -21,7 +21,8 @@ import { useClassStepView } from './useClassStepView'
 export function ClassStep({ help, pending }: StepBodyProps) {
   const view = useClassStepView(help)
   const setClass = useOrdemStore(state => state.setClass)
-  const { browsing, moved, asked, ask, showChosen, browse, confirm, cancel } = useCatalogFocus()
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
+  const asking = useAskedChange()
 
   function pick(classId: string) {
     const cls = ORDEM_CLASSES.find(item => item.id === classId)
@@ -32,7 +33,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
       setClass(cls.id)
       showChosen()
     }
-    if (view.currentName && view.losses.length > 0) ask({ question: describeChoiceChange(view.currentName, cls.name, view.losses), apply })
+    if (view.currentName && view.losses.length > 0) asking.ask({ question: describeChoiceChange(view.currentName, cls.name, view.losses), apply })
     else apply()
   }
 
@@ -50,7 +51,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
           onPick={pick}
         />
       )}
-      {asked && <Dialog {...asked.question} onConfirm={confirm} onCancel={cancel} />}
+      <ChangeDialog asking={asking} />
     </>
   )
 }

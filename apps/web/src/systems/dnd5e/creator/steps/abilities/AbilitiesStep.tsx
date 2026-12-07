@@ -5,11 +5,11 @@ import { rollAbilityScore } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUti
 import { toggleChoice } from '@rpg/rules/systems/dnd5e/utils/choiceToggle'
 import { Button } from '../../../../../core/ui/actions/Button'
 import { Note } from '../../../../../core/ui/content/Note'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { LiveRegion } from '../../../../../core/ui/layers/LiveRegion'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { StepBodyProps } from '../types'
 import { QuickBuildHelp } from './QuickBuildHelp'
 import { AbilityMethodPicker } from './AbilityMethodPicker'
@@ -22,12 +22,6 @@ import {
   REROLL_QUESTION, describeAssign, describeMethodChange, describePlaced, describeReset, describeRolled, useAbilitiesStepView,
   type QuickSuggestion,
 } from './useAbilitiesStepView'
-
-/** A troca que espera o "sim" do diálogo. */
-interface AskedChange {
-  question: ChangeQuestion
-  apply: () => void
-}
 
 /**
  * A etapa Atributos (o protótipo, sAtributos; fluxos F2, passo 6). O arranjo padrão já vem marcado; a
@@ -50,7 +44,7 @@ export function AbilitiesStep({ help, pending }: StepBodyProps) {
   const setAbilityScores = useCharacterStore(state => state.setAbilityScores)
   const setRolledValues = useCharacterStore(state => state.setRolledValues)
   const updateRaceChoices = useCharacterStore(state => state.updateRaceChoices)
-  const [asked, setAsked] = useState<AskedChange | null>(null)
+  const asking = useAskedChange()
   const [said, setSaid] = useState({ text: '', turn: 0 })
   const target = pending.length > 0 ? view.pendingTarget : null
   const pool = view.assign?.pool.map(item => item.value) ?? []
@@ -64,7 +58,7 @@ export function AbilitiesStep({ help, pending }: StepBodyProps) {
       return
     }
     const apply = () => setAbilityMethod(method)
-    if (view.methodLosses.length > 0) setAsked({ question: describeMethodChange(view.method, method, view.methodLosses), apply })
+    if (view.methodLosses.length > 0) asking.ask({ question: describeMethodChange(view.method, method, view.methodLosses), apply })
     else apply()
   }
 
@@ -115,7 +109,7 @@ export function AbilitiesStep({ help, pending }: StepBodyProps) {
       <div className="grid gap-4">
         {view.method === 'roll' && (
           <div data-pending-target={target === 'scores' && view.needsRoll ? '' : undefined}>
-            <Button onClick={view.needsRoll ? rollAll : () => setAsked({ question: REROLL_QUESTION, apply: rollAll })}>
+            <Button onClick={view.needsRoll ? rollAll : () => asking.ask({ question: REROLL_QUESTION, apply: rollAll })}>
               {view.needsRoll ? 'Rolar os seis valores' : 'Rolar de novo'}
             </Button>
           </div>
@@ -131,16 +125,7 @@ export function AbilitiesStep({ help, pending }: StepBodyProps) {
       <LiveRegion hidden turn={said.turn}>
         {said.text}
       </LiveRegion>
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </div>
   )
 }

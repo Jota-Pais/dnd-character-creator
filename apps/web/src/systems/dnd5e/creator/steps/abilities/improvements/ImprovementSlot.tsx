@@ -3,6 +3,7 @@ import type { AsiChoice, FeatSelections } from '@rpg/rules/systems/dnd5e/types/c
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import { toggleChoice } from '@rpg/rules/systems/dnd5e/utils/choiceToggle'
 import { getFeat } from '@rpg/rules/systems/dnd5e/utils/featUtils'
+import { useCatalogFocus } from '../../../../../../core/ui/choice/catalogFocus'
 import { CollapsibleChoice } from '../../../../../../core/ui/choice/CollapsibleChoice'
 import { SegmentedControl } from '../../../../../../core/ui/fields/SegmentedControl'
 import { AbilityPicks } from './AbilityPicks'
@@ -46,8 +47,7 @@ export interface ImprovementSlotProps {
 export function ImprovementSlot({ slot, pendingTarget, actions }: ImprovementSlotProps) {
   // Sem atributo marcado, o incremento guarda só "atributos": se é o +2 ou o +1 em dois, diz a tela.
   const [shownMode, setShownMode] = useState<AsiMode | null>(null)
-  const [browsing, setBrowsing] = useState(false)
-  const [moved, setMoved] = useState(false)
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
   // O que ficou em cada modo ao trocar de modo: voltar a ele devolve o escolhido. As setas do seletor
   // marcam o vizinho (WAI-ARIA), e passar por um modo não apaga o que estava no outro.
   const left = useRef<Partial<Record<AsiMode, AsiChoice>>>({})
@@ -83,8 +83,7 @@ export function ImprovementSlot({ slot, pendingTarget, actions }: ImprovementSlo
   }
 
   function pickFeat(featId: string) {
-    setBrowsing(false)
-    setMoved(true)
+    showChosen()
     if (featId === chosenFeat?.id) return
     const options = getFeat(featId)?.abilityIncrease ?? []
     // O +1 de um atributo só não é escolha: vem com o talento.
@@ -130,10 +129,7 @@ export function ImprovementSlot({ slot, pendingTarget, actions }: ImprovementSlo
             browsing={browsing}
             moved={moved}
             pendingTarget={target}
-            onBrowse={() => {
-              setBrowsing(true)
-              setMoved(true)
-            }}
+            onBrowse={browse}
             onPick={pickFeat}
             onIncrease={pickIncrease}
             onChoice={pickChoice}

@@ -4,10 +4,10 @@ import { ELEMENT_NAMES, getRitualById } from '@rpg/rules/systems/ordem/utils/rit
 import { LinkButton } from '../../../../../core/ui/actions/LinkButton'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
-import { describeChoiceChange, type ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
 import { StepSection } from '../../../../../core/ui/creator/StepSection'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useOrdemStore } from '../../../stores/characterStore'
 import type { StepBodyProps } from '../types'
 import { FavoriteRitual, GrantedRituals } from './GrantedRituals'
@@ -30,7 +30,7 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
   const goToStep = useOrdemStore(state => state.goToStep)
   const apply = useApplyRitualPatch()
   const [reading, setReading] = useState<{ ritualId: string; element: OrdemElement | null } | null>(null)
-  const [asked, setAsked] = useState<{ question: ChangeQuestion; apply: () => void } | null>(null)
+  const asking = useAskedChange()
   // O espaço em que o toque marcou o Amaldiçoar Arma: a escolha do elemento entra nele com o foco.
   const [focusElementOf, setFocusElementOf] = useState<string | null>(null)
   const target = pending.length > 0 ? view.firstPending : null
@@ -47,7 +47,7 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
     }
     const chosen = slot.chosen
     if (chosen?.element) {
-      setAsked({ question: describeChoiceChange(chosen.name, ritual.name, [`o elemento ${ELEMENT_NAMES[chosen.element]}`]), apply: run })
+      asking.ask({ question: describeChoiceChange(chosen.name, ritual.name, [`o elemento ${ELEMENT_NAMES[chosen.element]}`]), apply: run })
     } else run()
   }
 
@@ -114,16 +114,7 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
       ))}
       {view.favorite && <FavoriteRitual favorite={view.favorite} onRead={read} onPick={ritualId => apply(chooseFavorite(ritualId))} />}
       {reading && <RitualSheet ritualId={reading.ritualId} element={reading.element} onClose={() => setReading(null)} />}
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </div>
   )
 }

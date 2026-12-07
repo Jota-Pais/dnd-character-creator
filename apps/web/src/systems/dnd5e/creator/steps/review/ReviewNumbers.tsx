@@ -1,15 +1,14 @@
-import { useState } from 'react'
 import type { HpMethod } from '@rpg/rules/systems/dnd5e/types/character'
 import { Button } from '../../../../../core/ui/actions/Button'
 import { Note } from '../../../../../core/ui/content/Note'
 import { Stat } from '../../../../../core/ui/content/Stat'
 import { StatGrid } from '../../../../../core/ui/content/StatGrid'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange, type ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import { SheetSummary } from '../../../../../core/ui/creator/SheetSummary'
 import { SegmentedControl } from '../../../../../core/ui/fields/SegmentedControl'
 import { ChangeAnnouncer } from '../../../../../core/ui/layers/ChangeAnnouncer'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { ReviewNumbersView } from './useReviewStepView'
 
 const HP_METHODS: readonly { value: HpMethod; label: string }[] = [
@@ -39,7 +38,7 @@ const TO_AVERAGE: ChangeQuestion = {
 export function ReviewNumbers({ numbers }: { numbers: ReviewNumbersView }) {
   const setHpMethod = useCharacterStore(state => state.setHpMethod)
   const rollHpForLevel = useCharacterStore(state => state.rollHpForLevel)
-  const [asked, setAsked] = useState<{ question: ChangeQuestion; apply: () => void } | null>(null)
+  const asking = useAskedChange()
   const hp = numbers.hp
 
   const rollAll = () => hp?.levels.forEach(level => rollHpForLevel(level))
@@ -47,7 +46,7 @@ export function ReviewNumbers({ numbers }: { numbers: ReviewNumbersView }) {
   function pickMethod(method: HpMethod) {
     if (!hp || method === hp.method) return
     const apply = () => setHpMethod(method)
-    if (hp.rolled) setAsked({ question: TO_AVERAGE, apply })
+    if (hp.rolled) asking.ask({ question: TO_AVERAGE, apply })
     else apply()
   }
 
@@ -67,7 +66,7 @@ export function ReviewNumbers({ numbers }: { numbers: ReviewNumbersView }) {
           <p className="text-small text-ink-muted">Pontos de vida depois do 1º nível</p>
           <SegmentedControl label="Pontos de vida depois do 1º nível" options={HP_METHODS} value={hp.method} onValueChange={pickMethod} />
           {hp.method === 'roll' && (
-            <Button className="justify-self-start" onClick={hp.rolled ? () => setAsked({ question: REROLL, apply: rollAll }) : rollAll}>
+            <Button className="justify-self-start" onClick={hp.rolled ? () => asking.ask({ question: REROLL, apply: rollAll }) : rollAll}>
               {hp.rolled ? 'Rolar de novo' : 'Rolar os dados de vida'}
             </Button>
           )}
@@ -75,16 +74,7 @@ export function ReviewNumbers({ numbers }: { numbers: ReviewNumbersView }) {
           {hp.otherClasses && <Note>{hp.otherClasses}</Note>}
         </div>
       )}
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </div>
   )
 }

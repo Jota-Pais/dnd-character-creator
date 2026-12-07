@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import { VERSATILITY_NEX } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 import { Button } from '../../../../../core/ui/actions/Button'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
 import { StepSection } from '../../../../../core/ui/creator/StepSection'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { useOrdemStore } from '../../../stores/characterStore'
 import type { StepBodyProps } from '../types'
 import type { PowerSlotView } from './powerView'
@@ -34,10 +34,8 @@ export function ProgressionStep({ help, pending }: StepBodyProps) {
   const view = useProgressionStepView(help)
   const goToStep = useOrdemStore(state => state.goToStep)
   const actions = useProgressionActions()
-  // A lista aberta pelo "Trocar de trilha", com a trilha da ficha marcada.
-  const [browsing, setBrowsing] = useState(false)
-  // Um toque já trocou a tela: o que monta depois leva o foco.
-  const [moved, setMoved] = useState(false)
+  // A lista das trilhas aberta pelo "Trocar de trilha", e quem leva o foco depois de um toque.
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
   const target = pending.length > 0 ? view.firstPending : null
 
   if (view.missing) {
@@ -55,8 +53,7 @@ export function ProgressionStep({ help, pending }: StepBodyProps) {
 
   function pickTrilha(trilhaId: string) {
     actions.pickTrilha(trilhaId)
-    setBrowsing(false)
-    setMoved(true)
+    showChosen()
   }
 
   const readTrilha = (trilhaId: string, firstOnly = false) => actions.read(trilhaReading(trilhaId, firstOnly))
@@ -86,10 +83,7 @@ export function ProgressionStep({ help, pending }: StepBodyProps) {
             help={trilha.help}
             pendingTarget={target === 'trilha'}
             autoFocus={moved}
-            onBrowse={() => {
-              setBrowsing(true)
-              setMoved(true)
-            }}
+            onBrowse={browse}
             onSkills={toSkills}
           />
         ) : (
@@ -117,7 +111,7 @@ export function ProgressionStep({ help, pending }: StepBodyProps) {
         </StepSection>
       )}
       {view.dormant && <Note>{view.dormant}</Note>}
-      {actions.asked && <Dialog {...actions.asked.question} onConfirm={actions.confirm} onCancel={actions.cancel} />}
+      <ChangeDialog asking={actions} />
       {actions.reading && <ReadingSheet reading={actions.reading} onClose={actions.closeReading} />}
     </div>
   )

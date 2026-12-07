@@ -3,9 +3,10 @@ import { flushSync } from 'react-dom'
 import { Plus } from 'lucide-react'
 import { Button } from '../../../../../core/ui/actions/Button'
 import { Callout } from '../../../../../core/ui/content/Callout'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
 import { StepSection } from '../../../../../core/ui/creator/StepSection'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
 import { LiveRegion } from '../../../../../core/ui/layers/LiveRegion'
 import { useOrdemStore } from '../../../stores/characterStore'
 import { ElementLabel } from '../../common/ElementLabel'
@@ -40,7 +41,7 @@ export function EquipmentStep({ help, pending }: StepBodyProps) {
   const actions = useEquipmentActions()
   const [adding, setAdding] = useState(false)
   const [modifying, setModifying] = useState<string | null>(null)
-  const [asked, setAsked] = useState<UnitView | null>(null)
+  const asking = useAskedChange()
   const [removed, setRemoved] = useState<{ text: string; turn: number } | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const target = pending.length > 0 ? view.firstPending : null
@@ -53,7 +54,9 @@ export function EquipmentStep({ help, pending }: StepBodyProps) {
 
   // A unidade removida leva o cartão dela, com o "Remover": o foco vai ao "Adicionar item", que fica.
   function remove(unit: UnitView) {
-    if (unit.losses.length > 0) return setAsked(unit)
+    if (unit.losses.length > 0) {
+      return asking.ask({ question: describeRemoval(unit.label, unit.losses), apply: () => removeNow(unit), focusAway: focusAdd })
+    }
     flushSync(() => removeNow(unit))
     focusAdd()
   }
@@ -113,17 +116,7 @@ export function EquipmentStep({ help, pending }: StepBodyProps) {
       {modsView && (
         <ModsSheet view={modsView} onToggleMod={actions.toggleModification} onToggleCurse={actions.toggleCurse} onClose={() => setModifying(null)} />
       )}
-      {asked && (
-        <Dialog
-          {...describeRemoval(asked.label, asked.losses)}
-          onConfirm={() => {
-            removeNow(asked)
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-          onFocusAway={focusAdd}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </div>
   )
 }

@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useCharacterStore } from '../../../stores/characterStore'
-import type { ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { StepBodyProps } from '../types'
 import { BackgroundCatalog } from './BackgroundCatalog'
 import { BackgroundFocus } from './BackgroundFocus'
@@ -20,21 +20,8 @@ export function BackgroundStep({ help, pending }: StepBodyProps) {
   const view = useBackgroundStepView(help)
   const setBackground = useCharacterStore(state => state.setBackground)
   const goToStep = useCharacterStore(state => state.goToStep)
-  // A lista aberta pelo "Trocar de antecedente", com o antecedente da ficha marcado.
-  const [browsing, setBrowsing] = useState(false)
-  // Um toque já trocou a tela: o que monta depois leva o foco.
-  const [moved, setMoved] = useState(false)
-  const [asked, setAsked] = useState<{ question: ChangeQuestion; apply: () => void } | null>(null)
-
-  function showChosen() {
-    setBrowsing(false)
-    setMoved(true)
-  }
-
-  function browse() {
-    setBrowsing(true)
-    setMoved(true)
-  }
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
+  const asking = useAskedChange()
 
   function pick(backgroundId: string) {
     // O mesmo antecedente só volta a ele: o `setBackground` apagaria as escolhas dele.
@@ -44,7 +31,7 @@ export function BackgroundStep({ help, pending }: StepBodyProps) {
       showChosen()
     }
     const to = view.catalog.items.find(item => item.id === backgroundId)?.name ?? backgroundId
-    if (view.focus && view.losses.length > 0) setAsked({ question: describeBackgroundChange(view.focus.name, to, view.losses), apply })
+    if (view.focus && view.losses.length > 0) asking.ask({ question: describeBackgroundChange(view.focus.name, to, view.losses), apply })
     else apply()
   }
 
@@ -62,16 +49,7 @@ export function BackgroundStep({ help, pending }: StepBodyProps) {
       ) : (
         <BackgroundCatalog catalog={view.catalog} chosen={view.backgroundId} pending={pending.length > 0} autoFocus={moved} onPick={pick} />
       )}
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </>
   )
 }

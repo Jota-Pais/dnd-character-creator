@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { IconButton } from '../actions/IconButton'
+import { useCatalogFocus } from '../choice/catalogFocus'
 import { ChoiceFocus } from '../choice/ChoiceFocus'
 import { ChoiceGroup } from '../choice/ChoiceGroup'
 import { CollapsibleChoice } from '../choice/CollapsibleChoice'
@@ -138,8 +139,7 @@ function Spells() {
 /** O escolhido com "Trocar", e a lista que o "Trocar" abre, com o foco indo e voltando. */
 function ClassFocus() {
   const [classId, setClassId] = useState<string>('fighter')
-  const [browsing, setBrowsing] = useState(false)
-  const [moved, setMoved] = useState(false)
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
   const chosen = CLASSES.find(item => item.value === classId)
   return (
     <div className={BOX}>
@@ -154,8 +154,7 @@ function ClassFocus() {
           items={CLASSES.map(item => ({ ...item, checked: item.value === classId }))}
           onToggle={value => {
             setClassId(value)
-            setBrowsing(false)
-            setMoved(true)
+            showChosen()
           }}
         />
       ) : (
@@ -164,10 +163,7 @@ function ClassFocus() {
           headingLevel={3}
           changeLabel="Trocar de classe"
           autoFocus={moved}
-          onChange={() => {
-            setBrowsing(true)
-            setMoved(true)
-          }}
+          onChange={browse}
         >
           <p className="text-small text-ink-muted">{chosen.line}</p>
         </ChoiceFocus>

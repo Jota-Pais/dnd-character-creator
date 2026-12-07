@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Dialog } from '../../../../../core/ui/layers/Dialog'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
+import { ChangeDialog } from '../../../../../core/ui/creator/ChangeDialog'
+import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useCharacterStore } from '../../../stores/characterStore'
-import { describeChoiceChange, type ChangeQuestion } from '../../../../../core/ui/creator/changeQuestion'
 import type { StepBodyProps } from '../types'
 import { AddClassSheet } from './AddClassSheet'
 import { ClassCatalog } from './ClassCatalog'
@@ -12,14 +13,6 @@ import type { ClassChoiceBlock } from './classChoiceBlocks'
 import { MulticlassSection } from './MulticlassSection'
 import { describeAddedLevelChange, describeRemoveClass, type AddedClassView } from './multiclassView'
 import { describeClassChange, useClassStepView } from './useClassStepView'
-
-/** A troca que espera o "sim" do diálogo. */
-interface AskedChange {
-  question: ChangeQuestion
-  apply: () => void
-  /** Para onde vai o foco quando a confirmação leva quem abriu o diálogo (o "Remover" da classe removida). */
-  focusAway?: () => void
-}
 
 /**
  * A etapa Classe (o protótipo, sClasse; fluxos F2, passo 3, e F3). Sem classe, a lista; escolhida,
@@ -41,24 +34,16 @@ export function ClassStep({ help, pending }: StepBodyProps) {
   const removeClass = useCharacterStore(state => state.removeClass)
   const setAdditionalClassLevel = useCharacterStore(state => state.setAdditionalClassLevel)
   const updateAdditionalClassChoices = useCharacterStore(state => state.updateAdditionalClassChoices)
-  // A lista aberta pelo "Trocar de classe", com a classe da ficha marcada.
-  const [browsing, setBrowsing] = useState(false)
-  // Um toque já trocou a tela: o que monta depois leva o foco.
-  const [moved, setMoved] = useState(false)
-  const [asked, setAsked] = useState<AskedChange | null>(null)
+  const catalog = useCatalogFocus()
+  const { browsing, moved, showChosen } = catalog
+  const asking = useAskedChange()
   // A folha "Adicionar classe" aberta, e a classe que chegou por ela: o nome dela leva o foco.
   const [adding, setAdding] = useState(false)
   const [arrived, setArrived] = useState<string | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
 
-  function showChosen() {
-    setBrowsing(false)
-    setMoved(true)
-  }
-
   function browse() {
-    setBrowsing(true)
-    setMoved(true)
+    catalog.browse()
     // A volta da lista remonta as classes adicionadas: a que chegou pela folha não toma o foco de novo.
     setArrived(null)
   }
@@ -70,7 +55,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
       showChosen()
     }
     const to = view.catalog.find(item => item.id === classId)?.name ?? classId
-    if (view.focus && view.classLosses.length > 0) setAsked({ question: describeClassChange(view.focus.name, to, view.classLosses), apply })
+    if (view.focus && view.classLosses.length > 0) asking.ask({ question: describeClassChange(view.focus.name, to, view.classLosses), apply })
     else apply()
   }
 
@@ -81,7 +66,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
     const apply = () => (classId ? updateAdditionalClassChoices(classId, patch) : updateClassChoices(patch))
     const losses = block.losses(value)
     const to = block.options.find(option => option.value === value)?.name ?? value
-    if (block.summary && losses.length > 0) setAsked({ question: describeChoiceChange(block.summary, to, losses), apply })
+    if (block.summary && losses.length > 0) asking.ask({ question: describeChoiceChange(block.summary, to, losses), apply })
     else apply()
   }
 
@@ -94,7 +79,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
   function changeLevel(added: AddedClassView, level: number) {
     const apply = () => setAdditionalClassLevel(added.classId, level)
     if (added.levelLosses.length > 0) {
-      setAsked({ question: describeAddedLevelChange(added.name, added.level, level, added.levelLosses), apply })
+      asking.ask({ question: describeAddedLevelChange(added.name, added.level, level, added.levelLosses), apply })
     } else apply()
   }
 
@@ -105,7 +90,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
     const primaryName = view.multiclass?.primaryName ?? ''
     if (added.removeLosses.length > 0) {
       const question = describeRemoveClass(added.name, primaryName, added.removeLosses)
-      setAsked({ question, apply: () => removeClass(added.classId), focusAway: focusAdd })
+      asking.ask({ question, apply: () => removeClass(added.classId), focusAway: focusAdd })
       return
     }
     flushSync(() => removeClass(added.classId))
@@ -158,17 +143,7 @@ export function ClassStep({ help, pending }: StepBodyProps) {
       {adding && multiclass && (
         <AddClassSheet intro={multiclass.addIntro} classes={multiclass.addable} onPick={addPicked} onClose={() => setAdding(false)} />
       )}
-      {asked && (
-        <Dialog
-          {...asked.question}
-          onConfirm={() => {
-            asked.apply()
-            setAsked(null)
-          }}
-          onCancel={() => setAsked(null)}
-          onFocusAway={asked.focusAway}
-        />
-      )}
+      <ChangeDialog asking={asking} />
     </>
   )
 }

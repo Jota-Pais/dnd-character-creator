@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
@@ -43,9 +43,7 @@ export interface SourceSectionProps {
  */
 export function SourceSection({ view, pendingTarget, onPick, onResist, onTarget, onTargetParam, onRead, onClass }: SourceSectionProps) {
   // A lista aberta pelo "Trocar de poder", com o poder da ficha marcado.
-  const [browsing, setBrowsing] = useState(false)
-  // Um toque já trocou a lista pelo escolhido (ou o contrário): o que monta depois leva o foco.
-  const [moved, setMoved] = useState(false)
+  const { browsing, moved, browse, showChosen } = useCatalogFocus()
   const target = pendingTarget ? view.pending : null
 
   return (
@@ -69,12 +67,7 @@ export function SourceSection({ view, pendingTarget, onPick, onResist, onTarget,
             texts={PARANORMAL_POWER_SEARCH}
             pendingTarget={pendingTarget}
             autoFocus={browsing && moved}
-            onPick={powerId =>
-              onPick(powerId, () => {
-                setBrowsing(false)
-                setMoved(true)
-              })
-            }
+            onPick={powerId => onPick(powerId, showChosen)}
             onRead={powerId => onRead(paranormalReading(powerId))}
           />
         ) : (
@@ -82,10 +75,7 @@ export function SourceSection({ view, pendingTarget, onPick, onResist, onTarget,
             chosen={view.chosen}
             target={target}
             moved={moved}
-            onBrowse={() => {
-              setBrowsing(true)
-              setMoved(true)
-            }}
+            onBrowse={browse}
             onResist={onResist}
             onTarget={onTarget}
             onTargetParam={onTargetParam}

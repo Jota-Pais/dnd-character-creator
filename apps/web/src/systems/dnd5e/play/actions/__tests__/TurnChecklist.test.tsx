@@ -4,7 +4,8 @@ import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
 import { activateToggle } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
+import { liveRegions, openDraft, openKrusk, openPlayTab, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -13,14 +14,14 @@ const playState = () => usePlayStore.getState().state!
 
 function openActions() {
   render(<PlayScreen />)
-  fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
+  openPlayTab('Ações')
 }
 
 const checklist = () => screen.getByRole('group', { name: 'Neste turno' })
 const box = (name: RegExp) => within(checklist()).getByRole('button', { name })
 
 describe('TurnChecklist — as quatro casas e o Novo turno', () => {
-  it('as casas, livres, com o deslocamento do turno; o toque marca e desmarca, com o foco nele', () => {
+  it('as casas, livres, com o deslocamento do turno; o toque risca e desrisca, com o foco nele', async () => {
     openKrusk()
     openActions()
     expect(within(checklist()).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual([
@@ -32,8 +33,9 @@ describe('TurnChecklist — as quatro casas e o Novo turno', () => {
     fireEvent.click(movement)
     expect(playState().turn.movement).toBe(true)
     expect(movement).toHaveAttribute('aria-pressed', 'true')
-    expect(movement).toHaveTextContent('Movimento✓ 9 m')
+    expect(movement).toHaveTextContent('Movimento 9 m')
     expect(movement).toHaveFocus()
+    expect(await axeViolations(checklist().closest('section')!)).toEqual([])
     fireEvent.click(movement)
     expect(playState().turn.movement).toBe(false)
   })
@@ -43,7 +45,7 @@ describe('TurnChecklist — as quatro casas e o Novo turno', () => {
     openActions()
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Disparada' }))
     expect(box(/^Ação:/)).toHaveAttribute('aria-pressed', 'true')
-    expect(box(/^Ação:/)).toHaveTextContent('usada')
+    expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada')
     expect(box(/^Movimento/)).toHaveTextContent('18 m')
     expect(box(/^Movimento/)).toHaveAccessibleName('Movimento: 18 m, com Disparada')
   })
@@ -52,10 +54,13 @@ describe('TurnChecklist — as quatro casas e o Novo turno', () => {
     openDraft({ ...structuredClone(COMPLETE_DRAFT), class: 'fighter', level: 2 })
     openActions()
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Surto de Ação' }))
-    expect(box(/^Ação:/)).toHaveTextContent('livre +1')
+    expect(box(/^Ação:/)).toHaveTextContent('Ação +1')
+    expect(box(/^Ação:/)).toHaveAttribute('aria-pressed', 'false')
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: livre, mais 1 ação neste turno')
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Desengajar' }))
-    expect(box(/^Ação:/)).toHaveTextContent('usada +1')
+    expect(box(/^Ação:/)).toHaveAttribute('aria-pressed', 'true')
+    expect(box(/^Ação:/)).toHaveTextContent('Ação +1')
+    expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada, mais 1 ação neste turno')
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Esconder' }))
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada')
   })
@@ -66,7 +71,7 @@ describe('TurnChecklist — as quatro casas e o Novo turno', () => {
     act(() => { usePlayStore.getState().run((st, sh) => activateToggle(st, sh, 'spell:haste', { now: 1 })) })
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: livre, mais 1 ação neste turno')
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Atacar' }))
-    expect(box(/^Ação:/)).toHaveTextContent('usada +1')
+    expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada, mais 1 ação neste turno')
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Disparada' }))
     expect(screen.queryByRole('status')).not.toHaveTextContent('já usou')
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada')

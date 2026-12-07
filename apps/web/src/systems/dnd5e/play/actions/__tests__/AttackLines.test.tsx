@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react'
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
+import { addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { openDraft, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
+import { openDraft, openPlayTab, resetPlay } from '../../__tests__/openPlay'
 
 // Os dados do app saem sempre na face escolhida pelo teste (o d20 natural do crítico).
 const dice = vi.hoisted(() => ({ face: 10 }))
@@ -24,21 +26,43 @@ function openWithGreataxe() {
   draft.equipment.purchasedItems = [{ itemId: 'greataxe', quantity: 1, source: 'purchased' }]
   openDraft(draft)
   render(<PlayScreen />)
-  fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
+  openPlayTab('Ações')
 }
 
-describe('AttacksTab', () => {
-  it('uma linha por ataque, com o bônus e o dano tocáveis', () => {
+const AXE = 'Machado Grande +5 · 1d12 + 3 cortante'
+const RAGE_NOTE = '+2 de dano em fúria, sem armadura pesada (Dano de Fúria)'
+const line = (key: string) => screen.getByTestId(`attack-${key}`)
+
+describe('AttackLines — uma linha por ataque, dentro de Atacar', () => {
+  it('o nome, o bônus e o dano numa linha só; a sublinha leva as propriedades', async () => {
     openWithGreataxe()
-    expect(screen.getByText('Machado Grande')).toBeInTheDocument()
-    expect(screen.getByText('Golpe desarmado')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /^Machado Grande — dano: 1d12 \+ 3 cortante$/ }))
+    const axe = within(line('greataxe')).getByRole('button', { name: AXE })
+    expect(axe).toHaveAccessibleDescription('pesada, duas mãos')
+    expect(within(line('unarmed')).getByRole('button', { name: 'Golpe desarmado +5 · 4 concussão' })).toBeInTheDocument()
+    expect(within(line('greataxe')).getByRole('button', { name: 'Favorito: Machado Grande' })).toHaveAttribute('aria-pressed', 'false')
+    expect(await axeViolations(screen.getByTestId('action-attack'))).toEqual([])
+  })
+
+  it('o toque abre a receita do ataque, que leva ao dano', () => {
+    openWithGreataxe()
+    fireEvent.click(screen.getByRole('button', { name: AXE }))
+    const sheet = screen.getByRole('dialog', { name: 'Machado Grande — ataque' })
+    expect(within(sheet).getByTestId('recipe-formula')).toHaveTextContent('1d20 + 5')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Dano: 1d12 + 3 cortante' }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Machado Grande — dano')
     expect(screen.getByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
   })
 
-  it('a folha do ataque leva ao dano e ao dano do crítico, que pode voltar ao normal', () => {
+  it('Caído: a marca "desvantagem" ao lado do bônus e o motivo na sublinha', () => {
     openWithGreataxe()
-    fireEvent.click(screen.getByRole('button', { name: /^Machado Grande — ataque: 1d20 \+ 5$/ }))
+    act(() => { usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'prone')) })
+    const axe = within(line('greataxe')).getByRole('button', { name: 'Machado Grande +5 desvantagem · 1d12 + 3 cortante' })
+    expect(axe).toHaveAccessibleDescription('Desvantagem: Caído · pesada, duas mãos')
+  })
+
+  it('a folha do ataque leva ao dano do crítico, que pode voltar ao normal', () => {
+    openWithGreataxe()
+    fireEvent.click(screen.getByRole('button', { name: AXE }))
     expect(screen.getByTestId('recipe-formula')).toHaveTextContent('1d20 + 5')
     fireEvent.click(screen.getByRole('button', { name: 'Dano do crítico' }))
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Machado Grande — dano')
@@ -54,30 +78,26 @@ describe('AttacksTab', () => {
     expect(screen.getByTestId('recipe-formula')).toHaveFocus()
   })
 
-  it('Dano de Fúria: nota no cartão do machado e na receita do dano, fora da fórmula', () => {
+  it('Dano de Fúria: nota na linha do machado e na receita do dano, fora da fórmula', () => {
     openWithGreataxe()
-    const rage = '• +2 de dano em fúria, sem armadura pesada (Dano de Fúria)'
-    const axeCard = screen.getByRole('heading', { name: 'Machado Grande' }).closest('li')!
-    expect(within(axeCard).getByText(rage)).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /^Machado Grande — dano: 1d12 \+ 3 cortante$/ }))
+    expect(within(line('greataxe')).getByText(RAGE_NOTE)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: AXE }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dano: 1d12 + 3 cortante' }))
     const sheet = screen.getByRole('dialog')
     expect(within(sheet).getByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
-    expect(within(sheet).getByText(rage)).toBeInTheDocument()
+    expect(sheet).toHaveTextContent(RAGE_NOTE)
   })
 
   // p. 197 pelo inglês (decisão do dono, 2026-10-29): o golpe desarmado não é arma, mas é ataque
   // corpo a corpo com arma — o Dano de Fúria vale nele.
-  it('Dano de Fúria também no cartão do golpe desarmado e na receita do dano dele', () => {
+  it('Dano de Fúria também na linha do golpe desarmado e na receita do dano dele', () => {
     openWithGreataxe()
-    const rage = '• +2 de dano em fúria, sem armadura pesada (Dano de Fúria)'
-    const unarmedCard = screen.getByRole('heading', { name: 'Golpe desarmado' }).closest('li')!
-    expect(within(unarmedCard).getByText(rage)).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /^Golpe desarmado — dano: 4 concussão$/ }))
+    expect(within(line('unarmed')).getByText(RAGE_NOTE)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Golpe desarmado +5 · 4 concussão' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dano: 4 concussão' }))
     const sheet = screen.getByRole('dialog')
     expect(within(sheet).getByTestId('recipe-formula')).toHaveTextContent('4 concussão')
-    expect(within(sheet).getByText(rage)).toBeInTheDocument()
+    expect(sheet).toHaveTextContent(RAGE_NOTE)
   })
 
   it('o rodapé lê a margem de crítico: 20 natural sem o Campeão', () => {
@@ -94,17 +114,17 @@ describe('AttacksTab', () => {
     draft.classChoices.subclass = 'champion'
     openDraft(draft)
     render(<PlayScreen />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
+    openPlayTab('Ações')
     expect(screen.getByText(/^Toque no ataque.*19 ou 20 natural é crítico se acertar \(só o 20 acerta sempre\)/)).toBeInTheDocument()
     expect(screen.queryByText(/Nas armas/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^Golpe desarmado — ataque/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Golpe desarmado / }))
     expect(within(screen.getByRole('dialog')).getByText(/19 ou 20 natural: crítico se acertar \(Crítico Aprimorado\)/)).toBeInTheDocument()
   })
 
   it('com os dados do app, 20 natural no ataque abre o dano já dobrado', () => {
     usePlayStore.getState().setAppDice(true)
     openWithGreataxe()
-    fireEvent.click(screen.getByRole('button', { name: /^Machado Grande — ataque/ }))
+    fireEvent.click(screen.getByRole('button', { name: AXE }))
     dice.face = 20
     fireEvent.click(screen.getByRole('button', { name: 'Rolar' }))
     expect(screen.getByText('20 natural!')).toBeInTheDocument()
@@ -120,7 +140,7 @@ describe('AttacksTab', () => {
   it('com os dados do app, 1 natural no ataque erra automaticamente e não oferece o dano', () => {
     usePlayStore.getState().setAppDice(true)
     openWithGreataxe()
-    fireEvent.click(screen.getByRole('button', { name: /^Machado Grande — ataque/ }))
+    fireEvent.click(screen.getByRole('button', { name: AXE }))
     expect(screen.getByText('Acertou? Role o dano')).toBeInTheDocument()
     dice.face = 1
     fireEvent.click(screen.getByRole('button', { name: 'Rolar' }))

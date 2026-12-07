@@ -1,5 +1,6 @@
 import type { ActionTiming, SheetAction } from '@rpg/rules/systems/dnd5e/types/actions'
 import type { PlaySheet, PlayState } from '@rpg/rules/systems/dnd5e/types/playState'
+import type { SpellbookList } from '@rpg/rules/systems/dnd5e/types/spellbook'
 import { getResourceAvailable } from '@rpg/rules/systems/dnd5e/utils/playState'
 
 /**
@@ -26,4 +27,14 @@ export function describeActionCost(action: SheetAction, state: PlayState, sheet:
     if (available === 'unlimited') return [`${r.name}: usos ilimitados`]
     return [`gasta ${c.amount} ${r.name} — ${available === 1 ? 'resta 1' : `restam ${available}`}`]
   })
+}
+
+/**
+ * O nome da linha de uma magia do grimório, o da estrela: "Escudo Arcano". A mesma magia em duas
+ * conjurações leva a conjuração ("Escudo Arcano — Iniciado em Magia (Mago)"), como o `castButtonLabel`
+ * do "Conjurar": as duas linhas são dois favoritos.
+ */
+export function spellLineName(spellbook: readonly SpellbookList[], spellId: string, spellName: string, source: string): string {
+  const lists = spellbook.filter(list => list.spells.some(s => s.spellId === spellId)).length
+  return lists > 1 ? `${spellName} — ${source}` : spellName
 }

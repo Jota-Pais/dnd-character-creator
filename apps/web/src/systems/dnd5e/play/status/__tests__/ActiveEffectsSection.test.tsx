@@ -60,7 +60,7 @@ describe('ActiveEffectsSection — ligar a Fúria é um toque', () => {
     expect(liveRegions().some(r => r.textContent === 'Ligado: Em fúria. Fúria — resta 1')).toBe(true)
 
     fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
-    expect(screen.getByRole('button', { name: /^Machado Grande — dano: 1d12 \+ 5 cortante$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Machado Grande +5 · 1d12 + 5 cortante' })).toBeInTheDocument()
   })
 
   it('encerrar leva o foco ao título da seção, e a aba Ações volta ao dano de antes', () => {
@@ -71,7 +71,7 @@ describe('ActiveEffectsSection — ligar a Fúria é um toque', () => {
     expect(screen.getByRole('heading', { name: 'Efeitos ativos' })).toHaveFocus()
     expect(screen.queryByTestId('vitals-toggle-rage')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
-    expect(screen.getByRole('button', { name: /^Machado Grande — dano: 1d12 \+ 3 cortante$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Machado Grande +5 · 1d12 + 3 cortante' })).toBeInTheDocument()
   })
 
   it('recusa sem uso: o aviso diz por quê, nada muda e o foco fica', () => {

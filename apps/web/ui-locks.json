@@ -5,6 +5,8 @@
     "app",
     "systems/dnd5e/creator",
     "systems/dnd5e/presentation",
+    "systems/dnd5e/play/actions",
+    "systems/dnd5e/play/favorites",
     "systems/dnd5e/play/header",
     "systems/dnd5e/play/lines",
     "systems/dnd5e/play/magic",

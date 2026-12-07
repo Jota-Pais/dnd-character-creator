@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Chip } from '../actions/Chip'
 import { FavoriteToggle } from '../actions/FavoriteToggle'
+import { SlotToggle } from '../actions/SlotToggle'
 import { LiveRegion } from '../layers/LiveRegion'
 import { CatalogGroup } from './CatalogGroup'
 
@@ -49,7 +50,32 @@ function Stars() {
   )
 }
 
-/** O que só o jogo usa entre as ações (DESIGN.md, Ações e Jogo): o chip e a estrela. */
+/** As quatro casas do turno, que se riscam ao usar: a do movimento com o que resta. */
+function TurnSlots() {
+  const [used, setUsed] = useState<Record<string, boolean>>({ action: true })
+  const slots = [
+    { id: 'action', label: 'Ação', name: 'Ação' },
+    { id: 'bonus', label: 'Bônus', name: 'Ação bônus' },
+    { id: 'movement', label: 'Movimento', name: 'Movimento', value: '9 m' },
+    { id: 'reaction', label: 'Reação', name: 'Reação' },
+  ]
+  return (
+    <div role="group" aria-label="Neste turno" className="grid max-w-sm grid-cols-[1fr_1fr_1.35fr_1fr] gap-1.5">
+      {slots.map(({ id, label, name, value }) => (
+        <SlotToggle
+          key={id}
+          label={label}
+          value={value}
+          pressed={used[id] ?? false}
+          onPressedChange={pressed => setUsed(u => ({ ...u, [id]: pressed }))}
+          aria-label={`${name}: ${value ?? (used[id] ? 'usada' : 'livre')}`}
+        />
+      ))}
+    </div>
+  )
+}
+
+/** O que só o jogo usa entre as ações (DESIGN.md, Ações e Jogo): o chip, a estrela e a casa do turno. */
 export function ActionsChips() {
   return (
     <>
@@ -58,6 +84,9 @@ export function ActionsChips() {
       </CatalogGroup>
       <CatalogGroup title="FavoriteToggle">
         <Stars />
+      </CatalogGroup>
+      <CatalogGroup title="SlotToggle">
+        <TurnSlots />
       </CatalogGroup>
     </>
   )

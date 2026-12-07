@@ -155,7 +155,9 @@ describe('RollRecipeSheet — Normal / Vantagem / Desvantagem da mesa', () => {
     openKrusk()
     render(<PlayScreen />)
     fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
-    fireEvent.click(screen.getAllByRole('button', { name: /— dano:/ })[0])
+    // O dano do ataque se abre pela receita dele.
+    fireEvent.click(screen.getByRole('button', { name: /^Golpe desarmado / }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Dano: / }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Vantagem ou desvantagem da mesa' })).toBeNull()
   })
@@ -205,7 +207,7 @@ describe('RollRecipeSheet — o resultado à vista', () => {
     openKrusk()
     render(<PlayScreen />)
     fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
-    fireEvent.click(screen.getByRole('button', { name: /^Golpe desarmado — ataque:/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Golpe desarmado / }))
     expect(scrollIntoView).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Rolar' }))

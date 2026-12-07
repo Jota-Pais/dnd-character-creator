@@ -5,7 +5,7 @@ import { Sheet } from '../../../../core/ui/layers/Sheet'
 import {
   describeSpellDuration, describeSpellKind, getRuleReference, type RuleDetail, type RuleEntry,
 } from './ruleReference'
-import { SpellRecipe } from '../recipe/SpellRecipe'
+import { SpellRecipe } from '../magic/SpellRecipe'
 import type { PlayTabProps } from '../usePlayView'
 
 const HEADING = 'font-fantasy uppercase tracking-wider text-[11px] text-gold-500 mt-3 first:mt-0'

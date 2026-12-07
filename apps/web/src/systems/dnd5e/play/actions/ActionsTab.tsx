@@ -8,7 +8,7 @@ import { getTurnActions, getTurnSpells, performAction, type TurnSpell } from '@r
 import { findRollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { describeActionCost, TIMING_LABEL } from './actionView'
 import { AttackList } from './AttacksTab'
-import { BAG_SECTION_ID } from '../status/BagSection'
+import { BAG_SECTION_ID } from '../gear/BagSection'
 import { ChangeAnnouncer } from '../../../../core/ui/layers/ChangeAnnouncer'
 import { castButtonLabel, rollButtonLabel } from '../playFormat'
 import { RollMarks } from '../lines/RollMarks'

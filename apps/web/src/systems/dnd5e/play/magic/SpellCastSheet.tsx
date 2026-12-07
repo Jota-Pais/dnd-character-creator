@@ -10,7 +10,7 @@ import { normalizeMinus } from '../../../../core/utils/normalizeMinus'
 import { Sheet } from '../../../../core/ui/layers/Sheet'
 import { ordinal } from '../playFormat'
 import { describeSpellDuration, describeSpellKind } from '../rules/ruleReference'
-import { SpellRecipe } from '../recipe/SpellRecipe'
+import { SpellRecipe } from './SpellRecipe'
 import type { PlayTabProps, SpellCastTarget } from '../usePlayView'
 
 const optionKey = (o: SpellCastOption) => `${o.pay}:${o.castLevel}`

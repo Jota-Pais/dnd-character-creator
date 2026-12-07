@@ -6,9 +6,9 @@ import {
 import { describeDamageDefenses, EXHAUSTION } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { ACTIVE_EFFECTS_SECTION_ID, ActiveEffectsSection } from './ActiveEffectsSection'
 import { ConditionsSection } from './ConditionsSection'
-import { WORN_EQUIPMENT_SECTION_ID, WornEquipmentSection } from './WornEquipmentSection'
-import { BAG_SECTION_ID, BagSection } from './BagSection'
-import { ResourcesSection } from './ResourcesSection'
+import { WORN_EQUIPMENT_SECTION_ID, WornEquipmentSection } from '../gear/WornEquipmentSection'
+import { BAG_SECTION_ID, BagSection } from '../gear/BagSection'
+import { ResourcesSection } from '../resources/ResourcesSection'
 import { RestSection } from '../rest/RestSection'
 import type { PlayTabProps } from '../usePlayView'
 

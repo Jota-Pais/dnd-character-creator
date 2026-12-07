@@ -12,8 +12,8 @@ import { getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { spellSaveDcSource } from '../recipe/numberSources'
 import { castButtonLabel, ordinal, rollButtonLabel } from '../playFormat'
 import { RollMarks } from '../lines/RollMarks'
-import { SpellRecipe } from '../recipe/SpellRecipe'
-import { UsesTrack } from '../UsesTrack'
+import { SpellRecipe } from './SpellRecipe'
+import { UsesTrack } from '../resources/UsesTrack'
 import type { PlayTabProps, SpellCastTarget } from '../usePlayView'
 
 /** Como a magia está no grimório, ao lado do nome; o truque diz o nível de personagem, quando cresce. */

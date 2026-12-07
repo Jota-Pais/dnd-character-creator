@@ -3,7 +3,7 @@ import {
   describeResource, groupResourcesBySource, resourceGroupsNeedLabels, resourceSourceLabel, type SheetResource,
 } from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
 import { getResourceAvailable, recoverResource, spendResource } from '@rpg/rules/systems/dnd5e/utils/playState'
-import { RemainingTrack, UsesTrack } from '../UsesTrack'
+import { RemainingTrack, UsesTrack } from './UsesTrack'
 import type { PlayTabProps } from '../usePlayView'
 
 const UNIT_LABEL: Record<ResourceUnit, string> = { uses: 'usos', points: 'pontos', hp: 'PV', dice: 'dados' }

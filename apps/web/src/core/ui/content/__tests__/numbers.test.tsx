@@ -31,6 +31,21 @@ describe('StatGrid e Stat', () => {
     expect(screen.getAllByRole('term')[0].parentElement).toHaveTextContent('CA16')
     expect(screen.getAllByRole('definition').map(value => value.textContent)).toEqual(['16', '+2'])
   })
+
+  it('o número que ainda não dá para calcular: o traço à vista, escondido do leitor de tela, que ouve "sem valor ainda"', () => {
+    render(
+      <StatGrid>
+        <Stat label="PV" value={null} />
+        <Stat label="CA" value={0} />
+      </StatGrid>,
+    )
+    const [missing, zero] = screen.getAllByRole('definition')
+    expect(missing).toHaveTextContent('—sem valor ainda')
+    expect(missing.querySelector('[aria-hidden="true"]')).toHaveTextContent('—')
+    expect(missing.querySelector('.sr-only')).toHaveTextContent('sem valor ainda')
+    // O zero é número, não falta.
+    expect(zero.textContent).toBe('0')
+  })
 })
 
 describe('Meter', () => {

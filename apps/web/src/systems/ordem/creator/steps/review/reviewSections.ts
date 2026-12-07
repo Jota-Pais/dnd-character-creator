@@ -23,38 +23,22 @@ import {
 import { getUnproficientProtections } from '@rpg/rules/systems/ordem/utils/sheetEffects'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
 import { getTrilha } from '@rpg/rules/systems/ordem/utils/trilhaUtils'
+import { stepAnswers, type StepAnswers } from '../../../../../core/ui/creator/reviewSectionView'
 import { describeCost, ritualInstanceName } from '../rituals/ritualText'
-
-/** O que a seção de uma etapa diz: as linhas do escolhido, a linha curta da seção longa e os avisos. */
-export interface StepAnswers {
-  lines: string[]
-  /** Na seção longa, a linha que fica à vista ("12 perícias treinadas"); sem ela, a primeira linha. */
-  brief?: string
-  moreLabel?: string
-  /** O que não trava a ficha, com as palavras e os números do motor. */
-  notes: string[]
-}
-
-const answers = (lines: (string | null | false | undefined)[], extra: Omit<StepAnswers, 'lines' | 'notes'> & { notes?: string[] } = {}): StepAnswers => ({
-  lines: lines.filter((line): line is string => typeof line === 'string' && line.length > 0),
-  notes: extra.notes ?? [],
-  brief: extra.brief,
-  moreLabel: extra.moreLabel,
-})
 
 function name(draft: OrdemCharacterDraft): StepAnswers {
   const trimmed = draft.name.trim()
-  return answers([trimmed ? `${trimmed} · NEX ${draft.nex}%` : `NEX ${draft.nex}%`])
+  return stepAnswers([trimmed ? `${trimmed} · NEX ${draft.nex}%` : `NEX ${draft.nex}%`])
 }
 
 function attributes(draft: OrdemCharacterDraft): StepAnswers {
   // Os cinco em 1 são o ponto de partida, não uma escolha: a seção diz que falta distribuir.
-  if (ATTRIBUTE_IDS.every(id => draft.attributes[id] === 1)) return answers([])
+  if (ATTRIBUTE_IDS.every(id => draft.attributes[id] === 1)) return stepAnswers([])
   const final = getEffectiveAttributes(draft)
   const increases = draft.attributeIncreaseChoices
     .slice(0, getRequiredAttributeIncreaseSlots(draft.nex))
     .flatMap((id, index) => (id ? [`NEX ${ATTRIBUTE_INCREASE_NEX[index]}%: +1 ${getAttribute(id)?.name ?? id}`] : []))
-  return answers([
+  return stepAnswers([
     ATTRIBUTE_IDS.map(id => `${ATTRIBUTE_ABBREV[id]} ${final[id]}`).join(' · '),
     increases.length > 0 && `Aumentos: ${joinPt(increases)}`,
   ])
@@ -62,25 +46,25 @@ function attributes(draft: OrdemCharacterDraft): StepAnswers {
 
 function origin(draft: OrdemCharacterDraft): StepAnswers {
   const chosen = draft.origin ? getOrigin(draft.origin) : undefined
-  if (!chosen) return answers([])
+  if (!chosen) return stepAnswers([])
   const skills = getOriginSkills(draft).map(getSkillName)
-  return answers([chosen.name, skills.length > 0 && `Perícias: ${joinPt(skills)}`, `Poder: ${chosen.power.name}`])
+  return stepAnswers([chosen.name, skills.length > 0 && `Perícias: ${joinPt(skills)}`, `Poder: ${chosen.power.name}`])
 }
 
 function charClass(draft: OrdemCharacterDraft): StepAnswers {
   const cls = draft.class ? getOrdemClass(draft.class) : undefined
-  return cls ? answers([cls.name, `Habilidade: ${cls.classAbility.name}`]) : answers([])
+  return cls ? stepAnswers([cls.name, `Habilidade: ${cls.classAbility.name}`]) : stepAnswers([])
 }
 
 function skills(draft: OrdemCharacterDraft): StepAnswers {
   const trained = getTrainedSkills(draft)
-  if (trained.length === 0) return answers([])
+  if (trained.length === 0) return stepAnswers([])
   const byGrade = (grade: string) => trained.filter(id => getSkillGrade(draft, id) === grade).map(getSkillName)
   const veteran = byGrade('veterano')
   const expert = byGrade('expert')
   const cls = draft.class ? getOrdemClass(draft.class) : undefined
   const perito = getExpertSkills(draft).map(getSkillName)
-  return answers(
+  return stepAnswers(
     [
       `Treinadas: ${joinPt(trained.map(getSkillName))}`,
       veteran.length > 0 && `Veterano: ${joinPt(veteran)}`,
@@ -102,7 +86,7 @@ function progression(draft: OrdemCharacterDraft): StepAnswers {
     : versatility.kind === 'power'
       ? `Versatilidade: ${getPower(versatility.powerId)?.name ?? versatility.powerId}`
       : `Versatilidade: Trilha ${getTrilha(versatility.trilhaId)?.name ?? versatility.trilhaId}`
-  return answers([trilha && `Trilha ${trilha.name}`, ...powers, versatilityLine], { moreLabel: 'Ver os poderes' })
+  return stepAnswers([trilha && `Trilha ${trilha.name}`, ...powers, versatilityLine], { moreLabel: 'Ver os poderes' })
 }
 
 function paranormal(draft: OrdemCharacterDraft): StepAnswers {
@@ -112,7 +96,7 @@ function paranormal(draft: OrdemCharacterDraft): StepAnswers {
   const powers = getParanormalInstances(draft).flatMap(instance =>
     instance.power ? [`${getSourceLabel(instance.key)}: ${instance.power.name}${instance.element ? ` (${ELEMENT_NAMES[instance.element]})` : ''}`] : [],
   )
-  return answers([affinity, ...powers], { moreLabel: 'Ver os poderes' })
+  return stepAnswers([affinity, ...powers], { moreLabel: 'Ver os poderes' })
 }
 
 function rituals(draft: OrdemCharacterDraft): StepAnswers {
@@ -133,7 +117,7 @@ function rituals(draft: OrdemCharacterDraft): StepAnswers {
     describe(granted.ritual.id, granted.element ?? getGrantedRitualElement(granted.ritual, draft.ritualElementChoices), granted.source)
   }
   const favorite = hasFavoredRitualPower(draft) && draft.favoriteRitual ? getRitualById(draft.favoriteRitual) : undefined
-  return answers([...lines, favorite && `Predileto: ${favorite.name}`], {
+  return stepAnswers([...lines, favorite && `Predileto: ${favorite.name}`], {
     brief: countLabel(lines.length, 'ritual conhecido', 'rituais conhecidos'),
     moreLabel: 'Ver os rituais',
   })
@@ -167,7 +151,7 @@ function equipment(draft: OrdemCharacterDraft): StepAnswers {
   }
   // Sem item, a carga só repetiria a capacidade, que sai da Força (em 1 antes de distribuir os pontos).
   const loadLine = items.length > 0 && `Carga: ${load.spaces} de ${load.capacity} espaços`
-  return answers([`Patente: ${getPatente(draft.patente).name}`, loadLine, ...items], {
+  return stepAnswers([`Patente: ${getPatente(draft.patente).name}`, loadLine, ...items], {
     brief: `${getPatente(draft.patente).name} · ${countLabel(items.length, 'item', 'itens')} · ${load.spaces} de ${load.capacity} espaços`,
     moreLabel: 'Ver o equipamento',
     notes,

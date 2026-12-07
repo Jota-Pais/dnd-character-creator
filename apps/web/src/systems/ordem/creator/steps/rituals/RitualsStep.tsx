@@ -68,15 +68,7 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
   return (
     <div className="grid gap-6">
       <StepIntro title={view.title} lead={view.lead} />
-      {view.help && (
-        <Callout tone="help" title="Ajuda ligada.">
-          <ul className="grid gap-1 text-small">
-            {view.help.map(line => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </Callout>
-      )}
+      {view.help && <Callout tone="help" title="Ajuda ligada." items={view.help} />}
       {view.occultist && (
         <StepSection title={view.occultist.title}>
           <p className="text-small text-ink-muted">{view.occultist.text}</p>

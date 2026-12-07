@@ -16,24 +16,13 @@ import { getOrigin } from '@rpg/rules/systems/ordem/utils/originUtils'
 import { getSanityBreakdown } from '@rpg/rules/systems/ordem/utils/paranormalPowerUtils'
 import { getDefenseReactions, type DefenseReaction } from '@rpg/rules/systems/ordem/utils/sheetEffects'
 import type { PendingSummaryItem } from '../../../../../core/ui/creator/PendingSummary'
+import { buildReviewSection, type ReviewSectionView as SectionView } from '../../../../../core/ui/creator/reviewSectionView'
 import { useOrdemStore } from '../../../stores/characterStore'
 import { ordemSystem } from '../../../index'
 import { STEP_ANSWERS } from './reviewSections'
 
-/** Uma seção da Revisão: a etapa, o resumo e o que falta nela, com "Alterar". */
-export interface ReviewSectionView {
-  step: CreatorStep
-  title: string
-  /** O que vai no resumo: as linhas do escolhido, ou a linha curta da seção longa. */
-  summary: string[]
-  /** O resto da seção longa, no "ver mais", fechado; vazio na seção curta. */
-  more: string[]
-  moreLabel: string
-  /** "Falta: escolher a classe."; null sem pendência. */
-  missing: string | null
-  /** O que não trava (a sobrecarga, a proteção sem proficiência), embaixo do resumo. */
-  notes: string[]
-}
+/** Uma seção da Revisão: a etapa, o resumo e o que falta nela, com "Alterar" (`buildReviewSection`). */
+export type ReviewSectionView = SectionView<CreatorStep>
 
 /** Um número do topo; null enquanto falta o que ele precisa ("—"). */
 export interface ReviewStat {
@@ -61,10 +50,6 @@ export interface ReviewStepView {
   help: string[] | null
 }
 
-/** A seção longa vem fechada: mais de 3 linhas, ou mais de 160 letras. */
-const LONG_LINES = 3
-const LONG_CHARS = 160
-
 /**
  * As etapas cujas escolhas entram na conta dos números no motor (`getCursedDerivedStats`): com
  * pendência numa delas, o número fica em "—", porque sairia de um valor que ninguém escolheu (os
@@ -83,21 +68,14 @@ function getPendingItems(all: readonly CreatorPending[]): PendingSummaryItem<Cre
 function getSections(draft: OrdemCharacterDraft, all: readonly CreatorPending[]): ReviewSectionView[] {
   return getCreatorSteps(draft, all)
     .filter((step): step is Exclude<CreatorStep, 'review'> => step !== 'review')
-    .map(step => {
-      const { lines, brief, moreLabel = '', notes } = STEP_ANSWERS[step](draft)
-      const long = lines.length > LONG_LINES || lines.join('').length > LONG_CHARS
-      const missing = all.filter(item => item.step === step).map(item => lowerFirst(item.text))
-      const shown = !long ? lines : brief ? [brief] : lines.slice(0, 1)
-      return {
+    .map(step =>
+      buildReviewSection(
         step,
-        title: CREATOR_STEP_LABELS[step],
-        summary: shown.length === 0 && missing.length === 0 ? ['Nada escolhido ainda.'] : shown,
-        more: !long ? [] : brief ? lines : lines.slice(1),
-        moreLabel,
-        missing: missing.length > 0 ? `Falta: ${missing.join('; ')}.` : null,
-        notes,
-      }
-    })
+        CREATOR_STEP_LABELS[step],
+        STEP_ANSWERS[step](draft),
+        all.filter(item => item.step === step).map(item => item.text),
+      ),
+    )
 }
 
 /** Os números que já saem: cada um só com as etapas dele completas (e com a classe, que dá a conta). */

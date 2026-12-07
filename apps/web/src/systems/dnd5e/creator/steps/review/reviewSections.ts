@@ -24,37 +24,13 @@ import { getSheetFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffe
 import { getKnownSpells, getStartingInventory, type InventorySource } from '@rpg/rules/systems/dnd5e/utils/sheetModel'
 import { formatRepeatedSpell, getRepeatedSpells } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { countLabel, joinPt } from '@rpg/rules/systems/dnd5e/utils/textUtils'
+import { isText, stepAnswers, type StepAnswers } from '../../../../../core/ui/creator/reviewSectionView'
 import { ABILITY_METHODS } from '../abilities/useAbilitiesStepView'
-
-/**
- * O que a Revisão mostra das respostas de uma etapa: as linhas do que foi escolhido, os avisos que não
- * travam (a magia repetida, a armadura sem proficiência) e, para a seção longa, o resumo e o rótulo
- * do "ver mais". Tudo sai do motor: aqui só se junta o texto.
- */
-export interface StepAnswers {
-  /** O que foi escolhido, uma linha por assunto ("Perícias: Atletismo e Intimidação"). */
-  lines: string[]
-  /**
-   * A linha curta da seção longa, no lugar das linhas, que ficam no "ver mais" ("8 perícias, 4
-   * ferramentas e 3 idiomas"). Sem ela, a seção longa mostra a primeira linha e guarda o resto.
-   */
-  brief?: string
-  /** O rótulo do "ver mais" da seção longa, com o verbo ("Ver as magias"). */
-  moreLabel?: string
-  /** O que vale saber e não trava a ficha, com as palavras do motor. */
-  notes: string[]
-}
-
-const isText = (line: string | null | false): line is string => typeof line === 'string' && line.length > 0
-const answers = (lines: (string | null | false)[], extra: Omit<StepAnswers, 'lines'> = { notes: [] }): StepAnswers => ({
-  ...extra,
-  lines: lines.filter(isText),
-})
 
 /** "Borin · nível 3"; sem o nome, só o nível, e a falta dele vai na linha do que falta. */
 function nameAnswers(draft: CharacterDraft): StepAnswers {
   const name = draft.name.trim()
-  return answers([name ? `${name} · nível ${draft.level}` : `Nível ${draft.level}`])
+  return stepAnswers([name ? `${name} · nível ${draft.level}` : `Nível ${draft.level}`])
 }
 
 /**
@@ -64,7 +40,7 @@ function nameAnswers(draft: CharacterDraft): StepAnswers {
  */
 function classAnswers(draft: CharacterDraft): StepAnswers {
   const label = formatClassLevelLabel(draft)
-  if (!label) return answers([])
+  if (!label) return stepAnswers([])
   const entries = allClassEntries(draft)
   const multi = entries.length > 1
   const className = (id: string) => getClass(id)?.name ?? id
@@ -75,21 +51,21 @@ function classAnswers(draft: CharacterDraft): StepAnswers {
       return `${slot.label}${where.length > 0 ? ` (${where.join(', ')})` : ''}: ${joinPt(chosen.map(pick => pick.name))}`
     }),
   )
-  return answers([label, ...styles, ...picks], { moreLabel: 'Ver as escolhas da classe', notes: [] })
+  return stepAnswers([label, ...styles, ...picks], { moreLabel: 'Ver as escolhas da classe', notes: [] })
 }
 
 /** A sub-raça pelo nome dela quando ele já diz a raça ("Anão da Colina"), senão com a raça ("Halfling (Pés Leves)"). */
 function raceAnswers(draft: CharacterDraft): StepAnswers {
   const race = draft.race ? getRace(draft.race) : undefined
-  if (!race) return answers([])
+  if (!race) return stepAnswers([])
   const subrace = draft.subrace ? getSubrace(race, draft.subrace) : undefined
-  if (subrace) return answers([subrace.name.includes(race.name) ? subrace.name : `${race.name} (${subrace.name})`])
-  return answers([race.baseOption?.name ?? race.name])
+  if (subrace) return stepAnswers([subrace.name.includes(race.name) ? subrace.name : `${race.name} (${subrace.name})`])
+  return stepAnswers([race.baseOption?.name ?? race.name])
 }
 
 function backgroundAnswers(draft: CharacterDraft): StepAnswers {
   const background = draft.background ? getBackground(draft.background) : undefined
-  return answers([background?.name ?? null])
+  return stepAnswers([background?.name ?? null])
 }
 
 /**
@@ -104,7 +80,7 @@ function abilitiesAnswers(draft: CharacterDraft): StepAnswers {
   const values = ALL_ABILITY_SCORES.map(ability => `${ABILITY_LABELS[ability].short} ${scores[ability] === null ? '—' : final[ability]}`).join(' · ')
   const method = ABILITY_METHODS.find(item => item.value === draft.abilityMethod)?.name
   const feats = getCharacterFeats(draft).map(({ feat, chosen }) => (chosen ? `${feat.name} (${chosen})` : feat.name))
-  return answers(
+  return stepAnswers(
     [
       anySet && (method ? `${method}. Finais: ${values}` : `Finais: ${values}`),
       feats.length > 0 && `${feats.length === 1 ? 'Talento' : 'Talentos'}: ${joinPt(feats)}`,
@@ -125,7 +101,7 @@ function proficienciesAnswers(draft: CharacterDraft): StepAnswers {
     tools.length > 0 && countLabel(tools.length, 'ferramenta', 'ferramentas'),
     languages.length > 0 && countLabel(languages.length, 'idioma', 'idiomas'),
   ].filter(isText)
-  return answers(
+  return stepAnswers(
     [
       skills.length > 0 && `Perícias: ${joinPt(skills)}`,
       expertise.length > 0 && `Especialização: ${joinPt(expertise)}`,
@@ -209,7 +185,7 @@ function equipmentAnswers(draft: CharacterDraft): StepAnswers {
   const bought = from('purchased')
   const backgroundItems = from('background')
   const armor = getUnproficientArmor(draft).map(item => item.name)
-  return answers(
+  return stepAnswers(
     [
       classItems.length > 0 && `Da classe: ${joinPt(classItems)}`,
       bought.length > 0 && `Compras: ${joinPt(bought)}`,

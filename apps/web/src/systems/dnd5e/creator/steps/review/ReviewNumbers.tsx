@@ -31,16 +31,6 @@ const TO_AVERAGE: ChangeQuestion = {
   cancelLabel: 'Manter as rolagens',
 }
 
-/** O número que ainda não dá para calcular: o traço à vista, e as palavras para o leitor de tela. */
-function NoValue() {
-  return (
-    <>
-      <span aria-hidden="true">—</span>
-      <span className="sr-only">sem valor ainda</span>
-    </>
-  )
-}
-
 /**
  * O topo da Revisão: o nome, a linha e os números em grade (`SheetSummary`), e os pontos de vida
  * acima do 1º nível, pela média ou pelos dados, como na Revisão de hoje. O PV novo vai à região viva
@@ -67,7 +57,7 @@ export function ReviewNumbers({ numbers }: { numbers: ReviewNumbersView }) {
       <SheetSummary name={numbers.name} unnamed={numbers.unnamed} line={numbers.line}>
         <StatGrid>
           {numbers.stats.map(stat => (
-            <Stat key={stat.label} label={stat.label} value={stat.value ?? <NoValue />} />
+            <Stat key={stat.label} label={stat.label} value={stat.value} />
           ))}
         </StatGrid>
         {numbers.incomplete && <p className="text-meta text-ink-faint">Os números com — dependem do que ainda falta escolher.</p>}

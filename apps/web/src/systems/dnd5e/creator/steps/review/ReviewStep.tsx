@@ -1,10 +1,10 @@
 import type { CreatorStep } from '@rpg/rules/systems/dnd5e/utils/creatorSteps'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { PendingSummary } from '../../../../../core/ui/creator/PendingSummary'
+import { ReviewAnswers } from '../../../../../core/ui/creator/ReviewAnswers'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
 import { useCharacterStore } from '../../../stores/characterStore'
 import type { StepBodyProps } from '../types'
-import { ReviewAnswers } from './ReviewAnswers'
 import { ReviewNumbers } from './ReviewNumbers'
 import { useReviewStepView } from './useReviewStepView'
 
@@ -30,15 +30,7 @@ export function ReviewStep({ help, pending, onOpenStep }: StepBodyProps) {
           <PendingSummary items={view.pending} onResolve={open} />
         </div>
       )}
-      {view.help && (
-        <Callout tone="help" title="Ajuda ligada.">
-          <ul className="grid gap-1 text-small">
-            {view.help.map(line => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </Callout>
-      )}
+      {view.help && <Callout tone="help" title="Ajuda ligada." items={view.help} />}
       <ReviewNumbers numbers={view.numbers} />
       <ReviewAnswers sections={view.sections} onChange={open} />
     </>

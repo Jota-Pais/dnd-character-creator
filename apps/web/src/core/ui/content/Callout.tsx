@@ -10,6 +10,8 @@ export interface CalloutProps {
   title: ReactNode
   /** O texto que segue o título, na mesma linha. */
   text?: ReactNode
+  /** Uma lista embaixo do título, um item por linha (as contas da Ajuda ligada na Revisão). */
+  items?: readonly string[]
   /** O que vem embaixo: as pendências com o "Resolver", o botão da sugestão. */
   children?: ReactNode
   className?: string
@@ -19,7 +21,7 @@ export interface CalloutProps {
  * A faixa de estado (DESIGN.md, Conteúdo): a borda e o fundo do tom, e o título em negrito. Não é
  * região viva: o aviso que chega depois de uma ação vai numa `LiveRegion` montada antes.
  */
-export function Callout({ tone = 'warning', title, text, children, className }: CalloutProps) {
+export function Callout({ tone = 'warning', title, text, items, children, className }: CalloutProps) {
   return (
     <div
       data-tone={tone}
@@ -34,6 +36,13 @@ export function Callout({ tone = 'warning', title, text, children, className }: 
         <strong className="font-semibold">{title}</strong>
         {text != null && <> {text}</>}
       </p>
+      {items && items.length > 0 && (
+        <ul className="grid gap-1 text-small">
+          {items.map((item, index) => (
+            <li key={`${index}-${item}`}>{item}</li>
+          ))}
+        </ul>
+      )}
       {children}
     </div>
   )

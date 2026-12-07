@@ -1,9 +1,8 @@
-import type { CreatorStep } from '@rpg/rules/systems/ordem/utils/creatorSteps'
-import { Card } from '../../../../../core/ui/content/Card'
-import { Note } from '../../../../../core/ui/content/Note'
-import { ReviewSection } from '../../../../../core/ui/creator/ReviewSection'
-import { Disclosure } from '../../../../../core/ui/navigation/Disclosure'
-import type { ReviewSectionView } from './useReviewStepView'
+import { Card } from '../content/Card'
+import { Note } from '../content/Note'
+import { Disclosure } from '../navigation/Disclosure'
+import { ReviewSection } from './ReviewSection'
+import type { ReviewSectionView } from './reviewSectionView'
 
 /** O que vem embaixo do resumo: os avisos que não travam e, na seção longa, o resto, fechado. */
 function SectionDetails({ section }: { section: ReviewSectionView }) {
@@ -26,10 +25,17 @@ function SectionDetails({ section }: { section: ReviewSectionView }) {
 }
 
 /**
- * As respostas, uma seção por etapa que aparece: o resumo do escolhido, o que falta em `warning`, os
- * avisos que não travam e o "Alterar", que leva à etapa e volta.
+ * As respostas da Revisão (DESIGN.md, Revisão), nas duas fichas: uma seção por etapa que aparece, com
+ * o resumo do escolhido, o que falta em `warning`, os avisos que não travam e o "Alterar", que leva à
+ * etapa e volta. As seções saem de `buildReviewSection`.
  */
-export function ReviewAnswers({ sections, onChange }: { sections: readonly ReviewSectionView[]; onChange: (step: CreatorStep) => void }) {
+export function ReviewAnswers<S extends string>({
+  sections,
+  onChange,
+}: {
+  sections: readonly ReviewSectionView<S>[]
+  onChange: (step: S) => void
+}) {
   return (
     <Card list>
       {sections.map(section => (
@@ -40,6 +46,7 @@ export function ReviewAnswers({ sections, onChange }: { sections: readonly Revie
           onChange={() => onChange(section.step)}
           details={section.notes.length > 0 || section.more.length > 0 ? <SectionDetails section={section} /> : undefined}
         >
+          {/* Sem o resumo, nada: a lista vazia abriria o parágrafo do `ReviewSection` vazio. */}
           {section.summary.length > 0 &&
             section.summary.map((line, index) => (
               <span key={`${index}-${line}`} className="block">

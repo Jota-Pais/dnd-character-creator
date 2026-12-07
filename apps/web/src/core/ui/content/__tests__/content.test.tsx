@@ -69,6 +69,13 @@ describe('Callout', () => {
     expect(container.firstElementChild).toHaveAttribute('data-tone', 'help')
     expect(screen.getByText(/Em destaque/).closest('p')).toHaveTextContent('Ajuda ligada. Em destaque, as mais fáceis.')
   })
+
+  it('a lista embaixo do título, um item por linha; sem itens, nenhuma lista', () => {
+    const { rerender } = render(<Callout tone="help" title="Ajuda ligada." items={['PV: 8 + 2 = 10.', 'CA: 10 + 3 = 13.']} />)
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(['PV: 8 + 2 = 10.', 'CA: 10 + 3 = 13.'])
+    rerender(<Callout tone="help" title="Ajuda ligada." items={[]} />)
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
 })
 
 describe('Badge, Note e Term', () => {

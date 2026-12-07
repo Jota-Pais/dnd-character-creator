@@ -12,6 +12,7 @@ import { RollLine } from '../RollLine'
 import { Stat } from '../Stat'
 import { StatGrid } from '../StatGrid'
 import { UsesTrack } from '../UsesTrack'
+import { VitalMeter } from '../VitalMeter'
 
 afterEach(() => {
   cleanup()
@@ -80,6 +81,49 @@ describe('Meter', () => {
     rerender(<Meter label="Pontos de vida" value={-3} max={20} />)
     expect(meter).toHaveAttribute('aria-valuenow', '0')
     expect(meter).toHaveAttribute('data-band', 'ok')
+  })
+})
+
+describe('VitalMeter', () => {
+  it('o número com o máximo e a unidade, a barra com o valor por extenso e os botões ao lado', async () => {
+    const { container } = render(
+      <main>
+        <VitalMeter
+          label="Pontos de vida"
+          value={9}
+          max={14}
+          unit="PV"
+          band="mid"
+          valueText="9 de 14 PV"
+          aside={<span> +4 temp.</span>}
+          actions={<button type="button">Registrar dano</button>}
+          data-testid="vital"
+        >
+          <span>Exaustão 4: máximo 28 → 14</span>
+        </VitalMeter>
+      </main>,
+    )
+    expect(screen.getByTestId('vital-value')).toHaveTextContent('9')
+    expect(screen.getByTestId('vital')).toHaveTextContent('9 / 14 PV +4 temp.')
+    const meter = screen.getByRole('meter', { name: 'Pontos de vida' })
+    expect(meter).toHaveAttribute('aria-valuetext', '9 de 14 PV')
+    expect(meter).toHaveAttribute('data-band', 'mid')
+    expect(screen.getByRole('button', { name: 'Registrar dano' })).toBeInTheDocument()
+    expect(screen.getByText('Exaustão 4: máximo 28 → 14')).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('a mudança acende o número no tom dela, e a chave nova o remonta (o pulso recomeça)', () => {
+    const { rerender } = render(<VitalMeter label="PV" value={9} max={14} unit="PV" band="mid" valueText="9" data-testid="vital" />)
+    const idle = screen.getByTestId('vital-value')
+    expect(idle).not.toHaveAttribute('data-flash')
+    rerender(<VitalMeter label="PV" value={6} max={14} unit="PV" band="mid" valueText="6" flash={{ tone: 'danger', key: 1 }} data-testid="vital" />)
+    const hit = screen.getByTestId('vital-value')
+    expect(hit).toHaveAttribute('data-flash', 'danger')
+    expect(hit).not.toBe(idle)
+    rerender(<VitalMeter label="PV" value={8} max={14} unit="PV" band="mid" valueText="8" flash={{ tone: 'success', key: 2 }} compact data-testid="vital" />)
+    expect(screen.getByTestId('vital-value')).toHaveAttribute('data-flash', 'success')
+    expect(screen.getByTestId('vital')).toHaveAttribute('data-compact')
   })
 })
 

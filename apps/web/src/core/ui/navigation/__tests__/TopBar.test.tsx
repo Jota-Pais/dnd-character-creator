@@ -41,6 +41,13 @@ describe('TopBar', () => {
     expect(undo).toHaveBeenCalledTimes(1)
   })
 
+  it('o que vem embaixo fica na mesma faixa presa, depois da barra', () => {
+    render(<TopBar title="Borin" onBack={() => {}} below={<p>14 / 14 PV</p>} />)
+    const banner = screen.getByRole('banner')
+    expect(banner).toContainElement(screen.getByText('14 / 14 PV'))
+    expect(banner.lastElementChild).toHaveTextContent('14 / 14 PV')
+  })
+
   it('sem o destino, o "←" se chama "Voltar"', () => {
     render(<TopBar title="Conta" onBack={() => {}} />)
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeInTheDocument()

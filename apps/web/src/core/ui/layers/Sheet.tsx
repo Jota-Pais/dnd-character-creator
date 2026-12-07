@@ -1,4 +1,4 @@
-import { useId, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react'
+import { useId, useImperativeHandle, useRef, type ReactNode, type Ref, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowLeft, X } from 'lucide-react'
 import { useBackHandler } from '../../navigation/back'
@@ -20,7 +20,7 @@ export type SheetHandle = {
  * e o conteúdo rola embaixo dele.
  *
  * Fecha no "Fechar", na cortina, no Esc e no voltar do Android. O foco entra nela ao abrir (no
- * "Fechar"), circula dentro dela no Tab e volta para quem a abriu ao fechar — ou, se ele sumiu
+ * "Fechar", ou no `initialFocus`), circula dentro dela no Tab e volta para quem a abriu ao fechar — ou, se ele sumiu
  * enquanto ela estava aberta, vai à `onFocusAway`.
  *
  * O passo seguinte de uma tarefa abre dentro da mesma folha, nunca numa folha por cima: quem usa
@@ -28,7 +28,7 @@ export type SheetHandle = {
  * também volta um passo; o Esc fecha a folha, como em todo diálogo. No primeiro passo, o "←" some, e
  * o foco que estava nele vai ao título.
  */
-export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAway, ref, children }: {
+export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAway, initialFocus, ref, children }: {
   title: ReactNode
   onClose: () => void
   /** Há um passo antes deste, dentro da folha: o "←" do cabeçalho e o voltar do Android voltam a ele. */
@@ -40,6 +40,11 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
    * trocou): a tela diz para onde vai o foco, que senão cairia no body.
    */
   onFocusAway?: () => void
+  /**
+   * Quem recebe o foco ao abrir, no lugar do "Fechar": o campo da folha que existe para digitar um
+   * número (o dano, no "−" do PV), que no celular abre o teclado no mesmo toque.
+   */
+  initialFocus?: RefObject<HTMLElement | null>
   ref?: Ref<SheetHandle>
   children: ReactNode
 }) {
@@ -49,7 +54,7 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useImperativeHandle(ref, () => ({ focusTitle: () => titleRef.current?.focus() }), [])
-  useLayerFocus(closeRef, onFocusAway)
+  useLayerFocus(initialFocus ?? closeRef, onFocusAway)
   useEscapeLayer(onClose)
 
   // Volta um passo. O "←" some no primeiro passo: se ninguém pôs o foco dentro da folha (o passo de

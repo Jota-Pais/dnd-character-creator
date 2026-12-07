@@ -15,6 +15,14 @@ const SCROLL_PADDING = { top: 'scrollPaddingTop', bottom: 'scrollPaddingBottom' 
 export const SHELL_VAR = { top: '--shell-top', bottom: '--shell-bottom' } as const
 
 /**
+ * Quanto a barra presa da casca cobre agora (px), na borda: o que o `useStickyBar` mediu, ou 0 sem
+ * barra. Para a conta de quem rola a tela até um ponto (o d20 do teste contra a morte acima das abas).
+ */
+export function shellCover(edge: StickyEdge): number {
+  return parseFloat(document.documentElement.style.getPropertyValue(SHELL_VAR[edge])) || 0
+}
+
+/**
  * Quanto da tela a barra presa cobre (px): a altura dela mais a distância à borda onde gruda (o `top`
  * ou o `bottom` dela, que somam a área segura quando ela gruda depois dela).
  */

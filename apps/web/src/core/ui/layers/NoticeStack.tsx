@@ -80,15 +80,17 @@ export function NoticeStack({ open, onUndo, onDismiss, onHeightChange, onFocusAw
   })
 
   return (
-    // Acima da barra de gestos e fora do entalhe (área segura); a altura medida já a inclui.
-    <div ref={boxRef} className="pointer-events-none fixed inset-x-0 bottom-0 z-30">
+    // Acima da barra de baixo da casca (as abas do jogo, pela `--shell-bottom` que o `AppShell` mede)
+    // e, sem ela, da barra de gestos, fora do entalhe (área segura). A barra de baixo já soma a área
+    // segura: com ela, a folga embaixo do aviso é só a de 1rem. A altura medida já inclui a folga.
+    <div ref={boxRef} className="pointer-events-none fixed inset-x-0 bottom-[var(--shell-bottom,0px)] z-30">
       <div
         role="status"
         aria-live="polite"
         className="mx-auto max-w-2xl pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]"
       >
         {open && (
-          <div className="pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <div className="pb-[calc(1rem+max(0px,env(safe-area-inset-bottom)-var(--shell-bottom,0px)))]">
             <div className="pointer-events-auto rounded-control bg-ink px-3.5 pt-3 pb-1 font-sans text-small text-canvas shadow-pop">
               <ActContext value={act}>
                 <ul className="max-h-[min(50vh,calc(100vh_-_24rem))] space-y-2 overflow-y-auto">{children}</ul>

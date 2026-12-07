@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
 import { roll, sequenceRoller } from '@rpg/rules/core/dice'
 import { formatSigned } from '../../utils/formatSigned'
 import { Button } from '../actions/Button'
@@ -12,6 +13,7 @@ import { RollLine } from '../content/RollLine'
 import { Stat } from '../content/Stat'
 import { StatGrid } from '../content/StatGrid'
 import { UsesTrack } from '../content/UsesTrack'
+import { VitalMeter, type VitalFlash } from '../content/VitalMeter'
 import { LiveRegion } from '../layers/LiveRegion'
 import { CatalogGroup } from './CatalogGroup'
 
@@ -62,6 +64,41 @@ function Dice() {
           </p>
         )}
       </DiceResult>
+    </div>
+  )
+}
+
+/** O PV do topo do jogo: o "−" e o "+" mudam o número, que acende e pulsa; encolhido, ele diminui. */
+function Vital() {
+  const [hp, setHp] = useState(9)
+  const [flash, setFlash] = useState<VitalFlash | null>(null)
+  const [compact, setCompact] = useState(false)
+  const change = (delta: number) => {
+    setHp(value => Math.min(20, Math.max(0, value + delta)))
+    setFlash(old => ({ tone: delta < 0 ? 'danger' : 'success', key: (old?.key ?? 0) + 1 }))
+  }
+  return (
+    <div className="space-y-2">
+      <VitalMeter
+        label="Pontos de vida"
+        value={hp}
+        max={20}
+        unit="PV"
+        band={hp <= 5 ? 'low' : hp <= 10 ? 'mid' : 'ok'}
+        valueText={`${hp} de 20 PV`}
+        flash={flash}
+        compact={compact}
+        aside={<span className="ml-1.5 text-small font-semibold text-info">+4 temp.</span>}
+        actions={
+          <>
+            <Button aria-label="Registrar dano" icon={<Minus size={20} strokeWidth={1.75} />} onClick={() => change(-3)} />
+            <Button aria-label="Registrar cura" icon={<Plus size={20} strokeWidth={1.75} />} onClick={() => change(3)} />
+          </>
+        }
+      >
+        {hp <= 5 && <span className="font-semibold text-danger">PV baixo</span>}
+      </VitalMeter>
+      <Button variant="ghost" onClick={() => setCompact(on => !on)}>{compact ? 'Topo inteiro' : 'Topo encolhido'}</Button>
     </div>
   )
 }
@@ -133,6 +170,9 @@ export function ContentNumbers() {
           </StatGrid>
           <TappableStats />
         </div>
+      </CatalogGroup>
+      <CatalogGroup title="VitalMeter">
+        <Vital />
       </CatalogGroup>
       <CatalogGroup title="Meter: as três faixas">
         <div className="space-y-3">

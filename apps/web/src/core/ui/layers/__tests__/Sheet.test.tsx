@@ -61,6 +61,30 @@ describe('Sheet', () => {
     expect(screen.getByRole('button', { name: 'Entrar em fúria' })).toHaveFocus()
   })
 
+  it('com initialFocus, o foco entra no campo, e volta a quem abriu ao fechar', async () => {
+    function Damage() {
+      const [open, setOpen] = useState(false)
+      const fieldRef = useRef<HTMLInputElement>(null)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Registrar dano</button>
+          {open && (
+            <Sheet title="Pontos de vida" onClose={() => setOpen(false)} initialFocus={fieldRef}>
+              <input ref={fieldRef} aria-label="Quanto de dano" />
+            </Sheet>
+          )}
+        </>
+      )
+    }
+    render(<Damage />)
+    const opener = screen.getByRole('button', { name: 'Registrar dano' })
+    await userEvent.click(opener)
+    expect(screen.getByRole('textbox', { name: 'Quanto de dano' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(opener).toHaveFocus()
+  })
+
   it('quem abriu sumiu: o foco vai à onFocusAway, nunca ao body', async () => {
     const onFocusAway = vi.fn()
     render(<Opener keepOpener={false} onFocusAway={onFocusAway} />)

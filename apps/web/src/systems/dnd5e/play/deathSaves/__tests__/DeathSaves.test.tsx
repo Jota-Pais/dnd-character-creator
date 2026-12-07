@@ -5,6 +5,7 @@ import { TOAST_GAP } from '../deathSaveScroll'
 import { usePlayStore } from '../../../stores/playStore'
 import { activateToggle, applyDamage, stabilize, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
+import { axeViolations } from '../../../../../test/axe'
 import { hpValue, liveRegions, openDraft, openHpSheet, openKrusk, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
@@ -12,6 +13,10 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
+
+/** O "Rolar" dos dados do app, com o nome que diz o quê. */
+const ROLL = 'Rolar o teste contra a morte'
+const DYING_TITLE = 'Morrendo: testes contra a morte'
 
 /** Krusk cai a 0 PV, morrendo. */
 function dropToZero() {
@@ -22,6 +27,9 @@ function registerNatural(value: string) {
   fireEvent.change(screen.getByLabelText(/d20 que você tirou/), { target: { value } })
   fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
 }
+
+/** Os testes contra a morte, montados pela casca no começo do conteúdo. */
+const deathSaves = () => document.getElementById('play-death-saves')!
 
 describe('DeathSaves', () => {
   it('consciente não mostra os testes contra a morte', () => {
@@ -34,7 +42,7 @@ describe('DeathSaves', () => {
     openKrusk()
     dropToZero()
     render(<PlayScreen />)
-    expect(screen.getByText(/Morrendo: testes contra a morte/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: DYING_TITLE })).toBeInTheDocument()
     registerNatural('12')
     expect(screen.getByRole('img', { name: 'Sucessos: 1 de 3' })).toBeInTheDocument()
     registerNatural('1')
@@ -57,7 +65,9 @@ describe('DeathSaves', () => {
     fireEvent.click(register)
     expect(invalid).not.toHaveBeenCalled()
     expect(usePlayStore.getState().state?.deathSaves).toEqual({ successes: 0, failures: 0 })
-    // O botão apagado diz por quê, numa região viva que já existia antes do aviso.
+    // O campo fica inválido e diz por quê, numa região viva que já existia antes do aviso.
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Digite o d20 que saiu (1 a 20); o app soma o resto.')
     const hint = screen.getByText('Digite o d20 que saiu (1 a 20); o app soma o resto.')
     expect(regions.some(r => r.contains(hint))).toBe(true)
   })
@@ -66,7 +76,10 @@ describe('DeathSaves', () => {
     openKrusk()
     dropToZero()
     render(<PlayScreen />)
-    fireEvent.click(screen.getByRole('button', { name: 'Estabilizar' }))
+    const button = screen.getByRole('button', { name: 'Estabilizar' })
+    // Quando usar: a ajuda embaixo do botão o descreve.
+    expect(button).toHaveAccessibleDescription(/^Use quando alguém te estabilizar: .*Medicina\) CD 10.*\(pág\. 199\)\.$/)
+    fireEvent.click(button)
     expect(usePlayStore.getState().state?.lifeState).toBe('stable')
     expect(screen.getByText('Estável, com 0 PV')).toBeInTheDocument()
   })
@@ -78,8 +91,10 @@ describe('DeathSaves', () => {
     render(<PlayScreen />)
     expect(screen.getByText('Se ninguém te curar, recupera 1 PV depois de 1d4 horas (pág. 200).')).toBeInTheDocument()
     // Dados do app desligados: nada de rolar.
-    expect(screen.queryByRole('button', { name: 'rolar 1d4' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Passou o tempo: recuperei 1 PV' }))
+    expect(screen.queryByRole('button', { name: 'Rolar 1d4' })).toBeNull()
+    const regain = screen.getByRole('button', { name: 'Passou o tempo: recuperei 1 PV' })
+    expect(regain).toHaveAccessibleDescription('Se ninguém te curar, recupera 1 PV depois de 1d4 horas (pág. 200).')
+    fireEvent.click(regain)
     expect(usePlayStore.getState().state?.lifeState).toBe('conscious')
     expect(hpValue()).toHaveTextContent('1')
   })
@@ -91,12 +106,13 @@ describe('DeathSaves', () => {
     usePlayStore.getState().run(st => stabilize(st))
     render(<PlayScreen />)
     const regions = liveRegions()
-    fireEvent.click(screen.getByRole('button', { name: 'rolar 1d4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rolar 1d4' }))
     expect(regions.some(r => r.contains(screen.getByText(/^Recupera 1 PV em [1-4] horas?\.$/)))).toBe(true)
     const st = usePlayStore.getState().state!
     expect(st.rolls.at(-1)?.label).toBe('Estável: horas até recuperar 1 PV')
     expect(st.lifeState).toBe('stable')
   })
+
   it('três fracassos: morto, e "Fui revivido" volta com 1 PV', () => {
     openKrusk()
     dropToZero()
@@ -110,12 +126,12 @@ describe('DeathSaves', () => {
     expect(hpValue()).toHaveTextContent('1')
   })
 
-  it('com os dados do app, "rolar" preenche o d20 e o teste vai para o histórico', () => {
+  it('com os dados do app, "Rolar" preenche o d20 e o teste vai para o histórico', () => {
     openKrusk()
     usePlayStore.getState().setAppDice(true)
     dropToZero()
     render(<PlayScreen />)
-    fireEvent.click(screen.getByRole('button', { name: 'rolar' }))
+    fireEvent.click(screen.getByRole('button', { name: ROLL }))
     const input = screen.getByLabelText(/d20 que você tirou/) as HTMLInputElement
     expect(Number(input.value)).toBeGreaterThanOrEqual(1)
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
@@ -135,7 +151,7 @@ describe('DeathSaves', () => {
     expect(screen.getByText(/Sortudo: tirou 1 natural no d20\?/)).toBeInTheDocument()
 
     forceD20(1)
-    fireEvent.click(screen.getByRole('button', { name: 'rolar' }))
+    fireEvent.click(screen.getByRole('button', { name: ROLL }))
     forceD20(15)
     fireEvent.click(screen.getByRole('button', { name: 'Rolar de novo (Sortudo)' }))
     expect((screen.getByLabelText(/d20 que você tirou/) as HTMLInputElement).value).toBe('15')
@@ -153,8 +169,39 @@ describe('DeathSaves', () => {
     dropToZero()
     render(<PlayScreen />)
     forceD20(1)
-    fireEvent.click(screen.getByRole('button', { name: 'rolar' }))
+    fireEvent.click(screen.getByRole('button', { name: ROLL }))
     expect(screen.queryByRole('button', { name: /Rolar de novo/ })).toBeNull()
+  })
+})
+
+// O PV sempre alcançável, inclusive a 0 PV (pesquisa, J7): o "−" e o "+" do topo continuam até a
+// morte, e o painel diz o que eles fazem ali.
+describe('DeathSaves — o dano e a cura a 0 PV', () => {
+  it.each([
+    ['morrendo', () => {}],
+    ['estável', () => { usePlayStore.getState().run(st => stabilize(st)) }],
+  ])('%s: o "+" continua no topo, a cura acorda, os testes saem e o foco volta ao "+"', (_, setup) => {
+    openKrusk()
+    dropToZero()
+    setup()
+    render(<PlayScreen />)
+    expect(deathSaves()).toHaveTextContent(/no − e no \+ do PV, no topo/)
+    expect(screen.getByRole('button', { name: 'Registrar dano' })).toBeInTheDocument()
+    const plus = screen.getByRole('button', { name: 'Registrar cura' })
+    openHpSheet('heal')
+    fireEvent.change(screen.getByLabelText('Quanto de cura'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(usePlayStore.getState().state?.lifeState).toBe('conscious')
+    expect(hpValue()).toHaveTextContent('3')
+    expect(document.getElementById('play-death-saves')).toBeNull()
+    expect(plus).toHaveFocus()
+  })
+
+  it('morrendo, a nota diz o que o dano e a cura fazem ali (pág. 199)', () => {
+    openKrusk()
+    dropToZero()
+    render(<PlayScreen />)
+    expect(screen.getByText('Dano a 0 PV conta um fracasso (o crítico, dois), e qualquer cura te acorda: registre no − e no + do PV, no topo (pág. 199).')).toBeInTheDocument()
   })
 })
 
@@ -188,7 +235,7 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     registerFocused('12')
     registerFocused('12')
     expect(usePlayStore.getState().state?.lifeState).toBe('stable')
-    const stable = screen.getByText('Estável, com 0 PV')
+    const stable = screen.getByRole('heading', { name: 'Estável, com 0 PV' })
     expect(stable).toHaveAttribute('tabindex', '-1')
     expect(stable).toHaveFocus()
 
@@ -200,7 +247,7 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     const stabilizeButton = screen.getByRole('button', { name: 'Estabilizar' })
     stabilizeButton.focus()
     fireEvent.click(stabilizeButton)
-    expect(screen.getByText('Estável, com 0 PV')).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Estável, com 0 PV' })).toHaveFocus()
 
     cleanup()
     resetPlay()
@@ -211,7 +258,7 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     registerFocused('5')
     expect(usePlayStore.getState().state?.lifeState).toBe('dead')
     // O título do painel, não o "Morto" dos vitais.
-    expect(screen.getByText('Morto', { selector: 'p' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Morto' })).toHaveFocus()
   })
 
   it('o 20 natural, "recuperei 1 PV" e "Fui revivido" tiram os testes da tela: o foco vai ao "−" do PV', () => {
@@ -256,7 +303,7 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     usePlayStore.getState().run((st, sh) => applyDamage(st, sh, { amount: sh.maxHp }))
     render(<PlayScreen />)
     forceD20(1)
-    fireEvent.click(screen.getByRole('button', { name: 'rolar' }))
+    fireEvent.click(screen.getByRole('button', { name: ROLL }))
     forceD20(15)
     const luck = screen.getByRole('button', { name: 'Rolar de novo (Sortudo)' })
     luck.focus()
@@ -275,6 +322,8 @@ describe('DeathSaves — a queda rola o d20 para cima do aviso', () => {
   const rect = ({ top, height }: { top: number; height: number }) =>
     ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
   const toastHeight = () => document.querySelectorAll('[role=status] li').length * LINE_HEIGHT
+  /** A seção "Morrendo", com o título dela. */
+  const isDyingSection = (el: Element | null) => el?.tagName === 'SECTION' && el.querySelector('h2')?.textContent === DYING_TITLE
   let frames: FrameRequestCallback[] = []
   const scrollBy = () => vi.mocked(window.scrollBy)
 
@@ -287,8 +336,9 @@ describe('DeathSaves — a queda rola o d20 para cima do aviso', () => {
       if (this.firstElementChild?.getAttribute('role') === 'status') {
         return rect({ top: window.innerHeight - toastHeight(), height: toastHeight() })
       }
-      if (this.firstElementChild?.textContent === 'Morrendo: testes contra a morte') return rect(PANEL)
-      if (this.tagName === 'FORM' && this.querySelector('[aria-label^="d20"]')) return rect(FORM)
+      // O cartão do teste embrulha a seção; o formulário do d20 mora nela.
+      if (isDyingSection(this.firstElementChild)) return rect(PANEL)
+      if (this.tagName === 'FORM' && isDyingSection(this.closest('section'))) return rect(FORM)
       return rect({ top: 0, height: 0 })
     })
   })
@@ -401,9 +451,28 @@ describe('DeathSaves — com a Bênção', () => {
     expect(register).toHaveAttribute('aria-disabled', 'true')
     const hint = screen.getByText('Falta o 1d4 de Bênção (1 a 4); o app soma o resto.')
     expect(regions.some(r => r.contains(hint))).toBe(true)
-    fireEvent.change(screen.getByLabelText(/1d4 de Bênção/, { selector: 'input' }), { target: { value: '2' } })
+    // O que falta descreve o botão apagado e o campo do d4, que não fica inválido: só está vazio.
+    expect(register).toHaveAccessibleDescription('Falta o 1d4 de Bênção (1 a 4); o app soma o resto.')
+    const d4 = screen.getByLabelText('1d4 de Bênção (1 a 4), somado ao d20')
+    expect(d4).toHaveAccessibleDescription('Falta o 1d4 de Bênção (1 a 4); o app soma o resto.')
+    expect(d4).not.toHaveAttribute('aria-invalid')
+    fireEvent.change(d4, { target: { value: '2' } })
     fireEvent.click(register)
     expect(screen.getByRole('img', { name: 'Sucessos: 1 de 3' })).toBeInTheDocument()
+  })
+
+  it('o d4 fora de 1 a 4 deixa o campo dele inválido, e o "Registrar" apagado', () => {
+    blessedAtZero()
+    const regions = liveRegions()
+    fireEvent.change(screen.getByLabelText(/d20 que você tirou/), { target: { value: '8' } })
+    const d4 = screen.getByLabelText(/1d4 de Bênção/, { selector: 'input' })
+    fireEvent.change(d4, { target: { value: '7' } })
+    expect(d4).toHaveAttribute('aria-invalid', 'true')
+    const error = screen.getByText('Digite o 1d4 que saiu (1 a 4).')
+    expect(regions.some(r => r.contains(error))).toBe(true)
+    expect(screen.queryByText(/^Falta o 1d4/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    expect(usePlayStore.getState().state?.deathSaves).toEqual({ successes: 0, failures: 0 })
   })
 
   it('o 20 natural registra sem o d4', () => {
@@ -415,8 +484,39 @@ describe('DeathSaves — com a Bênção', () => {
   it('com os dados do app, rolar preenche o d20 e o d4', () => {
     usePlayStore.getState().setAppDice(true)
     blessedAtZero()
-    fireEvent.click(screen.getByRole('button', { name: 'rolar' }))
-    expect(screen.getByLabelText(/d20 que você tirou/)).not.toHaveValue(null)
+    fireEvent.click(screen.getByRole('button', { name: ROLL }))
+    expect(screen.getByLabelText(/d20 que você tirou/)).not.toHaveValue('')
     expect(Number((screen.getByLabelText(/1d4 de Bênção/, { selector: 'input' }) as HTMLInputElement).value)).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('DeathSaves — axe', () => {
+  it('morrendo, com a Bênção, os dados do app e o d20 inválido, passa no axe', async () => {
+    openKrusk()
+    usePlayStore.getState().setAppDice(true)
+    dropToZero()
+    usePlayStore.getState().run((st, sh) => activateToggle(st, sh, 'spell:bless', { now: 1 }))
+    render(<PlayScreen />)
+    fireEvent.change(screen.getByLabelText(/d20 que você tirou/), { target: { value: '30' } })
+    expect(await axeViolations(deathSaves())).toEqual([])
+  })
+
+  it('estável, com o 1d4 de horas rolado, passa no axe', async () => {
+    openKrusk()
+    usePlayStore.getState().setAppDice(true)
+    dropToZero()
+    usePlayStore.getState().run(st => stabilize(st))
+    render(<PlayScreen />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rolar 1d4' }))
+    expect(await axeViolations(deathSaves())).toEqual([])
+  })
+
+  it('morto passa no axe', async () => {
+    openKrusk()
+    dropToZero()
+    render(<PlayScreen />)
+    registerNatural('1')
+    registerNatural('5')
+    expect(await axeViolations(deathSaves())).toEqual([])
   })
 })

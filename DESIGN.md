@@ -541,6 +541,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `Badge` | `.badge`, `.tag-sug` | 12 px, com o tom por `data-tone`: neutro, `success` ou `warning`. O "Boa para começar" é dourado |
 | `Stat` e `StatGrid` | `.stat`, `.stats` | Quatro por linha no celular, com o número em `stat` e o rótulo em `tab`. `sub` é a linha de baixo ("era 16"). Com `onOpen` (o topo do jogo), o bloco inteiro é um botão, com o nome em `openLabel` |
 | `Meter` | `.meter` | `role="meter"` com o valor, o mínimo e o máximo. A cor vem de `data-band` (`ok`, `mid`, `low`) |
+| `VitalMeter` | `.hp` | O PV do topo do jogo: o número em `display` (em `stat` com `compact`), o máximo, a `Meter` e as ações ("−" e "+"). O dano e a cura piscam o número (`flash`: `data-flash` `danger` ou `success`), com o pulso só em `motion-safe:`. Embaixo, as linhas de estado ("PV baixo", "Morrendo") |
 | `UsesTrack` | — | As bolinhas de uso (espaços de magia, recursos). Cada uma é um botão, com o saldo no nome |
 | `BreakdownList` | — | O "de onde vem" de um número, parcela a parcela |
 | `DiceResult` | — | O resultado dos dados do app, numa região viva que existe antes da primeira rolagem |
@@ -554,17 +555,17 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno (`onBack`). O voltar do Android volta um passo; o Esc fecha a folha. No primeiro passo, o "←" some e o foco vai ao título.</li><li>O foco entra no "Fechar", fica preso e volta a quem abriu; se quem abriu sumiu, vai à `onFocusAway`.</li><li>"Fechar" fica à vista: o cabeçalho para, e o conteúdo rola embaixo dele.</li></ul> |
+| `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno (`onBack`). O voltar do Android volta um passo; o Esc fecha a folha. No primeiro passo, o "←" some e o foco vai ao título.</li><li>O foco entra no "Fechar", fica preso e volta a quem abriu; se quem abriu sumiu, vai à `onFocusAway`. A folha que existe para digitar um número (a do PV) põe o foco no campo (`initialFocus`), e o teclado do celular abre no mesmo toque.</li><li>"Fechar" fica à vista: o cabeçalho para, e o conteúdo rola embaixo dele.</li></ul> |
 | `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim. O da conta abre pelo avatar (`icon`), com o e-mail e a sincronização no topo (`header`) |
 | `Dialog` | `.dialog` | Só para o que não se desfaz, com verbos ("Excluir personagem" / "Manter") |
-| `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer" e "Fechar". Fica até ser fechado ou trocado pela ação seguinte: não some sozinho.</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li><li>A escolha que um aviso pede agora (`NoticeActions`) fica presa ao pé da lista quando ela rola. O botão que some com a própria ação passa o foco ao "Desfazer" ou ao "Fechar" do aviso que ficou.</li></ul> |
+| `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer" e "Fechar". Fica até ser fechado ou trocado pela ação seguinte: não some sozinho.</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li><li>Fica acima da barra de baixo da casca (`--shell-bottom`): no jogo, acima das abas.</li><li>A escolha que um aviso pede agora (`NoticeActions`) fica presa ao pé da lista quando ela rola. O botão que some com a própria ação passa o foco ao "Desfazer" ou ao "Fechar" do aviso que ficou.</li></ul> |
 | `LiveRegion` e `ChangeAnnouncer` | — | O `ChangeAnnouncer`, que subiu do jogo, diz o que muda só no número, nunca ao montar. A `LiveRegion` é a região montada vazia, para o texto que chega depois. Com `status`, ela é o status da tela (`role="status"`), um por tela: o resultado de uma ação que fica à vista no lugar dela, como a cópia restaurada na galeria |
 
 ### Navegação
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `TopBar` | `.topbar` | <ul><li>Fixa: a marca ou "←", o título (o h1 da tela, que corta com reticências) e as ações de ícone.</li><li>Soma a área segura de cima e dos lados.</li></ul> |
+| `TopBar` | `.topbar` | <ul><li>Fixa: a marca ou "←", o título (o h1 da tela, que corta com reticências) e as ações de ícone.</li><li>O que vem embaixo da barra (`below`: os vitais do jogo) fica na mesma faixa presa.</li><li>Soma a área segura de cima e dos lados.</li></ul> |
 | `Tabs` e `TabPanel` | `.tabs` | <ul><li>Embaixo no celular, na lateral no computador (`placement`: `bottom`, `top` ou `side`); a tela escolhe o lugar.</li><li>Tabindex móvel, as setas do sentido da barra (dando a volta), Home/End e deslizar o dedo (`tabNav.ts`, `tabSwipe.ts`), este sem dar a volta.</li><li>A aba aberta tem o dourado e um filete: a cor sozinha não basta.</li></ul> |
 | `Disclosure`, `HelpButton` e `useDisclosure` | — | <ul><li>Usa `aria-expanded`. É o "ver mais" (`Disclosure`, com o texto logo embaixo e o rótulo que não muda) e o "?" (`HelpButton`).</li><li>Quando o botão e o texto ficam longe, o `useDisclosure` liga os dois. O texto fechado fica na página, escondido.</li></ul> |
 
@@ -740,13 +741,15 @@ O voltar (o Esc e o do Android) vai aos personagens.
 ### Jogo
 
 - **O topo** tem:
-  - "←", o nome (`heading`), "Desfazer" e "⋯";
-  - os vitais: o PV em `display`, a barra, "−" e "+";
-  - os blocos de número;
-  - os chips de efeito, condição e concentração.
+  - "←", o nome (`title-bar`), "Desfazer" e "⋯" (as notas da sessão e as configurações do jogo, cada uma numa folha);
+  - os vitais: o PV em `display`, a barra, "−" e "+" (`VitalMeter`);
+  - os blocos de número: CA, deslocamento, iniciativa e Percepção passiva, tocáveis;
+  - os chips: a inspiração, a concentração, os efeitos ligados, a exaustão, as condições e o Descanso, com os Dados de Vida. O toque leva à seção deles na aba Estado.
 
-  Ao rolar, ele encolhe para uma linha: o PV, a barra, a CA e os chips.
-- **As abas,** embaixo, cada uma com ícone e rótulo: Ações, Testes, Magia (só para quem conjura), Estado e Regras.
+  Rolada a página além dos números, ele encolhe: os números somem, a CA vai para os chips e o PV diminui. Volta perto do começo da página, e não encolhe com o foco num dos números.
+- **O "−" e o "+"** abrem a folha de PV já no Dano ou na Cura, com o foco no campo: o número e o "Aplicar", que fecha a folha e devolve o foco ao botão. Os PV temporários, o PV máximo e o tipo do dano ficam dentro dela.
+- **A 0 PV,** os testes contra a morte abrem o conteúdo, e o "−" e o "+" continuam no topo. Morto, eles saem: só o "Fui revivido" vale.
+- **As abas,** embaixo, cada uma com ícone e rótulo: Ações, Testes, Magia (só para quem conjura), Estado e Regras. O jogo abre em Ações, e reabrir volta à última aba aberta no aparelho.
 - **Cada jogada é uma linha** (`RollLine`) com a estrela dos favoritos, de 44 px, dourada quando marcada. A condição que muda a jogada aparece na linha dela.
 - **O turno** tem quatro casas que se riscam ao usar (Ação, Bônus, Movimento, Reação) e "Novo turno".
 - **Regras é uma aba,** com a busca no topo. As Notas vão para o "⋯".

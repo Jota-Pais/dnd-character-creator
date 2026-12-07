@@ -1,5 +1,7 @@
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
+import { spellFavoriteId } from '@rpg/rules/systems/dnd5e/utils/favorites'
+import { getSheetInventory } from '@rpg/rules/systems/dnd5e/utils/inventoryPlay'
 import { ABILITY_LABELS, formatMeters } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { getCharacterFeats, getSheetClassFeatures } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
@@ -14,32 +16,10 @@ import { getKnownSpells, getOtherSpellcastings, subclassSpellcastingKey } from '
 import { NO_SESSION, type SheetSession } from '@rpg/rules/systems/dnd5e/types/session'
 import { FEAT_SPELL_USAGE } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { ordinal } from '../playFormat'
-
-/**
- * O que a folha de uma linha mostra: a magia inteira (tempo, alcance, componentes, duração e o
- * texto) ou o texto de uma característica, traço ou talento, com a escolha feita nele.
- * `chosenLabel` é o rótulo da escolha, como na Revisão e no PDF ("Tipo de dano" na Afinidade
- * Elemental); null = "Escolha". `notes` da magia: o que proíbe conjurá-la numa situação (em fúria).
- * `casterKey` da magia: a conjuração de onde ela vem ('class:wizard', 'feat:<talento>'), a do
- * ataque e da CD no guia dela (`getSpellGuide`); null fora dela (raça, subclasse, inatas).
- * `castLevel`: o nível em que a fonte a conjura, quando ela fixa um (a repreensão infernal do
- * tiefling, "como uma magia de 2° nível", p. 43), que o guia usa no lugar do nível da magia.
- */
-export type RuleDetail =
-  | { kind: 'spell'; spell: Spell; source: string | null; notes: string[]; casterKey: string | null; castLevel?: number }
-  | { kind: 'text'; kicker: string | null; text: string; chosen: string | null; chosenLabel: string | null }
-
-/** Uma linha tocável: o nome, uma pista curta ao lado e a regra completa na folha. */
-export type RuleEntry = { key: string; name: string; meta: string | null; detail: RuleDetail }
-
-/** Linhas sob um subtítulo ("Truques", "1º nível", "Manobras"); `title` null = sem subtítulo. */
-export type RuleGroup = { title: string | null; entries: RuleEntry[] }
-
-/** Um bloco por classe (ou pelo talento, pela raça); `label` null quando não há o que distinguir. */
-export type RuleBlock = { label: string | null; groups: RuleGroup[] }
-
-/** `notes`: linhas que valem para a seção inteira (nas Magias, a restrição da Fúria). */
-export type RuleSection = { id: 'spells' | 'class' | 'race' | 'feats'; title: string; notes?: string[]; blocks: RuleBlock[] }
+import { combatActionsSection, conditionsSection, flatSection, restSection } from './generalRules'
+import { itemsSection } from './itemRules'
+import { ruleExcerpt } from './ruleExcerpt'
+import type { RuleBlock, RuleEntry, RuleFact, RuleGroup, RuleSection } from './ruleTypes'
 
 const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name, 'pt-BR')
 
@@ -54,26 +34,55 @@ export function describeSpellDuration(spell: Spell): string {
   return spell.concentration ? `Concentração, ${spell.duration}` : spell.duration
 }
 
-/** Pista ao lado do nome: o tempo de conjuração (sem a condição da reação) e as marcas. */
-function spellMeta(spell: Spell, extra: string | null): string {
+/** O que se lê antes de conjurar, no topo da folha da magia: o tempo, o alcance, os componentes e a duração. */
+export function describeSpellRows(spell: Spell): RuleFact[] {
   return [
-    spell.castingTime.split(',')[0],
-    spell.concentration ? 'concentração' : null,
-    spell.ritual ? 'ritual' : null,
-    extra,
-  ].filter(Boolean).join(' · ')
+    { label: 'Tempo de conjuração', value: spell.castingTime },
+    { label: 'Alcance', value: spell.range },
+    { label: 'Componentes', value: spell.components },
+    { label: 'Duração', value: describeSpellDuration(spell) },
+  ]
 }
 
-/** `metaExtra`: a pista ao lado do nome, quando difere da origem que a folha mostra. */
+/** A linha de baixo da magia: as marcas e a origem ("concentração · ritual · Pacto da Corrente"). */
+function spellLine(spell: Spell, extra: string | null): string | null {
+  const marks = [spell.concentration ? 'concentração' : null, spell.ritual ? 'ritual' : null, extra].filter(Boolean)
+  return marks.length > 0 ? marks.join(' · ') : null
+}
+
+/**
+ * A magia na lista: o tempo de conjuração ao lado do nome (sem a condição da reação, que a folha
+ * diz) e, embaixo, as marcas e a origem. `metaExtra`: a origem da linha, quando difere da que a
+ * folha mostra. A estrela é a da magia no grimório (`spellFavoriteId`, pela conjuração dela).
+ */
 function spellEntry(
   key: string, spell: Spell, source: string | null, notes: string[], casterKey: string | null, metaExtra = source, castLevel?: number,
 ): RuleEntry {
   return {
     key,
     name: spell.name,
-    meta: spellMeta(spell, metaExtra),
+    meta: spell.castingTime.split(',')[0],
+    line: spellLine(spell, metaExtra),
     detail: { kind: 'spell', spell, source, notes, casterKey, ...(castLevel ? { castLevel } : {}) },
+    ...(casterKey ? { favoriteId: spellFavoriteId(casterKey, spell.id) } : {}),
   }
+}
+
+/** A escolha feita numa característica, com o rótulo da Revisão e do PDF ("Escolha" sem ele). */
+function choiceFacts(chosen: string | null | undefined, label: string | null | undefined): RuleFact[] {
+  return chosen ? [{ label: label ?? 'Escolha', value: chosen }] : []
+}
+
+/** A linha de baixo de uma característica: a escolha feita nela ou, sem escolha, a primeira frase. */
+function featureLine(facts: RuleFact[], text: string): string | null {
+  return facts.length > 0 ? facts.map(f => `${f.label}: ${f.value}`).join(' · ') : ruleExcerpt(text)
+}
+
+/** Uma característica, um traço ou um talento: o texto, com a escolha feita nele. */
+function textEntry(
+  key: string, name: string, meta: string | null, kicker: string, text: string, facts: RuleFact[] = [],
+): RuleEntry {
+  return { key, name, meta, line: featureLine(facts, text), detail: { kind: 'text', kicker, text, facts } }
 }
 
 /** Agrupa por nível de magia, truques primeiro, alfabético dentro de cada nível. */
@@ -146,7 +155,26 @@ function spellSection(draft: CharacterDraft, session: SheetSession): RuleSection
   }
 
   const filled = blocks.filter(b => b.groups.length > 0)
-  return filled.length > 0 ? { id: 'spells', title: 'Magias', notes, blocks: filled } : null
+  return filled.length > 0 ? { id: 'spells', title: 'Magias', notes, blocks: nameRepeatedStars(filled) } : null
+}
+
+/**
+ * A mesma magia em duas conjurações (o Escudo Arcano do mago e o do Iniciado em Magia) tem uma
+ * estrela em cada bloco, cada uma com o seu favorito: a do bloco com rótulo leva o rótulo no nome,
+ * como o "Conjurar" do grimório (`castButtonLabel`), para as duas não se chamarem igual.
+ */
+function nameRepeatedStars(blocks: RuleBlock[]): RuleBlock[] {
+  const count = new Map<string, number>()
+  for (const entry of blocks.flatMap(b => b.groups.flatMap(g => g.entries))) count.set(entry.name, (count.get(entry.name) ?? 0) + 1)
+  return blocks.map(block => ({
+    ...block,
+    groups: block.groups.map(group => ({
+      ...group,
+      entries: group.entries.map(entry => (block.label && entry.favoriteId && (count.get(entry.name) ?? 0) > 1
+        ? { ...entry, favoriteName: `${entry.name} — ${block.label}` }
+        : entry)),
+    })),
+  }))
 }
 
 /**
@@ -167,42 +195,24 @@ function classSection(draft: CharacterDraft): RuleSection | null {
     if (features.length > 0) {
       groups.push({
         title: null,
-        entries: features.map((f, i) => ({
-          key: `${entry.classId}:feature:${i}`,
-          name: f.name,
-          meta: `${ordinal(f.level)} nível`,
-          detail: {
-            kind: 'text',
-            kicker: `${cls.name} · ${ordinal(f.level)} nível`,
-            text: f.description,
-            chosen: f.chosen,
-            chosenLabel: f.chosenLabel ?? null,
-          },
-        })),
+        entries: features.map((f, i) => textEntry(
+          `${entry.classId}:feature:${i}`, f.name, `${ordinal(f.level)} nível`, `${cls.name} · ${ordinal(f.level)} nível`,
+          f.description, choiceFacts(f.chosen, f.chosenLabel),
+        )),
       })
     }
     const style = styles.find(s => s.classId === entry.classId)?.style
     if (style) {
       groups.push({
         title: 'Estilo de Luta',
-        entries: [{
-          key: `${entry.classId}:style`,
-          name: style.name,
-          meta: null,
-          detail: { kind: 'text', kicker: `${cls.name} · Estilo de Luta`, text: style.description, chosen: null, chosenLabel: null },
-        }],
+        entries: [textEntry(`${entry.classId}:style`, style.name, null, `${cls.name} · Estilo de Luta`, style.description)],
       })
     }
     for (const { slot, picks } of progression.find(b => b.entry.classId === entry.classId)?.slots ?? []) {
       groups.push({
         // Slot cumulativo se repete por nível (Invocações do 2º e do 5º): o nível distingue, como na Revisão.
         title: slot.cumulative ? `${slot.label} (${ordinal(slot.level)} nível)` : slot.label,
-        entries: picks.map(p => ({
-          key: `${entry.classId}:${slot.id}:${p.id}`,
-          name: p.name,
-          meta: null,
-          detail: { kind: 'text', kicker: `${cls.name} · ${slot.label}`, text: p.text, chosen: null, chosenLabel: null },
-        })),
+        entries: picks.map(p => textEntry(`${entry.classId}:${slot.id}:${p.id}`, p.name, null, `${cls.name} · ${slot.label}`, p.text)),
       })
     }
     return groups.length > 0 ? [{ label: isMc ? `${cls.name} ${ordinal(entry.level)}` : null, groups }] : []
@@ -219,27 +229,16 @@ function raceSection(draft: CharacterDraft): RuleSection | null {
   const race = draft.race ? getRace(draft.race) : undefined
   if (!race) return null
   const subrace = draft.subrace ? getSubrace(race, draft.subrace) : undefined
-  const raceName = subrace?.name ?? race.name
-  const kicker = `Traço · ${raceName}`
+  const kicker = `Traço · ${subrace?.name ?? race.name}`
   const darkvision = getEffectiveDarkvision(race, subrace ?? null)
   const entries: RuleEntry[] = [
     ...(darkvision > 0
-      ? [{
-        key: 'race:darkvision',
-        name: 'Visão no Escuro',
-        meta: formatMeters(darkvision),
-        detail: { kind: 'text' as const, kicker, text: describeDarkvision(darkvision), chosen: null, chosenLabel: null },
-      }]
+      ? [textEntry('race:darkvision', 'Visão no Escuro', formatMeters(darkvision), kicker, describeDarkvision(darkvision))]
       : []),
-    ...getEffectiveTraitsWithChoices(race, subrace ?? null, draft.raceChoices).map(({ trait, chosen }, i) => ({
-      key: `race:${i}:${trait.name}`,
-      name: trait.name,
-      meta: null,
-      detail: { kind: 'text' as const, kicker, text: trait.description, chosen, chosenLabel: null },
-    })),
+    ...getEffectiveTraitsWithChoices(race, subrace ?? null, draft.raceChoices).map(({ trait, chosen }, i) =>
+      textEntry(`race:${i}:${trait.name}`, trait.name, null, kicker, trait.description, choiceFacts(chosen, null))),
   ]
-  if (entries.length === 0) return null
-  return { id: 'race', title: 'Traços raciais', blocks: [{ label: null, groups: [{ title: null, entries }] }] }
+  return entries.length > 0 ? flatSection('race', 'Traços raciais', entries) : null
 }
 
 /**
@@ -249,30 +248,34 @@ function raceSection(draft: CharacterDraft): RuleSection | null {
 function featSection(draft: CharacterDraft): RuleSection | null {
   const feats = getCharacterFeats(draft)
   if (feats.length === 0) return null
-  return {
-    id: 'feats',
-    title: 'Talentos',
-    blocks: [{
-      label: null,
-      groups: [{
-        title: null,
-        entries: feats.map(({ feat, origin, chosen, chosenLabel }) => ({
-          key: `feat:${feat.id}`,
-          name: feat.name,
-          meta: origin,
-          detail: { kind: 'text', kicker: `Talento · ${origin}`, text: feat.description, chosen: chosen ?? null, chosenLabel: chosenLabel ?? null },
-        })),
-      }],
-    }],
-  }
+  return flatSection('feats', 'Talentos', feats.map(({ feat, origin, chosen, chosenLabel }) =>
+    textEntry(`feat:${feat.id}`, feat.name, origin, `Talento · ${origin}`, feat.description, choiceFacts(chosen, chosenLabel))))
 }
 
 /**
- * A aba "Regras": o que o personagem sabe fazer, só para leitura, montado das mesmas funções que
- * a Revisão e a ficha imprimível usam — nenhuma lista é agregada aqui. Seções vazias ficam de fora.
+ * A aba "Regras", só para leitura e por tipo, como no protótipo: primeiro o que o personagem sabe
+ * fazer, montado das mesmas funções que a Revisão e a ficha imprimível usam — as magias, as
+ * características de classe, os traços raciais, os talentos e os itens que ele carrega —, e depois
+ * as regras de todo personagem: as ações em combate, as condições e o descanso. Nenhuma lista é
+ * agregada aqui, e seção vazia fica de fora.
+ *
  * A sessão (os efeitos ligados) só muda a restrição de conjuração das magias: em vigor ou não.
+ * `itemIds`: os itens que o personagem carrega agora, na ordem da bolsa (a aba passa os da bolsa do
+ * jogo); sem ele, os do inventário da ficha (`getSheetInventory`).
  */
-export function getRuleReference(draft: CharacterDraft, session: SheetSession = NO_SESSION): RuleSection[] {
-  return [spellSection(draft, session), classSection(draft), raceSection(draft), featSection(draft)]
-    .filter((s): s is RuleSection => s !== null)
+export function getRuleReference(
+  draft: CharacterDraft,
+  session: SheetSession = NO_SESSION,
+  itemIds: readonly string[] = getSheetInventory(draft).map(item => item.id),
+): RuleSection[] {
+  return [
+    spellSection(draft, session),
+    classSection(draft),
+    raceSection(draft),
+    featSection(draft),
+    itemsSection(draft, itemIds),
+    combatActionsSection(draft),
+    conditionsSection(),
+    restSection(),
+  ].filter((s): s is RuleSection => s !== null)
 }

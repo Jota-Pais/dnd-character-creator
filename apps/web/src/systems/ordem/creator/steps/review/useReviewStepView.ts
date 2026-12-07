@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { joinPt } from '@rpg/rules/core/utils/text'
+import { joinPt, lowerFirst } from '@rpg/rules/core/utils/text'
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import { getEffectivePeLimit } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getOrdemClass } from '@rpg/rules/systems/ordem/utils/classUtils'
@@ -75,8 +75,6 @@ const LONG_CHARS = 160
  */
 const BODY_STEPS: readonly CreatorStep[] = ['class', 'attributes', 'origin', 'progression', 'paranormal', 'equipment']
 const SANITY_STEPS: readonly CreatorStep[] = ['class', 'origin', 'progression']
-
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 function getPendingItems(all: readonly CreatorPending[]): PendingSummaryItem<CreatorStep>[] {
   return all.map(item => ({ step: item.step, stepName: CREATOR_STEP_LABELS[item.step], text: lowerFirst(item.text) }))

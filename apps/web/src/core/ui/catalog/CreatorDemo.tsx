@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { lowerFirst } from '@rpg/rules/core/utils/text'
 import { ChoiceGroup } from '../choice/ChoiceGroup'
 import { Callout } from '../content/Callout'
 import { Card } from '../content/Card'
@@ -54,8 +55,6 @@ const INTRO: Partial<Record<StepId, { title: string; lead: string }>> = {
   equipamento: { title: 'Equipamento', lead: 'O equipamento inicial da classe e do antecedente. Cada opção mostra o que dá.' },
   revisao: { title: 'Revisão', lead: 'Confira tudo. “Alterar” leva à etapa e volta para cá.' },
 }
-
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /**
  * Uma etapa do criador num celular que rola (DESIGN.md, Criador), de verdade: o topo com a lista de

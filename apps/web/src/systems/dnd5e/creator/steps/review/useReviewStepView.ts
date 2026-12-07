@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { lowerFirst } from '@rpg/rules/core/utils/text'
 import type { CharacterDraft, HpMethod } from '@rpg/rules/systems/dnd5e/types/character'
 import { calculateModifier, formatMeters, formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { formatArmorClassBreakdown } from '@rpg/rules/systems/dnd5e/utils/armorClassUtils'
@@ -79,8 +80,6 @@ export interface ReviewStepView {
 /** A seção longa vem fechada: mais de 3 linhas, ou mais de 160 letras. */
 const LONG_LINES = 3
 const LONG_CHARS = 160
-
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /**
  * A pendência da própria Revisão (o pré-requisito de multiclasse, p. 163) se resolve na Classe, onde

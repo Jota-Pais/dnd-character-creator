@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countLabel, joinPt, pluralize } from '../text'
+import { countLabel, joinPt, lowerFirst, pluralize } from '../text'
 
 describe('textUtils', () => {
   it('singular só com exatamente 1', () => {
@@ -24,5 +24,11 @@ describe('textUtils', () => {
     expect(joinPt(['Força'], 'ou')).toBe('Força')
     expect(joinPt(['Força', 'Destreza'], 'ou')).toBe('Força ou Destreza')
     expect(joinPt(['Força', 'Destreza', 'Constituição'], 'nem')).toBe('Força, Destreza nem Constituição')
+  })
+
+  it('a primeira letra em minúscula, para a frase entrar no meio de outra', () => {
+    expect(lowerFirst('Escolha a classe.')).toBe('escolha a classe.')
+    expect(lowerFirst('Ébano')).toBe('ébano')
+    expect(lowerFirst('')).toBe('')
   })
 })

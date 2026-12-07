@@ -1,3 +1,4 @@
+import { lowerFirst } from '@rpg/rules/core/utils/text'
 import type { StepListItem } from './StepList'
 
 /** Uma pendência do criador: a etapa onde se resolve e a tarefa, no infinitivo. */
@@ -75,8 +76,6 @@ export type CreatorView<Step extends string> = {
    */
   footerBack: Step | null
 }
-
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /**
  * A etapa guardada, entre as que aparecem. A de antes de uma troca de etapas chega pelo `toStep`; a

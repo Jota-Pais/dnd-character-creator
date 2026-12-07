@@ -18,3 +18,11 @@ export function joinPt(items: readonly string[], conjunction: 'e' | 'ou' | 'nem'
 export function countLabel(n: number, singular: string, plural: string): string {
   return `${n} ${pluralize(n, singular, plural)}`
 }
+
+/**
+ * A frase com a primeira letra em minúscula, para entrar no meio de outra: o motivo de pendência
+ * "Escolher a classe" vira "Falta: escolher a classe.".
+ */
+export function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1)
+}

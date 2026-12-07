@@ -44,17 +44,22 @@ export type PlayView = {
   run: (op: PlayOperation, options?: RunOptions) => PlayResult | null
 }
 
+/** A magia a conjurar: a conjuração do grimório (a chave da lista) e a magia. */
+export type SpellCastTarget = { casterKey: string; spellId: string }
+
 /**
  * Props de toda aba da tela de jogo: a visão inteira, mais o "abrir a receita" de uma jogada
  * (a folha `RollRecipeSheet`, com o "Rolar" quando os dados do app estão ligados). `crit` abre
  * uma jogada de dano já com os dados dobrados. `openSource` abre o "de onde vem" de um número que
  * não se rola (CA, CD de magia, Percepção passiva). `openTab` abre outra aba, com o foco nela
- * (o "Abrir a aba Magia" de Conjurar uma Magia).
+ * (o "Abrir a aba Magia" de Conjurar uma Magia). `openCast` abre a folha de conjurar
+ * (`SpellCastSheet`), que mora na casca: as abas Ações e Magia abrem a mesma.
  */
 export type PlayTabProps = PlayView & {
   openRecipe: (entry: RollGuideEntry, options?: { crit?: boolean }) => void
   openSource: (source: NumberSource) => void
   openTab: (id: PlayTabId, sectionId?: string) => void
+  openCast: (target: SpellCastTarget) => void
 }
 
 /** A visão da tela de jogo, ou null sem ficha aberta no playStore. */

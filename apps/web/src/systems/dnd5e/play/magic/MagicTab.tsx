@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import type { SpellbookEntry, SpellbookList, SpellbookStatus } from '@rpg/rules/systems/dnd5e/types/spellbook'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
 import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
@@ -12,10 +12,9 @@ import { getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { spellSaveDcSource } from '../recipe/numberSources'
 import { castButtonLabel, ordinal, rollButtonLabel } from '../playFormat'
 import { RollMarks } from '../recipe/RollMarks'
-import { SpellCastSheet, type SpellCastTarget } from './SpellCastSheet'
 import { SpellRecipe } from '../recipe/SpellRecipe'
 import { UsesTrack } from '../UsesTrack'
-import type { PlayTabProps } from '../usePlayView'
+import type { PlayTabProps, SpellCastTarget } from '../usePlayView'
 
 /** Como a magia está no grimório, ao lado do nome; o truque diz o nível de personagem, quando cresce. */
 const STATUS_LABEL: Record<SpellbookStatus, string | null> = {
@@ -147,7 +146,6 @@ function SpellbookSpells({ list, guides, view, onCast }: {
  */
 export function MagicTab(view: PlayTabProps) {
   const { draft, state, sheet, guide, run } = view
-  const [casting, setCasting] = useState<SpellCastTarget | null>(null)
   // O que rolar em cada magia, pelo guia que a tela já montou, por conjuração e magia.
   const spellGuides = useMemo(
     () => new Map(getCasterSpellGuides(draft, state, guide, sheet.spellbook)
@@ -224,7 +222,7 @@ export function MagicTab(view: PlayTabProps) {
                   <CastingNumbers sc={sc} view={view} />
                   {list?.note && <p className="mt-1.5 text-xs text-amber-200 leading-snug">{list.note}</p>}
                   {list && (
-                    <SpellbookSpells list={list} guides={spellGuides.get(list.key) ?? new Map()} view={view} onCast={setCasting} />
+                    <SpellbookSpells list={list} guides={spellGuides.get(list.key) ?? new Map()} view={view} onCast={view.openCast} />
                   )}
                 </li>
               ))}
@@ -244,8 +242,6 @@ export function MagicTab(view: PlayTabProps) {
           <p className="text-sm text-parchment-500 md:col-span-2">Sem magias nesta ficha.</p>
         )}
       </div>
-      {/* Fora do space-y: a folha é fixa, e a margem do irmão a deslocaria. */}
-      {casting && <SpellCastSheet view={view} target={casting} onClose={() => setCasting(null)} />}
     </>
   )
 }

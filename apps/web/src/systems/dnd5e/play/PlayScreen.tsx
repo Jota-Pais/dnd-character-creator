@@ -6,7 +6,7 @@ import { Tabs, TabPanel } from '../../../core/ui/navigation/Tabs'
 import { adjacentTab, tabId } from '../../../core/ui/navigation/tabNav'
 import { useTabSwipe } from '../../../core/ui/navigation/tabSwipe'
 import { PlaySettings } from './settings/PlaySettings'
-import { formatPlaySubtitle, usePlayView, type PlayTabProps } from './usePlayView'
+import { formatPlaySubtitle, usePlayView, type PlayTabProps, type SpellCastTarget } from './usePlayView'
 import { findRollGuideEntry, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { findSpellGuideEntry } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 import { DeathSaves } from './deathSaves/DeathSaves'
@@ -17,6 +17,7 @@ import { usePlayStore } from '../stores/playStore'
 import { RollRecipeSheet, type RecipeLink } from './recipe/RollRecipeSheet'
 import { VitalsBar } from './header/VitalsBar'
 import { NumberSourceSheet } from './recipe/NumberSourceSheet'
+import { SpellCastSheet } from './magic/SpellCastSheet'
 import type { NumberSource } from './recipe/numberSources'
 import { REST_SECTION_ID } from './status/StatusTab'
 import { ACTIVE_EFFECTS_SECTION_ID } from './status/ActiveEffectsSection'
@@ -71,6 +72,8 @@ export function PlayScreen() {
     setRecipe({ entry, crit: options?.crit ?? false })
   // O "de onde vem" aberto de um número que não se rola (CA, CD de magia, Percepção passiva).
   const [source, setSource] = useState<NumberSource | null>(null)
+  // A magia aberta na folha de conjurar (o "Conjurar" das abas Magia e Ações).
+  const [casting, setCasting] = useState<SpellCastTarget | null>(null)
   const stickyRef = useRef<HTMLDivElement>(null)
   const toastRef = useRef<NoticeStackHandle>(null)
 
@@ -182,7 +185,7 @@ export function PlayScreen() {
     )
   }
 
-  const tabProps: PlayTabProps = { ...view, openRecipe, openSource: setSource, openTab }
+  const tabProps: PlayTabProps = { ...view, openRecipe, openSource: setSource, openTab, openCast: setCasting }
   const current = PLAY_TABS.find(t => t.id === tab) ?? PLAY_TABS[0]
   const TabComponent = current.component
   // A aba aberta dá nome ao painel: sem rolar a tela, o Tab seguinte entra no conteúdo dela.
@@ -318,6 +321,7 @@ export function PlayScreen() {
         />
       )}
       {source && <NumberSourceSheet source={source} onClose={() => setSource(null)} />}
+      {casting && <SpellCastSheet view={tabProps} target={casting} onClose={() => setCasting(null)} />}
     </div>
   )
 }

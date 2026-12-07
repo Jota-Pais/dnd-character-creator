@@ -11,10 +11,7 @@ import { Sheet } from '../../../../core/ui/layers/Sheet'
 import { ordinal } from '../playFormat'
 import { describeSpellDuration, describeSpellKind } from '../rules/ruleReference'
 import { SpellRecipe } from '../recipe/SpellRecipe'
-import type { PlayTabProps } from '../usePlayView'
-
-/** A magia a conjurar: a conjuração do grimório (a chave da lista) e a magia. */
-export type SpellCastTarget = { casterKey: string; spellId: string }
+import type { PlayTabProps, SpellCastTarget } from '../usePlayView'
 
 const optionKey = (o: SpellCastOption) => `${o.pay}:${o.castLevel}`
 
@@ -92,7 +89,8 @@ function AmountField({ id, label, value, onChange }: { id: string; label: string
 
 /**
  * A folha de conjurar uma magia do grimório (Fase 2, onda `grimorio`), aberta pelo "Conjurar" da aba
- * Magia e das magias de ação bônus e de reação da aba Ações. Mostra:
+ * Magia e das magias de ação bônus e de reação da aba Ações (pelo `openCast`: a casca a monta).
+ * Mostra:
  * - os jeitos de pagar (`getSpellCastOptions`): o espaço de cada nível com o que resta, o de Pacto, o
  *   uso do talento e "Como ritual (+10 min)" — só para quem pode —, com o ganho do nível escolhido
  *   pelo guia da magia, ou, sem o dano estruturado dela ainda, pelo texto de "Em níveis superiores";

@@ -12,7 +12,6 @@ import { BAG_SECTION_ID } from '../status/BagSection'
 import { ChangeAnnouncer } from '../../../../core/ui/layers/ChangeAnnouncer'
 import { castButtonLabel, rollButtonLabel } from '../playFormat'
 import { RollMarks } from '../recipe/RollMarks'
-import { SpellCastSheet, type SpellCastTarget } from '../magic/SpellCastSheet'
 import { TurnChecklist } from './TurnChecklist'
 import type { PlayTabProps } from '../usePlayView'
 
@@ -213,7 +212,6 @@ function SpellItem({ spell, sheet, onCast }: { spell: TurnSpell; sheet: PlayShee
 export function ActionsTab(view: PlayTabProps) {
   const { state, sheet } = view
   const titles = useRef<Partial<Record<ActionGroup, HTMLHeadingElement | null>>>({})
-  const [casting, setCasting] = useState<SpellCastTarget | null>(null)
   const actions = getTurnActions(state, sheet)
   const spells = getTurnSpells(state, sheet)
   const parts = actions.filter(a => a.partOf === 'attack')
@@ -268,7 +266,7 @@ export function ActionsTab(view: PlayTabProps) {
                     </ActionItem>
                   ))}
                   {groupSpells.map(spell => (
-                    <SpellItem key={`${spell.casterKey}:${spell.spellId}`} spell={spell} sheet={sheet} onCast={() => setCasting({ casterKey: spell.casterKey, spellId: spell.spellId })} />
+                    <SpellItem key={`${spell.casterKey}:${spell.spellId}`} spell={spell} sheet={sheet} onCast={() => view.openCast({ casterKey: spell.casterKey, spellId: spell.spellId })} />
                   ))}
                 </ul>
               )}
@@ -276,8 +274,6 @@ export function ActionsTab(view: PlayTabProps) {
           )
         })}
       </div>
-      {/* Fora do space-y: a folha é fixa, e a margem do irmão a deslocaria. */}
-      {casting && <SpellCastSheet view={view} target={casting} onClose={() => setCasting(null)} />}
     </>
   )
 }

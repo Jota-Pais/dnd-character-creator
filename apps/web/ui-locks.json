@@ -5,6 +5,7 @@
     "app",
     "systems/dnd5e/creator",
     "systems/dnd5e/presentation",
+    "systems/dnd5e/play/gear",
     "systems/dnd5e/play/rest",
     "systems/dnd5e/play/resources",
     "systems/ordem/creator",

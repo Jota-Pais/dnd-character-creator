@@ -10,6 +10,10 @@ import {
 } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { describeUnproficientArmorRules } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { describeSpeedBonuses, formatSheetArmorSummary } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
+import { Button } from '../../../../core/ui/actions/Button'
+import { Badge } from '../../../../core/ui/content/Badge'
+import { Callout } from '../../../../core/ui/content/Callout'
+import { Note } from '../../../../core/ui/content/Note'
 import { ChangeAnnouncer } from '../../../../core/ui/layers/ChangeAnnouncer'
 import type { PlayTabProps } from '../usePlayView'
 
@@ -31,33 +35,29 @@ function ArmorRow({ armor, worn, view }: { armor: CarriedArmor; worn: boolean; v
     ? (worn ? 'Tirar o escudo' : 'Vestir o escudo')
     : `${worn ? 'Tirar' : 'Vestir'} ${armor.name}`
   const time = worn ? ARMOR_TIME[armor.category].doff : ARMOR_TIME[armor.category].don
-  // O mesmo botão troca o rótulo ("Vestir" ↔ "Tirar"): o foco fica nele, e recusado também.
+  // O mesmo botão troca o rótulo, de "Vestir" para "Tirar" e de volta: o foco fica nele, e recusado também.
   function toggle() {
     view.run((st, sh) => (shield
       ? (worn ? doffShield(st, sh) : donShield(st, sh))
       : (worn ? doffArmor(st, sh) : donArmor(st, sh, armor.id))))
   }
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1" data-testid={`worn-${armor.id}`}>
-      <span className="min-w-0">
-        <span className="block text-sm text-parchment-100">
-          {armor.name}
-          {worn && <span className="text-emerald-300"> · vestid{shield ? 'o' : 'a'}</span>}
-        </span>
-        <span className="block text-[11px] text-parchment-500 leading-snug">
-          {CATEGORY_LABEL[armor.category]}{item ? ` · ${formatSheetArmorSummary(view.draft, item)}` : ''}
-          {!armor.proficient && <span className="text-amber-300"> · sem proficiência</span>}
-        </span>
-      </span>
-      <span className="flex items-center gap-2">
-        <span className="text-[11px] text-parchment-500">{time}</span>
-        <button
-          onClick={toggle}
-          className="min-h-10 rounded-lg border border-parchment-700 px-3 text-sm text-parchment-200 hover:border-gold-600"
-        >
-          {label}
-        </button>
-      </span>
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0" data-testid={`worn-${armor.id}`}>
+      <div className="grid min-w-0 gap-1">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-ink">
+          <span className="font-semibold">{armor.name}</span>
+          {worn && <Badge tone="success">vestid{shield ? 'o' : 'a'}</Badge>}
+          {!armor.proficient && <Badge tone="warning">sem proficiência</Badge>}
+        </p>
+        <p className="text-small text-ink-muted">
+          {CATEGORY_LABEL[armor.category]}
+          {item ? ` · ${formatSheetArmorSummary(view.draft, item)}` : ''}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="text-meta text-ink-faint">{time}</span>
+        <Button onClick={toggle}>{label}</Button>
+      </div>
     </li>
   )
 }
@@ -93,39 +93,34 @@ export function WornEquipmentSection({ titleRef, ...view }: PlayTabProps & { tit
   }
 
   return (
-    <div className="space-y-2">
-      {/* Primeiro filho: no fim, o space-y daria margem a ele. A CA nova sai no número, sem aviso. */}
+    <div className="grid gap-3">
+      {/* A CA nova sai no número, sem aviso: a troca é anunciada aqui. */}
       <ChangeAnnouncer text={announced.text} />
-      <p className="text-sm text-parchment-200 leading-snug" data-testid="worn-ac">
-        <span className="font-fantasy text-parchment-100">CA {armorClass.value}</span>
-        {armorClass.value !== baseArmorClass.value && <span className="text-amber-300"> (era {baseArmorClass.value})</span>}
-        <span className="text-parchment-500"> = {formatArmorClassBreakdown(armorClass)}</span>
+      <p className="text-body text-ink-muted" data-testid="worn-ac">
+        <span className="font-semibold text-ink tabular-nums">CA {armorClass.value}</span>
+        {armorClass.value !== baseArmorClass.value && ` (era ${baseArmorClass.value})`}
+        {` = ${formatArmorClassBreakdown(armorClass)}`}
       </p>
-      <ul className="space-y-2">
+      <ul className="divide-y divide-line">
         {bodies.map(a => <ArmorRow key={a.id} armor={a} worn={worn.bodyArmorId === a.id} view={view} />)}
         {shield && <ArmorRow key={shield.id} armor={shield} worn={worn.shield} view={view} />}
       </ul>
       {sheet.unproficientArmor.length > 0 && (
-        <p className="text-xs text-red-200 leading-snug">{describeUnproficientArmorRules(sheet.unproficientArmor)}</p>
+        <Callout title="Sem proficiência." text={describeUnproficientArmorRules(sheet.unproficientArmor)} />
       )}
-      {armorClass.stealthDisadvantage && (
-        <p className="text-xs text-amber-200 leading-snug">{armorClass.components[0]?.label}: desvantagem em Furtividade.</p>
-      )}
-      {speedLines.map(line => <p key={line} className="text-xs text-parchment-300 leading-snug">{line}</p>)}
+      {armorClass.stealthDisadvantage && <Note>{armorClass.components[0]?.label}: desvantagem em Furtividade.</Note>}
+      {speedLines.map(line => (
+        <p key={line} className="text-small text-ink-muted">
+          {line}
+        </p>
+      ))}
       {changed && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <button
-            onClick={reset}
-            className="min-h-10 rounded-lg border border-parchment-700 px-3 text-sm text-parchment-300 hover:border-parchment-500"
-          >
-            Voltar ao da ficha
-          </button>
-          <span className="text-[11px] text-parchment-500 leading-snug">Na ficha: {describeArmorSetup(sheet.equippedArmor)}.</span>
+          <Button onClick={reset}>Voltar ao da ficha</Button>
+          <span className="text-small text-ink-muted">Na ficha: {describeArmorSetup(sheet.equippedArmor)}.</span>
         </div>
       )}
-      <p className="text-[11px] text-parchment-600 leading-snug">
-        O app não conta o tempo de vestir. Armadura nova entra pelo criador.
-      </p>
+      <p className="text-meta text-ink-faint">O app não conta o tempo de vestir. Armadura nova entra pelo criador.</p>
     </div>
   )
 }

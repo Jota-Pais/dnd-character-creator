@@ -58,12 +58,16 @@ export function ProgressionStep({ help, pending }: StepBodyProps) {
 
   const readTrilha = (trilhaId: string, firstOnly = false) => actions.read(trilhaReading(trilhaId, firstOnly))
   const toSkills = () => goToStep('skills')
+  // Uma lista por vez: com a trilha ou um poder por fazer, os outros espaços que faltam esperam
+  // fechados, e cada um se abre quando chega a vez dele.
+  const queued = (key: string) => view.firstPending !== null && view.firstPending !== key
   const slot = (part: PowerSlotView) => (
     <PowerSlot
       key={part.key}
       view={part}
       classLabel={view.className}
       pendingTarget={target === part.key}
+      queued={queued(part.key)}
       onPick={(powerId, then) => actions.pickPower(part.slot ?? 0, powerId, then)}
       onElement={value => actions.pickParam(part.key, value)}
       onRead={actions.read}
@@ -98,6 +102,7 @@ export function ProgressionStep({ help, pending }: StepBodyProps) {
                 view={view.versatility}
                 classLabel={view.className}
                 pendingTarget={target === 'versatility'}
+                queued={queued('versatility')}
                 onPickPower={(powerId, then) => actions.pickVersatility({ kind: 'power', powerId }, then)}
                 onPickTrilha={(trilhaId, then) => actions.pickVersatility({ kind: 'trilha', trilhaId }, then)}
                 onElement={value => actions.pickParam('versatility', value)}

@@ -49,6 +49,22 @@ describe('a etapa Rituais', () => {
     expect(within(panelOf(slotButton(2))).getAllByText('Já conhecido: Ritual 1 do Ocultista.').length).toBeGreaterThan(0)
   })
 
+  it('a lista abre uma por vez: os espaços vazios depois do primeiro esperam fechados e abrem na vez deles', async () => {
+    open(occultist())
+    expect(slotButton(1)).toHaveAttribute('aria-expanded', 'true')
+    for (const n of [2, 3]) {
+      expect(slotButton(n)).toHaveAttribute('aria-expanded', 'false')
+      expect(slotButton(n)).toHaveTextContent('escolha 1')
+    }
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
+
+    await userEvent.click(within(panelOf(slotButton(1))).getByRole('radio', { name: name(ritualOfCircle(1)) }))
+    expect(slotButton(1)).toHaveAttribute('aria-expanded', 'false')
+    expect(slotButton(2)).toHaveAttribute('aria-expanded', 'true')
+    expect(slotButton(3)).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
+  })
+
   it('o Amaldiçoar Arma pede o elemento: as pílulas entram com o foco, e o elemento fecha o espaço', async () => {
     open(occultist())
     await userEvent.click(within(panelOf(slotButton(1))).getByRole('radio', { name: 'Amaldiçoar Arma' }))

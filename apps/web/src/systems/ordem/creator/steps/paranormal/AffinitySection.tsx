@@ -7,6 +7,8 @@ export interface AffinitySectionProps {
   view: AffinityView
   /** O elemento de afinidade é o primeiro item que falta da etapa. */
   pendingTarget: boolean
+  /** Outro item que falta vem antes: a afinidade espera a vez, fechada (uma escolha aberta por vez). */
+  queued: boolean
   onPick: (value: string) => void
 }
 
@@ -14,7 +16,7 @@ export interface AffinitySectionProps {
  * A afinidade do NEX 50%, numa seção que abre e fecha, entre os poderes, onde o NEX a põe: o estado
  * (conexão ou afinidade, e com que Transcender ela veio) e os quatro elementos, com o ícone e o nome.
  */
-export function AffinitySection({ view, pendingTarget, onPick }: AffinitySectionProps) {
+export function AffinitySection({ view, pendingTarget, queued, onPick }: AffinitySectionProps) {
   return (
     <CollapsibleChoice
       title="Afinidade"
@@ -25,6 +27,7 @@ export function AffinitySection({ view, pendingTarget, onPick }: AffinitySection
       summary={view.summary}
       pendingTarget={pendingTarget}
       pendingInside
+      queued={queued}
     >
       <div className="grid gap-4">
         <p className="font-sans text-small text-ink-muted">{view.state}</p>

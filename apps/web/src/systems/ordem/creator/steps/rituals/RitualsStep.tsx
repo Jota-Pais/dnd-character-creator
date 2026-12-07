@@ -56,9 +56,13 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
     apply(chooseElement(draft(), slot.target, element))
   }
 
+  // Uma lista por vez: com um espaço por fazer, os outros que faltam esperam fechados, e cada um se abre
+  // quando chega a vez dele (o Ocultista do NEX 55% tem onze espaços, cada um com a lista inteira).
+  const waiting = view.firstPending !== null
   const slotProps = (slot: RitualSlotView) => ({
     slot,
     pendingTarget: slot.key === target,
+    queued: waiting && slot.key !== view.firstPending,
     onPick: pick,
     onElement: pickElement,
     onRead: read,
@@ -112,7 +116,9 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
           </div>
         </StepSection>
       ))}
-      {view.favorite && <FavoriteRitual favorite={view.favorite} onRead={read} onPick={ritualId => apply(chooseFavorite(ritualId))} />}
+      {view.favorite && (
+        <FavoriteRitual favorite={view.favorite} queued={waiting} onRead={read} onPick={ritualId => apply(chooseFavorite(ritualId))} />
+      )}
       {reading && <RitualSheet ritualId={reading.ritualId} element={reading.element} onClose={() => setReading(null)} />}
       <ChangeDialog asking={asking} />
     </div>

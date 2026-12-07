@@ -92,6 +92,18 @@ describe('a etapa Trilha e poderes', () => {
     expect(back).toHaveFocus()
   })
 
+  it('uma lista por vez: com a trilha por escolher, o espaço de poder espera fechado e abre depois dela', async () => {
+    open({ ...completeDraft({ class: 'combatant', nex: 15 }), trilha: null, powerChoices: [] })
+    expect(screen.getByRole('radiogroup', { name: 'Trilhas' })).toBeInTheDocument()
+    expect(section('NEX 15% Poder de Combatente')).toHaveAttribute('aria-expanded', 'false')
+    expect(section('NEX 15% Poder de Combatente')).toHaveAccessibleName('NEX 15% Poder de Combatente escolha 1')
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Guerreiro' }))
+    expect(draft().trilha).toBe('warrior')
+    expect(section('NEX 15% Poder de Combatente')).toHaveAttribute('aria-expanded', 'true')
+    expect(within(panel('NEX 15% Poder de Combatente')).getByRole('radio', { name: 'Incansável' })).toBeVisible()
+  })
+
   it('o "Ler" abre o texto inteiro da trilha numa folha, sem sair da etapa', async () => {
     open({ ...completeDraft({ class: 'combatant', nex: 35 }), trilha: null })
     await userEvent.click(screen.getByRole('button', { name: 'Ler Guerreiro' }))

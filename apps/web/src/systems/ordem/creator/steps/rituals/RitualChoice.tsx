@@ -109,6 +109,8 @@ export interface RitualChoiceProps {
   slot: RitualSlotView
   /** O espaço é o primeiro do que falta na etapa. */
   pendingTarget: boolean
+  /** Outro espaço que falta vem antes: este espera a vez, fechado (a lista abre uma por vez). */
+  queued: boolean
   onPick: (slot: RitualSlotView, ritualId: string) => void
   onElement: (slot: RitualSlotView, element: OrdemElement) => void
   onRead: ReadRitual
@@ -121,7 +123,7 @@ export interface RitualChoiceProps {
  * escolhido. No ritual de mais de um elemento, a escolha do elemento vem em cima da lista: é ela que
  * falta, e o "Resolver agora" cai nela.
  */
-export function RitualChoice({ slot, pendingTarget, onPick, onElement, onRead, focusElement }: RitualChoiceProps) {
+export function RitualChoice({ slot, pendingTarget, queued, onPick, onElement, onRead, focusElement }: RitualChoiceProps) {
   return (
     <CollapsibleChoice
       title={slot.title}
@@ -131,6 +133,7 @@ export function RitualChoice({ slot, pendingTarget, onPick, onElement, onRead, f
       needsChange={slot.needsChange}
       summary={slot.summary}
       pendingTarget={pendingTarget}
+      queued={queued}
     >
       <div className="grid gap-4">
         {slot.element && <ElementChoice choice={slot.element} onPick={element => onElement(slot, element)} autoFocus={focusElement} />}

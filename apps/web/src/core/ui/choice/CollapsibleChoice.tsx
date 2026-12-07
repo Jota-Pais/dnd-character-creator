@@ -31,6 +31,12 @@ export interface CollapsibleChoiceProps {
    * botão, como sempre.
    */
   pendingInside?: boolean
+  /**
+   * Falta, mas espera a vez: outra escolha da etapa vem antes. A etapa de um catálogo por espaço (os
+   * rituais, os poderes) abre uma lista por vez: a que espera começa fechada, com o estado no botão, e
+   * se abre quando deixa de esperar, se ainda faltar. O toque no botão a abre antes da vez.
+   */
+  queued?: boolean
   /** O grupo de escolha, sem título à vista (`label`): o título é o do botão. */
   children: ReactNode
   className?: string
@@ -38,10 +44,10 @@ export interface CollapsibleChoiceProps {
 
 /**
  * A escolha numa seção que abre e fecha (DESIGN.md, Escolha): as escolhas por nível do criador
- * ("3º nível · Arquétipo Marcial"), com o estado e o escolhido no botão. A que falta começa aberta, e a
- * feita, fechada. Completar a escolha, ou trocar a marcada de uma já completa, fecha a seção, e o foco
- * vai ao botão dela, porque a opção tocada sumiu; a que deixa de estar completa se abre. O resto é do
- * toque no botão.
+ * ("3º nível · Arquétipo Marcial"), com o estado e o escolhido no botão. A que falta começa aberta (ou
+ * fechada, se espera a vez: `queued`), e a feita, fechada. Completar a escolha, ou trocar a marcada de
+ * uma já completa, fecha a seção, e o foco vai ao botão dela, porque a opção tocada sumiu; a que deixa
+ * de estar completa se abre, e a que falta, quando chega a vez dela. O resto é do toque no botão.
  */
 export function CollapsibleChoice({
   title,
@@ -52,6 +58,7 @@ export function CollapsibleChoice({
   headingLevel = 3,
   pendingTarget = false,
   pendingInside = false,
+  queued = false,
   children,
   className,
 }: CollapsibleChoiceProps) {
@@ -60,12 +67,14 @@ export function CollapsibleChoice({
   const panel = useRef<HTMLDivElement>(null)
   const status = describeChoiceCounter(counter, needsChange)
   const complete = status.state === 'done'
-  const [open, setOpen] = useState(!complete)
-  // A escolha que muda (completa, troca a marcada ou deixa de estar completa) decide se a seção abre.
-  const [seen, setSeen] = useState({ complete, summary })
-  if (seen.complete !== complete || seen.summary !== summary) {
-    setSeen({ complete, summary })
-    setOpen(!complete)
+  const [open, setOpen] = useState(!complete && !queued)
+  // A escolha que muda (completa, troca a marcada ou deixa de estar completa) decide se a seção abre; a
+  // que falta e deixa de esperar a vez se abre. Passar a esperar não fecha: a seção pode estar em uso.
+  const [seen, setSeen] = useState({ complete, summary, queued })
+  if (seen.complete !== complete || seen.summary !== summary || seen.queued !== queued) {
+    setSeen({ complete, summary, queued })
+    if (seen.complete !== complete || seen.summary !== summary) setOpen(!complete)
+    else if (seen.queued && !queued && !complete) setOpen(true)
   }
 
   // Fechada pelo toque numa opção, a seção leva o foco ao botão dela: a opção sumiu da tela. E também

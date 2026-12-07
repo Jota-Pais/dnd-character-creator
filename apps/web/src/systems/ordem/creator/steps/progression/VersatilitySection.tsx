@@ -18,6 +18,8 @@ export interface VersatilitySectionProps {
   view: VersatilityView
   classLabel: string
   pendingTarget: boolean
+  /** Outro item que falta vem antes: a seção espera a vez, fechada (a lista abre uma por vez). */
+  queued: boolean
   /** Grava o poder ou a trilha; `then` troca a lista pelo escolhido, depois da pergunta, quando há o que perder. */
   onPickPower: (powerId: string, then: () => void) => void
   onPickTrilha: (trilhaId: string, then: () => void) => void
@@ -33,7 +35,7 @@ export interface VersatilitySectionProps {
  * ficha: só escolher nele troca a escolha, e a nota diz o que a Versatilidade dá hoje.
  */
 export function VersatilitySection({
-  view, classLabel, pendingTarget, onPickPower, onPickTrilha, onElement, onRead, onReadTrilha, onSkills,
+  view, classLabel, pendingTarget, queued, onPickPower, onPickTrilha, onElement, onRead, onReadTrilha, onSkills,
 }: VersatilitySectionProps) {
   const [mode, setMode] = useState<VersatilityMode>(view.saved ?? 'power')
   const { browsing, moved, browse, showChosen, reset } = useCatalogFocus()
@@ -48,6 +50,7 @@ export function VersatilitySection({
       summary={view.summary}
       pendingTarget={pendingTarget}
       pendingInside
+      queued={queued}
     >
       <div className="grid gap-4">
         {view.help && <Callout tone="help" title="Ajuda ligada." text={view.help} />}

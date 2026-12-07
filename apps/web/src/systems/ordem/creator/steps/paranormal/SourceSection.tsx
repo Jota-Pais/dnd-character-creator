@@ -28,6 +28,8 @@ export interface SourceSectionProps {
   view: SourceView
   /** A fonte é o primeiro item que falta da etapa. */
   pendingTarget: boolean
+  /** Outro item que falta vem antes: a fonte espera a vez, fechada (a lista abre uma por vez). */
+  queued: boolean
   /** Grava o poder; `then` troca a lista pelo escolhido, depois da pergunta, quando há o que perder. */
   onPick: (powerId: string, then: () => void) => void
   onResist: (value: string) => void
@@ -41,7 +43,7 @@ export interface SourceSectionProps {
  * Uma fonte de poder paranormal numa seção que abre e fecha: a lista dos poderes, com a busca, o
  * elemento de cada um e o motivo de cada bloqueio, e, escolhido, só ele (`SourceChoice`).
  */
-export function SourceSection({ view, pendingTarget, onPick, onResist, onTarget, onTargetParam, onRead, onClass }: SourceSectionProps) {
+export function SourceSection({ view, pendingTarget, queued, onPick, onResist, onTarget, onTargetParam, onRead, onClass }: SourceSectionProps) {
   // A lista aberta pelo "Trocar de poder", com o poder da ficha marcado.
   const { browsing, moved, browse, showChosen } = useCatalogFocus()
   const target = pendingTarget ? view.pending : null
@@ -56,6 +58,7 @@ export function SourceSection({ view, pendingTarget, onPick, onResist, onTarget,
       summary={view.summary}
       pendingTarget={pendingTarget}
       pendingInside
+      queued={queued}
     >
       <div className="grid gap-4">
         {view.originNote && <Note>{view.originNote}</Note>}

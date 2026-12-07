@@ -208,6 +208,65 @@ describe('CollapsibleChoice', () => {
     expect(button).toHaveFocus()
   })
 
+  it('a que espera a vez começa fechada, com o estado, e se abre quando a de cima se completa', async () => {
+    const RITUALS = [
+      { value: 'arma-atroz', name: 'Arma Atroz' },
+      { value: 'cicatrizacao', name: 'Cicatrização' },
+    ]
+    /** Dois espaços da mesma lista, como os rituais do Ocultista: o segundo espera o primeiro. */
+    function Slots() {
+      const [first, setFirst] = useState<string | null>(null)
+      const [second, setSecond] = useState<string | null>(null)
+      const slot = (title: string, chosen: string | null, onPick: (value: string) => void, queued: boolean) => (
+        <CollapsibleChoice
+          title={title}
+          counter={{ chosen: chosen ? 1 : 0, total: 1 }}
+          summary={RITUALS.find(item => item.value === chosen)?.name}
+          queued={queued}
+        >
+          <ChoiceGroup
+            label={title}
+            kind="radio"
+            activation="manual"
+            items={RITUALS.map(item => ({ ...item, checked: item.value === chosen }))}
+            onToggle={onPick}
+          />
+        </CollapsibleChoice>
+      )
+      return (
+        <>
+          {slot('Ritual 1', first, setFirst, false)}
+          {slot('Ritual 2', second, setSecond, first === null)}
+        </>
+      )
+    }
+    render(<Slots />)
+    const second = section(/Ritual 2/)
+    expect(section(/Ritual 1/)).toHaveAttribute('aria-expanded', 'true')
+    expect(second).toHaveAttribute('aria-expanded', 'false')
+    expect(second).toHaveTextContent('escolha 1')
+    expect(screen.queryByRole('radiogroup', { name: 'Ritual 2' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Arma Atroz' }))
+    expect(section(/Ritual 1/)).toHaveAttribute('aria-expanded', 'false')
+    expect(section(/Ritual 1/)).toHaveFocus()
+    expect(second).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('radiogroup', { name: 'Ritual 2' })).toBeVisible()
+  })
+
+  it('a que espera a vez abre com o toque no botão, antes da vez', async () => {
+    render(
+      <CollapsibleChoice title="Ritual 2" counter={{ chosen: 0, total: 1 }} queued>
+        <ChoiceGroup label="Ritual 2" kind="radio" items={[{ value: 'luz', name: 'Luz', checked: false }]} onToggle={() => {}} />
+      </CollapsibleChoice>,
+    )
+    const button = section(/Ritual 2/)
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('radio', { name: 'Luz' })).toBeVisible()
+  })
+
   it('não tem violação do axe, aberta e fechada', async () => {
     const { container } = render(<Levels invocations={['agonizing-blast', 'devils-sight']} />)
     expect(await axeViolations(container)).toEqual([])

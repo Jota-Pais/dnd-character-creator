@@ -24,6 +24,9 @@ export function ParanormalStep({ help, pending }: StepBodyProps) {
   const goToStep = useOrdemStore(state => state.goToStep)
   const actions = useParanormalActions()
   const target = pending.length > 0 ? view.firstPending : null
+  // Uma lista por vez: com uma escolha por fazer, as outras que faltam esperam fechadas, e cada uma se
+  // abre quando chega a vez dela.
+  const queued = (key: string) => view.firstPending !== null && view.firstPending !== key
 
   return (
     <div className="grid gap-6">
@@ -33,12 +36,19 @@ export function ParanormalStep({ help, pending }: StepBodyProps) {
         <div className="grid gap-1">
           {view.sections.map(section =>
             section.kind === 'affinity' ? (
-              <AffinitySection key="affinity" view={section.view} pendingTarget={target === 'affinity'} onPick={actions.pickAffinity} />
+              <AffinitySection
+                key="affinity"
+                view={section.view}
+                pendingTarget={target === 'affinity'}
+                queued={queued('affinity')}
+                onPick={actions.pickAffinity}
+              />
             ) : (
               <SourceSection
                 key={section.view.key}
                 view={section.view}
                 pendingTarget={target === section.view.key}
+                queued={queued(section.view.key)}
                 onPick={(powerId, then) => actions.pickPower(section.view.key, powerId, then)}
                 onResist={value => actions.pickResist(section.view.key, value)}
                 onTarget={(powerId, then) => actions.pickTarget(section.view.key, powerId, then)}

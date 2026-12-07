@@ -63,10 +63,13 @@ export function GrantedRituals({
  */
 export function FavoriteRitual({
   favorite,
+  queued,
   onPick,
   onRead,
 }: {
   favorite: FavoriteView
+  /** Um espaço de ritual que o motor cobra vem antes: o predileto espera a vez, fechado. */
+  queued: boolean
   onPick: (ritualId: string) => void
   onRead: ReadRitual
 }) {
@@ -82,6 +85,7 @@ export function FavoriteRitual({
           counter={{ chosen: favorite.chosen ? 1 : 0, total: 1 }}
           needsChange={favorite.options.some(option => option.checked && option.reason)}
           summary={favorite.summary ?? undefined}
+          queued={queued}
         >
           <RitualOptions label="Ritual predileto" options={favorite.options} onPick={onPick} onRead={onRead} />
         </CollapsibleChoice>

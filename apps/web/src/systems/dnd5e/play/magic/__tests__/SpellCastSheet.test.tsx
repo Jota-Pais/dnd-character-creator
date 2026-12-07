@@ -6,6 +6,7 @@ import { applyDamage, getCurrentHp } from '@rpg/rules/systems/dnd5e/utils/playSt
 import type { SpellMechanics } from '@rpg/rules/systems/dnd5e/types/spellMechanics'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
+import { axeViolations } from '../../../../../test/axe'
 import { liveRegions, openDraft, resetPlay } from '../../__tests__/openPlay'
 
 /**
@@ -68,9 +69,10 @@ function openCast(name: string) {
 }
 
 describe('SpellCastSheet — conjurar pelo grimório', () => {
-  it('um clérigo conjura Curar Ferimentos no 2º nível em três toques: a bolinha certa apaga e o foco volta ao item', () => {
+  it('um clérigo conjura Curar Ferimentos no 2º nível em três toques: a bolinha certa apaga e o foco volta ao item', async () => {
     openMagic(CLERIC)
     const { button, sheet } = openCast('Curar Ferimentos')
+    expect(await axeViolations(sheet)).toEqual([])
     // A folha propõe o espaço mais baixo; o 2º nível é um toque.
     expect(within(sheet).getByRole('radio', { name: 'Espaço de 1º nível — restam 4' })).toBeChecked()
     fireEvent.click(within(sheet).getByRole('radio', { name: 'Espaço de 2º nível — restam 2' }))
@@ -161,9 +163,13 @@ describe('SpellCastSheet — conjurar pelo grimório', () => {
     const conjure = within(sheet).getByRole('button', { name: 'Conjurar' })
     expect(conjure).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(conjure)
+    // O que falta vai ao erro do campo que falta, numa região viva montada vazia.
+    const field = within(sheet).getByLabelText('Cura que você rolou')
     expect(sheet.querySelector('[aria-live]')).toHaveTextContent('Digite o que rolou, ou desmarque “Em você?”.')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
     expect(playState().spellSlotsSpent[0]).toBe(0)
-    fireEvent.change(within(sheet).getByLabelText('Cura que você rolou'), { target: { value: '7' } })
+    fireEvent.change(field, { target: { value: '7' } })
+    expect(field).not.toHaveAttribute('aria-invalid')
     // A cura é resultado: só o aviso do pé a diz, depois do toque, nunca a prévia.
     expect(sheet).not.toHaveTextContent('Recuperou')
     expect(conjure).not.toHaveAttribute('aria-describedby')

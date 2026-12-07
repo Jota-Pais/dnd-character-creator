@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cx } from '../cx'
 import type { ChoiceKind } from './ChoiceMarker'
 import { describeChoiceCounter, type ChoiceCounter } from './choiceCounter'
@@ -120,10 +120,26 @@ export function ChoiceGroup<T extends string>({
   const limitId = full && given.some(atLimit) ? `${id}-limite` : undefined
   const tabStop = (items.find(item => item.checked) ?? items.find(item => !item.disabled) ?? items[0])?.value
   const focusOnMount = useRef(autoFocus ? tabStop : undefined)
+  // As opções da última pintura, e a que saiu com o foco nela, com a posição: a que some com o
+  // próprio toque (a marcada que não valia, desmarcada, sai da lista) passa o foco à que entrou no
+  // lugar, e ele não cai no body.
+  const painted = useRef<readonly T[]>([])
+  const left = useRef<{ value: T; index: number } | null>(null)
 
   useEffect(() => {
     if (focusOnMount.current !== undefined) buttons.current.get(focusOnMount.current)?.focus()
   }, [])
+
+  useLayoutEffect(() => {
+    const gone = left.current
+    left.current = null
+    painted.current = items.map(item => item.value)
+    if (!gone || items.some(item => item.value === gone.value)) return
+    // Quem tirou a opção já levou o foco a outro lugar: fica onde está.
+    if (document.activeElement !== null && document.activeElement !== document.body) return
+    const next = items[Math.min(gone.index, items.length - 1)]
+    if (next) buttons.current.get(next.value)?.focus()
+  })
 
   // As pílulas bloqueadas pelo mesmo motivo dividem uma linha só.
   const reasons = layout === 'picks' ? [...new Set(items.flatMap(item => (item.reason ? [item.reason] : [])))] : []
@@ -148,8 +164,13 @@ export function ChoiceGroup<T extends string>({
 
   function register(value: T) {
     return (element: HTMLButtonElement | null) => {
-      if (element) buttons.current.set(value, element)
-      else buttons.current.delete(value)
+      if (element) {
+        buttons.current.set(value, element)
+        return
+      }
+      // O React solta a referência antes de tirar o botão da página: com o foco nele, anota de onde.
+      if (buttons.current.get(value) === document.activeElement) left.current = { value, index: painted.current.indexOf(value) }
+      buttons.current.delete(value)
     }
   }
 

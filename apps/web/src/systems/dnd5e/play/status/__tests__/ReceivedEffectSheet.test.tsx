@@ -6,6 +6,7 @@ import { addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -41,10 +42,8 @@ describe('ReceivedEffectSheet — "Recebeu uma magia?"', () => {
   it('lista o catálogo, busca sem acento, e a de alcance Pessoal só aparece para quem a conhece', () => {
     openKrusk()
     const sheet = openSheet()
-    const names = () => {
-      const close = within(sheet).getByRole('button', { name: 'Fechar' })
-      return within(sheet).getAllByRole('button').filter(b => b !== close).map(b => b.textContent)
-    }
+    // As magias da lista (fora o "Fechar" da folha e o "Limpar a busca" do campo).
+    const names = () => within(within(sheet).getByRole('list')).getAllByRole('button').map(b => b.textContent)
     expect(names()).toEqual([
       'Bênção1º nível · Concentração, até 1 minuto',
       'Perdição1º nível · Concentração, até 1 minuto',
@@ -79,16 +78,19 @@ describe('ReceivedEffectSheet — "Recebeu uma magia?"', () => {
     expect(within(screen.getByRole('dialog')).getByText('Bênção · já está em você')).toBeInTheDocument()
   })
 
-  it('a que pede escolha abre o detalhe, com o foco no título; "Outra magia" volta à magia de antes', () => {
+  it('a que pede escolha abre o detalhe na mesma folha, com o foco no título; o "←" volta à magia de antes', () => {
     openDraft(cleric)
     const sheet = openSheet()
     fireEvent.click(within(sheet).getByRole('button', { name: /^Escudo da Fé/ }))
+    expect(screen.getByRole('dialog', { name: 'Escudo da Fé' })).toBe(sheet)
     expect(within(sheet).getByRole('heading', { name: 'Escudo da Fé' })).toHaveFocus()
     expect(sheet).toHaveTextContent('+2 na CA (Escudo da Fé)')
     expect(within(sheet).getByRole('radio', { name: 'Outra pessoa conjurou em mim' })).toBeChecked()
     expect(sheet).toHaveTextContent('Quem conjurou é quem mantém a concentração')
     expect(playState().activeEffects).toEqual([])
-    fireEvent.click(within(sheet).getByRole('button', { name: '← Outra magia' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Voltar à lista de magias' }))
+    expect(screen.getByRole('dialog', { name: 'Recebeu uma magia?' })).toBe(sheet)
+    expect(within(sheet).queryByRole('button', { name: 'Voltar à lista de magias' })).toBeNull()
     expect(within(sheet).getByRole('button', { name: /^Escudo da Fé/ })).toHaveFocus()
   })
 
@@ -146,5 +148,14 @@ describe('ReceivedEffectSheet — "Recebeu uma magia?"', () => {
     // Buscar outra apaga a recusa.
     fireEvent.change(within(sheet).getByRole('searchbox'), { target: { value: 'auxilio' } })
     expect(within(sheet).queryByText(/^Não é possível se concentrar/)).toBeNull()
+  })
+
+  it('passa no axe nos dois passos: a lista e o detalhe com a escolha de quem conjurou', async () => {
+    openDraft(cleric)
+    const sheet = openSheet()
+    expect(await axeViolations(sheet)).toEqual([])
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Escudo da Fé/ }))
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'Eu conjurei em mim' }))
+    expect(await axeViolations(sheet)).toEqual([])
   })
 })

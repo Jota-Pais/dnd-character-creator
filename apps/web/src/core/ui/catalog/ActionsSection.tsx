@@ -7,6 +7,7 @@ import { LinkButton } from '../actions/LinkButton'
 import { ToggleButton } from '../actions/ToggleButton'
 import { SystemEmblem } from '../content/SystemEmblem'
 import { LiveRegion } from '../layers/LiveRegion'
+import { ActionsChips } from './ActionsChips'
 import { CatalogGroup } from './CatalogGroup'
 
 const VARIANTS: { variant: ButtonVariant; name: string; label: string; reason: string }[] = [
@@ -113,6 +114,8 @@ export function ActionsSection() {
       <CatalogGroup title="CardButton">
         <SystemCards />
       </CatalogGroup>
+
+      <ActionsChips />
     </div>
   )
 }

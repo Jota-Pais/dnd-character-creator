@@ -504,6 +504,8 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `LinkButton` | `.link` | Ação de texto em dourado ("Trocar de classe", "Alterar"), com 44 px de alvo |
 | `ToggleButton` | `.help-btn` | `aria-pressed`. A Ajuda é uma pílula que fica dourada quando ligada |
 | `CardButton` | `.opt` sem marcador | O cartão que age no toque, sem marcar nada: a folha "Novo personagem", com o emblema, o nome (o nome do botão) e a linha (a descrição), e a "Adicionar classe" da multiclasse |
+| `Chip` | `.chip` | <ul><li>A pílula de 44 px do topo do jogo, com o tom em `data-tone`: neutro, `accent` (o efeito ligado), `warning` (a condição), `info` (a concentração) e `muted` (a suspensa).</li><li>Tocável, é um botão. O que liga e desliga (a inspiração) leva `aria-pressed`, com o nome fixo.</li><li>Com `action`, um segundo botão na mesma pílula: o "encerrar" da concentração.</li></ul> |
+| `FavoriteToggle` | `.star` | A estrela dos favoritos: 44 × 44, `aria-pressed` e o nome fixo ("Favorito: Furtividade"). Dourada e cheia quando marcada |
 
 ### Campos
 
@@ -537,7 +539,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `Callout` | `.callout`, `.help-banner` | A faixa de estado, com o título em negrito: a pendência em `warning`, a Ajuda em `accent` |
 | `Note` | `.note` | A observação, com um filete à esquerda |
 | `Badge` | `.badge`, `.tag-sug` | 12 px, com o tom por `data-tone`: neutro, `success` ou `warning`. O "Boa para começar" é dourado |
-| `Stat` e `StatGrid` | `.stat`, `.stats` | Quatro por linha no celular, com o número em `stat` e o rótulo em `tab` |
+| `Stat` e `StatGrid` | `.stat`, `.stats` | Quatro por linha no celular, com o número em `stat` e o rótulo em `tab`. `sub` é a linha de baixo ("era 16"). Com `onOpen` (o topo do jogo), o bloco inteiro é um botão, com o nome em `openLabel` |
 | `Meter` | `.meter` | `role="meter"` com o valor, o mínimo e o máximo. A cor vem de `data-band` (`ok`, `mid`, `low`) |
 | `UsesTrack` | — | As bolinhas de uso (espaços de magia, recursos). Cada uma é um botão, com o saldo no nome |
 | `BreakdownList` | — | O "de onde vem" de um número, parcela a parcela |

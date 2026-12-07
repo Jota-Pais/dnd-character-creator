@@ -46,6 +46,25 @@ describe('StatGrid e Stat', () => {
     // O zero é número, não falta.
     expect(zero.textContent).toBe('0')
   })
+
+  it('tocável, o bloco é um botão com o nome do número e do que abre; a linha de baixo fica no número', async () => {
+    const open = vi.fn()
+    const { container } = render(
+      <StatGrid>
+        <Stat label="CA" value={18} sub="era 16" onOpen={open} openLabel="Classe de Armadura 18, era 16: de onde vem" />
+        <Stat label="Desloc." value="9 m" />
+      </StatGrid>,
+    )
+    const button = screen.getByRole('button', { name: 'Classe de Armadura 18, era 16: de onde vem' })
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+    await userEvent.click(button)
+    expect(open).toHaveBeenCalledTimes(1)
+    // Um botão só: o bloco sem `onOpen` continua só número.
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(['CA', 'Desloc.'])
+    expect(screen.getAllByRole('definition')[0]).toHaveTextContent('18era 16')
+    expect(await axeViolations(container)).toEqual([])
+  })
 })
 
 describe('Meter', () => {

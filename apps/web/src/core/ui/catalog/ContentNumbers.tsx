@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { Star } from 'lucide-react'
 import { roll, sequenceRoller } from '@rpg/rules/core/dice'
 import { formatSigned } from '../../utils/formatSigned'
 import { Button } from '../actions/Button'
-import { IconButton } from '../actions/IconButton'
+import { FavoriteToggle } from '../actions/FavoriteToggle'
 import { Badge } from '../content/Badge'
 import { BreakdownList } from '../content/BreakdownList'
 import { Card } from '../content/Card'
@@ -13,6 +12,7 @@ import { RollLine } from '../content/RollLine'
 import { Stat } from '../content/Stat'
 import { StatGrid } from '../content/StatGrid'
 import { UsesTrack } from '../content/UsesTrack'
+import { LiveRegion } from '../layers/LiveRegion'
 import { CatalogGroup } from './CatalogGroup'
 
 const ABILITIES = [
@@ -66,6 +66,22 @@ function Dice() {
   )
 }
 
+/** O topo do jogo: o bloco tocável abre o "de onde vem" (aqui, só diz), com a linha do "era". */
+function TappableStats() {
+  const [opened, setOpened] = useState('')
+  return (
+    <div className="space-y-2">
+      <StatGrid>
+        <Stat label="CA" value={18} sub="era 16" onOpen={() => setOpened('a CA')} openLabel="Classe de Armadura 18, era 16: de onde vem" />
+        <Stat label="Desloc." value="9 m" />
+        <Stat label="Iniciativa" value={formatSigned(2)} onOpen={() => setOpened('a iniciativa')} openLabel="Iniciativa +2: ver o que rolar" />
+        <Stat label="Percepção" value={13} sub="passiva" onOpen={() => setOpened('a Percepção passiva')} openLabel="Percepção passiva 13: de onde vem" />
+      </StatGrid>
+      <LiveRegion className="text-meta text-ink-faint">{opened && `Aqui abriria ${opened}.`}</LiveRegion>
+    </div>
+  )
+}
+
 function Lines() {
   const [favorite, setFavorite] = useState(true)
   const [opened, setOpened] = useState('')
@@ -78,11 +94,7 @@ function Lines() {
           formula="+5 · 1d8 +3 cortante"
           sub="Toque para ver o que rolar e de onde vem"
           onOpen={() => setOpened('Espada longa')}
-          end={
-            <IconButton label="Favorito: Espada longa" aria-pressed={favorite} onClick={() => setFavorite(on => !on)} className="aria-pressed:text-accent">
-              <Star size={20} strokeWidth={1.75} fill={favorite ? 'currentColor' : 'none'} />
-            </IconButton>
-          }
+          end={<FavoriteToggle name="Espada longa" pressed={favorite} onPressedChange={setFavorite} />}
         />
         <RollLine
           name={
@@ -119,6 +131,7 @@ export function ContentNumbers() {
               <Stat key={name} label={`${name} ${score}`} value={formatSigned(Math.floor((score - 10) / 2))} />
             ))}
           </StatGrid>
+          <TappableStats />
         </div>
       </CatalogGroup>
       <CatalogGroup title="Meter: as três faixas">

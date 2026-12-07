@@ -1,10 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
+import { addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
+import { axeViolations } from '../../../../../test/axe'
 import { openDraft, resetPlay } from '../../__tests__/openPlay'
+
+/** A seção de uma conjuração, pelo título dela (o `h2` do `Section`). */
+const casterSection = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -84,6 +89,17 @@ describe('MagicTab', () => {
     expect(usePlayStore.getState().state!.pactSlotsSpent).toBe(0)
   })
 
+  it('o que impede conjurar agora vem numa faixa no topo (em fúria, pág. 48)', () => {
+    openMagic(BARBARIAN_WIZARD)
+    fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Usar: Entrar em fúria' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Magia' }))
+    const banner = screen.getByText('Em vigor agora').closest('[data-tone="warning"]')!
+    expect(banner).toHaveTextContent('Em fúria agora (Fúria):')
+    // A nota condicional sai: em vigor, a restrição está na faixa.
+    expect(screen.queryByText(RAGE)).not.toBeInTheDocument()
+  })
+
   it('CD e ataque de magia por classe conjuradora; o ataque abre a receita', () => {
     openMagic(WARLOCK_WIZARD)
     expect(screen.getAllByText('CD de magia')).toHaveLength(2)
@@ -132,8 +148,7 @@ describe('MagicTab', () => {
     it('a CD e o ataque do talento na Conjuração, tocáveis como os da classe', () => {
       openMagic(FIGHTER_INITIATE)
       expect(screen.queryByText('Sem magias nesta ficha.')).not.toBeInTheDocument()
-      expect(screen.getByText('Grimório')).toBeInTheDocument()
-      expect(screen.getByText('Iniciado em Magia (Clérigo)')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: 'Iniciado em Magia (Clérigo)' })).toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: 'CD de magia 10: de onde vem' }))
       const dc = screen.getByRole('dialog', { name: 'CD de magia — Iniciado em Magia (Clérigo)' })
@@ -146,12 +161,12 @@ describe('MagicTab', () => {
   })
 
   describe('em fúria não se conjura (p. 48)', () => {
-    it('bárbaro / mago: uma linha na Conjuração, fora da caixa do que está em vigor; o ataque de magia a repete', () => {
+    it('bárbaro / mago: uma nota na aba, fora da faixa do que está em vigor; o ataque de magia a repete', () => {
       openMagic(BARBARIAN_WIZARD)
-      const casting = screen.getByText('Grimório').closest('section')!
-      expect(within(casting).getByText(RAGE)).toBeInTheDocument()
-      // Uma só vez na aba: a caixa vermelha (guide.notes) não a recebe.
+      expect(within(screen.getByRole('tabpanel')).getByText(RAGE)).toBeInTheDocument()
+      // Uma só vez na aba: a faixa do topo (guide.notes), que é só o que está em vigor, não a recebe.
       expect(screen.getAllByText(RAGE)).toHaveLength(1)
+      expect(screen.queryByText('Em vigor agora')).not.toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: /^Ataque de magia — Mago/ }))
       expect(screen.getByRole('dialog', { name: 'Ataque de magia — Mago' })).toHaveTextContent(RAGE)
@@ -181,11 +196,12 @@ describe('MagicTab — o grimório (onda grimorio)', () => {
   }
   const row = (name: string) => screen.getByText(name, { selector: 'li p' }).closest('li')!
 
-  it('as magias por nível, com as marcas, o Conjurar e a nota do que o app ainda não sabe (as preparadas do mago)', () => {
+  it('as magias por nível, com as marcas, o Conjurar e a nota do que o app ainda não sabe (as preparadas do mago)', async () => {
     openMagic(WIZARD)
-    const book = screen.getByText('Grimório').closest('section')!
-    expect(within(book).getByRole('heading', { name: 'Truques' })).toBeInTheDocument()
-    expect(within(book).getByRole('heading', { name: '1º nível' })).toBeInTheDocument()
+    const book = casterSection('Mago')
+    // Os níveis ficam dentro da conjuração, um nível abaixo do título dela.
+    expect(within(book).getByRole('heading', { level: 3, name: 'Truques' })).toBeInTheDocument()
+    expect(within(book).getByRole('heading', { level: 3, name: '1º nível' })).toBeInTheDocument()
     expect(row('Detectar Magia')).toHaveTextContent('1 ação · concentração · ritual · no grimório')
     expect(row('Escudo Arcano')).toHaveTextContent('1 reação · no grimório')
     // O truque de dano diz o nível de personagem de que a conta parte (decisão de 2026-10-29).
@@ -194,14 +210,30 @@ describe('MagicTab — o grimório (onda grimorio)', () => {
     expect(within(row('Mísseis Mágicos')).getByRole('button', { name: 'Conjurar: Mísseis Mágicos' })).toBeInTheDocument()
     expect(book).toHaveTextContent('O app ainda não sabe quais magias você preparou hoje: conjure só as preparadas')
     expect(screen.getByText('O Conjurar gasta o espaço sozinho; o toque na bolinha corrige.')).toBeInTheDocument()
+    expect(await axeViolations(screen.getByRole('tabpanel'))).toEqual([])
+  })
+
+  it('a estrela de cada magia e a do ataque de magia fixam a linha nos Favoritos, com o id do motor', () => {
+    openMagic(WIZARD)
+    fireEvent.click(within(row('Raio de Fogo')).getByRole('button', { name: 'Favorito: Raio de Fogo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Favorito: Ataque de magia — Mago' }))
+    expect(usePlayStore.getState().state!.favorites).toEqual(['spell:class:wizard/fire-bolt', 'roll:spell-attack:wizard'])
+    expect(within(row('Raio de Fogo')).getByRole('button', { name: 'Favorito: Raio de Fogo' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('a condição que muda o ataque de magia aparece na linha dele (Envenenado: desvantagem)', () => {
+    openMagic(WIZARD)
+    act(() => { usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'poisoned')) })
+    const attack = screen.getByRole('button', { name: /^Ataque de magia — Mago: 1d20 \+ 5/ })
+    expect(attack).toHaveTextContent('desvantagem')
+    expect(attack).toHaveAccessibleDescription('Desvantagem: Envenenado')
   })
 
   // Decisão de 2026-10-31: a raça é uma conjuração, com o atributo que o traço declara (o tiferino,
   // Carisma, pág. 43).
   it('as da raça (o tiferino): a lista dela com a CD e o ataque de Carisma, e a inata no nível dela', () => {
     openMagic({ ...structuredClone(COMPLETE_DRAFT), race: 'tiefling', level: 3 })
-    const book = screen.getByText('Grimório').closest('section')!
-    expect(within(book).getByText('Tiefling')).toBeInTheDocument()
+    const book = casterSection('Tiefling')
     // Carisma 10 (8 + 2 do tiferino): CD 8 + 2 + 0; ataque +2.
     expect(within(book).getByRole('button', { name: 'CD de magia 10: de onde vem' })).toBeInTheDocument()
     expect(within(book).getByRole('button', { name: /^Ataque de magia — Tiefling: 1d20 \+ 2/ })).toBeInTheDocument()

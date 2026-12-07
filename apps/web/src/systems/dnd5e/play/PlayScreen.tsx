@@ -1,69 +1,68 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useCharacterStore } from '../stores/characterStore'
-import { PLAY_TABS, type PlayTabId } from './playTabs'
+import { findRollGuideEntry, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
+import { findSpellGuideEntry } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
+import { Button } from '../../../core/ui/actions/Button'
+import { EmptyState } from '../../../core/ui/content/EmptyState'
+import type { NoticeStackHandle } from '../../../core/ui/layers/NoticeStack'
+import { Sheet } from '../../../core/ui/layers/Sheet'
 import { Tabs, TabPanel } from '../../../core/ui/navigation/Tabs'
 import { adjacentTab, tabId } from '../../../core/ui/navigation/tabNav'
 import { useTabSwipe } from '../../../core/ui/navigation/tabSwipe'
-import { PlaySettings } from './settings/PlaySettings'
-import { formatPlaySubtitle, usePlayView, type PlayTabProps, type SpellCastTarget } from './usePlayView'
-import { findRollGuideEntry, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
-import { findSpellGuideEntry } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
-import { DeathSaves } from './deathSaves/DeathSaves'
-import { HP_PANEL_ID, HpPanel } from './hp/HpPanel'
-import { NoticeToast } from './NoticeToast'
-import type { NoticeStackHandle } from '../../../core/ui/layers/NoticeStack'
+import { TopBar } from '../../../core/ui/navigation/TopBar'
+import { AppShell } from '../../../core/ui/shell/AppShell'
+import { Page } from '../../../core/ui/shell/Page'
+import { STICKY_GAP, shellCover } from '../../../core/ui/shell/stickyBars'
+import { useCharacterStore } from '../stores/characterStore'
 import { usePlayStore } from '../stores/playStore'
-import { RollRecipeSheet, type RecipeLink } from './recipe/RollRecipeSheet'
-import { VitalsBar } from './header/VitalsBar'
-import { NumberSourceSheet } from './recipe/NumberSourceSheet'
+import { DeathSaves } from './deathSaves/DeathSaves'
+import { PlayHeader } from './header/PlayHeader'
+import { HpSheet } from './hp/HpSheet'
+import type { HpAction } from './hp/hpEntry'
 import { SpellCastSheet } from './magic/SpellCastSheet'
+import { NoticeToast } from './NoticeToast'
+import { NotesTab } from './notes/NotesTab'
+import { getPlayTabs, resolvePlayTab, type PlayTabId } from './playTabs'
+import { NumberSourceSheet } from './recipe/NumberSourceSheet'
 import type { NumberSource } from './recipe/numberSources'
-import { REST_SECTION_ID } from './status/StatusTab'
-import { ACTIVE_EFFECTS_SECTION_ID } from './status/ActiveEffectsSection'
+import { RollRecipeSheet, type RecipeLink } from './recipe/RollRecipeSheet'
+import { PlaySettings } from './settings/PlaySettings'
 import { useWakeLock } from './settings/wakeLock'
-import { trackPressedControls } from '../../../core/ui/layers/pressedControl'
-import { STICKY_GAP, stickyCover, useStickyBar } from '../../../core/ui/shell/stickyBars'
-import { useBackHandler } from '../../../core/navigation/back'
-
-/** Folga de fundo sem aviso aberto (px): o fim da página não encosta na borda. */
-const MIN_BOTTOM_GAP = 128
+import { REST_SECTION_ID } from './status/StatusTab'
+import { usePlayView, type PlayTabProps, type SpellCastTarget } from './usePlayView'
 
 /** O começo dos ids das abas e do painel: a aba Magia é `play-tab-magic`. */
 const PLAY_TAB_PREFIX = 'play-tab'
-const PLAY_TAB_IDS = PLAY_TABS.map(t => t.id)
+
+/** Os testes contra a morte, no começo do conteúdo a 0 PV: a folha de PV que matou leva o foco a eles. */
+export const DEATH_SAVES_ID = 'play-death-saves'
 
 /** A classe (Tailwind) que o `<html>` leva enquanto o jogo está aberto: sem overscroll de lado. */
 const NO_OVERSCROLL_X = 'overscroll-x-none'
 
+/** As folhas do "⋯" do topo. */
+type MorePanel = 'notes' | 'settings'
+
 /**
- * Modo de jogo do D&D 5e: a ficha de UM personagem durante a sessão. Pensada para o celular
- * (360–430 px), numa coluna central; do tablet (md) para cima a coluna alarga e as abas Testes,
- * Ações, Magia e Regras abrem em mais colunas — abaixo do md, nada muda. A ficha nunca muda
- * aqui; tudo que a tela altera passa pelo `run(op)` do playStore, que grava só o estado de jogo.
- *
- * Estrutura: cabeçalho → vitais fixos no topo → abas (`PLAY_TABS`, plugadas por componente).
+ * Modo de jogo do D&D 5e: a ficha de UM personagem durante a sessão, na casca do Grimório (C6). O
+ * topo preso (`PlayHeader`: a barra, o PV com o "−" e o "+", os números e os chips) encolhe ao
+ * rolar; as abas ficam embaixo (`getPlayTabs`: a Magia só para quem conjura), e o jogo reabre na
+ * última aberta neste aparelho. A 0 PV, os testes contra a morte abrem o conteúdo, e o "+" continua
+ * no topo. As notas da sessão e as configurações moram no "⋯". A ficha nunca muda aqui; tudo que a
+ * tela altera passa pelo `run(op)` do playStore, que grava só o estado de jogo.
  */
 export function PlayScreen() {
   const view = usePlayView()
   const exitPlay = useCharacterStore(s => s.exitPlay)
-  const undo = usePlayStore(s => s.undo)
-  const undoCount = usePlayStore(s => s.undoStack.length)
   const keepScreenOn = usePlayStore(s => s.prefs.keepScreenOn)
+  const lastTab = usePlayStore(s => s.prefs.lastTab)
+  const setLastTab = usePlayStore(s => s.setLastTab)
   // A tela não apaga sozinha enquanto a ficha está na mesa (preferência ligada por padrão).
   useWakeLock(keepScreenOn && view !== null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsToggleRef = useRef<HTMLButtonElement>(null)
-  const settingsRef = useRef<HTMLDivElement>(null)
-  // O voltar do Android (core/navigation/back.ts) fecha a engrenagem aberta antes de sair do jogo;
-  // o foco que estava nela volta ao botão da engrenagem, não ao body.
-  useBackHandler(settingsOpen ? () => {
-    const focusInside = settingsRef.current?.contains(document.activeElement) ?? false
-    flushSync(() => setSettingsOpen(false))
-    if (focusInside) settingsToggleRef.current?.focus()
-  } : null, 'overlay')
-  const [tab, setTab] = useState<PlayTabId>(PLAY_TABS[0].id)
-  // Altura do aviso preso ao pé da tela: vira folga de fundo, para ele não cobrir o fim da página.
+  const tabs = view ? getPlayTabs(view.sheet) : []
+  const [tab, setTab] = useState<PlayTabId>(() => resolvePlayTab(tabs, lastTab))
+  const current = tabs.find(t => t.id === tab) ?? tabs[0]
+  // Altura do aviso preso acima das abas: vira folga de fundo, para ele não cobrir o fim da página.
   const [toastHeight, setToastHeight] = useState(0)
   // A receita aberta. Guarda a entrada, mas mostra a versão atual do guia: se uma condição muda
   // com a folha aberta, o modo e as notas acompanham. `crit`: dano aberto como acerto crítico.
@@ -74,68 +73,56 @@ export function PlayScreen() {
   const [source, setSource] = useState<NumberSource | null>(null)
   // A magia aberta na folha de conjurar (o "Conjurar" das abas Magia e Ações).
   const [casting, setCasting] = useState<SpellCastTarget | null>(null)
-  const stickyRef = useRef<HTMLDivElement>(null)
+  // A folha de PV, aberta pelo "−" (Dano) ou pelo "+" (Cura) do topo.
+  const [hpAction, setHpAction] = useState<HpAction | null>(null)
+  const [more, setMore] = useState<MorePanel | null>(null)
   const toastRef = useRef<NoticeStackHandle>(null)
+  const damageRef = useRef<HTMLButtonElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
 
-  /**
-   * Rola até `el` ficar logo abaixo dos vitais fixos. Com `onlyIfCovered`, só se ele estiver atrás
-   * dos vitais ou acima deles (quem já está à vista fica onde está).
-   */
-  function scrollBelowVitals(el: Element, { onlyIfCovered = false } = {}) {
+  /** Rola até `el` ficar logo abaixo do topo preso. */
+  function scrollBelowHeader(el: Element) {
     const rect = el.getBoundingClientRect()
     // Sem layout (o jsdom dos testes), nada a rolar.
     if (rect.height === 0) return
-    const covered = stickyCover(stickyRef.current)
-    if (onlyIfCovered && rect.top >= covered) return
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    window.scrollBy({ top: rect.top - covered - STICKY_GAP, behavior: reduceMotion ? 'auto' : 'smooth' })
+    window.scrollBy({ top: rect.top - shellCover('top') - STICKY_GAP, behavior: reduceMotion ? 'auto' : 'smooth' })
   }
 
-  // O "Descanso" dos vitais: abre a aba Estado e rola até os descansos, logo abaixo dos vitais
-  // fixos, com o foco no primeiro botão (o teclado e o leitor de tela chegam junto).
-  function openRests() {
-    flushSync(() => setTab('status'))
-    const section = document.getElementById(REST_SECTION_ID)
-    if (!section) return
-    section.querySelector('button')?.focus({ preventScroll: true })
-    scrollBelowVitals(section)
+  // Trocar de aba começa a aba nova do topo dela, e o aparelho lembra a escolha.
+  function selectTab(next: PlayTabId) {
+    setTab(next)
+    setLastTab(next)
+    if (window.scrollY > 0) window.scrollTo({ top: 0 })
   }
 
-  // O chip de um efeito ligado (em fúria): abre a aba Estado e rola até os efeitos ativos, com o foco
-  // no título da seção, e não no "Encerrar": um Enter a mais encerraria a fúria sem querer.
-  function openEffects() {
-    flushSync(() => setTab('status'))
-    const section = document.getElementById(ACTIVE_EFFECTS_SECTION_ID)
-    if (!section) return
-    section.querySelector('h2')?.focus({ preventScroll: true })
-    scrollBelowVitals(section)
-  }
-
-  // Os testes contra a morte saem da tela pelo próprio botão (o 20 natural, "recuperei 1 PV", "Fui
-  // revivido"): o foco vai ao painel de PV, que fica no lugar deles.
-  function focusHpPanel() {
-    document.getElementById(HP_PANEL_ID)?.querySelector('button')?.focus()
-  }
-
-  // Abre a aba, com o foco nela; rolado lá para baixo, a tela volta até a barra de abas: vê-se que
-  // aba abriu e o começo dela. O deslizar e o "Abrir a aba Magia" da aba Ações passam por aqui.
-  // `sectionId`: abre a aba já na seção (o "Abrir a Bolsa" do Usar um Objeto), com o foco no título.
+  // Abre a aba, com o foco nela (na barra de baixo). `sectionId`: abre a aba já na seção (o "Abrir a
+  // Bolsa" do Usar um Objeto, os chips do topo), com o foco no título dela, logo abaixo do topo.
   function openTab(next: PlayTabId, sectionId?: string) {
-    flushSync(() => setTab(next))
+    if (!tabs.some(t => t.id === next)) return
+    flushSync(() => selectTab(next))
     const section = sectionId ? document.getElementById(sectionId) : null
     if (section) {
       section.querySelector('h2')?.focus({ preventScroll: true })
-      scrollBelowVitals(section)
+      scrollBelowHeader(section)
       return
     }
-    const tabButton = document.getElementById(tabId(PLAY_TAB_PREFIX, next))
-    tabButton?.focus({ preventScroll: true })
-    if (tabButton) scrollBelowVitals(tabButton, { onlyIfCovered: true })
+    document.getElementById(tabId(PLAY_TAB_PREFIX, next))?.focus({ preventScroll: true })
   }
 
-  // Deslizar o dedo de lado no conteúdo vai à aba vizinha, com o foco nela, como o toque na barra.
+  // O "Descanso" dos chips: abre a aba Estado nos descansos, com o foco no primeiro botão (o teclado e
+  // o leitor de tela chegam junto).
+  function openRests() {
+    flushSync(() => selectTab('status'))
+    const section = document.getElementById(REST_SECTION_ID)
+    if (!section) return
+    section.querySelector('button')?.focus({ preventScroll: true })
+    scrollBelowHeader(section)
+  }
+
+  // Deslizar o dedo de lado no conteúdo e nas abas vai à aba vizinha, com o foco nela, como o toque.
   const swipe = useTabSwipe(direction => {
-    const next = adjacentTab(PLAY_TAB_IDS, tab, direction)
+    const next = adjacentTab(tabs.map(t => t.id), current?.id ?? tab, direction)
     if (next) openTab(next)
   })
 
@@ -154,10 +141,6 @@ export function PlayScreen() {
     }
   }, [])
 
-  // As folhas devolvem o foco a quem as abriu, e no Safari o toque não dá foco ao botão: o jogo
-  // anota o último controle tocado (pressedControl).
-  useEffect(() => trackPressedControls(), [])
-
   // O arrasto de lado nunca vira o "voltar página" do Chrome no celular, que tirava da mesa (e da
   // pilha do desfazer, que é só da sessão). O touch-action da raiz não basta: quem rola (a faixa de
   // chips, a lista do aviso, as folhas) volta a aceitar o arrasto de lado, e o excesso dele chega à
@@ -168,25 +151,25 @@ export function PlayScreen() {
     return () => root.classList.remove(NO_OVERSCROLL_X)
   }, [])
 
-  // Os vitais fixos cobrem o topo da tela: o que recebe o foco (o Tab, ou o título para onde vai o
-  // foco de um controle que sumiu) e está acima da vista para logo abaixo deles, nunca atrás. O
-  // scroll-padding do `<html>` acompanha a altura dos vitais (a conta das barras presas do núcleo);
-  // o navegador o respeita ao rolar até o foco.
-  useStickyBar(stickyRef, 'top', view !== null)
+  // A folga de fundo acompanha a altura do aviso (uma variável CSS, medida como as barras presas).
+  const open = view !== null
+  useLayoutEffect(() => {
+    contentRef.current?.style.setProperty('--notice-cover', `${Math.ceil(toastHeight)}px`)
+  }, [toastHeight, open])
 
-  if (!view) {
+  if (!view || !current) {
     return (
-      <div className="min-h-screen bg-surface-base px-4 py-10 text-center">
-        <p className="text-parchment-500">Nenhuma ficha aberta no modo de jogo.</p>
-        <button onClick={exitPlay} className="mt-4 min-h-10 px-4 text-sm text-gold-400 hover:text-gold-300">
-          ← Personagens
-        </button>
-      </div>
+      <AppShell header={<TopBar title="Modo de jogo" onBack={exitPlay} backLabel="Voltar aos personagens" />}>
+        <Page>
+          <EmptyState action={<Button onClick={exitPlay}>Voltar aos personagens</Button>}>
+            Nenhuma ficha aberta no modo de jogo.
+          </EmptyState>
+        </Page>
+      </AppShell>
     )
   }
 
   const tabProps: PlayTabProps = { ...view, openRecipe, openSource: setSource, openTab, openCast: setCasting }
-  const current = PLAY_TABS.find(t => t.id === tab) ?? PLAY_TABS[0]
   const TabComponent = current.component
   // A aba aberta dá nome ao painel: sem rolar a tela, o Tab seguinte entra no conteúdo dela.
   const focusOpenTab = () => document.getElementById(tabId(PLAY_TAB_PREFIX, current.id))?.focus({ preventScroll: true })
@@ -195,6 +178,13 @@ export function PlayScreen() {
   // aviso, à aba aberta, como depois do botão do próprio aviso.
   const focusAfterSheet = () => {
     if (!toastRef.current?.focus()) focusOpenTab()
+  }
+  // A folha de PV fechou, e o "−" que a abriu saiu com a morte: o foco vai ao título dos testes
+  // contra a morte ("Morto", com o "Fui revivido"), ou à aba aberta.
+  const focusAfterHp = () => {
+    const title = document.getElementById(DEATH_SAVES_ID)?.querySelector<HTMLElement>('[tabindex="-1"]')
+    if (title) title.focus()
+    else focusOpenTab()
   }
   // A jogada de uma magia (a aba Magia, a folha da magia na aba Regras) se remonta pelo guia dela.
   const sheetEntry = recipe ? findRollGuideEntry(view.guide, recipe.entry.id) : undefined
@@ -212,101 +202,68 @@ export function PlayScreen() {
       ? spellAttack.damage.map(entry => ({ label: spellAttack.instances ? `Dano por ${spellAttack.instances.noun}` : 'Dano', entry }))
       : []
 
-  // A tela inteira (cabeçalho, vitais, painel de PV, aviso do pé, folhas) deixa ao navegador só a
-  // rolagem vertical e a pinça, não só a área das abas. A faixa de chips, que rola de lado, continua
-  // rolando: o touch-action recomeça em cada contêiner que rola.
+  // A tela inteira (topo, conteúdo, abas, aviso, folhas) deixa ao navegador só a rolagem vertical e a
+  // pinça. A faixa de chips, que rola de lado, continua rolando: o touch-action recomeça em cada
+  // contêiner que rola.
   return (
-    <div className="min-h-screen bg-surface-base text-parchment-200 touch-pan-y touch-pinch-zoom">
-      <div className="max-w-2xl md:max-w-3xl lg:max-w-5xl mx-auto px-4">
-        <header className="pt-3 pb-2">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              onClick={exitPlay}
-              className="min-h-10 -ml-2 px-2 text-sm text-parchment-500 hover:text-parchment-200 transition-colors"
-            >
-              ← Personagens
-            </button>
-            <div className="flex items-center gap-1">
-              {/* aria-disabled, não disabled: o desfazer que esvazia a pilha apagaria o botão com o
-                  foco nele, que cairia no body. Sem passo a desfazer, o `undo` não faz nada. */}
-              <button
-                onClick={undo}
-                aria-disabled={undoCount === 0}
-                aria-label="Desfazer a última mudança"
-                title="Desfazer a última mudança"
-                className="w-10 h-10 flex items-center justify-center rounded-lg text-parchment-500 hover:text-parchment-200 aria-disabled:opacity-30 aria-disabled:hover:text-parchment-500 transition-colors"
-              >
-                ↶
-              </button>
-              <button
-                ref={settingsToggleRef}
-                onClick={() => setSettingsOpen(o => !o)}
-                aria-label="Configurações do modo de jogo"
-                aria-expanded={settingsOpen}
-                className="w-10 h-10 flex items-center justify-center rounded-lg text-parchment-500 hover:text-parchment-200 transition-colors"
-              >
-                ⚙
-              </button>
-            </div>
-          </div>
-          <h1 className="font-fantasy font-bold text-xl text-parchment-100 leading-tight truncate">
-            {view.characterName || 'Personagem sem nome'}
-          </h1>
-          <p className="text-xs text-parchment-500 line-clamp-2">{formatPlaySubtitle(view.draft)}</p>
-          {settingsOpen && <div ref={settingsRef} className="mt-3"><PlaySettings /></div>}
-        </header>
-
-        {/* Grudam logo abaixo da área segura: no app de ponta a ponta, a barra de status cobre o topo. */}
-        <div ref={stickyRef} className="sticky top-[env(safe-area-inset-top)] z-20 -mx-4 px-4 py-2 bg-surface-base/95 backdrop-blur-sm border-b border-parchment-900">
-          <VitalsBar view={view} onOpenRecipe={openRecipe} onOpenSource={setSource} onOpenRests={openRests} onOpenEffects={openEffects} />
-        </div>
-
-        {/* A 0 PV os testes contra a morte tomam a frente; dano e cura continuam valendo
-            (dano a 0 PV conta fracasso, cura acorda). Morto, só o "Fui revivido". */}
-        <div className="mt-3 space-y-2">
-          {view.state.lifeState !== 'conscious' && (
-            <DeathSaves view={view} bottomInset={toastHeight} onLeave={focusHpPanel} />
-          )}
-          {view.state.lifeState !== 'dead' && <HpPanel view={view} />}
-        </div>
-
-        {/* A área do gesto de trocar de aba: a barra, o conteúdo e a folga de fundo (deslizar no
-            vazio abaixo de uma aba curta também troca). O arrasto de lado aqui é da troca de aba;
-            o "voltar página" do navegador já está fora da tela toda (raiz e `NO_OVERSCROLL_X`). */}
-        <div {...swipe} style={{ paddingBottom: Math.max(MIN_BOTTOM_GAP, Math.ceil(toastHeight) + 16) }}>
-          {/* As abas do Grimório (core/ui), em cima até a C6, que as leva para baixo. As seis dividem
-              a largura em partes iguais, sem rolagem escondida; o teclado (setas, Home e End) é delas. */}
-          <Tabs
-            label="Seções da ficha"
-            items={PLAY_TABS}
-            selected={current.id}
-            onSelect={setTab}
-            placement="top"
-            idPrefix={PLAY_TAB_PREFIX}
-            className="mt-4"
+    <div className="touch-pan-y touch-pinch-zoom">
+      <AppShell
+        header={
+          <PlayHeader
+            view={view}
+            onOpenHp={setHpAction}
+            onOpenRecipe={openRecipe}
+            onOpenSource={setSource}
+            onOpenRests={openRests}
+            onOpenSection={sectionId => openTab('status', sectionId)}
+            onOpenNotes={() => setMore('notes')}
+            onOpenSettings={() => setMore('settings')}
+            damageRef={damageRef}
           />
-
-          <TabPanel idPrefix={PLAY_TAB_PREFIX} selected={current.id} className="pt-4">
-            {TabComponent ? <TabComponent {...tabProps} /> : (
-              <div className="rounded-xl border border-dashed border-parchment-800 p-6 text-center">
-                <p className="font-fantasy text-parchment-300">{current.label}</p>
-                <p className="mt-1 text-xs text-parchment-600">{current.hint}</p>
-                <p className="mt-2 text-xs text-parchment-600">Em breve.</p>
+        }
+        footer={
+          // As abas também são área do gesto de trocar de aba.
+          <div {...swipe}>
+            <Tabs label="Seções da ficha" items={tabs} selected={current.id} onSelect={selectTab} placement="bottom" idPrefix={PLAY_TAB_PREFIX} />
+          </div>
+        }
+      >
+        {/* A área do gesto de trocar de aba é o conteúdo todo, até as abas (deslizar no vazio abaixo
+            de uma aba curta também troca); a folga de fundo é a do aviso preso acima das abas. */}
+        <div ref={contentRef} {...swipe} className="flex flex-1 flex-col pb-[var(--notice-cover,0px)]">
+          <Page size="wide">
+            {/* A 0 PV os testes contra a morte abrem o conteúdo; o dano e a cura continuam no topo
+                (dano a 0 PV conta fracasso, cura acorda). Morto, só o "Fui revivido". */}
+            {view.state.lifeState !== 'conscious' && (
+              <div id={DEATH_SAVES_ID}>
+                <DeathSaves
+                  view={view}
+                  bottomInset={toastHeight + shellCover('bottom')}
+                  onLeave={() => damageRef.current?.focus()}
+                />
               </div>
             )}
-          </TabPanel>
+            <TabPanel idPrefix={PLAY_TAB_PREFIX} selected={current.id}>
+              <TabComponent {...tabProps} />
+            </TabPanel>
+          </Page>
         </div>
-      </div>
+      </AppShell>
 
       {/* O aviso fechado pelo próprio botão ("Desfazer", "Fechar") devolve o foco à aba aberta. */}
-      <NoticeToast
-        ref={toastRef}
-        view={view}
-        onOpenRecipe={openRecipe}
-        onHeightChange={setToastHeight}
-        onFocusAway={focusOpenTab}
-      />
+      <NoticeToast ref={toastRef} view={view} onOpenRecipe={openRecipe} onHeightChange={setToastHeight} onFocusAway={focusOpenTab} />
 
+      {hpAction && <HpSheet view={view} action={hpAction} onClose={() => setHpAction(null)} onFocusAway={focusAfterHp} />}
+      {more === 'notes' && (
+        <Sheet title="Notas da sessão" onClose={() => setMore(null)}>
+          <NotesTab {...tabProps} />
+        </Sheet>
+      )}
+      {more === 'settings' && (
+        <Sheet title="Configurações do jogo" onClose={() => setMore(null)}>
+          <PlaySettings />
+        </Sheet>
+      )}
       {liveRecipe && recipe && (
         <RollRecipeSheet
           key={`${liveRecipe.id}:${recipe.crit}`}

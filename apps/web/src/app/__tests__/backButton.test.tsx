@@ -126,7 +126,7 @@ describe('o voltar do Android em cada tela', () => {
     expect(pressBack()).toBe(false)
   })
 
-  it('no jogo, o painel de descanso e a engrenagem abertos fecham antes de o jogo sair', () => {
+  it('no jogo, o painel de descanso, o menu "⋯" e a folha das configurações fecham antes de o jogo sair', () => {
     openKrusk()
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'Estado' }))
@@ -138,13 +138,21 @@ describe('o voltar do Android em cada tela', () => {
     expect(shortRest).toHaveFocus()
     expect(useCharacterStore.getState().view).toBe('play')
 
-    const gear = screen.getByRole('button', { name: 'Configurações do modo de jogo' })
-    fireEvent.click(gear)
-    expect(gear).toHaveAttribute('aria-expanded', 'true')
-    screen.getAllByRole('checkbox')[0]?.focus()
+    const more = screen.getByRole('button', { name: 'Mais: notas e configurações' })
+    more.focus()
+    fireEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
     expect(pressBack()).toBe(true)
-    expect(gear).toHaveAttribute('aria-expanded', 'false')
-    expect(gear).toHaveFocus()
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(more).toHaveFocus()
+
+    fireEvent.click(more)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Configurações do jogo' }))
+    expect(screen.getByRole('dialog', { name: 'Configurações do jogo' })).toBeInTheDocument()
+    screen.getAllByRole('switch')[0]?.focus()
+    expect(pressBack()).toBe(true)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(more).toHaveFocus()
     expect(useCharacterStore.getState().view).toBe('play')
 
     expect(pressBack()).toBe(true)

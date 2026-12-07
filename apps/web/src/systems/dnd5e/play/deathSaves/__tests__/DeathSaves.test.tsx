@@ -5,7 +5,7 @@ import { TOAST_GAP } from '../deathSaveScroll'
 import { usePlayStore } from '../../../stores/playStore'
 import { activateToggle, applyDamage, stabilize, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { hpValue, liveRegions, openDraft, openHpSheet, openKrusk, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => {
@@ -81,7 +81,7 @@ describe('DeathSaves', () => {
     expect(screen.queryByRole('button', { name: 'rolar 1d4' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Passou o tempo: recuperei 1 PV' }))
     expect(usePlayStore.getState().state?.lifeState).toBe('conscious')
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('1')
+    expect(hpValue()).toHaveTextContent('1')
   })
 
   it('estável, com os dados do app: rola o 1d4 de horas para o histórico', () => {
@@ -104,10 +104,10 @@ describe('DeathSaves', () => {
     registerNatural('1')
     registerNatural('5')
     expect(usePlayStore.getState().state?.lifeState).toBe('dead')
-    expect(screen.queryByRole('button', { name: 'Dano' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Registrar dano' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Fui revivido' }))
     expect(usePlayStore.getState().state?.lifeState).toBe('conscious')
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('1')
+    expect(hpValue()).toHaveTextContent('1')
   })
 
   it('com os dados do app, "rolar" preenche o d20 e o teste vai para o histórico', () => {
@@ -214,13 +214,13 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     expect(screen.getByText('Morto', { selector: 'p' })).toHaveFocus()
   })
 
-  it('o 20 natural, "recuperei 1 PV" e "Fui revivido" tiram os testes da tela: o foco vai ao painel de PV', () => {
+  it('o 20 natural, "recuperei 1 PV" e "Fui revivido" tiram os testes da tela: o foco vai ao "−" do PV', () => {
     openKrusk()
     dropToZero()
     render(<PlayScreen />)
     registerFocused('20')
     expect(usePlayStore.getState().state?.lifeState).toBe('conscious')
-    expect(screen.getByRole('button', { name: 'Dano' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Registrar dano' })).toHaveFocus()
 
     cleanup()
     resetPlay()
@@ -231,7 +231,7 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     const regain = screen.getByRole('button', { name: 'Passou o tempo: recuperei 1 PV' })
     regain.focus()
     fireEvent.click(regain)
-    expect(screen.getByRole('button', { name: 'Dano' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Registrar dano' })).toHaveFocus()
 
     cleanup()
     resetPlay()
@@ -244,7 +244,7 @@ describe('DeathSaves — o foco depois de cada botão', () => {
     revive.focus()
     fireEvent.click(revive)
     expect(usePlayStore.getState().state?.lifeState).toBe('conscious')
-    expect(screen.getByRole('button', { name: 'Dano' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Registrar dano' })).toHaveFocus()
   })
 
   it('"Rolar de novo (Sortudo)" some, e o foco vai ao "Registrar"', () => {
@@ -294,8 +294,10 @@ describe('DeathSaves — a queda rola o d20 para cima do aviso', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  /** O dano pela folha de PV, aberta pelo "−" do topo. */
   function hit(amount: number) {
-    fireEvent.change(screen.getByRole('textbox', { name: /Dano ou cura/ }), { target: { value: `-${amount}` } })
+    openHpSheet('damage')
+    fireEvent.change(screen.getByLabelText('Quanto de dano'), { target: { value: String(amount) } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
   }
 
@@ -345,6 +347,8 @@ describe('DeathSaves — a queda rola o d20 para cima do aviso', () => {
     hit(14)
     act(() => frames.splice(0).forEach(frame => frame(0)))
     expect(scrollBy()).toHaveBeenLastCalledWith(expect.objectContaining({ behavior: 'smooth' }))
+    // O jogador vai ao d20: a folha de PV, fechada, devolveu o foco ao "−" do topo.
+    screen.getByLabelText(/d20 que você tirou/).focus()
     const onFocus = (e: FocusEvent) => order.push(`foco: ${(e.target as HTMLElement).textContent}`)
     document.addEventListener('focusin', onFocus)
 

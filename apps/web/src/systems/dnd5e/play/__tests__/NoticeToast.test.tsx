@@ -7,7 +7,7 @@ import type { SheetSnapshot } from '@rpg/rules/systems/dnd5e/types/playState'
 import { loadPlayState, savePlayState } from '../../storage/playStorage'
 import { createPlayState, grantTempHp, performAction, setExhaustion, stabilize, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { openDraft, openKrusk, resetPlay } from './openPlay'
+import { hpValue, openDraft, openHpSheet, openKrusk, resetPlay } from './openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => {
@@ -16,7 +16,7 @@ afterEach(() => {
 })
 
 function damage(value: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'Dano' }))
+  openHpSheet('damage')
   fireEvent.change(screen.getByLabelText('Quanto de dano'), { target: { value } })
   fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
 }
@@ -28,18 +28,18 @@ describe('desfazer e avisos', () => {
     const undo = screen.getByRole('button', { name: 'Desfazer a última mudança' })
     expect(undo).toHaveAttribute('aria-disabled', 'true')
     damage('5')
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('9')
-    expect(undo).toHaveAttribute('aria-disabled', 'false')
+    expect(hpValue()).toHaveTextContent('9')
+    expect(undo).not.toHaveAttribute('aria-disabled', 'true')
     // O desfazer que esvazia a pilha apaga o botão, e o foco fica nele.
     undo.focus()
     fireEvent.click(undo)
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('14')
+    expect(hpValue()).toHaveTextContent('14')
     expect(undo).not.toBeDisabled()
     expect(undo).toHaveAttribute('aria-disabled', 'true')
     expect(undo).toHaveFocus()
     // Apagado, não faz nada.
     fireEvent.click(undo)
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('14')
+    expect(hpValue()).toHaveTextContent('14')
   })
 
   it('os avisos da ação aparecem com "Desfazer", que volta o estado', () => {
@@ -49,7 +49,7 @@ describe('desfazer e avisos', () => {
     damage('5')
     const toast = screen.getByRole('status')
     expect(toast).toHaveTextContent('Os PV temporários absorveram 3.')
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('12')
+    expect(hpValue()).toHaveTextContent('12')
     fireEvent.click(within(toast).getByRole('button', { name: 'Desfazer' }))
     expect(usePlayStore.getState().state).toMatchObject({ tempHp: 3, damageTaken: 0 })
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
@@ -102,7 +102,7 @@ describe('desfazer e avisos', () => {
     expect(st.lifeState).toBe('conscious')
     expect(st.conditions).not.toContain('prone')
     expect(st.resourcesSpent['relentless-endurance']).toBe(1)
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('1')
+    expect(hpValue()).toHaveTextContent('1')
     // Gasto o uso, a próxima queda não oferece de novo.
     damage('5')
     expect(usePlayStore.getState().state?.lifeState).toBe('dying')
@@ -114,7 +114,7 @@ describe('desfazer e avisos', () => {
     openDraft({ ...structuredClone(COMPLETE_DRAFT), level: 11 })
     usePlayStore.getState().run((st, sh) => performAction(st, sh, 'rage-enter', { now: 1 }))
     render(<PlayScreen />)
-    damage(screen.getByTestId('hp-current').textContent ?? '')
+    damage(hpValue().textContent ?? '')
     const toast = screen.getByRole('status')
     expect(toast).toHaveTextContent('Fúria Implacável: você caiu a 0 PV em fúria. Faça um teste de resistência de Constituição CD 10')
     // CON 14 (+2) e a proficiência do bárbaro 11 (+4) no TR de Constituição.
@@ -131,7 +131,7 @@ describe('desfazer e avisos', () => {
     expect(st.lifeState).toBe('conscious')
     expect(st.activeEffects.map(a => a.id)).toEqual(['rage'])
     expect(st.restCounters).toEqual({ 'relentless-rage': 1 })
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('1')
+    expect(hpValue()).toHaveTextContent('1')
     // O botão some com a ação: o foco vai ao "Desfazer" do aviso novo, que desfaz tudo de uma vez.
     expect(within(screen.getByRole('status')).getByRole('button', { name: 'Desfazer' })).toHaveFocus()
     // A próxima queda pede CD 15.
@@ -146,7 +146,7 @@ describe('desfazer e avisos', () => {
     usePlayStore.getState().run((st, sh) => performAction(st, sh, 'rage-enter', { now: 1 }))
     render(<PlayScreen />)
     const undoDepth = usePlayStore.getState().undoStack.length
-    damage(screen.getByTestId('hp-current').textContent ?? '')
+    damage(hpValue().textContent ?? '')
     const fail = within(screen.getByRole('status')).getByRole('button', { name: 'Falhei' })
     fail.focus()
     fireEvent.click(fail)
@@ -154,7 +154,7 @@ describe('desfazer e avisos', () => {
     expect(st.lifeState).toBe('dying')
     expect(st.activeEffects).toEqual([])
     expect(st.restCounters).toEqual({ 'relentless-rage': 1 })
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('0')
+    expect(hpValue()).toHaveTextContent('0')
     const toast = screen.getByRole('status')
     expect(toast).toHaveTextContent('A falha também conta como uso: a próxima CD é 15 (pág. 49).')
     // O teste não volta; a Resistência Implacável, sim. O botão sumiu: o foco vai ao "Desfazer".
@@ -175,7 +175,7 @@ describe('desfazer e avisos', () => {
     usePlayStore.getState().run((st, sh) => setExhaustion(st, sh, 2))
     usePlayStore.getState().run((st, sh) => performAction(st, sh, 'rage-enter', { option: 'frenzy', now: 1 }))
     render(<PlayScreen />)
-    damage(screen.getByTestId('hp-current').textContent ?? '')
+    damage(hpValue().textContent ?? '')
     // A queda encerrou a fúria, e o Frenesi subiu a exaustão.
     expect(usePlayStore.getState().state!.exhaustionLevel).toBe(3)
     const toast = screen.getByRole('status')
@@ -255,7 +255,7 @@ describe('desfazer e avisos', () => {
     damage('14')
     // Sem usar a Resistência Implacável: fica a 0 PV e Caído.
     expect(usePlayStore.getState().state?.conditions).toContain('prone')
-    fireEvent.click(screen.getByRole('button', { name: 'Cura' }))
+    openHpSheet('heal')
     fireEvent.change(screen.getByLabelText('Quanto de cura'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     const toast = screen.getByRole('status')
@@ -284,7 +284,7 @@ describe('desfazer e avisos', () => {
     openDraft({ ...structuredClone(COMPLETE_DRAFT), level: 11 })
     usePlayStore.getState().run((st, sh) => performAction(st, sh, 'rage-enter', { now: 1 }))
     render(<PlayScreen />)
-    damage(screen.getByTestId('hp-current').textContent ?? '')
+    damage(hpValue().textContent ?? '')
     const toast = screen.getByRole('status')
     const bar = (name: string | RegExp) => within(toast).getByRole('button', { name }).closest<HTMLElement>('[data-notice-actions]')
     for (const name of [/Usar Resistência Implacável/, 'Passei: fico com 1 PV', 'Falhei']) {
@@ -358,14 +358,14 @@ describe('foco nos botões do aviso', () => {
     // O aviso sai por fora com a folha aberta (o "Fechar" dele, atrás da cortina).
     act(() => usePlayStore.getState().dismissNotices())
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }))
-    expect(screen.getByRole('tab', { name: 'Testes' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: 'Ações' })).toHaveFocus()
   })
 
   it('"Levantar" passa o foco ao "Desfazer"; o "Fechar" fecha o aviso e o passa à aba aberta', () => {
     openKrusk()
     render(<PlayScreen />)
     damage('14')
-    fireEvent.click(screen.getByRole('button', { name: 'Cura' }))
+    openHpSheet('heal')
     fireEvent.change(screen.getByLabelText('Quanto de cura'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Levantar' }))
@@ -373,7 +373,7 @@ describe('foco nos botões do aviso', () => {
 
     fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Fechar aviso' }))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
-    expect(screen.getByRole('tab', { name: 'Testes' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: 'Ações' })).toHaveFocus()
   })
 })
 
@@ -411,7 +411,7 @@ describe('aviso de correção da ficha (decisão 10.2.23)', () => {
     render(<PlayScreen />)
     const live = screen.getByRole('status')
     await waitFor(() => expect(live).toHaveTextContent('O app corrigiu sua ficha: PV máximo 12 → 14.'))
-    fireEvent.click(screen.getByRole('button', { name: /Sem inspiração/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Inspiração' }))
     expect(live).toHaveTextContent('O app corrigiu sua ficha: PV máximo 12 → 14.')
     expect(within(live).queryByRole('button', { name: 'Desfazer' })).toBeNull()
     // Com o aviso da ação, o "Desfazer" volta, e desfazer a ação deixa a correção.

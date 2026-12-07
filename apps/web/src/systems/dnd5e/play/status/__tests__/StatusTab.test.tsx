@@ -5,7 +5,7 @@ import { usePlayStore } from '../../../stores/playStore'
 import { loadPlayState } from '../../../storage/playStorage'
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { hpValue, openDraft, openHpSheet, openKrusk, openPlayTab, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -43,13 +43,13 @@ describe('StatusTab — condições', () => {
     openStatus()
     fireEvent.click(screen.getByRole('switch', { name: 'Envenenado' }))
     fireEvent.change(screen.getByLabelText('Duração de Envenenado (opcional)'), { target: { value: '1 hora' } })
-    fireEvent.click(screen.getByRole('tab', { name: 'Notas' }))
+    openPlayTab('Regras')
     expect(playState().conditionNotes).toEqual({ poisoned: '1 hora' })
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Estado' }))
+    openPlayTab('Estado')
     fireEvent.change(screen.getByLabelText('Duração de Envenenado (opcional)'), { target: { value: '2 horas' } })
     const id = usePlayStore.getState().characterId!
-    fireEvent.click(screen.getByText('← Personagens'))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar aos personagens' }))
     expect(loadPlayState(id)?.conditionNotes).toEqual({ poisoned: '2 horas' })
   })
 
@@ -134,13 +134,13 @@ describe('StatusTab — exaustão e concentração', () => {
 
   it('exaustão 6: morto com 0 PV, e o desfazer devolve os PV de antes', () => {
     openStatus()
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('14')
+    expect(hpValue()).toHaveTextContent('14')
     fireEvent.click(screen.getByRole('radio', { name: 'Exaustão 6 (morte)' }))
     expect(playState().lifeState).toBe('dead')
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('0')
+    expect(hpValue()).toHaveTextContent('0')
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer a última mudança' }))
     expect(playState().lifeState).toBe('conscious')
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('14')
+    expect(hpValue()).toHaveTextContent('14')
   })
 
   it('teclado na exaustão: só o nível marcado entra no Tab, e as setas sobem e descem marcando', () => {
@@ -251,7 +251,7 @@ describe('StatusTab — em fúria não se concentra (p. 48)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Concentrar' }))
     expect(within(concentration()).getByText(RAGE)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dano' }))
+    openHpSheet('damage')
     fireEvent.change(screen.getByLabelText('Quanto de dano'), { target: { value: '4' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Ver o que rolar' }))

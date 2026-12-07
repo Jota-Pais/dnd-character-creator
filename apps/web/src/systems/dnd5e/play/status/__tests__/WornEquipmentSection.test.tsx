@@ -44,7 +44,7 @@ describe('WornEquipmentSection — vestir e tirar pela tela do jogo', () => {
     expect(playState().wornArmor).toEqual({ bodyArmorId: 'chain-mail', shield: true, basis: { bodyArmorId: 'leather', shield: true } })
     expect(within(section()).getByTestId('worn-ac')).toHaveTextContent('CA 18 (era 15) = 16 (Cota de Malha) + 2 (Escudo)')
     expect(vitalsAc()).toHaveAccessibleName('Classe de Armadura 18, era 15: de onde vem')
-    expect(vitalsAc()).toHaveTextContent('era 15')
+    expect(vitalsAc().closest('dd')).toHaveTextContent('era 15')
     // O mesmo botão vira "Tirar", com o foco; o Couro volta a ter o "Vestir".
     expect(within(section()).getByRole('button', { name: 'Tirar Cota de Malha' })).toHaveFocus()
     expect(within(section()).getByRole('button', { name: 'Vestir Couro' })).toBeInTheDocument()

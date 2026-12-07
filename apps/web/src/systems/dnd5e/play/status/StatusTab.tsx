@@ -26,7 +26,16 @@ const EXHAUSTION_KEY_STEP: Partial<Record<string, 1 | -1>> = { ArrowRight: 1, Ar
 /** A seção dos descansos: o "Descanso" dos vitais rola até ela. */
 export const REST_SECTION_ID = 'play-rests'
 
-/** `headingRef`: o título recebe o foco quando o controle da seção some (tabIndex -1, fora do Tab). */
+/** As seções a que os chips do topo levam: a condição, a exaustão e a concentração. */
+export const CONDITIONS_SECTION_ID = 'play-conditions'
+export const EXHAUSTION_SECTION_ID = 'play-exhaustion'
+export const CONCENTRATION_SECTION_ID = 'play-concentration'
+
+/**
+ * `headingRef`: o título recebe o foco quando o controle da seção some. Com `id`, a seção é destino
+ * (o chip do topo leva a ela), e o título também recebe o foco ao chegar. Nos dois, tabIndex -1, fora
+ * do Tab.
+ */
 function Section({ title, id, headingRef, children }: {
   title: string
   id?: string
@@ -37,7 +46,7 @@ function Section({ title, id, headingRef, children }: {
     <section id={id}>
       <h2
         ref={headingRef}
-        tabIndex={headingRef ? -1 : undefined}
+        tabIndex={headingRef || id ? -1 : undefined}
         className="text-[11px] uppercase tracking-wider text-parchment-600 font-fantasy mb-1.5"
       >
         {title}
@@ -267,7 +276,7 @@ export function StatusTab(view: PlayTabProps) {
       <Section title="Efeitos ativos" id={ACTIVE_EFFECTS_SECTION_ID} headingRef={effectsTitle}>
         <ActiveEffectsSection {...view} titleRef={effectsTitle} />
       </Section>
-      <Section title="Condições">
+      <Section title="Condições" id={CONDITIONS_SECTION_ID}>
         <ConditionsSection {...view} />
       </Section>
       {view.sheet.carriedArmor.length > 0 && (
@@ -283,10 +292,10 @@ export function StatusTab(view: PlayTabProps) {
           <DefensesSection lines={defenseLines} />
         </Section>
       )}
-      <Section title="Exaustão">
+      <Section title="Exaustão" id={EXHAUSTION_SECTION_ID}>
         <ExhaustionSection {...view} />
       </Section>
-      <Section title="Concentração" headingRef={concentrationTitle}>
+      <Section title="Concentração" id={CONCENTRATION_SECTION_ID} headingRef={concentrationTitle}>
         <ConcentrationSection {...view} titleRef={concentrationTitle} />
       </Section>
       <Section title="Descansos" id={REST_SECTION_ID}>

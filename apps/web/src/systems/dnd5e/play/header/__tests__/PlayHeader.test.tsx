@@ -2,11 +2,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
-import { applyDamage, applyHealing, completeLongRest, grantTempHp, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
+import { addCondition, applyDamage, applyHealing, completeLongRest, grantTempHp, setExhaustion, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { HP_FLASH_MS } from '../hpVitals'
-import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { COMPACT_MARGIN, EXPAND_BELOW } from '../useCompactHeader'
+import { hpValue, liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -14,7 +15,7 @@ afterEach(() => cleanup())
 const damage = (amount: number) =>
   act(() => { usePlayStore.getState().run((st, sh) => applyDamage(st, sh, { amount })) })
 
-describe('VitalsBar — leitor de tela', () => {
+describe('PlayHeader — leitor de tela', () => {
   const heard = (text: string) => liveRegions().some(r => r.textContent === text)
 
   it('anuncia o PV quando ele muda, venha de onde vier; abrir a ficha não anuncia', () => {
@@ -30,17 +31,20 @@ describe('VitalsBar — leitor de tela', () => {
   })
 })
 
-describe('VitalsBar — barra de PV', () => {
+describe('PlayHeader — barra de PV', () => {
+  const bar = () => screen.getByRole('meter', { name: 'Pontos de vida' })
+
   it('a barra acompanha o PV atual sobre o máximo e muda de cor por faixa', () => {
     openKrusk()
     render(<PlayScreen />)
-    const bar = () => screen.getByTestId('hp-bar')
-    expect(bar()).toHaveStyle({ width: '100%' })
-    expect(bar()).toHaveAttribute('data-band', 'healthy')
+    expect(bar()).toHaveAttribute('aria-valuenow', '14')
+    expect(bar()).toHaveAttribute('aria-valuemax', '14')
+    expect(bar()).toHaveAttribute('aria-valuetext', '14 de 14 PV')
+    expect(bar()).toHaveAttribute('data-band', 'ok')
 
     damage(7) // 7 de 14: metade
-    expect(bar()).toHaveStyle({ width: '50%' })
-    expect(bar()).toHaveAttribute('data-band', 'wounded')
+    expect(bar()).toHaveAttribute('aria-valuenow', '7')
+    expect(bar()).toHaveAttribute('data-band', 'mid')
     expect(screen.queryByText('PV baixo')).toBeNull()
 
     damage(4) // 3 de 14: até 1/4
@@ -52,7 +56,8 @@ describe('VitalsBar — barra de PV', () => {
     openKrusk()
     render(<PlayScreen />)
     damage(14)
-    expect(screen.getByTestId('hp-bar')).toHaveAttribute('data-band', 'zero')
+    expect(bar()).toHaveAttribute('aria-valuenow', '0')
+    expect(bar()).toHaveAttribute('data-band', 'low')
     expect(screen.queryByText('PV baixo')).toBeNull()
     expect(screen.getByTestId('vitals-hp')).toHaveTextContent('Morrendo')
   })
@@ -62,12 +67,12 @@ describe('VitalsBar — barra de PV', () => {
     render(<PlayScreen />)
     damage(7)
     act(() => { usePlayStore.getState().run(st => grantTempHp(st, 5)) })
-    expect(screen.getByTestId('hp-bar')).toHaveStyle({ width: '50%' })
+    expect(bar()).toHaveAttribute('aria-valuenow', '7')
     expect(screen.getByTestId('vitals-hp')).toHaveTextContent('+5 temp.')
   })
 })
 
-describe('VitalsBar — Dados de Vida e Descanso', () => {
+describe('PlayHeader — Dados de Vida e Descanso', () => {
   const restButton = () => screen.getByRole('button', { name: /^Descanso\. Dados de Vida disponíveis/ })
 
   it('o bloco fixo mostra os Dados de Vida que restam', () => {
@@ -102,32 +107,118 @@ describe('VitalsBar — Dados de Vida e Descanso', () => {
   it('"Descanso" abre a aba Estado com o foco nos descansos', () => {
     openKrusk()
     render(<PlayScreen />)
-    expect(screen.getByRole('tab', { name: 'Testes' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Ações' })).toHaveAttribute('aria-selected', 'true')
     fireEvent.click(restButton())
     expect(screen.getByRole('tab', { name: 'Estado' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('button', { name: 'Descanso curto' })).toHaveFocus()
   })
 })
 
-describe('VitalsBar — concentração', () => {
+describe('PlayHeader — os chips', () => {
   it('o "encerrar" some com a concentração, e o foco vai à inspiração, na mesma faixa', () => {
     openKrusk()
     act(() => { usePlayStore.getState().run((st, sh) => startConcentration(st, sh, { label: 'Bênção' }, 0)) })
     render(<PlayScreen />)
     const chips = screen.getByTestId('vitals-chips')
-    const end = within(chips).getByRole('button', { name: 'encerrar' })
+    const end = within(chips).getByRole('button', { name: 'Encerrar a concentração em Bênção' })
+    expect(end).toHaveTextContent('encerrar')
     end.focus()
     fireEvent.click(end)
     expect(usePlayStore.getState().state?.concentration).toBeNull()
-    expect(within(chips).queryByRole('button', { name: 'encerrar' })).toBeNull()
-    expect(within(chips).getByRole('button', { name: /Sem inspiração/ })).toHaveFocus()
+    expect(within(chips).queryByRole('button', { name: /^Encerrar a concentração/ })).toBeNull()
+    expect(within(chips).getByRole('button', { name: 'Inspiração' })).toHaveFocus()
+  })
+
+  it('a inspiração liga e desliga pelo chip, com o aria-pressed', () => {
+    openKrusk()
+    render(<PlayScreen />)
+    const chip = within(screen.getByTestId('vitals-chips')).getByRole('button', { name: 'Inspiração' })
+    expect(chip).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(chip)
+    expect(usePlayStore.getState().state?.inspiration).toBe(true)
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(chip)
+    expect(usePlayStore.getState().state?.inspiration).toBe(false)
+  })
+
+  it('a condição e a exaustão levam à seção delas na aba Estado, com o foco no título', () => {
+    openKrusk()
+    act(() => { usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'poisoned')) })
+    act(() => { usePlayStore.getState().run((st, sh) => setExhaustion(st, sh, 1)) })
+    render(<PlayScreen />)
+    const chips = screen.getByTestId('vitals-chips')
+    fireEvent.click(within(chips).getByRole('button', { name: 'Envenenado: ver as condições' }))
+    expect(screen.getByRole('tab', { name: 'Estado' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: 'Condições' })).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
+    fireEvent.click(within(chips).getByRole('button', { name: 'Exaustão 1: ver a exaustão' }))
+    expect(screen.getByRole('heading', { name: /^Exaustão/ })).toHaveFocus()
   })
 })
 
-describe('VitalsBar — retorno do dano e da cura', () => {
+describe('PlayHeader — o topo que encolhe', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(window, 'scrollY')
+  })
+
+  /** Rola a página até `y`, com os números a 100 px de altura (o jsdom não tem layout). */
+  function scrollTo(y: number) {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+    fireEvent.scroll(window)
+  }
+
+  const iniciativa = () => screen.queryByRole('button', { name: /^Iniciativa .*: ver o que rolar$/ })
+
+  it('rolada a página além dos números, eles somem e a CA vai aos chips; perto do começo, voltam', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 100 } as DOMRect)
+    openKrusk()
+    render(<PlayScreen />)
+    const hp = screen.getByTestId('vitals-hp')
+    const chips = screen.getByTestId('vitals-chips')
+    expect(hp).not.toHaveAttribute('data-compact')
+    expect(within(chips).queryByRole('button', { name: /^Classe de Armadura/ })).toBeNull()
+
+    // Até a altura dos números mais a folga, nada muda: encolher não puxa a rolagem de volta.
+    scrollTo(100 + COMPACT_MARGIN)
+    expect(iniciativa()).toBeInTheDocument()
+
+    scrollTo(100 + COMPACT_MARGIN + 1)
+    expect(hp).toHaveAttribute('data-compact')
+    expect(iniciativa()).toBeNull()
+    expect(within(chips).getByRole('button', { name: /^Classe de Armadura \d+: de onde vem$/ })).toBeInTheDocument()
+
+    // Volta só perto do começo da página.
+    scrollTo(EXPAND_BELOW)
+    expect(hp).toHaveAttribute('data-compact')
+    scrollTo(EXPAND_BELOW - 1)
+    expect(hp).not.toHaveAttribute('data-compact')
+    expect(iniciativa()).toBeInTheDocument()
+  })
+
+  it('com o foco num dos números, o topo não encolhe: o controle focado não some', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 100 } as DOMRect)
+    openKrusk()
+    render(<PlayScreen />)
+    iniciativa()!.focus()
+    scrollTo(400)
+    expect(screen.getByTestId('vitals-hp')).not.toHaveAttribute('data-compact')
+    expect(iniciativa()).toHaveFocus()
+  })
+
+  it('sem layout (altura 0), nunca encolhe', () => {
+    openKrusk()
+    render(<PlayScreen />)
+    scrollTo(400)
+    expect(screen.getByTestId('vitals-hp')).not.toHaveAttribute('data-compact')
+  })
+})
+
+describe('PlayHeader — retorno do dano e da cura', () => {
   afterEach(() => { vi.useRealTimers() })
 
-  const flash = () => screen.getByTestId('hp-current').getAttribute('data-flash')
+  const flash = () => hpValue().getAttribute('data-flash')
 
   it('abrir a ficha não pisca; o dano pisca vermelho e a cura verde, por instantes', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -136,14 +227,12 @@ describe('VitalsBar — retorno do dano e da cura', () => {
     expect(flash()).toBeNull()
 
     damage(5)
-    expect(flash()).toBe('damage')
-    expect(screen.getByTestId('hp-current')).toHaveClass('text-red-400')
+    expect(flash()).toBe('danger')
     act(() => { vi.advanceTimersByTime(HP_FLASH_MS) })
     expect(flash()).toBeNull()
 
     act(() => { usePlayStore.getState().run((st, sh) => applyHealing(st, sh, 3)) })
-    expect(flash()).toBe('heal')
-    expect(screen.getByTestId('hp-current')).toHaveClass('text-emerald-300')
+    expect(flash()).toBe('success')
     act(() => { vi.advanceTimersByTime(HP_FLASH_MS) })
     expect(flash()).toBeNull()
   })
@@ -152,9 +241,9 @@ describe('VitalsBar — retorno do dano e da cura', () => {
     openKrusk()
     render(<PlayScreen />)
     damage(2)
-    const number = screen.getByTestId('hp-current')
-    expect(number.className).toContain('motion-safe:animate-hp-flash')
-    expect(number.className).not.toMatch(/(^|\s)animate-hp-flash/)
+    const number = hpValue()
+    expect(number.className).toContain('motion-safe:data-flash:animate-hp-flash')
+    expect(number.className).not.toMatch(/(^|\s)(data-flash:)?animate-hp-flash/)
   })
 
   it('os temporários que absorvem o golpe piscam vermelho; ganhá-los não pisca', () => {
@@ -163,8 +252,8 @@ describe('VitalsBar — retorno do dano e da cura', () => {
     act(() => { usePlayStore.getState().run(st => grantTempHp(st, 5)) })
     expect(flash()).toBeNull()
     damage(3)
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('14')
-    expect(flash()).toBe('damage')
+    expect(hpValue()).toHaveTextContent('14')
+    expect(flash()).toBe('danger')
   })
 
   it('o descanso longo com PV cheio e temporários não pisca; o dano seguinte, sim', () => {
@@ -177,6 +266,6 @@ describe('VitalsBar — retorno do dano e da cura', () => {
     // Um descanso que não mexeu no PV (nada a zerar) também é visto: o golpe depois dele pisca.
     act(() => { usePlayStore.getState().run((st, sh) => completeLongRest(st, sh, { now: 2 })) })
     damage(3)
-    expect(flash()).toBe('damage')
+    expect(flash()).toBe('danger')
   })
 })

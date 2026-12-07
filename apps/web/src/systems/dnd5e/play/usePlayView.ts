@@ -7,10 +7,6 @@ import { NO_SESSION, type SheetSession } from '@rpg/rules/systems/dnd5e/types/se
 import { getSheetSession } from '@rpg/rules/systems/dnd5e/utils/activeEffects'
 import type { ArmorClassResult } from '@rpg/rules/systems/dnd5e/utils/armorClassUtils'
 import { getFinalAbilityScores } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
-import { getClass, getSubclass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
-import { allClassEntries, formatClassLevelLabel } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
-import { getSubclassDetails } from '@rpg/rules/systems/dnd5e/utils/progressionOptions'
-import { getRace, getSubrace } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { getRollGuide, type RollGuide, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { getSheetArmorClass, getSheetSpeed } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import type { NumberSource } from './recipe/numberSources'
@@ -82,24 +78,4 @@ export function usePlayView(): PlayView | null {
 
   if (!sheet || !state || !guide) return null
   return { draft, characterName, sheet, state, session, guide, armorClass, baseArmorClass, baseSpeed, appDice, run }
-}
-
-/** "Meio-Orc · Bárbaro · nível 3"; na multiclasse, "Humano · Guerreiro 3º / Mago 2º — nível 5". */
-export function formatPlaySubtitle(draft: CharacterDraft): string {
-  const race = draft.race ? getRace(draft.race) : undefined
-  const subrace = race && draft.subrace ? getSubrace(race, draft.subrace) : undefined
-  const raceName = subrace?.name ?? race?.name
-  const level = draft.level ?? 1
-  let classLabel: string | null
-  if ((draft.additionalClasses?.length ?? 0) > 0) {
-    classLabel = formatClassLevelLabel(draft)
-  } else {
-    const cls = draft.class ? getClass(draft.class) : undefined
-    const sub = cls && draft.classChoices.subclass ? getSubclass(cls, draft.classChoices.subclass) : undefined
-    // O detalhe da subclasse (ancestral Azul) como no cabeçalho da Revisão.
-    const entry = allClassEntries(draft)[0]
-    const subLabel = sub ? [sub.name, ...(entry ? getSubclassDetails(entry) : [])].join(', ') : ''
-    classLabel = cls ? `${cls.name}${subLabel ? ` (${subLabel})` : ''} · nível ${level}` : `Nível ${level}`
-  }
-  return [raceName, classLabel].filter(Boolean).join(' · ')
 }

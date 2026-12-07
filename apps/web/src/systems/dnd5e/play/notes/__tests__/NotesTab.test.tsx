@@ -5,7 +5,7 @@ import { usePlayStore } from '../../../stores/playStore'
 import { roll, sequenceRoller } from '@rpg/rules/core/dice'
 import { applyDamage, emptyTurn, recordRoll, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { loadPlayState } from '../../../storage/playStorage'
-import { openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { openKrusk, openMore, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => {
@@ -15,9 +15,10 @@ afterEach(() => {
 
 const playState = () => usePlayStore.getState().state!
 
+/** Abre o jogo e as notas da sessão, pelo "⋯" do topo. */
 function openNotes() {
   render(<PlayScreen />)
-  fireEvent.click(screen.getByRole('tab', { name: 'Notas' }))
+  openMore('Notas da sessão')
 }
 
 describe('NotesTab', () => {
@@ -44,11 +45,13 @@ describe('NotesTab', () => {
     expect(playState().note).toBe('Dever 10 PO ao taverneiro')
   })
 
-  it('sair do jogo sem tirar o foco do campo grava a nota', () => {
+  it('fechar a folha sem tirar o foco do campo grava a nota, e ela fica ao sair do jogo', () => {
     const id = openKrusk()
     openNotes()
     fireEvent.change(screen.getByLabelText('Anotações da sessão'), { target: { value: 'O ferreiro mentiu' } })
-    fireEvent.click(screen.getByText('← Personagens'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(playState().note).toBe('O ferreiro mentiu')
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar aos personagens' }))
     expect(usePlayStore.getState().state).toBeNull()
     expect(loadPlayState(id)?.note).toBe('O ferreiro mentiu')
   })

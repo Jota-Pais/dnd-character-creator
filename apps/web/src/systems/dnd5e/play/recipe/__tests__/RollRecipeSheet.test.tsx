@@ -7,7 +7,7 @@ import { getRollGuide } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { RollRecipeSheet } from '../RollRecipeSheet'
-import { openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { openDraft, openKrusk, openPlayTab, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => {
@@ -18,6 +18,7 @@ afterEach(() => {
 
 function openAthletics() {
   render(<PlayScreen />)
+  openPlayTab('Testes')
   fireEvent.click(screen.getByRole('button', { name: /^Atletismo: 1d20 \+ 5/ }))
 }
 
@@ -235,6 +236,7 @@ describe('RollRecipeSheet — os dados a mais dos efeitos ligados', () => {
     openKrusk()
     usePlayStore.getState().run((st, sh) => activateToggle(st, sh, 'spell:bless', { now: 1 }))
     render(<PlayScreen />)
+    openPlayTab('Testes')
     fireEvent.click(screen.getByRole('button', { name: /^TR de Força: 1d20 \+ \d+ \+ 1d4/ }))
     expect(screen.getByTestId('recipe-formula').textContent).toMatch(/^1d20 \+ \d+ \+ 1d4$/)
     const blessRow = screen.getByText('Bênção').closest('li')!

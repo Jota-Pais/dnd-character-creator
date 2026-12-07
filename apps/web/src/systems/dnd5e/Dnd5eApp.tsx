@@ -30,7 +30,7 @@ export function Dnd5eApp() {
     return () => { document.title = previous }
   }, [view, name])
 
-  // O voltar do Android (core/navigation/back.ts): o jogo volta à galeria, como o "← Personagens"; a
+  // O voltar do Android (core/navigation/back.ts): o jogo volta à galeria, como o "←" do topo; a
   // impressão, à ficha. O do criador é dele (o caminho desta visita).
   useBackHandler(view === 'play' ? exitPlay : view === 'print' ? exitPrint : null)
 

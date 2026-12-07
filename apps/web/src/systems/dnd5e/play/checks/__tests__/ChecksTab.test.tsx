@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup, within } from '@testing-library/rea
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
 import { activateToggle, addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
-import { openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { openKrusk, openPlayTab, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -12,6 +12,8 @@ describe('ChecksTab', () => {
   it('mostra atributos, TR e perícias com o número da ficha; tocar abre a receita', () => {
     openKrusk()
     render(<PlayScreen />)
+    openPlayTab('Testes')
+    openPlayTab('Testes')
     // Meio-orc: FOR 15 + 2 = 17 (+3); Atletismo com proficiência: +5.
     const athletics = screen.getByRole('button', { name: /^Atletismo: 1d20 \+ 5$/ })
     fireEvent.click(athletics)
@@ -30,6 +32,8 @@ describe('ChecksTab', () => {
     usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'poisoned'))
     usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'frightened'))
     render(<PlayScreen />)
+    openPlayTab('Testes')
+    openPlayTab('Testes')
     expect(screen.getByRole('button', { name: /^Furtividade: 1d20 \+ 2, com desvantagem \(Envenenado\)$/ })).toBeInTheDocument()
     expect(screen.getByText('Lembretes')).toBeInTheDocument()
     expect(screen.getByText(/fonte do seu medo/)).toBeInTheDocument()
@@ -41,6 +45,8 @@ describe('ChecksTab', () => {
     openKrusk()
     usePlayStore.getState().run((st, sh) => activateToggle(st, sh, 'spell:bless', { now: 1 }))
     render(<PlayScreen />)
+    openPlayTab('Testes')
+    openPlayTab('Testes')
     const save = screen.getByRole('button', { name: /^TR de Força: 1d20 \+ \d+ \+ 1d4/ })
     const bless = within(save).getByTitle('Bênção')
     expect(bless).toHaveTextContent(/^\+1d4/)
@@ -51,6 +57,8 @@ describe('ChecksTab', () => {
 
     usePlayStore.getState().run((st, sh) => activateToggle(st, sh, 'spell:bane', { now: 2 }))
     render(<PlayScreen />)
+    openPlayTab('Testes')
+    openPlayTab('Testes')
     const both = screen.getByRole('button', { name: /^TR de Força:/ })
     expect(within(both).getByTitle('Perdição')).toHaveTextContent(/^−1d4/)
     expect(within(both).getByTitle('Bênção')).toHaveTextContent(/^\+1d4/)
@@ -60,6 +68,8 @@ describe('ChecksTab', () => {
     openKrusk()
     usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'paralyzed'))
     render(<PlayScreen />)
+    openPlayTab('Testes')
+    openPlayTab('Testes')
     expect(screen.getByRole('button', { name: /^TR de Destreza: .*falha automática/ })).toBeInTheDocument()
   })
 })

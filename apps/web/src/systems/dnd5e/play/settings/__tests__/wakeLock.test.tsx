@@ -3,7 +3,7 @@ import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
 import { loadPlayPreferences } from '../../../storage/playStorage'
-import { openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { openKrusk, openMore, resetPlay } from '../../__tests__/openPlay'
 
 /** A trava que o navegador devolve: solta uma vez, avisando com o evento `release`. */
 class FakeSentinel extends EventTarget {
@@ -38,7 +38,7 @@ function setVisibility(state: 'visible' | 'hidden') {
 /** Deixa as promessas do pedido da trava se resolverem. */
 const settle = () => act(async () => {})
 
-const openSettings = () => fireEvent.click(screen.getByRole('button', { name: 'Configurações do modo de jogo' }))
+const openSettings = () => openMore('Configurações do jogo')
 
 beforeEach(resetPlay)
 afterEach(() => {

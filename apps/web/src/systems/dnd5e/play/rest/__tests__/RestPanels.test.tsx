@@ -5,7 +5,7 @@ import { usePlayStore } from '../../../stores/playStore'
 import { applyDamage, performAction, spendResource } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { EMPTY_DRAFT } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { hpValue, liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -36,12 +36,12 @@ describe('Descanso curto', () => {
     expect(screen.getByTestId('short-rest-draft')).toHaveTextContent('PV: 6 → 11 de 14')
     // Nada gravado ainda.
     expect(playState().hitDiceSpent).toEqual({})
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('6')
+    expect(hpValue()).toHaveTextContent('6')
 
     const undoBefore = store().undoStack.length
     fireEvent.click(screen.getByRole('button', { name: 'Concluir descanso curto' }))
     expect(playState().hitDiceSpent).toEqual({ 12: 1 })
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('11')
+    expect(hpValue()).toHaveTextContent('11')
     // A Fúria é de descanso longo: continua gasta.
     expect(playState().resourcesSpent).toEqual({ rage: 1 })
     expect(store().undoStack.length).toBe(undoBefore + 1)
@@ -52,7 +52,7 @@ describe('Descanso curto', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer a última mudança' }))
     expect(playState().hitDiceSpent).toEqual({})
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('6')
+    expect(hpValue()).toHaveTextContent('6')
   })
 
   it('o leitor de tela ouve a conta do dado gasto e o PV parcial do rascunho', () => {
@@ -90,7 +90,7 @@ describe('Descanso curto', () => {
     spendDie('4')
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(playState().hitDiceSpent).toEqual({})
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('6')
+    expect(hpValue()).toHaveTextContent('6')
   })
 
   it('o rascunho sobrevive à troca de aba; cancelar e sair do jogo o descartam', () => {
@@ -166,7 +166,7 @@ describe('Descanso longo', () => {
     expect(screen.getByText(/Confirme só o descanso que terminou/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar descanso longo' }))
-    expect(screen.getByTestId('hp-current')).toHaveTextContent('14')
+    expect(hpValue()).toHaveTextContent('14')
     expect(playState().hitDiceSpent).toEqual({})
     expect(playState().resourcesSpent).toEqual({})
   })

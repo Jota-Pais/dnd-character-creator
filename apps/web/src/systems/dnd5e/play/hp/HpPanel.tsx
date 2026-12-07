@@ -1,4 +1,4 @@
-import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { DamageTypeId } from '@rpg/rules/systems/dnd5e/types/damage'
 import type { DamageInput, PlayResult } from '@rpg/rules/systems/dnd5e/types/playState'
@@ -59,9 +59,6 @@ function subscribeCoarsePointer(onChange: () => void) {
 }
 
 const wasRefused = (result: PlayResult | null) => !result || result.notices.some(n => n.kind === 'refused')
-
-/** O painel de PV: os testes contra a morte que saem da tela passam o foco ao primeiro botão dele. */
-export const HP_PANEL_ID = 'play-hp'
 
 /** Lê o número digitado: inteiro de 0 para cima, ou null. */
 function parseAmount(text: string): number | null {
@@ -125,18 +122,25 @@ function DamageTypeChips({ label, types, value, onChange }: {
  * As regras ficam nas funções puras de `utils/playState.ts`; os avisos (resistência,
  * concentração, queda a 0 PV) saem pelo playStore.
  */
-export function HpPanel({ view }: { view: PlayView }) {
+export function HpPanel({ view, initialAction = null, inputRef: fieldRef, onApplied }: {
+  view: PlayView
+  /** A ação já escolhida ao abrir: o "−" do topo abre no Dano, o "+" na Cura. */
+  initialAction?: HpAction | null
+  /** O campo do valor, para a folha pôr o foco nele ao abrir. */
+  inputRef?: RefObject<HTMLInputElement | null>
+  /** Aplicado (não recusado): a folha fecha, e o PV novo e o aviso ficam à vista. */
+  onApplied: () => void
+}) {
   const { state, sheet, run } = view
-  const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const submitRef = useRef<HTMLButtonElement>(null)
+  const ownInputRef = useRef<HTMLInputElement>(null)
+  const inputRef = fieldRef ?? ownInputRef
   const addPartRef = useRef<HTMLButtonElement>(null)
   const removePartRef = useRef<HTMLButtonElement>(null)
   const texts = useSyncExternalStore(subscribeCoarsePointer, isCoarsePointer) ? ENTRY_TEXT.coarse : ENTRY_TEXT.fine
   const hintId = useId()
   const problemId = useId()
   // O botão escolhido; o que vale é `action`, em que o sinal digitado manda.
-  const [selected, setSelected] = useState<HpAction | null>(null)
+  const [selected, setSelected] = useState<HpAction | null>(initialAction)
   const [text, setText] = useState('')
   const [resisted, setResisted] = useState(false)
   const [critical, setCritical] = useState(false)
@@ -242,9 +246,8 @@ export function HpPanel({ view }: { view: PlayView }) {
     }
   }
 
-  // Aplicar tira do painel o que valia só para este dano (chips, 2ª parcela, caixas) e os botões dos
-  // PV temporários: síncrono (flushSync), e o foco que estava num deles vai ao "Aplicar", que fica.
-  // Recusado, nada some, e o foco também fica.
+  // Aplicado, a folha fecha e devolve o foco a quem a abriu (o "−" ou o "+" do topo; morto, a tela
+  // diz para onde). Recusado, nada some: a folha fica, e o foco também.
   function apply(choice?: 'keep' | 'replace') {
     if (!canApply || amount === null) return
     const result = flushSync(() => {
@@ -260,7 +263,7 @@ export function HpPanel({ view }: { view: PlayView }) {
       if (!wasRefused(r)) reset()
       return r
     })
-    if (!wasRefused(result) && !rootRef.current?.contains(document.activeElement)) submitRef.current?.focus()
+    if (!wasRefused(result)) onApplied()
   }
 
   // "+ outra parcela" e "Tirar a 2ª parcela" trocam de lugar: o foco passa de um ao outro, nunca ao
@@ -286,7 +289,7 @@ export function HpPanel({ view }: { view: PlayView }) {
   const suggested = askTempChoice ? suggestTempHpChoice(state, amount) : null
 
   return (
-    <div id={HP_PANEL_ID} ref={rootRef} className="rounded-xl border border-parchment-900 bg-surface-raised p-3">
+    <div className="rounded-xl border border-parchment-900 bg-surface-raised p-3">
       <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Pontos de vida">
         {ACTIONS.map(a => (
           <button
@@ -326,7 +329,6 @@ export function HpPanel({ view }: { view: PlayView }) {
               foco de quem o acionou no body. Sem o que aplicar, o envio não faz nada (`apply`). */}
           {!askTempChoice && (
             <button
-              ref={submitRef}
               type="submit"
               aria-disabled={!canApply}
               className="min-h-10 shrink-0 rounded-lg bg-gold-500 px-4 font-fantasy font-bold text-sm text-on-accent aria-disabled:opacity-40 hover:bg-gold-400 transition-colors"

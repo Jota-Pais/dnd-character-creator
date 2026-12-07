@@ -154,7 +154,7 @@ describe('ActiveEffectsSection — ligar a Fúria é um toque', () => {
   })
 })
 
-describe('VitalsBar — o chip do efeito ligado', () => {
+describe('PlayHeader — o chip do efeito ligado', () => {
   it('o toque leva à seção Efeitos ativos da aba Estado, com o foco no título', () => {
     openDraft(krusk())
     render(<PlayScreen />)

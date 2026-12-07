@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react'
 import { useAppStore } from '../../../../core/stores/appStore'
 import { useCharacterStore } from '../../stores/characterStore'
 import { usePlayStore } from '../../stores/playStore'
@@ -25,6 +26,37 @@ export function openDraft(draft: CharacterDraft): string {
  */
 export function liveRegions(): Element[] {
   return [...document.querySelectorAll('[aria-live]')]
+}
+
+/** O PV atual, o número grande do topo do jogo. */
+export function hpValue(): HTMLElement {
+  return screen.getByTestId('vitals-hp-value')
+}
+
+/**
+ * Abre a folha de PV pelo "−" (já no Dano) ou pelo "+" (já na Cura) do topo, com o foco no botão
+ * antes do toque, como pelo teclado (no toque do Safari, quem abriu vem do `trackPressedControls`).
+ * Devolve a folha.
+ */
+export function openHpSheet(action: 'damage' | 'heal' = 'damage'): HTMLElement {
+  const opener = screen.getByRole('button', { name: action === 'damage' ? 'Registrar dano' : 'Registrar cura' })
+  opener.focus()
+  fireEvent.click(opener)
+  return screen.getByRole('dialog', { name: 'Pontos de vida' })
+}
+
+/** Abre uma aba do jogo pela barra de baixo. */
+export function openPlayTab(name: 'Ações' | 'Testes' | 'Magia' | 'Estado' | 'Regras'): void {
+  fireEvent.click(screen.getByRole('tab', { name }))
+}
+
+/** Abre uma das folhas do "⋯" do topo: as notas da sessão ou as configurações do jogo. Devolve a folha. */
+export function openMore(item: 'Notas da sessão' | 'Configurações do jogo'): HTMLElement {
+  const more = screen.getByRole('button', { name: 'Mais: notas e configurações' })
+  more.focus()
+  fireEvent.click(more)
+  fireEvent.click(screen.getByRole('menuitem', { name: item }))
+  return screen.getByRole('dialog', { name: item })
 }
 
 /** Salva a ficha completa (Krusk, meio-orc bárbaro 1, 14 PV) e abre no modo de jogo. */

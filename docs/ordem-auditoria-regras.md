@@ -21,7 +21,7 @@ Verificado item por item contra as tabelas e o texto do livro. Nada a fazer aqui
 | Defesa | p. 37 | ✅ 10 + Agilidade + modificadores |
 | Deslocamento padrão | p. 37 | ✅ 9m |
 | Patentes | Tabela 3.1 | ✅ PP, limite de crédito e vagas por categoria |
-| Capacidade de carga | p. 55 | ✅ 5 espaços por ponto de Força (2 se Força 0) |
+| Capacidade de carga | p. 53 | ✅ 5 espaços por ponto de Força (2 se Força 0) |
 | Custo de rituais | Tabela 5.2 | ✅ 1/3/6/10 PE |
 | DT de ritual | p. 121 | ✅ 10 + limite de PE + **Presença** (os exemplos do livro, NEX 5% → 14 e NEX 99% → 35, fecham) |
 | Limite do Aprender Ritual | p. 119 | ✅ igual ao Intelecto; rituais de classe do Ocultista não contam |
@@ -48,7 +48,7 @@ exemplos da p. 121 usam a tabela corretamente, o que confirma o deslize. Seguimo
 
 ### F1 — Sobrecarga bloqueia a ficha em vez de penalizar (P0)
 
-**Livro (p. 55):** "Se ultrapassar esse limite, fica **sobrecarregado**; você sofre –5 em Defesa e
+**Livro (p. 53):** "Se ultrapassar esse limite, fica **sobrecarregado**; você sofre –5 em Defesa e
 testes de perícia afetadas por carga, e seu deslocamento é reduzido em –3m. Você **não pode
 ultrapassar o dobro** desse limite."
 
@@ -687,3 +687,240 @@ Vinte e nove travas novas (as duas dos limiares saíram com a decisão acima), m
 - **Dados**: as cláusulas de Eloquência e Cai Dentro, a sigla de DT preservada nas features, e uma
   trava genérica — nenhum item IMPÕE teste de resistência sem dizer a DT (explosivos de fora, porque
   a DT deles vive no campo estruturado `resistance`)
+
+---
+
+# Sexta rodada (2026-12-07)
+
+Esta rodada saiu da construção do criador novo do Ordem (redesenho Grimório, etapa C5, no branch
+`grimorio`). Para montar cada etapa, quem a construiu leu o motor e anotou duas coisas: o que ele
+aceita e o livro não deixa, e o que ele faz e o livro não diz. Nada disso foi corrigido durante a
+etapa, porque regra entra pela `main`, com o dono. Cada item foi conferido no livro, onde o livro
+trata dele.
+
+A tela nova já evita parte destes casos: o seletor não oferece a opção, ou avisa. Mas quem decide o
+que falta na ficha é o motor, e só ele confere a ficha importada, a antiga e a que chega de outro
+aparelho.
+
+**Páginas.** No extrato do Ordem, a página impressa é o número do marcador `===== PAGINA N =====`
+menos 2. A linha depois do marcador traz o número impresso, e o índice do livro confirma: Armas na
+54, Treinamento em Perícia na 26, Aprender Ritual na 114. As páginas desta rodada são as impressas.
+As citações antigas que usam outro número estão na M29, e as duas desta auditoria (o F1 e a
+capacidade de carga da primeira rodada, que diziam p. 55) foram corrigidas para a p. 53.
+
+## Conferido e correto
+
+| Área | Verificação | Situação |
+|---|---|---|
+| Rituais e Intelecto | A p. 15 diz que o Intelecto define "o número de rituais que você pode aprender", e a construção desconfiou de que o motor devia limitar todos os rituais por ele. A p. 119 diz como: o limite vale para os rituais do Aprender Ritual, e os rituais de classe do ocultista "não contam no limite" | ✅ é o que o motor faz (`paranormalPowerUtils.ts`), como a primeira rodada já tinha registrado |
+| Perícia fixa da classe que repete a da origem | "Se receber uma perícia que já havia recebido pela origem, escolha outra" (p. 22) | ✅ cada perícia fixa da classe que a origem já deu vira uma escolha livre a mais (`getRequiredFreeSkillCount`), e as opções dos grupos e das livres não oferecem o que a ficha já tem. A escolha gravada que passa a repetir é a M8 |
+| Círculos do ocultista | "2º círculo em NEX 25%, 3º círculo em NEX 55% e 4º círculo em NEX 85%" (p. 32) | ✅ `getMaxRitualCircle` |
+
+## Problemas encontrados
+
+### Números errados na ficha
+
+#### M1 — Os aumentos de atributo acima do NEX entram nos números (P1)
+
+**Livro (p. 26):** "Em NEX 20%, e novamente em NEX 50%, 80% e 95%, aumente um atributo a sua escolha
+em +1."
+
+**Hoje:** `getEffectiveAttributes` (`characterUtils.ts`) soma todo aumento gravado, e
+`getSheetAttributes` e `getSkillDicePool` partem dele. A ficha cujo NEX baixou depois, ou a
+importada, fica com o aumento de um NEX que ela não tem. A conta certa existe, mas é privada:
+`getEffectiveAttributesAtNex` (`characterUtils.ts:174`). No criador novo, as etapas Atributos e
+Classe já contam só os aumentos alcançados (`attributesAtNex.ts`, no site). A Revisão e os números
+do motor contam todos.
+
+#### M2 — O Intelecto aumentado não dá perícia (P1)
+
+**Livro (p. 15):** "Caso seu Intelecto aumente, você aprende uma perícia adicional para cada ponto."
+**(p. 39):** "Mais tarde, você poderá ganhar novas perícias com o poder Treinamento em Perícia ou
+aumentando seu Intelecto (exceto aumentos temporários)."
+
+**Hoje:** as perícias livres saem do Intelecto de base (`getRequiredFreeSkillCount`,
+`characterUtils.ts:105`; a frase "de onde vem" de `creatorSteps.ts` também). O Aumento de Atributo
+no Intelecto não dá a perícia. Os aumentos de item e de ritual continuam de fora, como o livro
+manda: "este aumento não fornece perícias treinadas extras" (Sagacidade, p. 147) e "esse aumento não
+fornece PE ou perícias treinadas" (Aprimorar Mente, p. 125).
+
+#### M3 — Categoria acima de IV: o teto vem antes das reduções (P1)
+
+**Livro (p. 53, "Categorias Acima de IV"):** "Algumas habilidades podem diminuir a categoria efetiva
+de um item. Um personagem com essas habilidades pode criar um item de categoria acima de IV e
+reduzir seu valor final para IV ou menos, para poder escolhê-lo."
+
+**Hoje:** `getEffectiveCategory` (`equipmentUtils.ts:174`) põe o teto IV na soma da base com as
+modificações e as maldições. Só depois `getDraftInstanceCategory` aplica as reduções (Mochila de
+Utilidades, Arma Favorita, Ferramentas Favoritas). Isso dá dois erros. O item que soma V e tem uma
+redução fica em III, quando o livro dá IV. E o item que soma V sem redução entra como IV, quando o
+livro não deixa escolhê-lo.
+
+#### M4 — Os poderes acima do NEX entram nas contas (P1)
+
+**Hoje:** o poder escolhido acima do NEX da ficha (o NEX baixado depois) fica gravado, dormente. Mas
+`getPowerParamSlots` (`characterUtils.ts`) lê todos os espaços, sem olhar o NEX. Por isso
+`arePowerParamsComplete` cobra o parâmetro de um poder que a ficha não tem. E as perícias do
+Treinamento em Perícia desse espaço entram nas treinadas e nos graus (`getPowerSkillPicks`,
+`getSkillGrade`).
+
+#### M5 — Lâmina Maldita: o −1 PE do Amaldiçoar Arma vale sempre (P1)
+
+**Livro (p. 35):** "Você aprende o ritual Amaldiçoar Arma. Se já o conhece, seu custo é reduzido em
+–1 PE."
+
+**Hoje:** `getRitualCost` (`characterUtils.ts:575`) desconta 1 PE sempre que a ficha tem a Lâmina
+Maldita. Pelo livro, o desconto é de quem já conhecia o ritual, e quem o aprende pela trilha paga o
+custo do círculo. A lista da trilha tira o ritual que já está num espaço do ocultista, mas não diz
+que ele virou desconto (M24). E o Amaldiçoar Arma se conhece uma vez por elemento (F32 do
+`playtest-feedback.md`): falta decidir se o de outro elemento conta como "já o conhece" (M37).
+
+#### M6 — O Mestre em Elemento nunca pode ser escolhido (P1)
+
+**Livro (p. 34):** "Mestre em Elemento. Escolha um elemento. O custo para lançar rituais desse
+elemento diminui em –1 PE. Pré-requisitos: Especialista em Elemento no elemento escolhido, NEX 45%."
+
+**Hoje:** o pré-requisito "no elemento escolhido" (`sameElementParam`) compara o elemento do
+Especialista com o `chosenElement` do contexto (`prereqUtils.ts:38`). No espaço de poder da classe,
+o contexto não traz esse elemento, e a comparação dá sempre falso: o ocultista nunca recebe o Mestre
+em Elemento pela classe. Só a Expansão de Conhecimento monta o contexto com ele
+(`paranormalPowerUtils.ts`). Há ainda a ordem das escolhas: o elemento do Mestre é escolhido depois
+do poder, e na hora da escolha não há elemento a comparar. O que fecha com o livro é a escolha pedir
+o Especialista em algum elemento, e o elemento do Mestre ficar preso ao do Especialista.
+
+#### M7 — O bônus de origem fica negativo com NEX fora da lista (P3, latente)
+
+**Hoje:** `getOriginHpBonus` e `getOriginSanityBonus` (`characterUtils.ts:825-832`) multiplicam pelo
+`getNexIndex`, que dá −1 com NEX fora da lista. O `deriveStats` se protege com `Math.max(0, …)`, e
+estas duas não. Só alcança a ficha com NEX inválido.
+
+### O motor aceita escolha que o livro não deixa (P2)
+
+Nos casos abaixo, a ficha fica completa, sem pendência. No D&D, o caso igual vira pendência na
+etapa dona da escolha, sem apagar nada em silêncio (CLAUDE.md, "Proficiência repetida").
+
+| # | Livro | Hoje |
+|---|---|---|
+| **M8** Perícia escolhida que repete | "Se receber uma perícia que já havia recebido pela origem, escolha outra" (p. 22) | As opções já tiram a repetida. Mas a escolha gravada que passa a repetir (a origem trocada depois, a ficha importada) conta como escolhida e não vira pendência. A ficha fica com uma perícia a menos |
+| **M9** Grau de Treinamento | "Escolha um número de perícias treinadas igual a 1 + Int. Seu grau de treinamento nessas perícias aumenta em um (de treinado para veterano ou de veterano para expert)" (p. 26; 5 + Int no especialista, 3 + Int no ocultista) | Só a quantidade é conferida. Passam a perícia destreinada, a repetida na mesma escolha e a que já é expert |
+| **M10** Treinamento em Perícia | "A partir de NEX 35%, você pode escolher perícias nas quais já é treinado para se tornar veterano. A partir de NEX 70%, pode escolher perícias nas quais já é veterano para se tornar expert" (p. 26) | `getSkillGrade` (`characterUtils.ts:415`) sobe o grau da perícia já treinada sem olhar o NEX: o comentário fala em 35% e 70%, e o código não os confere. A validação só conta as duas perícias, e as opções não tiram a repetida. Qual NEX vale é a M34 |
+| **M11** Perito | "Escolha duas perícias nas quais você é treinado (exceto Luta e Pontaria)" (p. 28) | Com as duas válidas marcadas, uma escolha inválida a mais fica gravada sem pendência (`creatorSteps.ts:257`) |
+| **M12** Aumento de Atributo | "Você não pode aumentar um atributo além de 5 desta forma" (p. 26) | O aumento além de 5 se perde no teto de `getEffectiveAttributes`, sem pendência (`progressionPending`). E um id de atributo desconhecido conta como preenchido e passa pela sanitização |
+| **M13** Versatilidade | "O primeiro poder de uma trilha de combatente que não a sua" (p. 26; o mesmo no especialista e no ocultista) | Só a tela avisa a trilha igual à principal |
+| **M14** Círculo de cada ritual do ocultista | "Sempre que avança de NEX, aprende um ritual de qualquer círculo que possa lançar" (p. 32) | O motor não confere o círculo do ritual contra o NEX em que o espaço veio (`getRitualSlotNex`). A etapa nova só oferece os círculos certos e avisa, mas a ficha com um ritual de círculo alto num espaço antigo passa |
+| **M15** Ritual que o livro não tem | — | Um id de ritual desconhecido conta como escolhido |
+| **M16** Ritual repetido | Cada ritual se conhece uma vez, e o Amaldiçoar Arma uma vez por elemento (F32) | O espaço a mais do Graduado não confere a repetição (`getOccupiedRitualInstanceKeys`). Com dois Aprender Ritual, a repetição só é conferida contra a instância válida anterior |
+| **M17** Ritual Predileto | "Escolha um ritual que você conhece" (p. 34) | `favoriteRitual` não é validado |
+| **M18** Elemento do ritual | "Quando aprender este ritual, escolha um elemento entre Conhecimento, Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124) | O elemento do Amaldiçoar Arma que a trilha dá é opcional no motor. E um elemento fora da lista do ritual não é recusado |
+| **M19** Modificações | A Reforçada e a Discreta não combinam, e cada modificação vale para um tipo de item (Tabelas 3.7 e 3.9) | `getEffectiveModIds` tira da conta a que não combina e a que não vale para o item, sem pendência. Só a tela avisa |
+| **M20** Proficiência sem classe | — | Sem classe, as checagens de proficiência dizem "sim" |
+| **M21** Utensílio e arma Ritualística | O utensílio dá +2 numa perícia "(exceto Luta e Pontaria)" (p. 63). A arma Ritualística guarda um ritual conjurado com os PE dele (p. 145), um ritual que a ficha conhece | O motor não cobra a perícia do acessório nem o ritual guardado que a ficha deixou de conhecer |
+| **M22** Kit de Perícia | — | Aceita a Função Adicional e o Aprimorado, que não fazem nada nele: o kit não tem a perícia que as duas mudam |
+
+### O que o motor não modela (P2)
+
+| # | Livro | Hoje |
+|---|---|---|
+| **M23** Alvo do ritual da Ritualística | "Você pode armazenar na arma um ritual que tenha como alvo um ser ou que afete uma área" (p. 145) | O alvo não é conferido: qualquer ritual cabe |
+| **M24** Ritual da trilha que a ficha já conhece | "Se já o conhece, seu custo é reduzido em –1 PE" (Lâmina Maldita, p. 35) | `getTrilhaGrantedRituals` tira da lista, sem motivo, o ritual que já está num espaço do ocultista. A tela não tem como dizer que ele virou desconto |
+| **M25** Ataque da Lâmina Maldita | "Quando conjura esse ritual, você pode usar Ocultismo, em vez de Luta ou Pontaria, para testes de ataque com a arma amaldiçoada" (p. 35) | O Ocultismo vale em qualquer arma e o tempo todo (`characterUtils.ts:555`) |
+| **M26** Degraus das habilidades de classe | O Ataque Especial, o Perito, a Engenhosidade e os círculos do ocultista crescem com o NEX (Tabelas 1.3 a 1.5) | Os degraus estão só no texto da habilidade, sem dado estruturado. A ficha mostra a escada inteira, não o valor do NEX dela |
+| **M27** Ferramentas Favoritas (Engenheiro) | O poder da origem escolhe um item | Não há efeito declarado em `origins.json`: o motor reconhece o poder pela origem (`getFavoriteEquipmentReduction`). Por isso a etapa Origem não tem como dizer onde se escolhe o item |
+
+### Texto, páginas e dados
+
+- **M28 — Sobra da ficha técnica em 13 descrições de ritual (P3).** As descrições de Canalizar o Medo,
+  Compreensão Paranormal, Decadência, Desacelerar Impacto, Eco Espiral, Hemofagia, Invadir Mente,
+  Luz, Mergulho Mental, Miasma Entrópico, Paradoxo, Vínculo de Sangue e Vomitar Pestes começam com um
+  pedaço do bloco de estatísticas. Na Luz, o pedaço é o "(veja texto)" que o livro põe no campo
+  Resistência ("Vontade anula (veja texto)", p. 135): o campo ficou sem ele.
+- **M29 — Páginas citadas com outro número (P4).** Quase sempre é o número do marcador, a página
+  impressa + 2:
+  - a sobrecarga e a capacidade de carga, "p. 55", são da p. 53 (`equipmentUtils.ts`, quatro
+    comentários e um teste);
+  - as regras de armas, "p. 56", são da p. 54 (`attributeUtils.ts:32` e cinco comentários de
+    `ordemWeaponUtils.ts`; o "p. 62" da proteção está certo);
+  - a Afinidade Elemental e o pré-requisito de elemento, "p. 116", são da p. 114
+    (`types/character.ts`, `types/prereq.ts`, três comentários de `paranormalPowerUtils.ts` e um
+    teste);
+  - a perícia que repete a da origem, "pág. 25", é da p. 22 (`characterUtils.ts:102`);
+  - `docs/ordem-paranormal/regras-poderes-paranormais.md` cita 112, 116 e 120 onde o livro tem 110,
+    114 e 118.
+- **M30 — Comentário de `getRitualSlotNex` (P4).** Ele diz `NEX_STEPS[i-2]`, e o código usa `i-1`. O
+  código está certo desde que o 0% entrou em `NEX_STEPS` (F29); só o comentário ficou para trás.
+- **M31 — "poder(es)" (P4).** O motivo do pré-requisito de elemento diz "você tem 1 poder(es) de
+  Morte antes deste" (`prereqUtils.ts:64`). Falta a concordância.
+- **M32 — Intuição em dois atributos (P3).** A G11 decidiu Presença, e assim estão `skills.json` e
+  `regras-atributos.md`. Mas `attributes.json` e `regras-pericias.md` (linha 41) põem a Intuição no
+  Intelecto. E a linha de Presença de `regras-atributos.md` não tem Adestramento nem Artes.
+- **M33 — `docs/ordem-paranormal/regras-classes.md`, linha 9 (P4).** Diz "PV inicial (NEX 5%)", e o
+  motor segue o F29, que pôs os valores iniciais no NEX 0% (ver a M41).
+
+## Para o dono decidir
+
+- **M34 — Treinamento em Perícia: o NEX de quando?** O "a partir de NEX 35%" (e de 70%) vale no NEX
+  em que o poder foi escolhido ou no NEX de agora? A leitura: na escolha, porque o texto fala de
+  quando se escolhe o poder.
+- **M35 — Grau de Treinamento: qual Intelecto?** O "1 + Int" usa o Intelecto de base, o do NEX em que
+  o grau vem (35% ou 70%) ou o de agora? A leitura: o do NEX em que o grau vem, como as outras
+  escolhas de progressão (`getEffectiveAttributesAtNex` existe para isso).
+- **M36 — Amnésico combatente com Luta e Pontaria.** As perícias do Amnésico são duas à escolha do
+  mestre. Se forem Luta e Pontaria, o grupo "Luta ou Pontaria" da classe fica sem opção. A leitura
+  pela p. 22 ("escolha outra"): o grupo vira uma escolha livre.
+- **M37 — Lâmina Maldita com o Amaldiçoar Arma de outro elemento.** O de outro elemento conta como
+  "já o conhece" (o desconto), ou a trilha ensina o Amaldiçoar Arma de novo, num elemento novo (F32)?
+- **M38 — Onde ficam as perícias do Treinamento em Perícia da Expansão de Conhecimento.** Hoje, na
+  etapa Poderes paranormais (`creatorSteps.ts:470`). O dono pôs toda escolha de perícia na etapa
+  Perícias: elas vão para lá?
+- **M39 — Proteção Elemental e o Medo.** A maldição dá "resistência 10 contra um elemento". O
+  criador antigo e o novo aceitam o Medo, e a lista mora no site (`unitChoiceViews.ts`), porque o
+  motor não a tem. O Medo entra?
+- **M40 — A linha da Ajuda do atributo 0.** Ela diz que a ficha mostra 0d20 e que o livro manda rolar
+  2d20 e ficar com o pior. Depois do F8 (2026-08-02), que tirou o "2 pior" da coluna de dados, essa
+  explicação existe só na Ajuda. Fica ou sai?
+- **M41 — NEX 0% e o NEX 5%.** O F29 (2026-07-12, decisão do dono) deixou criar ficha no NEX 0%, com
+  os valores iniciais da classe nele, e contou o 0→5% como um degrau. O livro diz outra coisa em
+  três pontos. Fica tudo como está até o dono decidir:
+  - "Um personagem iniciante começa com NEX 5%" (p. 23), e os PV, PE e SAN sobem "quando atinge um
+    novo nível de exposição". Pelo livro, o agente de NEX 5% tem os valores iniciais da classe (o
+    ocultista com Vigor 1, 13 PV). Com o F29, ele tem um degrau a mais (16 PV), e assim toda ficha
+    de NEX 5% em diante.
+  - O NEX 0% é uma regra opcional (p. 171-172), com a classe Mundano: 8 + Vigor PV, 1 + Presença
+    PE, 8 SAN, 1 + Intelecto perícias e o Empenho. Ela tem ainda 3 pontos de atributo em vez de 4 e
+    o equipamento sem patente: um item de categoria I e os de categoria 0. No NEX 5%, a classe
+    escolhida soma o que a variante lista (o ocultista: +4 PV, +3 PE, +12 SAN e o Escolhido pelo
+    Outro Lado). O F29 não cita essa regra.
+  - Dentro do F29, os rituais do ocultista no 0%: o F29 diz "3 iniciais no 5%", e o motor dá os 3
+    espaços no 0% (`getRitualSlotsCount(0)`).
+
+## Fora da regra: o que a construção pediu ao código
+
+Não é regra, mas sai da mesma leitura e fica anotado para não se perder.
+
+**O que o motor deveria exportar.** Hoje a tela nova copia estas contas e estes textos:
+`describeFreeCount`, `activeParamSlots`, a conta do teste de perícia (`skillModifier`, em
+`sheetEffects.ts`), os textos dos problemas da Expansão de Conhecimento (`UNKNOWN_CLASS_POWER`,
+`EXPANSION_OWN_CLASS`, `EXPANSION_REPEATED`), o `DAMAGE_TYPE_PT`, a lista de elementos das maldições
+(M39), o `getKnownRituals`, a Defesa de uma proteção sozinha, a categoria sem teto com o aviso acima
+de IV (M3), a frase da vaga estourada (o `patenteIssue`, privado), os números da carga (5 espaços
+por ponto de Força, 2 com Força 0), as contas abertas da DT, dos PV, dos PE e da Defesa (a etapa
+Rituais refaz a DT parcela a parcela, `describeRitualDt`) e os atributos de um NEX (M1). Já
+exportados na construção: `GM_SKILL_COUNT` e `EXPERT_FORBIDDEN_SKILLS`.
+
+**No site (branch `grimorio`, para a troca do criador).**
+- O store do Ordem:
+  - não tem setter para o Perito, os `powerParams`, os rituais (`setRitualChoice`,
+    `setRitualElement`, `setBonusRitualChoice`, `setGrantedRitualElement`, `setFavoriteRitual`) nem
+    para o equipamento (tudo passa pelo `updateDraft`);
+  - o `setClass` pode deixar `classChoiceGroupPicks`, os `powerParams` e a personalização;
+  - o `setOrigin` deixa `workToolWeapon` e `paranormalPowerChoices.origin`;
+  - o `setVersatilityChoice` deixa `paranormalPowerChoices.versatility` (a etapa nova limpa por
+    conta própria);
+  - o `setAttributeIncreaseChoice` pode deixar um buraco no array.
+- Restos no draft, de propósito ou inofensivos: o favorito e a Ferramenta de Trabalho apontando
+  para o item sem unidade; a escolha da maldição tirada; a 2ª perícia da Função Adicional tirada; o
+  kit do Instrumental tirado.
+- O "—" da Revisão é cauteloso demais: uma pendência de equipamento que não mexe nos números apaga
+  PV, PE e Defesa.
+- O `removeUnit` e o `handleSelect` do criador antigo deixam o `weaponSkillChoices` e o elemento do
+  ritual; saem com ele na troca.

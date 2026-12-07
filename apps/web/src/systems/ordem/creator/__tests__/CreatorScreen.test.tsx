@@ -49,6 +49,18 @@ describe('a casca do criador do Ordem', () => {
     expect(stepTitle()).toHaveFocus()
   })
 
+  it('o botão de dentro da etapa que leva a outra: sem o "Voltar à Revisão", e o foco no título da etapa nova', async () => {
+    openSheet(ordemDraft({ name: 'Agente Rui' }), 'skills')
+    render(<CreatorScreen />)
+    await userEvent.click(screen.getByRole('button', { name: 'Escolher a origem' }))
+    expect(currentStep()).toBe('origin')
+    expect(useOrdemStore.getState().returnToReview).toBe(false)
+    expect(within(footer()).queryByRole('button', { name: 'Voltar à Revisão' })).toBeNull()
+    // O botão some com a troca: o foco vai ao título, que diz a etapa nova, e não cai no body.
+    expect(stepTitle()).toHaveAccessibleName('Etapas: Origem, 3 de 7')
+    expect(stepTitle()).toHaveFocus()
+  })
+
   it('o Ocultista no NEX 55% vê as dez etapas, e o "Continuar" anda pelo fluxo', async () => {
     openSheet(completeDraft({ name: 'Agente Rui', class: 'occultist', nex: 55 }), 'paranormal')
     render(<CreatorScreen />)

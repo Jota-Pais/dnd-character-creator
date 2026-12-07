@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { flushSync } from 'react-dom'
 import { useBackHandler, useStepPath } from '../../navigation/back'
 import { useDeviceStore } from '../../stores/deviceStore'
@@ -101,6 +101,18 @@ export function CreatorShell<Step extends string>({
     const active = document.activeElement
     if (!active || active === document.body || !active.isConnected) header.current?.focusTitle()
   }
+
+  // A troca que vem de dentro da etapa (o Enter do nome, o "Escolher a classe" das Perícias): o
+  // controle tocado some com ela, e o foco cairia no body. Ele vai ao título do topo, que diz a etapa
+  // nova. A etapa que pega o foco ao abrir (o nome) já o tem quando isto roda, e o que fica no lugar
+  // (o botão de ouro, a lista ao lado) continua com ele.
+  const shownStep = useRef(view.step)
+  useEffect(() => {
+    if (shownStep.current === view.step) return
+    shownStep.current = view.step
+    const active = document.activeElement
+    if (!active || active === document.body || !active.isConnected) header.current?.focusTitle()
+  }, [view.step])
 
   function selectStep(step: Step) {
     setLayer(null)

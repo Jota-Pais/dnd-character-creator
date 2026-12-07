@@ -99,6 +99,9 @@ describe('a casca do criador', () => {
     await userEvent.type(name, 'Borin{Enter}')
     expect(useCharacterStore.getState().draft.name).toBe('Borin')
     expect(currentStep()).toBe('class')
+    // O campo some com a troca: o foco vai ao título, que diz a etapa nova, e não cai no body.
+    expect(stepTitle()).toHaveAccessibleName('Etapas: Classe, 2 de 8')
+    expect(stepTitle()).toHaveFocus()
   })
 
   it('sem pendência, o "Continuar" avança; o "Voltar" do rodapé vai à anterior e, da primeira, aos personagens', async () => {

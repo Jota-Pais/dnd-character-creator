@@ -191,10 +191,10 @@ describe('o estado de jogo que vem do servidor', () => {
   it('limpar apaga os estados e a ficha aberta no jogo, e poupa as preferências do aparelho', () => {
     savePlayState(createPlayState('k1'), 100)
     saveOpenPlayId('k1')
-    savePlayPreferences({ appDice: true, keepScreenOn: false })
+    savePlayPreferences({ appDice: true, keepScreenOn: false, lastTab: null })
     clearPlayStorage()
     expect(listPlayStateIds()).toEqual([])
     expect(localStorage.getItem(PLAY_OPEN_KEY)).toBeNull()
-    expect(JSON.parse(localStorage.getItem(PLAY_PREFERENCES_KEY)!)).toEqual({ appDice: true, keepScreenOn: false })
+    expect(JSON.parse(localStorage.getItem(PLAY_PREFERENCES_KEY)!)).toEqual({ appDice: true, keepScreenOn: false, lastTab: null })
   })
 })

@@ -191,14 +191,14 @@ describe('sair da conta e reler as bibliotecas', () => {
   it('limpar apaga as fichas, os estados de jogo e o diário, e poupa o que é do aparelho', () => {
     seed()
     saveOpenPlayId('k1')
-    savePlayPreferences({ appDice: true, keepScreenOn: false })
+    savePlayPreferences({ appDice: true, keepScreenOn: false, lastTab: 'magic' })
     localStorage.setItem(DEVICE_KEY, JSON.stringify({ lastBackupAt: 5 }))
 
     wipeLocalSheets()
     expect(syncLocal.keys()).toEqual([])
     expect(loadOpenPlayId()).toBeNull()
     expect(localStorage.getItem(SYNC_KEY)).toBeNull()
-    expect(JSON.parse(localStorage.getItem(PLAY_PREFERENCES_KEY)!)).toEqual({ appDice: true, keepScreenOn: false })
+    expect(JSON.parse(localStorage.getItem(PLAY_PREFERENCES_KEY)!)).toEqual({ appDice: true, keepScreenOn: false, lastTab: 'magic' })
     expect(localStorage.getItem(DEVICE_KEY)).not.toBeNull()
   })
 

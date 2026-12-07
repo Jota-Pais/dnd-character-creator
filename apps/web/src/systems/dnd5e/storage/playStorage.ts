@@ -183,15 +183,25 @@ export const PLAY_PREFERENCES_KEY = 'dnd-play-preferences'
  * Preferências do modo de jogo, do aparelho e não da ficha. `appDice`: usar os dados do app (o
  * motor de `src/core/dice`) — desligado por padrão, porque o jogador rola os próprios dados
  * (decisão de 2026-10-25). `keepScreenOn`: manter a tela acesa enquanto o jogo está aberto
- * (Screen Wake Lock) — ligado por padrão (decisão 10.2.22).
+ * (Screen Wake Lock) — ligado por padrão (decisão 10.2.22). `lastTab`: a última aba aberta do
+ * jogo, para ele reabrir nela (redesenho Grimório, 2026-12-07: lembrada só no aparelho); `null` abre
+ * na primeira. Quem lê confere se a aba existe na ficha aberta (a Magia é só de quem conjura).
  */
-export type PlayPreferences = { appDice: boolean; keepScreenOn: boolean }
+export type PlayPreferences = { appDice: boolean; keepScreenOn: boolean; lastTab: string | null }
 
-export const DEFAULT_PLAY_PREFERENCES: PlayPreferences = { appDice: false, keepScreenOn: true }
+export const DEFAULT_PLAY_PREFERENCES: PlayPreferences = { appDice: false, keepScreenOn: true, lastTab: null }
+
+/** O id de uma aba do jogo: uma palavra curta, em minúsculas ('actions', 'magic'). */
+const TAB_ID = /^[a-z]{1,20}$/
 
 /** Cada campo pelo seu padrão: só o valor contrário ao padrão, exatamente, o muda. */
 function toPreferences(raw: Partial<Record<keyof PlayPreferences, unknown>> | null | undefined): PlayPreferences {
-  return { appDice: raw?.appDice === true, keepScreenOn: raw?.keepScreenOn !== false }
+  const lastTab = raw?.lastTab
+  return {
+    appDice: raw?.appDice === true,
+    keepScreenOn: raw?.keepScreenOn !== false,
+    lastTab: typeof lastTab === 'string' && TAB_ID.test(lastTab) ? lastTab : null,
+  }
 }
 
 /** As preferências salvas, campo a campo; JSON quebrado ou campo estranho cai no padrão. */

@@ -109,6 +109,8 @@ type PlayStoreState = {
   setAppDice: (on: boolean) => void
   /** Liga/desliga a tela acesa durante o jogo (preferência do aparelho, não da ficha). */
   setKeepScreenOn: (on: boolean) => void
+  /** Lembra a aba aberta do jogo, no aparelho: o jogo reabre nela. */
+  setLastTab: (tab: string) => void
   /** Abre um painel de descanso (null fecha). Abrir, fechar ou trocar descarta o rascunho do curto. */
   setRestPanel: (panel: RestPanel | null) => void
   setShortRestDraft: (spends: ShortRestSpend[]) => void
@@ -270,6 +272,8 @@ export const usePlayStore = create<PlayStoreState>((set, get) => ({
   setAppDice: (on) => set(s => ({ prefs: savePlayPreferences({ ...s.prefs, appDice: on }) })),
 
   setKeepScreenOn: (on) => set(s => ({ prefs: savePlayPreferences({ ...s.prefs, keepScreenOn: on }) })),
+
+  setLastTab: (tab) => set(s => (s.prefs.lastTab === tab ? {} : { prefs: savePlayPreferences({ ...s.prefs, lastTab: tab }) })),
 
   setRestPanel: (panel) => set({ restPanel: panel, shortRestDraft: [] }),
 

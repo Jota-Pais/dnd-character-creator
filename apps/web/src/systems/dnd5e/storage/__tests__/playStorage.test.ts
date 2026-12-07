@@ -144,28 +144,30 @@ describe('playStorage', () => {
 })
 
 describe('preferências do modo de jogo', () => {
-  it('padrão: dados do app desligados e tela acesa ligada, sem gravar nada', () => {
-    expect(loadPlayPreferences()).toEqual({ appDice: false, keepScreenOn: true })
+  it('padrão: dados do app desligados, tela acesa ligada e nenhuma aba lembrada, sem gravar nada', () => {
+    expect(loadPlayPreferences()).toEqual({ appDice: false, keepScreenOn: true, lastTab: null })
     expect(localStorage.getItem(PLAY_PREFERENCES_KEY)).toBeNull()
   })
 
   it('salva e carrega, numa chave própria', () => {
-    expect(savePlayPreferences({ appDice: true, keepScreenOn: false })).toEqual({ appDice: true, keepScreenOn: false })
-    expect(loadPlayPreferences()).toEqual({ appDice: true, keepScreenOn: false })
+    const saved = { appDice: true, keepScreenOn: false, lastTab: 'magic' }
+    expect(savePlayPreferences(saved)).toEqual(saved)
+    expect(loadPlayPreferences()).toEqual(saved)
     expect(localStorage.getItem(PLAY_STATES_KEY)).toBeNull()
-    savePlayPreferences({ appDice: false, keepScreenOn: true })
-    expect(loadPlayPreferences()).toEqual({ appDice: false, keepScreenOn: true })
+    savePlayPreferences({ appDice: false, keepScreenOn: true, lastTab: null })
+    expect(loadPlayPreferences()).toEqual({ appDice: false, keepScreenOn: true, lastTab: null })
   })
 
   it('preferência gravada antes da tela acesa existir fica com ela ligada', () => {
     localStorage.setItem(PLAY_PREFERENCES_KEY, '{"appDice":true}')
-    expect(loadPlayPreferences()).toEqual({ appDice: true, keepScreenOn: true })
+    expect(loadPlayPreferences()).toEqual({ appDice: true, keepScreenOn: true, lastTab: null })
   })
 
   it('tolera JSON inválido e campo estranho', () => {
-    for (const raw of ['{quebrado', 'null', '42', '{"appDice":"sim","keepScreenOn":"não"}', '[]']) {
+    const odd = ['{quebrado', 'null', '42', '{"appDice":"sim","keepScreenOn":"não"}', '[]', '{"lastTab":7}', '{"lastTab":"Magia!"}', '{"lastTab":""}']
+    for (const raw of odd) {
       localStorage.setItem(PLAY_PREFERENCES_KEY, raw)
-      expect(loadPlayPreferences(), raw).toEqual({ appDice: false, keepScreenOn: true })
+      expect(loadPlayPreferences(), raw).toEqual({ appDice: false, keepScreenOn: true, lastTab: null })
     }
   })
 })

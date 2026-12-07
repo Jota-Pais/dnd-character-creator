@@ -235,6 +235,12 @@ export type PlayState = {
   inspiration: boolean
   /** Anotação livre do jogador. */
   note: string
+  /**
+   * As linhas fixadas nos Favoritos (a ★), na ordem em que foram fixadas: os ids de
+   * `utils/favorites.ts` ('roll:skill:stealth', 'action:rage', 'spell:class:wizard/fire-bolt').
+   * Preferência do jogador, fora do desfazer como o histórico de rolagens.
+   */
+  favorites: string[]
   /** Rolagens, da mais antiga para a mais recente, no máximo `ROLL_HISTORY_LIMIT`. */
   rolls: RollRecord[]
   /** Data real do último descanso longo, só para histórico (o app não conta o tempo do jogo). */

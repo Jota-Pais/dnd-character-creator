@@ -38,7 +38,7 @@ const PLAY_STATE_FIELDS: Record<keyof PlayState, true> = {
   lifeState: true, deathSaves: true, hitDiceSpent: true, spellSlotsSpent: true, pactSlotsSpent: true,
   resourcesSpent: true, conditions: true, conditionNotes: true, exhaustionLevel: true, concentration: true,
   activeEffects: true, turn: true, wornArmor: true, inventory: true, restCounters: true, inspiration: true,
-  note: true, rolls: true, lastLongRestAt: true, sheetSnapshot: true,
+  note: true, favorites: true, rolls: true, lastLongRestAt: true, sheetSnapshot: true,
 }
 
 const ORDEM_DRAFT_FIELDS: Record<keyof OrdemCharacterDraft, true> = {
@@ -64,9 +64,9 @@ describe('a forma dos documentos que sincronizam', () => {
     expect(missingFrom(DND_CLASS_CHOICES_FIELDS, DND_DRAFT.classChoices)).toEqual([])
   })
 
-  it('o estado de jogo do D&D está no schema 1', () => {
-    expect(PLAY_STATE_SYNC_SCHEMA).toBe(1)
-    expect(Object.keys(PLAY_STATE_FIELDS)).toHaveLength(26)
+  it('o estado de jogo do D&D está no schema 2', () => {
+    expect(PLAY_STATE_SYNC_SCHEMA).toBe(2)
+    expect(Object.keys(PLAY_STATE_FIELDS)).toHaveLength(27)
     expect(missingFrom(PLAY_STATE_FIELDS, createPlayState('k1'))).toEqual([])
   })
 

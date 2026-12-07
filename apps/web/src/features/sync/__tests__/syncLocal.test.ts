@@ -11,7 +11,7 @@ import {
 import { DEVICE_KEY } from '../../../core/utils/deviceStorage'
 import { loadLibrary as loadDnd, saveCharacterEntry as saveDnd } from '../../../systems/dnd5e/storage/storage'
 import {
-  PLAY_PREFERENCES_KEY, loadOpenPlayId, loadPlayState, saveOpenPlayId, savePlayPreferences, savePlayState,
+  PLAY_PREFERENCES_KEY, PLAY_STATE_SYNC_SCHEMA, loadOpenPlayId, loadPlayState, saveOpenPlayId, savePlayPreferences, savePlayState,
 } from '../../../systems/dnd5e/storage/playStorage'
 import { useCharacterStore } from '../../../systems/dnd5e/stores/characterStore'
 import { loadLibrary as loadOrdem, saveCharacterEntry as saveOrdem } from '../../../systems/ordem/storage/storage'
@@ -37,7 +37,7 @@ const remoteSheet = (over: Partial<RemoteCharacter> = {}): RemoteDoc => {
 
 const remotePlay = (over: Partial<RemotePlayState> = {}): RemoteDoc => {
   const doc: RemotePlayState = {
-    characterId: 'k1', state: { ...createPlayState('k1'), damageTaken: 7 } as unknown as Record<string, unknown>, schema: 1,
+    characterId: 'k1', state: { ...createPlayState('k1'), damageTaken: 7 } as unknown as Record<string, unknown>, schema: PLAY_STATE_SYNC_SCHEMA,
     clientUpdatedAt: 6000, revision: 3, ...over,
   }
   return { kind: 'play', key: playKey(doc.characterId), doc }
@@ -69,7 +69,7 @@ describe('os documentos do aparelho', () => {
     seed()
     expect(syncLocal.read(K1)).toMatchObject({ kind: 'character', system: 'dnd5e', id: 'k1', step: 'review', schema: 1, updatedAt: 1000, draft: { name: 'Krusk' } })
     expect(syncLocal.read(O1)).toMatchObject({ kind: 'character', system: 'ordem', id: 'o1', updatedAt: 1100, draft: { name: 'Agente Lia' } })
-    expect(syncLocal.read(P1)).toMatchObject({ kind: 'play', characterId: 'k1', schema: 1, updatedAt: 1200, state: { damageTaken: 4 } })
+    expect(syncLocal.read(P1)).toMatchObject({ kind: 'play', characterId: 'k1', schema: PLAY_STATE_SYNC_SCHEMA, updatedAt: 1200, state: { damageTaken: 4 } })
     expect(syncLocal.read(characterKey('dnd5e', 'nao-existe'))).toBeNull()
     expect(syncLocal.read(characterKey('sistema-novo', 'x'))).toBeNull()
     expect(syncLocal.read('chave-estranha')).toBeNull()
@@ -107,7 +107,8 @@ describe('gravar o que vem do servidor', () => {
   it('só aceita a forma que este app entende', () => {
     expect(syncLocal.supports(remoteSheet())).toBe(true)
     expect(syncLocal.supports(remoteSheet({ schema: 2 }))).toBe(false)
-    expect(syncLocal.supports(remotePlay({ schema: 2 }))).toBe(false)
+    expect(syncLocal.supports(remotePlay({ schema: 1 }))).toBe(true)
+    expect(syncLocal.supports(remotePlay({ schema: PLAY_STATE_SYNC_SCHEMA + 1 }))).toBe(false)
     expect(syncLocal.supports(remoteSheet({ system: 'sistema-novo' as 'dnd5e' }))).toBe(false)
   })
 

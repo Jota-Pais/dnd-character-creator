@@ -5,6 +5,7 @@ import {
   newTurn, performAction, setInspiration, setNote, standUp,
 } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { PlayOperation } from '../playStore'
+import { FAVORITES_LIMIT } from '@rpg/rules/systems/dnd5e/utils/favorites'
 import type { WornArmor } from '@rpg/rules/systems/dnd5e/types/session'
 import { loadPlayPreferences, loadPlayState, savePlayState } from '../../storage/playStorage'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
@@ -283,6 +284,36 @@ describe('usePlayStore', () => {
     expect(usePlayStore.getState().state?.damageTaken).toBe(0)
     expect(usePlayStore.getState().state?.rolls.map(r => r.total)).toEqual([12])
     expect(loadPlayState('c1')?.rolls).toHaveLength(1)
+  })
+
+  it('toggleFavorite fixa e tira, grava e fica fora do desfazer, sem mexer nos avisos', () => {
+    usePlayStore.getState().open('c1', draft(), 1)
+    usePlayStore.getState().run((st, sh) => applyDamage(st, sh, { amount: 4 }))
+    const { notices, undoStack } = usePlayStore.getState()
+    usePlayStore.getState().toggleFavorite('roll:skill:stealth')
+    usePlayStore.getState().toggleFavorite('action:rage')
+    const s = usePlayStore.getState()
+    expect(s.state?.favorites).toEqual(['roll:skill:stealth', 'action:rage'])
+    expect(loadPlayState('c1')?.favorites).toEqual(['roll:skill:stealth', 'action:rage'])
+    expect(s.undoStack).toBe(undoStack)
+    expect(s.notices).toBe(notices)
+    expect(s.lastActionChanged).toBe(true)
+    // O desfazer do dano não tira os favoritos fixados depois dele.
+    usePlayStore.getState().undo()
+    expect(usePlayStore.getState().state).toMatchObject({ damageTaken: 0, favorites: ['roll:skill:stealth', 'action:rage'] })
+    usePlayStore.getState().toggleFavorite('roll:skill:stealth')
+    expect(loadPlayState('c1')?.favorites).toEqual(['action:rage'])
+  })
+
+  it('toggleFavorite com a lista cheia mostra a recusa, sem gravar nada', () => {
+    const favorites = Array.from({ length: FAVORITES_LIMIT }, (_, i) => `action:a${i}`)
+    savePlayState({ ...createPlayState('c1'), favorites })
+    usePlayStore.getState().open('c1', draft(), 1)
+    usePlayStore.getState().toggleFavorite('action:mais-uma')
+    const s = usePlayStore.getState()
+    expect(s.state?.favorites).toEqual(favorites)
+    expect(s.notices.map(n => n.kind)).toEqual(['refused'])
+    expect(s.lastActionChanged).toBe(false)
   })
 
   it('clearRolls ("Nova sessão") esvazia o histórico e grava, fora do desfazer e sem mexer nos avisos', () => {

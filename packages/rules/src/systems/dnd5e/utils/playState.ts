@@ -24,6 +24,7 @@ import { resolveActiveEffects } from './activeEffects'
 import { describeUnproficientArmorCasting, describeUnproficientArmorRules } from './proficiencyUtils'
 import { getDamageLabel, getDamageTypeName } from './damageTypes'
 import { countLabel, joinPt } from './textUtils'
+import { sanitizeFavorites } from './favorites'
 import { findSpellbookEntry } from './spellbook'
 import { getSpellMechanics } from './spellMechanics'
 import { castingTimeKind, getSpell, hasVerbalComponent } from './spellUtils'
@@ -105,6 +106,7 @@ export function createPlayState(characterId: string, now = 0): PlayState {
     restCounters: {},
     inspiration: false,
     note: '',
+    favorites: [],
     rolls: [],
   }
 }
@@ -3135,6 +3137,7 @@ export function sanitizePlayState(raw: unknown, characterId: string): PlayState 
     restCounters: sanitizeCounts(raw.restCounters),
     inspiration: raw.inspiration === true,
     note: typeof raw.note === 'string' ? raw.note : '',
+    favorites: sanitizeFavorites(raw.favorites),
     rolls: Array.isArray(raw.rolls) ? raw.rolls.filter(isRollRecord).slice(-ROLL_HISTORY_LIMIT) : [],
     ...(typeof raw.lastLongRestAt === 'number' && Number.isFinite(raw.lastLongRestAt)
       ? { lastLongRestAt: raw.lastLongRestAt }

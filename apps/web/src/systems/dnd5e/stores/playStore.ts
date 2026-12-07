@@ -4,6 +4,7 @@ import { canonicalJson } from '@rpg/rules/core/utils/canonicalJson'
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import type { PlayNotice, PlayResult, PlaySheet, PlayState, SheetSnapshot } from '@rpg/rules/systems/dnd5e/types/playState'
 import { buildPlaySheet } from '@rpg/rules/systems/dnd5e/utils/playSheet'
+import { toggleFavorite } from '@rpg/rules/systems/dnd5e/utils/favorites'
 import { clearRollHistory, getWornArmor, recordRoll } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { sameArmorSetup } from '@rpg/rules/systems/dnd5e/utils/wornArmor'
 import { syncSheetSnapshot, takeSheetSnapshot } from '@rpg/rules/systems/dnd5e/utils/sheetSnapshot'
@@ -91,9 +92,15 @@ type PlayStoreState = {
    */
   clearRolls: () => void
   /**
+   * Fixa a linha nos Favoritos ou a tira (`toggleFavorite`, utils/favorites.ts) e grava. Como o
+   * `logRoll`, fora do desfazer: é preferência do jogador, não ação de jogo. Só a recusa (a lista
+   * cheia) troca os avisos.
+   */
+  toggleFavorite: (id: string) => void
+  /**
    * Volta ao estado anterior à última ação que mudou algo, e grava. O histórico de rolagens fica
    * como está: desfazer um dano não apaga o que foi rolado depois dele. O retrato da ficha também:
-   * o de antes da correção lida faria o aviso voltar.
+   * o de antes da correção lida faria o aviso voltar. E os favoritos, que não são ação de jogo.
    */
   undo: () => void
   /** Fecha os avisos (o "Fechar"); com a correção da ficha entre eles, grava o retrato novo. */
@@ -234,11 +241,19 @@ export const usePlayStore = create<PlayStoreState>((set, get) => ({
     set(s => ({ undoStack: s.undoStack.map(entry => clearRollHistory(entry).state) }))
   },
 
+  toggleFavorite: (id) => {
+    const { state } = get()
+    if (!state) return
+    const result = toggleFavorite(state, id)
+    if (result.state !== state) set({ state: savePlayState(result.state) })
+    if (result.notices.length > 0) set({ notices: result.notices, lastActionChanged: false })
+  },
+
   undo: () => {
     const { undoStack, state, sheet, draft } = get()
     const previous = undoStack.at(-1)
     if (!previous || !state || !sheet) return
-    const restored = savePlayState({ ...previous, rolls: state.rolls, sheetSnapshot: state.sheetSnapshot })
+    const restored = savePlayState({ ...previous, rolls: state.rolls, sheetSnapshot: state.sheetSnapshot, favorites: state.favorites })
     set({
       state: restored, sheet: syncSheet(draft, sheet, restored),
       undoStack: undoStack.slice(0, -1), notices: [], lastActionChanged: false,

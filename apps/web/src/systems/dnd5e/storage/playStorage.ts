@@ -20,8 +20,10 @@ export const PLAY_STORAGE_VERSION = 1
  * Aqui ele importa mais ainda: toda gravação passa pelo `sanitizePlayState`, que só mantém os
  * campos que conhece, então um app mais velho apagaria o campo novo de um estado que veio do
  * servidor. Sobe quando o estado de jogo ganha um campo (`syncSchema.test.ts`).
+ *
+ * 2: os favoritos (`favorites`, a ★ do jogo no redesenho Grimório, 2026-12-07).
  */
-export const PLAY_STATE_SYNC_SCHEMA = 1
+export const PLAY_STATE_SYNC_SCHEMA = 2
 
 type PlayStore = { version: number; states: Record<string, unknown> }
 

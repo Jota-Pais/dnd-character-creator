@@ -13,6 +13,7 @@ import { VitalMeter } from '../../../../core/ui/content/VitalMeter'
 import { ChangeAnnouncer } from '../../../../core/ui/layers/ChangeAnnouncer'
 import { Menu } from '../../../../core/ui/layers/Menu'
 import { TopBar } from '../../../../core/ui/navigation/TopBar'
+import { SIDE_TABS_FRAME } from '../../../../core/ui/shell/pageWidth'
 import { useCharacterStore } from '../../stores/characterStore'
 import { usePlayStore } from '../../stores/playStore'
 import type { HpAction } from '../hp/hpEntry'
@@ -50,7 +51,8 @@ export interface PlayHeaderProps {
  * da sessão e as configurações); o PV em número grande, com a barra por faixa e o "−" e o "+", que
  * abrem a folha de PV já no modo; os números (CA, deslocamento, iniciativa e Percepção passiva, os
  * tocáveis com o "de onde vem" ou a receita); e os chips. Ao rolar, encolhe: os números somem, a CA
- * vai aos chips, e o PV diminui. Morto, o "−" e o "+" saem (só o "Fui revivido" vale).
+ * vai aos chips, e o PV diminui. Morto, o "−" e o "+" saem (só o "Fui revivido" vale). No computador,
+ * o conteúdo do topo tem a largura das abas na lateral e da página juntas (`SIDE_TABS_FRAME`).
  */
 export function PlayHeader({
   view, onOpenHp, onOpenRecipe, onOpenSource, onOpenRests, onOpenSection, onOpenNotes, onOpenSettings, damageRef,
@@ -145,6 +147,7 @@ export function PlayHeader({
       title={view.characterName || 'Personagem sem nome'}
       onBack={exitPlay}
       backLabel="Voltar aos personagens"
+      frame={SIDE_TABS_FRAME}
       actions={
         <>
           {/* Apagado (aria-disabled) sem passo a desfazer: o desfazer que esvazia a pilha não larga o

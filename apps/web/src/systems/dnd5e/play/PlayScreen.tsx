@@ -6,13 +6,16 @@ import { Button } from '../../../core/ui/actions/Button'
 import { EmptyState } from '../../../core/ui/content/EmptyState'
 import type { NoticeStackHandle } from '../../../core/ui/layers/NoticeStack'
 import { Sheet } from '../../../core/ui/layers/Sheet'
-import { Tabs, TabPanel } from '../../../core/ui/navigation/Tabs'
+import { cx } from '../../../core/ui/cx'
+import { Tabs, TabPanel, type TabsPlacement } from '../../../core/ui/navigation/Tabs'
 import { adjacentTab, tabId } from '../../../core/ui/navigation/tabNav'
 import { useTabSwipe } from '../../../core/ui/navigation/tabSwipe'
 import { TopBar } from '../../../core/ui/navigation/TopBar'
 import { AppShell } from '../../../core/ui/shell/AppShell'
 import { Page } from '../../../core/ui/shell/Page'
+import { SIDE_TABS_FRAME } from '../../../core/ui/shell/pageWidth'
 import { STICKY_GAP, shellCover } from '../../../core/ui/shell/stickyBars'
+import { useMediaQuery } from '../../../core/utils/useMediaQuery'
 import { useCharacterStore } from '../stores/characterStore'
 import { usePlayStore } from '../stores/playStore'
 import { DeathSaves } from './deathSaves/DeathSaves'
@@ -44,10 +47,26 @@ const NO_OVERSCROLL_X = 'overscroll-x-none'
 type MorePanel = 'notes' | 'settings'
 
 /**
+ * A largura em que as abas saem do pé para a lateral: o `md` do Tailwind (48rem), o mesmo em que a
+ * página e o topo alargam. A barra existe uma vez só (os ids das abas são únicos): o CSS sozinho não
+ * a muda de lugar.
+ */
+const SIDE_TABS_QUERY = '(min-width: 48rem)'
+
+/**
+ * A coluna das abas na lateral: presa logo abaixo do topo (que encolhe ao rolar), da altura da tela
+ * que sobra, rolando sozinha quando não cabe (o celular deitado). A folga de baixo é a do aviso,
+ * para as últimas abas não ficarem atrás dele.
+ */
+const SIDE_TABS_CLASS =
+  'sticky top-[var(--shell-top,0px)] h-[calc(100dvh-var(--shell-top,0px))] shrink-0 self-start overflow-y-auto ' +
+  'pb-[var(--notice-cover,0px)]'
+
+/**
  * Modo de jogo do D&D 5e: a ficha de UM personagem durante a sessão, na casca do Grimório (C6). O
  * topo preso (`PlayHeader`: a barra, o PV com o "−" e o "+", os números e os chips) encolhe ao
- * rolar; as abas ficam embaixo (`getPlayTabs`: a Magia só para quem conjura), e o jogo reabre na
- * última aberta neste aparelho. A 0 PV, os testes contra a morte abrem o conteúdo, e o "+" continua
+ * rolar; as abas ficam embaixo no celular e na lateral no computador (`getPlayTabs`: a Magia só para
+ * quem conjura), e o jogo reabre na última aberta neste aparelho. A 0 PV, os testes contra a morte abrem o conteúdo, e o "+" continua
  * no topo. As notas da sessão e as configurações moram no "⋯". A ficha nunca muda aqui; tudo que a
  * tela altera passa pelo `run(op)` do playStore, que grava só o estado de jogo.
  */
@@ -79,6 +98,7 @@ export function PlayScreen() {
   const toastRef = useRef<NoticeStackHandle>(null)
   const damageRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const sideTabs = useMediaQuery(SIDE_TABS_QUERY)
 
   /** Rola até `el` ficar logo abaixo do topo preso. */
   function scrollBelowHeader(el: Element) {
@@ -96,7 +116,7 @@ export function PlayScreen() {
     if (window.scrollY > 0) window.scrollTo({ top: 0 })
   }
 
-  // Abre a aba, com o foco nela (na barra de baixo). `sectionId`: abre a aba já na seção (o "Abrir a
+  // Abre a aba, com o foco nela (na barra de baixo ou na lateral). `sectionId`: abre a aba já na seção (o "Abrir a
   // Bolsa" do Usar um Objeto, os chips do topo), com o foco no título dela, logo abaixo do topo.
   function openTab(next: PlayTabId, sectionId?: string) {
     if (!tabs.some(t => t.id === next)) return
@@ -202,6 +222,10 @@ export function PlayScreen() {
       ? spellAttack.damage.map(entry => ({ label: spellAttack.instances ? `Dano por ${spellAttack.instances.noun}` : 'Dano', entry }))
       : []
 
+  const tabBar = (placement: TabsPlacement, className?: string) => (
+    <Tabs label="Seções da ficha" items={tabs} selected={current.id} onSelect={selectTab} placement={placement} idPrefix={PLAY_TAB_PREFIX} className={className} />
+  )
+
   // A tela inteira (topo, conteúdo, abas, aviso, folhas) deixa ao navegador só a rolagem vertical e a
   // pinça. A faixa de chips, que rola de lado, continua rolando: o touch-action recomeça em cada
   // contêiner que rola.
@@ -223,15 +247,20 @@ export function PlayScreen() {
         }
         footer={
           // As abas também são área do gesto de trocar de aba.
-          <div {...swipe}>
-            <Tabs label="Seções da ficha" items={tabs} selected={current.id} onSelect={selectTab} placement="bottom" idPrefix={PLAY_TAB_PREFIX} />
-          </div>
+          !sideTabs && <div {...swipe}>{tabBar('bottom')}</div>
         }
       >
         {/* A área do gesto de trocar de aba é o conteúdo todo, até as abas (deslizar no vazio abaixo
-            de uma aba curta também troca); a folga de fundo é a do aviso preso acima das abas. */}
-        <div ref={contentRef} {...swipe} className="flex flex-1 flex-col pb-[var(--notice-cover,0px)]">
-          <Page size="wide">
+            de uma aba curta também troca); a folga de fundo é a do aviso preso acima das abas. No
+            computador, as abas vêm antes da página, na mesma linha e na ordem do Tab, e as duas
+            ficam centradas juntas, na largura do topo. */}
+        <div
+          ref={contentRef}
+          {...swipe}
+          className={cx('mx-auto flex w-full flex-1 flex-col pb-[var(--notice-cover,0px)] md:flex-row', SIDE_TABS_FRAME)}
+        >
+          {sideTabs && tabBar('side', SIDE_TABS_CLASS)}
+          <Page size="wide" besideTabs={sideTabs}>
             {/* A 0 PV os testes contra a morte abrem o conteúdo; o dano e a cura continuam no topo
                 (dano a 0 PV conta fracasso, cura acorda). Morto, só o "Fui revivido". */}
             {view.state.lifeState !== 'conscious' && (

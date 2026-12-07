@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { PlayScreen } from '../PlayScreen'
 import { useAppStore } from '../../../../core/stores/appStore'
 import { useCharacterStore } from '../../stores/characterStore'
@@ -23,7 +23,10 @@ describe('PlayScreen — casca', () => {
     // O bárbaro não conjura: sem a aba Magia.
     expect(tabNames()).toEqual(['Ações', 'Testes', 'Estado', 'Regras'])
     expect(selectedTab()).toHaveTextContent('Ações')
-    expect(screen.getByRole('tablist', { name: 'Seções da ficha' })).toBeInTheDocument()
+    // No celular, a barra é horizontal e fica no pé, fora do conteúdo.
+    const bar = screen.getByRole('tablist', { name: 'Seções da ficha' })
+    expect(bar).toHaveAttribute('aria-orientation', 'horizontal')
+    expect(screen.getByRole('main')).not.toContainElement(bar)
   })
 
   it('quem conjura tem a aba Magia, entre Testes e Estado', () => {
@@ -283,6 +286,57 @@ describe('PlayScreen — teclado na barra de abas', () => {
     fireEvent.keyDown(tab('Ações'), { key: 'ArrowDown' })
     fireEvent.keyDown(tab('Ações'), { key: 'a' })
     expect(selectedTab()).toHaveTextContent('Ações')
+  })
+})
+
+describe('PlayScreen — no computador', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** A tela na largura do `md` (ou não), com o aviso de mudança que o navegador dá ao girar o tablet. */
+  function screenWidth(wide: boolean) {
+    const state = { wide }
+    const listeners = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() {
+        return state.wide && query === '(min-width: 48rem)'
+      },
+      media: query,
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    }))
+    return (next: boolean) => {
+      state.wide = next
+      act(() => listeners.forEach(listener => listener()))
+    }
+  }
+
+  it('as abas ficam na lateral, antes da página na ordem do Tab, e andam pelas setas para cima e para baixo', () => {
+    screenWidth(true)
+    openKrusk()
+    render(<PlayScreen />)
+    const bar = screen.getByRole('tablist', { name: 'Seções da ficha' })
+    expect(bar).toHaveAttribute('aria-orientation', 'vertical')
+    expect(screen.getByRole('main')).toContainElement(bar)
+    expect(bar.compareDocumentPosition(screen.getByRole('tabpanel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const actions = screen.getByRole('tab', { name: 'Ações' })
+    actions.focus()
+    fireEvent.keyDown(actions, { key: 'ArrowDown' })
+    expect(selectedTab()).toHaveTextContent('Testes')
+    expect(screen.getByRole('tab', { name: 'Testes' })).toHaveFocus()
+  })
+
+  it('girar o tablet leva as abas do pé à lateral e de volta, com a mesma aba aberta', () => {
+    const resize = screenWidth(false)
+    openKrusk()
+    render(<PlayScreen />)
+    openPlayTab('Estado')
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal')
+    resize(true)
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical')
+    expect(selectedTab()).toHaveTextContent('Estado')
+    resize(false)
+    expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal')
+    expect(selectedTab()).toHaveTextContent('Estado')
   })
 })
 

@@ -382,7 +382,7 @@ No app, cada papel é `--text-<papel>` no `@theme`, com a entrelinha em `--text-
 **Barras fixas**
 - No topo fica a barra da tela, com 56 px no mínimo. No criador, ela é o cabeçalho com a etapa, o progresso, a Ajuda e o fechar.
 - Embaixo fica o rodapé do criador ("Falta: …", Voltar e Continuar) ou as abas do jogo, com 56 px.
-- No computador, a barra do topo vai de ponta a ponta. A de baixo, com o fundo e o filete de ponta a ponta, alinha os botões à largura da página: o "Novo personagem" na coluna, o rodapé do criador na larga (`BAR_CONTENT_WIDTH`, em `core/ui/shell/pageWidth.ts`).
+- No computador, a barra do topo vai de ponta a ponta; no jogo, o conteúdo dela (a barra e os vitais) fica na largura das abas e da página juntas (`frame` da `TopBar`), com o fundo e o filete de ponta a ponta. A de baixo, com o fundo e o filete de ponta a ponta, alinha os botões à largura da página: o "Novo personagem" na coluna, o rodapé do criador na larga (`BAR_CONTENT_WIDTH`, em `core/ui/shell/pageWidth.ts`).
 - Tudo soma a área segura (`env(safe-area-inset-*)`).
 
 **O foco nunca fica atrás de uma barra fixa.** O `scroll-padding` da página é a altura das barras mais 8 px de folga. Quem mede é a casca (`AppShell`), com a mesma conta que o jogo usa nos vitais (`useStickyBar`).
@@ -390,7 +390,7 @@ No app, cada papel é `--text-<papel>` no `@theme`, com a entrelinha em `--text-
 **No computador** (a partir do `md`, 768 px; ponto de partida, conferido na construção)
 - **Coluna:** a mesma, centrada, com até 40rem (640 px) na galeria e nas etapas.
 - **Criador:** a lista de etapas fica na lateral, sempre à vista, e o catálogo mostra o detalhe à direita.
-- **Jogo:** as abas vão para a lateral e o conteúdo se divide em colunas.
+- **Jogo:** as abas vão para a lateral, numa coluna de 5,5rem presa logo abaixo do topo e antes da página na ordem do Tab. A coluna e a página ficam centradas juntas (`SIDE_TABS_FRAME`, em `pageWidth.ts`: 53,5rem no `md`, 69,5rem no `lg`), na largura do topo, e o conteúdo das abas se divide em colunas. A barra existe uma vez só (os ids das abas são únicos): a tela a muda de lugar pelo `useMediaQuery` (`core/utils`), na largura do `md`.
 
 A fonte é a seção 2 de `docs/ux/arquitetura.md`. O layout de computador entra só com `md:` e `lg:`, e abaixo do `md` nada muda.
 
@@ -567,8 +567,8 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `TopBar` | `.topbar` | <ul><li>Fixa: a marca ou "←", o título (o h1 da tela, que corta com reticências) e as ações de ícone.</li><li>O que vem embaixo da barra (`below`: os vitais do jogo) fica na mesma faixa presa.</li><li>Soma a área segura de cima e dos lados.</li></ul> |
-| `Tabs` e `TabPanel` | `.tabs` | <ul><li>Embaixo no celular, na lateral no computador (`placement`: `bottom`, `top` ou `side`); a tela escolhe o lugar.</li><li>Tabindex móvel, as setas do sentido da barra (dando a volta), Home/End e deslizar o dedo (`tabNav.ts`, `tabSwipe.ts`), este sem dar a volta.</li><li>A aba aberta tem o dourado e um filete: a cor sozinha não basta.</li></ul> |
+| `TopBar` | `.topbar` | <ul><li>Fixa: a marca ou "←", o título (o h1 da tela, que corta com reticências) e as ações de ícone.</li><li>O que vem embaixo da barra (`below`: os vitais do jogo) fica na mesma faixa presa.</li><li>`frame`: a largura do conteúdo no computador, a mesma da página embaixo (o jogo usa `SIDE_TABS_FRAME`); o fundo e o filete continuam de ponta a ponta.</li><li>Soma a área segura de cima e dos lados.</li></ul> |
+| `Tabs` e `TabPanel` | `.tabs` | <ul><li>Embaixo no celular, na lateral no computador (`placement`: `bottom`, `top` ou `side`); a tela escolhe o lugar. Na lateral, a coluna de 5,5rem soma a área segura da esquerda (o celular deitado).</li><li>Tabindex móvel, as setas do sentido da barra (dando a volta), Home/End e deslizar o dedo (`tabNav.ts`, `tabSwipe.ts`), este sem dar a volta.</li><li>A aba aberta tem o dourado e um filete: a cor sozinha não basta.</li></ul> |
 | `Disclosure`, `HelpButton` e `useDisclosure` | — | <ul><li>Usa `aria-expanded`. É o "ver mais" (`Disclosure`, com o texto logo embaixo e o rótulo que não muda) e o "?" (`HelpButton`).</li><li>Quando o botão e o texto ficam longe, o `useDisclosure` liga os dois. O texto fechado fica na página, escondido.</li></ul> |
 
 ### Criador
@@ -596,7 +596,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | Componente | Protótipo | Regra |
 |---|---|---|
 | `AppShell` | `#scroller` | <ul><li>A tela: a barra do topo (`header`) e a de baixo (`footer`), presas, com o conteúdo no `main`.</li><li>Mede as barras (`useStickyBar`, em `shell/stickyBars.ts`) e dá à página o `scroll-padding` da altura delas, com 8 px de folga, e as variáveis `--shell-top` e `--shell-bottom`. Assim o foco nunca para atrás de uma barra.</li><li>Anota o controle tocado (`trackPressedControls`), para as camadas devolverem o foco a ele no Safari.</li></ul> |
-| `Page` | `.page` | <ul><li>A margem de 16 px, que soma a área segura dos lados e de baixo, e 18 px entre os blocos.</li><li>No computador, centrada: a coluna (`column`), com até 40rem, ou a larga (`wide`), com até 48rem no `md` e 64rem no `lg`, para o que se divide em colunas. A C6 confere a larga.</li></ul> |
+| `Page` | `.page` | <ul><li>A margem de 16 px, que soma a área segura dos lados e de baixo, e 18 px entre os blocos.</li><li>No computador, centrada: a coluna (`column`), com até 40rem, ou a larga (`wide`), com até 48rem no `md` e 64rem no `lg`, para o que se divide em colunas. A C6 confere a larga.</li><li>`besideTabs`: ao lado das abas na lateral, a margem da esquerda fica nos 16 px (a área segura é da coluna das abas, que encosta na borda), e a página encolhe na linha sem estourar.</li></ul> |
 | `ListDetail` | — | <ul><li>No computador, a lista com 18rem à esquerda e o detalhe à direita.</li><li>No celular, só uma das duas (`mobile`): a lista nos catálogos, onde a escolha vira foco; a etapa no criador, com a lista de etapas na folha do título.</li><li>No computador, a parte que o celular não mostra fica presa à vista, logo abaixo da barra do topo (`--shell-top`).</li></ul> |
 | `PrintLayout` | — | Usa os tokens de impressão (C7) |
 
@@ -751,7 +751,7 @@ O voltar (o Esc e o do Android) vai aos personagens.
   Rolada a página além dos números, ele encolhe: os números somem, a CA vai para os chips e o PV diminui. Volta perto do começo da página, e não encolhe com o foco num dos números.
 - **O "−" e o "+"** abrem a folha de PV já no Dano ou na Cura, com o foco no campo: o número e o "Aplicar", que fecha a folha e devolve o foco ao botão. Os PV temporários, o PV máximo e o tipo do dano ficam dentro dela.
 - **A 0 PV,** os testes contra a morte abrem o conteúdo, e o "−" e o "+" continuam no topo. Morto, eles saem: só o "Fui revivido" vale.
-- **As abas,** embaixo, cada uma com ícone e rótulo: Ações, Testes, Magia (só para quem conjura), Estado e Regras. O jogo abre em Ações, e reabrir volta à última aba aberta no aparelho.
+- **As abas,** embaixo no celular e na lateral no computador, cada uma com ícone e rótulo: Ações, Testes, Magia (só para quem conjura), Estado e Regras. O jogo abre em Ações, e reabrir volta à última aba aberta no aparelho.
 - **Cada jogada é uma linha** (`RollLine`) com a estrela dos favoritos, de 44 px, dourada quando marcada. A condição que muda a jogada aparece na linha dela.
 - **O turno** tem quatro casas que se riscam ao usar (Ação, Bônus, Movimento, Reação) e "Novo turno".
 - **Regras é uma aba,** com a busca no topo. As Notas vão para o "⋯".

@@ -20,3 +20,10 @@ export const BAR_CONTENT_WIDTH: Record<PageSize, string> = {
   column: 'md:max-w-152',
   wide: 'md:max-w-184 lg:max-w-248',
 }
+
+/**
+ * A moldura da página larga com as abas na lateral (o jogo no computador): a coluna das abas (5,5rem,
+ * o `Tabs` em `side`) mais a página `wide`, centradas juntas. O topo usa a mesma largura (`frame` da
+ * `TopBar`), para a barra e os vitais ficarem alinhados com a coluna e a página embaixo.
+ */
+export const SIDE_TABS_FRAME = 'md:max-w-214 lg:max-w-278'

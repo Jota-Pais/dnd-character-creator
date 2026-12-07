@@ -27,13 +27,16 @@ export interface TabsProps<Id extends string> {
   className?: string
 }
 
-/** A barra de cada lugar. Embaixo, ela gruda no pé e soma a área segura de baixo e dos lados. */
+/**
+ * A barra de cada lugar. Embaixo, ela gruda no pé e soma a área segura de baixo e dos lados; na
+ * lateral, a coluna de 5,5rem soma a da esquerda (o celular deitado, com o entalhe desse lado).
+ */
 const LIST: Record<TabsPlacement, string> = {
   bottom:
     'sticky bottom-0 z-20 grid grid-flow-col auto-cols-fr border-t border-line ' +
     'pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]',
   top: 'grid grid-flow-col auto-cols-fr border-b border-line',
-  side: 'flex w-22 flex-col border-r border-line py-2',
+  side: 'flex w-[calc(5.5rem+env(safe-area-inset-left))] flex-col border-r border-line py-2 pl-[env(safe-area-inset-left)]',
 }
 
 /**

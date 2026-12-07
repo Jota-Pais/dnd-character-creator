@@ -18,6 +18,12 @@ export interface TopBarProps {
    * área segura dos lados por conta própria.
    */
   below?: ReactNode
+  /**
+   * A largura do conteúdo no computador, a mesma da página embaixo (as classes de `pageWidth.ts`: o
+   * `SIDE_TABS_FRAME` no jogo). A barra e o `below` ficam centrados nela, e o fundo e o filete
+   * continuam de ponta a ponta. Sem ela, o conteúdo ocupa a largura toda.
+   */
+  frame?: string
   /** Só de lugar. */
   className?: string
 }
@@ -29,9 +35,9 @@ export interface TopBarProps {
  * `scroll-padding` das barras fixas é da casca (`AppShell`). O que vem em `below` fica na mesma
  * faixa, antes do filete: o topo do jogo é a barra e os vitais, presos juntos.
  */
-export function TopBar({ title, onBack, backLabel = 'Voltar', actions, below, className }: TopBarProps) {
-  return (
-    <header className={cx('sticky top-0 z-20 border-b border-line bg-canvas font-sans', className)}>
+export function TopBar({ title, onBack, backLabel = 'Voltar', actions, below, frame, className }: TopBarProps) {
+  const content = (
+    <>
       <div
         data-back={onBack ? '' : undefined}
         className={cx(
@@ -51,6 +57,11 @@ export function TopBar({ title, onBack, backLabel = 'Voltar', actions, below, cl
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
       {below}
+    </>
+  )
+  return (
+    <header className={cx('sticky top-0 z-20 border-b border-line bg-canvas font-sans', className)}>
+      {frame ? <div className={cx('mx-auto w-full', frame)}>{content}</div> : content}
     </header>
   )
 }

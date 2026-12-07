@@ -126,16 +126,20 @@ describe('o voltar do Android em cada tela', () => {
     expect(pressBack()).toBe(false)
   })
 
-  it('no jogo, o painel de descanso, o menu "⋯" e a folha das configurações fecham antes de o jogo sair', () => {
+  it('no jogo, a folha do descanso (um passo de cada vez), o menu "⋯" e a folha das configurações fecham antes de o jogo sair', () => {
     openKrusk()
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'Estado' }))
-    const shortRest = screen.getByRole('button', { name: 'Descanso curto' })
-    fireEvent.click(shortRest)
-    expect(shortRest).toHaveAttribute('aria-expanded', 'true')
+    const rest = screen.getByRole('button', { name: 'Descansar' })
+    rest.focus()
+    fireEvent.click(rest)
+    fireEvent.click(screen.getByRole('button', { name: 'Descanso curto' }))
+    expect(screen.getByRole('dialog', { name: 'Descanso curto' })).toBeInTheDocument()
     expect(pressBack()).toBe(true)
-    expect(shortRest).toHaveAttribute('aria-expanded', 'false')
-    expect(shortRest).toHaveFocus()
+    expect(screen.getByRole('dialog', { name: 'Descanso' })).toBeInTheDocument()
+    expect(pressBack()).toBe(true)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(rest).toHaveFocus()
     expect(useCharacterStore.getState().view).toBe('play')
 
     const more = screen.getByRole('button', { name: 'Mais: notas e configurações' })

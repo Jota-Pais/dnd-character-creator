@@ -110,7 +110,7 @@ describe('PlayHeader — Dados de Vida e Descanso', () => {
     expect(screen.getByRole('tab', { name: 'Ações' })).toHaveAttribute('aria-selected', 'true')
     fireEvent.click(restButton())
     expect(screen.getByRole('tab', { name: 'Estado' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('button', { name: 'Descanso curto' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Descansar' })).toHaveFocus()
   })
 })
 

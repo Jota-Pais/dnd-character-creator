@@ -6,6 +6,7 @@ import { activateToggle, addCondition } from '@rpg/rules/systems/dnd5e/utils/pla
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -120,6 +121,14 @@ describe('WornEquipmentSection — vestir e tirar pela tela do jogo', () => {
     expect(row).toHaveTextContent('Armadura média · CA 15 + Des (máx. +3)')
     expect(row).not.toHaveTextContent('máx. +2')
     expect(section()).not.toHaveTextContent('Furtividade')
+  })
+
+  it('sem violações do axe: a CA, as peças com os selos, o aviso da proficiência e o "Voltar ao da ficha"', async () => {
+    // O bárbaro com Placas, sem proficiência em armadura pesada (pág. 47): a seção inteira à vista.
+    openStatus(character('barbarian', 'hide', 'plate', 'shield'))
+    fireEvent.click(within(section()).getByRole('button', { name: 'Vestir Placas' }))
+    expect(within(section()).getByRole('button', { name: 'Voltar ao da ficha' })).toBeInTheDocument()
+    expect(await axeViolations(section())).toEqual([])
   })
 
   it('a região viva já existe vazia; quem não carrega armadura nem escudo não tem a seção', () => {

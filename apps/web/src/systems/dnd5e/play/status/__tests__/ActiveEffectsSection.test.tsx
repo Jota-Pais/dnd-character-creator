@@ -6,6 +6,7 @@ import { addCondition, startConcentration } from '@rpg/rules/systems/dnd5e/utils
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { liveRegions, openDraft, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -151,6 +152,23 @@ describe('ActiveEffectsSection — ligar a Fúria é um toque', () => {
     expect(section()).toHaveTextContent('Sem os benefícios: você está de Placas (pág. 48).')
     expect(screen.getByRole('status')).toHaveTextContent('Fúria sem os benefícios: você está de Placas (pág. 48).')
     expect(screen.getByTestId('vitals-toggle-rage')).toHaveTextContent('Em fúria (sem benefícios)')
+  })
+})
+
+describe('ActiveEffectsSection — acessibilidade', () => {
+  it('passa no axe desligada, com a opção do Frenesi, e ligada ao lado de uma magia recebida', async () => {
+    openStatus(krusk(3, {}, 'berserker'))
+    expect(await axeViolations(section())).toEqual([])
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Frenesi (ao terminar, +1 nível de exaustão)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar em fúria' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Recebeu uma magia?' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Bênção/ }))
+    expect(playState().activeEffects.map(a => a.id)).toEqual(['rage', 'spell:bless'])
+    expect(within(section()).getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual([
+      'Em fúria · Frenesi', 'Sob a Bênção',
+    ])
+    expect(await axeViolations(section())).toEqual([])
   })
 })
 

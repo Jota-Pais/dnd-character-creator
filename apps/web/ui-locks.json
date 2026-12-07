@@ -10,6 +10,7 @@
     "systems/dnd5e/play/magic",
     "systems/dnd5e/play/notes",
     "systems/dnd5e/play/settings",
+    "systems/dnd5e/play/status",
     "systems/ordem/creator",
     "systems/ordem/presentation"
   ],

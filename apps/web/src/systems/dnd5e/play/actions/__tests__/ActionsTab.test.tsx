@@ -5,7 +5,8 @@ import { usePlayStore } from '../../../stores/playStore'
 import { addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { liveRegions, openDraft, resetPlay } from '../../__tests__/openPlay'
+import { axeViolations } from '../../../../../test/axe'
+import { liveRegions, openDraft, openPlayTab, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -22,20 +23,28 @@ function krusk(itemIds: string[] = ['greataxe'], patch: Partial<CharacterDraft> 
 function openActions(draft: CharacterDraft = krusk()) {
   openDraft(draft)
   render(<PlayScreen />)
-  fireEvent.click(screen.getByRole('tab', { name: 'Ações' }))
+  openPlayTab('Ações')
 }
 
 const group = (name: RegExp) => screen.getByRole('heading', { level: 2, name }).closest('section')!
 const item = (id: string) => screen.getByTestId(`action-${id}`)
 
 describe('ActionsTab — o que fazer em cada momento do turno', () => {
-  it('os grupos Ação, Ação bônus, Reação e Outras, com Atacar trazendo as linhas de ataque', () => {
+  it('no topo, os Favoritos e o turno; depois os grupos Ação, Ação bônus, Reação e Outras', async () => {
+    openActions()
+    const titles = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+    expect(titles).toEqual(['Favoritos', 'Neste turno', 'Ação · livre', 'Ação bônus · livre', 'Reação · livre', 'Outras'])
+    expect(await axeViolations(screen.getByRole('tabpanel'))).toEqual([])
+  })
+
+  it('Atacar traz as linhas de ataque e, dentro dela, o agarrão e o encontrão', () => {
     openActions()
     const action = group(/^Ação · livre/)
-    expect(within(item('attack')).getByRole('heading', { name: 'Machado Grande' })).toBeInTheDocument()
-    expect(within(action).getByRole('button', { name: /^Machado Grande — dano: 1d12 \+ 3 cortante$/ })).toBeInTheDocument()
+    expect(within(action).getByRole('heading', { level: 3, name: 'Atacar' })).toBeInTheDocument()
+    expect(within(item('attack')).getByRole('button', { name: 'Machado Grande +5 · 1d12 + 3 cortante' })).toBeInTheDocument()
     // O agarrão e o encontrão ficam dentro de Atacar, sem "Usar" próprio.
-    expect(within(item('attack')).getByRole('heading', { name: 'Agarrar' })).toBeInTheDocument()
+    expect(within(item('attack')).getByRole('heading', { level: 4, name: 'Agarrar' })).toBeInTheDocument()
+    expect(within(item('attack')).getByRole('heading', { level: 4, name: 'Dar um encontrão' })).toBeInTheDocument()
     expect(within(item('grapple')).queryByRole('button', { name: /^Usar/ })).toBeNull()
     expect(within(group(/^Ação bônus/)).getByRole('button', { name: 'Usar: Entrar em fúria' })).toBeInTheDocument()
     expect(item('rage-enter')).toHaveTextContent('gasta 1 Fúria — restam 2')
@@ -45,6 +54,26 @@ describe('ActionsTab — o que fazer em cada momento do turno', () => {
     // Sem duas armas leves, sem o ataque com a outra mão; o bárbaro não conjura.
     expect(screen.queryByTestId('action-two-weapon-fighting')).toBeNull()
     expect(screen.queryByTestId('action-cast-a-spell')).toBeNull()
+  })
+
+  it('toda ação tem a estrela, que a fixa nos Favoritos sem sair do lugar', () => {
+    openActions()
+    const star = within(item('dodge')).getByRole('button', { name: 'Favorito: Esquivar' })
+    star.focus()
+    fireEvent.click(star)
+    expect(playState().favorites).toEqual(['action:dodge'])
+    expect(star).toHaveAttribute('aria-pressed', 'true')
+    expect(star).toHaveFocus()
+    expect(screen.getByTestId('favorite-action:dodge')).toBeInTheDocument()
+  })
+
+  it('Caído: o aviso no topo diz o que a condição faz com o movimento, com o texto da condição', () => {
+    openActions()
+    expect(screen.queryByText('Caído.')).toBeNull()
+    act(() => { usePlayStore.getState().run((st, sh) => addCondition(st, sh, 'prone')) })
+    expect(screen.getByText('Caído.').closest('p')).toHaveTextContent(
+      'Caído. Só pode rastejar: cada 1,5 m custa 1,5 m adicional. Levantar-se custa metade do deslocamento e é impossível com deslocamento 0.',
+    )
   })
 
   it('Usar gasta e marca a casa; o "Entrar em fúria" some e o foco vai ao título do grupo', () => {

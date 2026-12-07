@@ -1,3 +1,4 @@
+import { toggleChoice } from '@rpg/rules/core/utils/choiceToggle'
 import { Button } from '../../../../../core/ui/actions/Button'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { GainList } from '../../../../../core/ui/content/GainList'
@@ -7,7 +8,7 @@ import { StepSection } from '../../../../../core/ui/creator/StepSection'
 import { useOrdemStore } from '../../../stores/characterStore'
 import type { StepBodyProps } from '../types'
 import { SkillChoice } from './SkillChoice'
-import { toggleChoice, type SkillGroup } from './skillGroups'
+import type { SkillGroup } from './skillGroups'
 import { useApplySkillPatch } from './useApplySkillPatch'
 import { useSkillsStepView } from './useSkillsStepView'
 

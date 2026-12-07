@@ -189,14 +189,3 @@ export function buildGroup(input: GroupInput, checkOf: CheckOf | null): SkillGro
     patch: input.patch,
   }
 }
-
-/**
- * O toque numa opção (o `toggleChoice` do D&D, que um sistema não importa do outro): a marcada sai;
- * na de 1, a nova troca a marcada; na de N, cheia, a nova não entra (null).
- */
-export function toggleChoice(selected: readonly string[], id: string, max: number, swap: boolean): string[] | null {
-  if (selected.includes(id)) return selected.filter(item => item !== id)
-  if (swap) return [id]
-  if (selected.length >= max) return null
-  return [...selected, id]
-}

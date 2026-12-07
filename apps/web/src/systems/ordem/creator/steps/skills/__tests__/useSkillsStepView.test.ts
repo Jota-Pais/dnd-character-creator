@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import { getCreatorStepPending } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import { completeDraft, completeDrafts, incompleteDrafts, ordemDraft } from '@rpg/rules/test/ordemFixtures'
-import { toggleChoice, type SkillGroup } from '../skillGroups'
+import type { SkillGroup } from '../skillGroups'
 import { patchDraft } from '../skillPatch'
 import { getSkillsStepView, type SkillsStepView } from '../useSkillsStepView'
 
@@ -218,12 +218,5 @@ describe('a vista da etapa Perícias', () => {
     expect(patchDraft(draft, groupOf(view, 'group:0').patch(['aim'])).classChoiceGroupPicks).toEqual(['aim', 'fortitude'])
     expect(patchDraft(draft, groupOf(view, 'grade:0').patch(['fighting'])).skillGradeChoices).toEqual([['fighting']])
     expect(groupOf(view, 'free').patch(['crime'])).toEqual({ to: 'free', skills: ['crime'] })
-  })
-
-  it('o toque: a de 1 troca, a de N para no limite', () => {
-    expect(toggleChoice(['a'], 'b', 1, true)).toEqual(['b'])
-    expect(toggleChoice(['a', 'b'], 'c', 2, false)).toBeNull()
-    expect(toggleChoice(['a', 'b'], 'a', 2, false)).toEqual(['b'])
-    expect(toggleChoice(['a'], 'b', 2, false)).toEqual(['a', 'b'])
   })
 })

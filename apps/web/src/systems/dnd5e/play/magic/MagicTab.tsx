@@ -1,14 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import type { ResourceUnit } from '@rpg/rules/systems/dnd5e/types/effects'
 import type { SpellbookEntry, SpellbookList, SpellbookStatus } from '@rpg/rules/systems/dnd5e/types/spellbook'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
 import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import {
-  describeResource, groupResourcesBySource, resourceGroupsNeedLabels, resourceSourceLabel, type SheetResource,
-} from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
-import {
-  getPactSlotsAvailable, getResourceAvailable, getSpellSlotsAvailable,
-  recoverPactSlot, recoverResource, recoverSpellSlot, spendPactSlot, spendResource, spendSpellSlot,
+  getPactSlotsAvailable, getSpellSlotsAvailable, recoverPactSlot, recoverSpellSlot, spendPactSlot, spendSpellSlot,
 } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { SpellcastingGuide } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { getCasterSpellGuides, type SpellGuide } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
@@ -19,10 +14,8 @@ import { castButtonLabel, ordinal, rollButtonLabel } from '../playFormat'
 import { RollMarks } from '../recipe/RollMarks'
 import { SpellCastSheet, type SpellCastTarget } from './SpellCastSheet'
 import { SpellRecipe } from '../recipe/SpellRecipe'
-import { RemainingTrack, UsesTrack } from '../UsesTrack'
+import { UsesTrack } from '../UsesTrack'
 import type { PlayTabProps } from '../usePlayView'
-
-const UNIT_LABEL: Record<ResourceUnit, string> = { uses: 'usos', points: 'pontos', hp: 'PV', dice: 'dados' }
 
 /** Como a magia está no grimório, ao lado do nome; o truque diz o nível de personagem, quando cresce. */
 const STATUS_LABEL: Record<SpellbookStatus, string | null> = {
@@ -33,57 +26,12 @@ const STATUS_LABEL: Record<SpellbookStatus, string | null> = {
   perRest: '1×/descanso longo',
 }
 
-/** Os textos de `describeResource` são pedaços de linha ("recupera em descanso longo"): aqui viram frase. */
-const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`
-
 function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
     <section className={className}>
       <h2 className="text-[11px] uppercase tracking-wider text-parchment-600 font-fantasy mb-1.5">{title}</h2>
       {children}
     </section>
-  )
-}
-
-/** Um recurso: nome, dado e grandeza, os usos (bolinhas ou "restam X de Y") e a recarga escrita. */
-function ResourceRow({ resource, view }: { resource: SheetResource; view: PlayTabProps }) {
-  const { state, sheet, run } = view
-  const d = describeResource(resource)
-  const available = getResourceAvailable(state, sheet, resource.id)
-  const head = [d.die, d.amount].filter(Boolean).join(' · ')
-  const spend = (amount: number) => run((st, sh) => spendResource(st, sh, resource.id, amount))
-  const recover = (amount: number) => run((st, sh) => recoverResource(st, sh, resource.id, amount))
-
-  return (
-    <li className="py-2">
-      <p className="text-sm text-parchment-100">
-        {d.name}
-        {head && <span className="ml-1.5 text-parchment-400">{head}</span>}
-      </p>
-      {typeof resource.uses === 'number' && typeof available === 'number' && d.track?.kind === 'circles' && (
-        <UsesTrack
-          label={d.name}
-          total={resource.uses}
-          available={available}
-          onSpend={() => spend(1)}
-          onRecover={() => recover(1)}
-        />
-      )}
-      {typeof resource.uses === 'number' && typeof available === 'number' && d.track?.kind === 'remaining' && (
-        <RemainingTrack
-          label={d.name}
-          unitLabel={UNIT_LABEL[resource.unit]}
-          total={resource.uses}
-          available={available}
-          amountInput={resource.unit === 'hp'}
-          onSpend={spend}
-          onRecover={recover}
-        />
-      )}
-      {resource.uses === 'unlimited' && <p className="text-xs text-parchment-400">Usos ilimitados.</p>}
-      {d.recharge && <p className="text-[11px] text-parchment-500">{sentence(d.recharge)}</p>}
-      {d.notes.map((n, i) => <p key={i} className="text-[11px] text-parchment-500 leading-snug">{sentence(n)}</p>)}
-    </li>
   )
 }
 
@@ -193,9 +141,9 @@ function SpellbookSpells({ list, guides, view, onCast }: {
  * talento que ensina magias, a raça e o truque da subclasse) e nível, com a CD e o ataque da conjuração, a pista de
  * cada uma, o que rolar e o "Conjurar", que abre a folha (`SpellCastSheet`) e gasta pelo `castSpell`
  * — nenhum gasto de espaço é feito aqui; as bolinhas são o toque que corrige. Com a restrição de
- * conjuração da ficha (Fúria) numa linha, e os recursos da ficha (`sheet.resources`) com os usos e a
- * recarga. O texto inteiro de cada magia fica na aba Regras, só leitura; os Dados de Vida, nos
- * vitais fixos, junto do "Descanso".
+ * conjuração da ficha (Fúria) numa linha. O texto inteiro de cada magia fica na aba Regras, só
+ * leitura; os recursos da ficha (Fúria, Chi), na aba Estado; os Dados de Vida, nos vitais fixos,
+ * junto do "Descanso".
  */
 export function MagicTab(view: PlayTabProps) {
   const { draft, state, sheet, guide, run } = view
@@ -210,14 +158,11 @@ export function MagicTab(view: PlayTabProps) {
   const slotLevels = sheet.spellSlots.map((max, i) => ({ level: i + 1, max })).filter(s => s.max > 0)
   const pact = sheet.pactSlots
   const hasSlots = slotLevels.length > 0 || (pact !== null && pact.slots > 0)
-  const groups = groupResourcesBySource(sheet.resources)
-  const labelGroups = resourceGroupsNeedLabels(groups)
   // As conjurações com CD e ataque (o guia de rolagens), cada uma com a lista dela: as classes, os
   // talentos, a raça e o truque da subclasse (desde 2026-10-31, toda lista do grimório tem a sua).
   const casters = guide.spellcasting.map(sc => ({ key: sc.key, sc, list: sheet.spellbook.find(l => l.key === sc.key) ?? null }))
 
-  // Do md para cima, duas colunas: os espaços (os do pool e os de Pacto) ao lado do grimório, e os
-  // recursos embaixo, na largura toda, com uma origem (classe, raça, talento) por coluna.
+  // Do md para cima, duas colunas: os espaços (os do pool e os de Pacto) ao lado do grimório.
   return (
     <>
       <div className="space-y-5 md:space-y-0 md:grid md:grid-cols-2 md:items-start md:gap-x-6 md:gap-y-5">
@@ -295,23 +240,8 @@ export function MagicTab(view: PlayTabProps) {
           </Section>
         )}
 
-        {groups.length > 0 && (
-          <Section title="Recursos" className="md:col-span-2">
-            <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:items-start md:gap-x-6 md:gap-y-3">
-              {groups.map(g => (
-                <div key={`${g.source.kind}:${g.source.id}`}>
-                  {labelGroups && <p className="font-fantasy text-sm text-gold-400">{resourceSourceLabel(g.source)}</p>}
-                  <ul className="divide-y divide-parchment-900">
-                    {g.resources.map(r => <ResourceRow key={r.id} resource={r} view={view} />)}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </Section>
-        )}
-
-        {casters.length === 0 && !hasSlots && groups.length === 0 && (
-          <p className="text-sm text-parchment-500 md:col-span-2">Sem magias nem recursos com usos nesta ficha.</p>
+        {casters.length === 0 && !hasSlots && (
+          <p className="text-sm text-parchment-500 md:col-span-2">Sem magias nesta ficha.</p>
         )}
       </div>
       {/* Fora do space-y: a folha é fixa, e a margem do irmão a deslocaria. */}

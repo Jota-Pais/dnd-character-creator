@@ -9,6 +9,7 @@ import { ACTIVE_EFFECTS_SECTION_ID, ActiveEffectsSection } from './ActiveEffects
 import { ConditionsSection } from './ConditionsSection'
 import { WORN_EQUIPMENT_SECTION_ID, WornEquipmentSection } from './WornEquipmentSection'
 import { BAG_SECTION_ID, BagSection } from './BagSection'
+import { ResourcesSection } from './ResourcesSection'
 import { LongRestPanel } from '../rest/LongRestPanel'
 import { ShortRestPanel } from '../rest/ShortRestPanel'
 import { useBackHandler } from '../../../../core/navigation/back'
@@ -253,7 +254,7 @@ function RestSection(view: PlayTabProps) {
  * Aba "Estado": os efeitos ativos (a Fúria de quem a tem, as magias recebidas e o "Recebeu uma
  * magia?", que toda ficha tem), as condições (liga/desliga, regra a um toque, nota de duração), o
  * equipamento vestido (só quem carrega armadura ou escudo), a bolsa, as defesas contra dano (só quem
- * tem), a exaustão, a concentração e os descansos.
+ * tem), a exaustão, a concentração, os descansos e os recursos (só quem tem: a Fúria, o Chi).
  */
 export function StatusTab(view: PlayTabProps) {
   const concentrationTitle = useRef<HTMLHeadingElement>(null)
@@ -291,6 +292,11 @@ export function StatusTab(view: PlayTabProps) {
       <Section title="Descansos" id={REST_SECTION_ID}>
         <RestSection {...view} />
       </Section>
+      {view.sheet.resources.length > 0 && (
+        <Section title="Recursos">
+          <ResourcesSection {...view} />
+        </Section>
+      )}
     </div>
   )
 }

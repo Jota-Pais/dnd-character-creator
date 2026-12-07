@@ -1,11 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { act, render, screen, fireEvent, cleanup, within } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react'
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
-import { completeLongRest } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
-import { liveRegions, openDraft, openKrusk, resetPlay } from '../../__tests__/openPlay'
+import { openDraft, resetPlay } from '../../__tests__/openPlay'
 
 beforeEach(resetPlay)
 afterEach(() => cleanup())
@@ -132,7 +131,7 @@ describe('MagicTab', () => {
   describe('guerreiro com Iniciado em Magia (sem conjuração de classe)', () => {
     it('a CD e o ataque do talento na Conjuração, tocáveis como os da classe', () => {
       openMagic(FIGHTER_INITIATE)
-      expect(screen.queryByText('Sem magias nem recursos com usos nesta ficha.')).not.toBeInTheDocument()
+      expect(screen.queryByText('Sem magias nesta ficha.')).not.toBeInTheDocument()
       expect(screen.getByText('Grimório')).toBeInTheDocument()
       expect(screen.getByText('Iniciado em Magia (Clérigo)')).toBeInTheDocument()
 
@@ -143,21 +142,6 @@ describe('MagicTab', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Ataque de magia — Iniciado em Magia (Clérigo): 1d20 + 2' }))
       expect(screen.getByRole('dialog', { name: 'Ataque de magia — Iniciado em Magia (Clérigo)' })).toHaveTextContent('1d20 + 2')
-    })
-
-    it('o uso da magia de 1º, com o nome dela, gasta e recupera nos Recursos; o descanso longo devolve', () => {
-      openMagic(FIGHTER_INITIATE)
-      expect(screen.getByText('Iniciado em Magia (talento)')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Gastar: Curar Ferimentos' }))
-      expect(usePlayStore.getState().state!.resourcesSpent['magic-initiate-spell']).toBe(1)
-      expect(screen.getByRole('group', { name: 'Curar Ferimentos: 0 de 1' })).toBeInTheDocument()
-
-      fireEvent.click(screen.getByRole('button', { name: 'Recuperar: Curar Ferimentos' }))
-      expect(usePlayStore.getState().state!.resourcesSpent['magic-initiate-spell'] ?? 0).toBe(0)
-
-      fireEvent.click(screen.getByRole('button', { name: 'Gastar: Curar Ferimentos' }))
-      act(() => { usePlayStore.getState().run((st, sh) => completeLongRest(st, sh)) })
-      expect(screen.getByRole('group', { name: 'Curar Ferimentos: 1 de 1' })).toBeInTheDocument()
     })
   })
 
@@ -183,78 +167,6 @@ describe('MagicTab', () => {
     })
   })
 
-  it('bárbaro: Fúria com usos e a recarga escrita', () => {
-    openKrusk()
-    render(<PlayScreen />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Magia' }))
-    expect(screen.getByRole('group', { name: 'Fúria: 2 de 2' })).toBeInTheDocument()
-    expect(screen.getAllByText('Recupera em descanso longo.').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Gastar: Fúria' })[0])
-    expect(screen.getByRole('group', { name: 'Fúria: 1 de 2' })).toBeInTheDocument()
-  })
-
-  it('poço de PV (Cura pelas Mãos): o "Gastar", o −1 e o +1 que chegam ao limite ficam apagados com o foco neles', () => {
-    openMagic({
-      ...structuredClone(COMPLETE_DRAFT),
-      class: 'paladin',
-      classChoices: { ...structuredClone(COMPLETE_DRAFT.classChoices), skills: ['insight', 'medicine'] },
-    })
-    const name = 'Cura pelas Mãos'
-    const remaining = () => screen.getByTestId(`remaining-${name}`)
-    fireEvent.change(screen.getByLabelText(`Quanto gastar: ${name}`), { target: { value: '4' } })
-    const spend = screen.getByRole('button', { name: 'Gastar' })
-    spend.focus()
-    fireEvent.click(spend)
-    expect(remaining()).toHaveTextContent('restam 1 de 5 PV')
-    expect(spend).toHaveAttribute('aria-disabled', 'true')
-    expect(spend).toHaveFocus()
-
-    const lower = screen.getByRole('button', { name: `Gastar 1: ${name}` })
-    lower.focus()
-    fireEvent.click(lower)
-    expect(remaining()).toHaveTextContent('restam 0 de 5 PV')
-    expect(lower).toHaveAttribute('aria-disabled', 'true')
-    expect(lower).toHaveFocus()
-    // Apagado, não faz nada: nem um passo do desfazer, nem um aviso de recusa.
-    const steps = usePlayStore.getState().undoStack.length
-    fireEvent.click(lower)
-    expect(usePlayStore.getState().undoStack).toHaveLength(steps)
-    expect(usePlayStore.getState().notices.some(n => n.kind === 'refused')).toBe(false)
-
-    const raise = screen.getByRole('button', { name: `Recuperar 1: ${name}` })
-    raise.focus()
-    for (let i = 0; i < 5; i++) fireEvent.click(raise)
-    expect(remaining()).toHaveTextContent('restam 5 de 5 PV')
-    expect(raise).toHaveAttribute('aria-disabled', 'true')
-    expect(raise).toHaveFocus()
-  })
-
-  it('poço de PV: o "Gastar" apagado pelo 0 não aciona a validação do navegador (que levaria o foco ao campo)', () => {
-    openMagic({
-      ...structuredClone(COMPLETE_DRAFT),
-      class: 'paladin',
-      classChoices: { ...structuredClone(COMPLETE_DRAFT.classChoices), skills: ['insight', 'medicine'] },
-    })
-    const field = screen.getByLabelText('Quanto gastar: Cura pelas Mãos')
-    fireEvent.change(field, { target: { value: '0' } })
-    const spend = screen.getByRole('button', { name: 'Gastar' })
-    expect(spend).toHaveAttribute('aria-disabled', 'true')
-    const invalid = vi.fn()
-    field.addEventListener('invalid', invalid)
-    fireEvent.click(spend)
-    expect(invalid).not.toHaveBeenCalled()
-    expect(screen.getByTestId('remaining-Cura pelas Mãos')).toHaveTextContent('restam 5 de 5 PV')
-  })
-
-  it('o leitor de tela ouve a contagem quando um uso é gasto (abrir a aba não anuncia)', () => {
-    openKrusk()
-    render(<PlayScreen />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Magia' }))
-    const regions = liveRegions()
-    expect(regions.some(r => r.textContent?.includes('Fúria'))).toBe(false)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Gastar: Fúria' })[0])
-    expect(regions.some(r => r.textContent === 'Fúria: 1 de 2')).toBe(true)
-  })
 })
 
 describe('MagicTab — o grimório (onda grimorio)', () => {

@@ -11,6 +11,7 @@ import invocationsData from '../eldritch-invocations.json'
 import racesData from '../races.json'
 import activeEffectsData from '../active-effects.json'
 import combatActionsData from '../combat-actions.json'
+import restRulesData from '../rest-rules.json'
 
 /**
  * A digitalização do PHB vem de um PDF que usa Wingdings para os marcadores de lista: o extrator
@@ -188,6 +189,17 @@ describe('divergências pt-BR × inglês que seguem o inglês', () => {
     expect(text).toContain('Em um acerto crítico com um ataque corpo-a-corpo com arma')
     expect(text).not.toMatch(/crítico com (?:uma )?arma corpo-a-corpo/)
   })
+  // Inglês: "The character also regains spent Hit Dice, up to a number of dice equal to half of the
+  // character's total number of them (minimum of one die)" (Descanso longo, pág. 188, linhas
+  // 16821-16827; decisão de 2026-10-24, `regras-descanso.md`, Pontos em aberto, item 1). O pt-BR
+  // omite o mínimo, e o personagem de 1º nível, com 1 Dado de Vida, não recuperaria nenhum. O texto
+  // que a aba Regras do jogo mostra (`rest-rules.json`) diz o mínimo que o descanso longo já aplica.
+  it('o descanso longo devolve no mínimo 1 Dado de Vida (o pt-BR omite o mínimo)', () => {
+    const long = (restRulesData as { id: string; text: string[] }[]).find(r => r.id === 'long-rest')
+    const text = long?.text.join('\n')
+    expect(text).toContain('igual à metade da quantidade total de Dados de Vida do personagem (no mínimo 1).')
+    expect(text).not.toMatch(/Dados de Vida do personagem\.\s/)
+  })
 })
 
 describe('características de classe que seguem o inglês', () => {
@@ -267,6 +279,8 @@ describe('ortografia corrigida não volta', () => {
     /\bmantem\b/, /\b\w+a-l[oa]s?\b/, /\bcompreende-lo\b/,
     // Livro de Segredos Antigos (invocação do bruxo, p. 61): eram duas magias no singular.
     /A magia aparece no livro e não conta/, /tenha aprendido elas/, /encontrar tais magias, você pode adicioná-la/,
+    // Descanso (p. 188): a crase do "iguais à essa jogada" e a que faltava no "igual a metade".
+    /iguais à essa/, /igual a metade/,
   ]
   const lines = Object.entries(DATA).flatMap(([path, mod]) => collectLines(path.replace('../', ''), mod.default))
 

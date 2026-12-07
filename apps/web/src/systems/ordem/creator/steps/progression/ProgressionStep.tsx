@@ -1,6 +1,124 @@
-import { StepInProgress } from '../common/StepInProgress'
+import { useState } from 'react'
+import { VERSATILITY_NEX } from '@rpg/rules/systems/ordem/utils/progressionUtils'
+import { Button } from '../../../../../core/ui/actions/Button'
+import { Callout } from '../../../../../core/ui/content/Callout'
+import { Note } from '../../../../../core/ui/content/Note'
+import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
+import { StepSection } from '../../../../../core/ui/creator/StepSection'
+import { Dialog } from '../../../../../core/ui/layers/Dialog'
+import { useOrdemStore } from '../../../stores/characterStore'
+import type { StepBodyProps } from '../types'
+import type { PowerSlotView } from './powerView'
+import { PowerSlot } from './PowerSlot'
+import { ReadingSheet } from './ReadingSheet'
+import { TrilhaCatalog } from './TrilhaCatalog'
+import { TrilhaFocus } from './TrilhaFocus'
+import { trilhaReading } from './trilhaView'
+import { useProgressionActions } from './useProgressionActions'
+import { useProgressionStepView } from './useProgressionStepView'
+import { VersatilitySection } from './VersatilitySection'
 
-/** A etapa Trilha e poderes do criador novo: em montagem (o redesenho Grimório, C5). */
-export function ProgressionStep() {
-  return <StepInProgress title="Trilha e poderes" />
+/**
+ * A etapa Trilha e poderes (o redesenho Grimório, C5): a trilha do NEX 10% (a lista, e, escolhida,
+ * só ela, com o que dá em cada NEX), um espaço por poder de classe que o NEX alcança e a Versatilidade
+ * do NEX 50%, cada um numa seção que abre e fecha, com o elemento dos poderes que o pedem. O que esses
+ * poderes abrem em outra etapa (o Transcender, as perícias do Treinamento, o ritual predileto) fica
+ * numa nota, com a etapa dona.
+ *
+ * O foco: ao abrir, a etapa não o toma. Depois de um toque que troca a tela, ele vai ao que entrou no
+ * lugar: o nome da trilha ou do poder escolhido, ou o marcado na lista do "Trocar"; a seção que se
+ * completa fecha e leva o foco ao botão dela (`CollapsibleChoice`). O botão até outra etapa vai pelo
+ * `goToStep` do store: o `onOpenStep` é só da Revisão.
+ */
+export function ProgressionStep({ help, pending }: StepBodyProps) {
+  const view = useProgressionStepView(help)
+  const goToStep = useOrdemStore(state => state.goToStep)
+  const actions = useProgressionActions()
+  // A lista aberta pelo "Trocar de trilha", com a trilha da ficha marcada.
+  const [browsing, setBrowsing] = useState(false)
+  // Um toque já trocou a tela: o que monta depois leva o foco.
+  const [moved, setMoved] = useState(false)
+  const target = pending.length > 0 ? view.firstPending : null
+
+  if (view.missing) {
+    return (
+      <div className="grid gap-6">
+        <StepIntro title="Escolha a trilha e os poderes" />
+        <Callout title={view.missing.title} text="A trilha e os poderes vêm da classe.">
+          <div data-pending-target={pending.length > 0 ? '' : undefined}>
+            <Button onClick={() => goToStep('class')}>{view.missing.button}</Button>
+          </div>
+        </Callout>
+      </div>
+    )
+  }
+
+  function pickTrilha(trilhaId: string) {
+    actions.pickTrilha(trilhaId)
+    setBrowsing(false)
+    setMoved(true)
+  }
+
+  const readTrilha = (trilhaId: string, firstOnly = false) => actions.read(trilhaReading(trilhaId, firstOnly))
+  const toSkills = () => goToStep('skills')
+  const slot = (part: PowerSlotView) => (
+    <PowerSlot
+      key={part.key}
+      view={part}
+      classLabel={view.className}
+      pendingTarget={target === part.key}
+      onPick={(powerId, then) => actions.pickPower(part.slot ?? 0, powerId, then)}
+      onElement={value => actions.pickParam(part.key, value)}
+      onRead={actions.read}
+    />
+  )
+
+  const trilha = view.trilha
+  const focus = browsing ? null : trilha?.focus ?? null
+  const hasPowers = view.slots.length > 0 || view.versatility !== null
+  return (
+    <div className="grid gap-6">
+      {view.early && <StepIntro title="Ainda não há trilha" lead={view.early} />}
+      {trilha &&
+        (focus ? (
+          <TrilhaFocus
+            focus={focus}
+            help={trilha.help}
+            pendingTarget={target === 'trilha'}
+            autoFocus={moved}
+            onBrowse={() => {
+              setBrowsing(true)
+              setMoved(true)
+            }}
+            onSkills={toSkills}
+          />
+        ) : (
+          <TrilhaCatalog view={trilha} pendingTarget={target === 'trilha'} autoFocus={moved} onPick={pickTrilha} onRead={id => readTrilha(id)} />
+        ))}
+      {hasPowers && (
+        <StepSection title="Poderes por NEX">
+          <div className="grid gap-1">
+            {view.slots.filter(part => part.nex < VERSATILITY_NEX).map(slot)}
+            {view.versatility && (
+              <VersatilitySection
+                view={view.versatility}
+                classLabel={view.className}
+                pendingTarget={target === 'versatility'}
+                onPickPower={(powerId, then) => actions.pickVersatility({ kind: 'power', powerId }, then)}
+                onPickTrilha={(trilhaId, then) => actions.pickVersatility({ kind: 'trilha', trilhaId }, then)}
+                onElement={value => actions.pickParam('versatility', value)}
+                onRead={actions.read}
+                onReadTrilha={id => readTrilha(id, true)}
+                onSkills={toSkills}
+              />
+            )}
+            {view.slots.filter(part => part.nex > VERSATILITY_NEX).map(slot)}
+          </div>
+        </StepSection>
+      )}
+      {view.dormant && <Note>{view.dormant}</Note>}
+      {actions.asked && <Dialog {...actions.asked.question} onConfirm={actions.confirm} onCancel={actions.cancel} />}
+      {actions.reading && <ReadingSheet reading={actions.reading} onClose={actions.closeReading} />}
+    </div>
+  )
 }

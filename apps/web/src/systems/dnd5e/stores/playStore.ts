@@ -28,8 +28,11 @@ export type RunOptions = { background?: boolean }
 /** Um Dado de Vida do rascunho do descanso curto: o tipo, a face tirada e a rolagem do app (se houve). */
 export type ShortRestSpend = { die: number; value: number; record: RollRecord | null }
 
-/** O painel de descanso aberto na aba Estado. */
-export type RestPanel = 'short' | 'long'
+/**
+ * O passo aberto da folha do descanso: a escolha entre os dois (`choose`) ou o descanso escolhido,
+ * com o rascunho e o "Concluir".
+ */
+export type RestPanel = 'choose' | 'short' | 'long'
 
 type PlayStoreState = {
   characterId: string | null
@@ -62,8 +65,9 @@ type PlayStoreState = {
   lastActionChanged: boolean
   prefs: PlayPreferences
   /**
-   * Rascunho do descanso: o painel aberto e os Dados de Vida já gastos no curto. Efêmero (não é
-   * gravado nem entra no desfazer), mas mora aqui para sobreviver à troca de aba.
+   * Rascunho do descanso: o passo aberto da folha e os Dados de Vida já gastos no curto. Efêmero (não
+   * é gravado nem entra no desfazer), mas mora aqui: a folha abre de qualquer aba (o chip do topo, o
+   * botão da aba Estado).
    */
   restPanel: RestPanel | null
   shortRestDraft: ShortRestSpend[]
@@ -111,7 +115,7 @@ type PlayStoreState = {
   setKeepScreenOn: (on: boolean) => void
   /** Lembra a aba aberta do jogo, no aparelho: o jogo reabre nela. */
   setLastTab: (tab: string) => void
-  /** Abre um painel de descanso (null fecha). Abrir, fechar ou trocar descarta o rascunho do curto. */
+  /** Abre a folha do descanso num passo (null fecha). Abrir, fechar ou trocar de passo descarta o rascunho do curto. */
   setRestPanel: (panel: RestPanel | null) => void
   setShortRestDraft: (spends: ShortRestSpend[]) => void
   /**

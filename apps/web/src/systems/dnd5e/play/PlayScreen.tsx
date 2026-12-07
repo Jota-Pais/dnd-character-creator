@@ -26,6 +26,7 @@ import { getPlayTabs, resolvePlayTab, type PlayTabId } from './playTabs'
 import { NumberSourceSheet } from './recipe/NumberSourceSheet'
 import type { NumberSource } from './recipe/numberSources'
 import { RollRecipeSheet, type RecipeLink } from './recipe/RollRecipeSheet'
+import { RestSheet } from './rest/RestSheet'
 import { PlaySettings } from './settings/PlaySettings'
 import { useWakeLock } from './settings/wakeLock'
 import { REST_SECTION_ID } from './status/StatusTab'
@@ -279,6 +280,7 @@ export function PlayScreen() {
       )}
       {source && <NumberSourceSheet source={source} onClose={() => setSource(null)} />}
       {casting && <SpellCastSheet view={tabProps} target={casting} onClose={() => setCasting(null)} />}
+      <RestSheet view={tabProps} />
     </div>
   )
 }

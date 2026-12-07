@@ -512,6 +512,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | Componente | Protótipo | Regra |
 |---|---|---|
 | `Field`, com `TextField`, `NumberField`, `SearchField` e `TextAreaField` | `input`, `textarea.field`, `.field-label` | <ul><li>Rótulo à vista.</li><li>A dica e o erro vão por `aria-describedby`, numa região montada vazia.</li><li>48 px de altura e 16 px de texto.</li><li>O `NumberField` aceita "−7" e "+5" (`normalizeMinus`).</li></ul> |
+| `NumberStepperField` | — | <ul><li>O número que se digita ou se acerta de um em um: o "−", a caixa e o "+" (a quantidade e o modificador do rolador livre).</li><li>Quem usa lê o número do texto e passa o que vale agora; no limite, o botão se apaga e fica com o foco.</li><li>O número que o "−" e o "+" deixam é dito numa região viva; o digitado, não.</li></ul> |
 | `Switch` | `.switch` | `role="switch"`, com 46 × 28 dentro de uma linha de 48 px |
 | `FilePicker` | — | O `<input type="file">` escondido, aberto por um botão ou um item de menu ("Importar ficha") pelo `pickFile`, que no APK marca a ida ao seletor do Android |
 | `SegmentedControl` | — | Uma escolha de dois ou três lados: "Entrar \| Criar conta", e Dano, Cura e PV temporários |

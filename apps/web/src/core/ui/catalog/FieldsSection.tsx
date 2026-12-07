@@ -3,6 +3,7 @@ import { Button } from '../actions/Button'
 import { ToggleButton } from '../actions/ToggleButton'
 import { FilePicker, type FilePickerHandle } from '../fields/FilePicker'
 import { NumberField } from '../fields/NumberField'
+import { NumberStepperField } from '../fields/NumberStepperField'
 import { SearchField } from '../fields/SearchField'
 import { SegmentedControl } from '../fields/SegmentedControl'
 import { Switch } from '../fields/Switch'
@@ -53,6 +54,28 @@ function OtherFields() {
       />
       <SearchField label="Buscar regra, ação ou condição" placeholder="Ex.: agarrar, caído, descanso" value={query} onValueChange={setQuery} />
       <TextAreaField label="Anotações" placeholder="O nome da taverna, a dívida com o anão…" value={notes} onValueChange={setNotes} />
+    </div>
+  )
+}
+
+/** A quantidade do rolador livre: o texto digitado, lido entre 1 e 100. */
+function StepperFields() {
+  const [text, setText] = useState('2')
+  const parsed = Number.parseInt(text, 10)
+  const value = Number.isNaN(parsed) ? 1 : Math.min(100, Math.max(1, parsed))
+  return (
+    <div className={BOX}>
+      <NumberStepperField
+        label="Quantidade"
+        text={text}
+        onTextChange={setText}
+        value={value}
+        min={1}
+        max={100}
+        decreaseLabel="Diminuir quantidade"
+        increaseLabel="Aumentar quantidade"
+        hint="De 1 a 100 dados."
+      />
     </div>
   )
 }
@@ -122,6 +145,9 @@ export function FieldsSection() {
       </CatalogGroup>
       <CatalogGroup title="NumberField, SearchField e TextAreaField">
         <OtherFields />
+      </CatalogGroup>
+      <CatalogGroup title="NumberStepperField">
+        <StepperFields />
       </CatalogGroup>
       <CatalogGroup title="Switch">
         <Switches />

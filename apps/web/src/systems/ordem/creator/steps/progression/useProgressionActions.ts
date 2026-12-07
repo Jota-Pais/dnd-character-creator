@@ -4,9 +4,9 @@ import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { getTrilha } from '@rpg/rules/systems/ordem/utils/trilhaUtils'
 import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useOrdemStore } from '../../../stores/characterStore'
-import { pickElement } from './elementChoice'
+import { pickElement } from '../common/elementChoice'
+import type { ReadingView } from '../common/reading'
 import { powerLosses, storedPowerId } from './powerView'
-import type { ReadingView } from './reading'
 
 function powerName(powerId: string | null): string {
   return powerId ? getPower(powerId)?.name ?? powerId : ''

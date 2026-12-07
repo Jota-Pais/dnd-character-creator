@@ -1,6 +1,6 @@
 import { ChoiceGroup } from '../../../../../core/ui/choice/ChoiceGroup'
 import { Callout } from '../../../../../core/ui/content/Callout'
-import { ElementLabel } from '../../common/ElementLabel'
+import { ElementLabel } from './ElementLabel'
 import type { ElementChoiceView } from './elementChoice'
 
 export interface ElementPicksProps {

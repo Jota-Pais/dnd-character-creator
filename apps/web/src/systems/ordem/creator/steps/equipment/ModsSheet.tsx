@@ -1,7 +1,7 @@
 import { ChoiceGroup } from '../../../../../core/ui/choice/ChoiceGroup'
 import { ChangeAnnouncer } from '../../../../../core/ui/layers/ChangeAnnouncer'
 import { Sheet } from '../../../../../core/ui/layers/Sheet'
-import { ElementLabel } from '../../common/ElementLabel'
+import { ElementLabel } from '../common/ElementLabel'
 import type { ModsSheetItem, ModsSheetView } from './modsSheetView'
 
 export interface ModsSheetProps {

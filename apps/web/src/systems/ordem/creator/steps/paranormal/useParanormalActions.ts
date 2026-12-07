@@ -4,8 +4,8 @@ import { getParanormalPower, isParanormalElement } from '@rpg/rules/systems/orde
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { describeChoiceChange, useAskedChange } from '../../../../../core/ui/creator/changeQuestion'
 import { useOrdemStore } from '../../../stores/characterStore'
-import { pickElement } from '../progression/elementChoice'
-import type { ReadingView } from '../progression/reading'
+import { pickElement } from '../common/elementChoice'
+import type { ReadingView } from '../common/reading'
 import { targetLosses } from './expansionView'
 import { sourceLosses } from './sourceView'
 

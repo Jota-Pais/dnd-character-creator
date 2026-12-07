@@ -6,11 +6,11 @@ import { getOrdemClass } from '@rpg/rules/systems/ordem/utils/classUtils'
 import { getAvailableExpansionPowers } from '@rpg/rules/systems/ordem/utils/paranormalPowerUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
-import { elementChoice, type ElementChoiceView } from '../progression/elementChoice'
+import { elementChoice, type ElementChoiceView } from '../common/elementChoice'
 import {
   elementHelp, elementName, elsewhereNote, ofClasses, powerOption, powerReading, withPeriod, type PowerOptionView,
-} from '../progression/powerView'
-import type { ReadingView } from '../progression/reading'
+} from '../common/powerOption'
+import type { ReadingView } from '../common/reading'
 
 /**
  * As frases do motor sobre o poder de classe que a Expansão de Conhecimento ensina

@@ -3,7 +3,7 @@ import { IconButton } from '../../../../../core/ui/actions/IconButton'
 import { ChoiceGroup, type ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { StepIntro } from '../../../../../core/ui/creator/StepIntro'
-import { withPeriod } from './powerView'
+import { withPeriod } from '../common/powerOption'
 import type { TrilhaOptionView, TrilhaView } from './trilhaView'
 
 /**

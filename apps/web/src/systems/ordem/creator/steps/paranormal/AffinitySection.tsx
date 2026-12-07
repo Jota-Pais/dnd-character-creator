@@ -1,6 +1,6 @@
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { Callout } from '../../../../../core/ui/content/Callout'
-import { ElementPicks } from '../progression/ElementPicks'
+import { ElementPicks } from '../common/ElementPicks'
 import type { AffinityView } from './affinityView'
 
 export interface AffinitySectionProps {

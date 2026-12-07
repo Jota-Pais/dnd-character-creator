@@ -1,5 +1,5 @@
 import { Sheet } from '../../../../../core/ui/layers/Sheet'
-import { ElementLabel } from '../../common/ElementLabel'
+import { ElementLabel } from './ElementLabel'
 import type { ReadingView } from './reading'
 
 /** A folha do "Ler": o texto inteiro do poder ou da trilha, sem sair da etapa. */

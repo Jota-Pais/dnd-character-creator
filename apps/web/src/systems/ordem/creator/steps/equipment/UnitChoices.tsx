@@ -1,6 +1,6 @@
 import { ChoiceGroup } from '../../../../../core/ui/choice/ChoiceGroup'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
-import { ElementLabel } from '../../common/ElementLabel'
+import { ElementLabel } from '../common/ElementLabel'
 import type { PowerKey } from './equipmentPatches'
 import type { UnitChoiceView } from './unitChoiceViews'
 import type { UnitPowerView } from './unitPowers'

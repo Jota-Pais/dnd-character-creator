@@ -2,11 +2,12 @@ import { Button } from '../../../../../core/ui/actions/Button'
 import { ChoiceFocus } from '../../../../../core/ui/choice/ChoiceFocus'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
-import { ElementPicks } from './ElementPicks'
-import { PowerPicker, type PickerOption } from './PowerPicker'
-import { powerReading, withPeriod, type PowerOptionView, type PowerSlotView } from './powerView'
-import type { ReadingView } from './reading'
-import { CLASS_POWER_SEARCH } from './searchTexts'
+import { ElementPicks } from '../common/ElementPicks'
+import { PowerPicker, type PickerOption } from '../common/PowerPicker'
+import { powerReading, withPeriod, type PowerOptionView } from '../common/powerOption'
+import type { ReadingView } from '../common/reading'
+import { CLASS_POWER_SEARCH } from '../common/powerSearch'
+import type { PowerSlotView } from './powerView'
 
 /** A opção para o seletor: o pré-requisito do livro embaixo do texto. */
 function toPickerOption(option: PowerOptionView): PickerOption {

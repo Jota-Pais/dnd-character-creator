@@ -5,7 +5,7 @@ import { ChoiceGroup, type ChoiceItem } from '../../../../../core/ui/choice/Choi
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { SearchPicker, type SearchTexts } from '../../../../../core/ui/creator/SearchPicker'
 import type { StepOption } from '../../../../../core/ui/creator/stepOption'
-import { ElementLabel } from '../../common/ElementLabel'
+import { ElementLabel } from '../common/ElementLabel'
 import { RitualLine } from './RitualLine'
 import type { ElementChoiceView, RitualOption, RitualSlotView } from './ritualSlots'
 

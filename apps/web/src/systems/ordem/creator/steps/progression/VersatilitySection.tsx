@@ -4,8 +4,8 @@ import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoi
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { Note } from '../../../../../core/ui/content/Note'
 import { SegmentedControl } from '../../../../../core/ui/fields/SegmentedControl'
+import type { ReadingView } from '../common/reading'
 import { PowerChoice } from './PowerChoice'
-import type { ReadingView } from './reading'
 import { VersatilityTrilha } from './VersatilityTrilha'
 import type { VersatilityMode, VersatilityView } from './versatilityView'
 

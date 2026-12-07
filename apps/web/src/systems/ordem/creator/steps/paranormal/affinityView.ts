@@ -11,8 +11,8 @@ import {
 import { VERSATILITY_NEX } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
-import { describeElementCounts, describeKnownRituals, elementChoice, type ElementChoiceView } from '../progression/elementChoice'
-import { elementName } from '../progression/powerView'
+import { describeElementCounts, describeKnownRituals, elementChoice, type ElementChoiceView } from '../common/elementChoice'
+import { elementName } from '../common/powerOption'
 import { sourcePhrase } from './sourceView'
 
 /** A afinidade do NEX 50%: o elemento, o estado (conexão ou afinidade) e a Ajuda. */

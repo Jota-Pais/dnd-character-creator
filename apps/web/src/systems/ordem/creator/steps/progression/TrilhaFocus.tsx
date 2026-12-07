@@ -3,7 +3,7 @@ import { Callout } from '../../../../../core/ui/content/Callout'
 import { FeatureList } from '../../../../../core/ui/content/FeatureList'
 import { Note } from '../../../../../core/ui/content/Note'
 import { StepSection } from '../../../../../core/ui/creator/StepSection'
-import { withPeriod } from './powerView'
+import { withPeriod } from '../common/powerOption'
 import { TrilhaIssueCallout } from './TrilhaIssueCallout'
 import type { TrilhaFocusView } from './trilhaView'
 

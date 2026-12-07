@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import type { OrdemElement } from '@rpg/rules/systems/ordem/types/ritual'
-import { ElementLabel } from '../../common/ElementLabel'
+import { ElementLabel } from '../common/ElementLabel'
 import { describeCircle } from './ritualText'
 
 /** Os elementos do ritual, cada um com o ícone e o nome ("Conhecimento/Energia/Morte/Sangue"). */

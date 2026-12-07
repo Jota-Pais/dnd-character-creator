@@ -1,8 +1,8 @@
 import { useCatalogFocus } from '../../../../../core/ui/choice/catalogFocus'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
+import type { ReadingView } from '../common/reading'
 import { PowerChoice } from './PowerChoice'
 import type { PowerSlotView } from './powerView'
-import type { ReadingView } from './reading'
 
 export interface PowerSlotProps {
   view: PowerSlotView

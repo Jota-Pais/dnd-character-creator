@@ -15,9 +15,9 @@ import {
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { ELEMENT_NAMES, getRitualById } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
-import { describeElementCounts, elementChoice, type ElementChoiceView } from '../progression/elementChoice'
-import { elementName, sentence, withPeriod, type PowerOptionView } from '../progression/powerView'
-import type { ReadingLine, ReadingView } from '../progression/reading'
+import { describeElementCounts, elementChoice, type ElementChoiceView } from '../common/elementChoice'
+import { elementName, sentence, withPeriod, type PowerOptionView } from '../common/powerOption'
+import type { ReadingLine, ReadingView } from '../common/reading'
 import { getExpansionView, targetLosses, targetProblem, type ExpansionPending, type ExpansionView } from './expansionView'
 
 /** Um poder paranormal da lista de uma fonte: a `line` (o elemento e o texto) é o que a busca procura. */

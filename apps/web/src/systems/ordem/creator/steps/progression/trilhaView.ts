@@ -9,8 +9,8 @@ import { getRitualById } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
 import { getTrilha } from '@rpg/rules/systems/ordem/utils/trilhaUtils'
 import type { FeatureItem } from '../../../../../core/ui/content/FeatureList'
-import { sentence, withPeriod } from './powerView'
-import type { ReadingView } from './reading'
+import { sentence, withPeriod } from '../common/powerOption'
+import type { ReadingView } from '../common/reading'
 
 /** Uma habilidade da trilha, com o NEX em que chega e se a ficha já chegou nele. */
 export interface TrilhaFeatureView {

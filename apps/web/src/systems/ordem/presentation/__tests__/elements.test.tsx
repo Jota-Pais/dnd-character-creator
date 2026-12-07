@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
-import { ElementLabel } from '../../creator/common/ElementLabel'
+import { ElementLabel } from '../../creator/steps/common/ElementLabel'
 import { ELEMENT_ICONS } from '../elements'
 
 afterEach(() => cleanup())

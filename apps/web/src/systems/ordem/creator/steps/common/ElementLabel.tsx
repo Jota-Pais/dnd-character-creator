@@ -1,6 +1,6 @@
 import type { OrdemElement } from '@rpg/rules/systems/ordem/types/ritual'
 import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
-import { ELEMENT_ICONS } from '../../presentation/elements'
+import { ELEMENT_ICONS } from '../../../presentation/elements'
 
 /**
  * Um elemento do Outro Lado, como as etapas do Ordem o mostram: o ícone e o nome, na cor do texto em

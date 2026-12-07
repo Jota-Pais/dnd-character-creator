@@ -1,61 +1,96 @@
 import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
+import { describeRollGuide, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import type { SpellGuide } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
-import { rollButtonLabel } from '../playFormat'
+import { Card } from '../../../../core/ui/content/Card'
+import { Note } from '../../../../core/ui/content/Note'
+import { RollLine } from '../../../../core/ui/content/RollLine'
 import { RollMarks } from '../lines/RollMarks'
+import { describeRollReasons } from '../lines/rollReasons'
 import type { PlayTabProps } from '../usePlayView'
+import { recipeFacts, recipeRolls, type RecipeRoll } from './recipeParts'
+import { Spoken } from './Spoken'
 
-/** Uma jogada da magia, tocável: o rótulo curto e a fórmula, que abrem a receita. */
-function RecipeButton({ entry, label, openRecipe }: { entry: RollGuideEntry; label: string; openRecipe: PlayTabProps['openRecipe'] }) {
+type OpenRecipe = PlayTabProps['openRecipe']
+
+/**
+ * A fórmula na linha: na de d20, o modificador com as marcas ("+5", o selo da vantagem, o "+1d4" da
+ * Bênção); nas outras, a fórmula inteira ("1d10 fogo"). O leitor de tela ouve a frase do guia, com o
+ * modo e quem o deu.
+ */
+export function RollFormula({ entry }: { entry: RollGuideEntry }) {
+  const shown =
+    entry.kind === 'd20' ? (
+      <span className="inline-flex flex-wrap items-center justify-end gap-1">
+        {formatModifier(entry.modifier)} <RollMarks entry={entry} />
+      </span>
+    ) : (
+      entry.formula
+    )
+  return <Spoken shown={shown} spoken={describeRollGuide(entry)} />
+}
+
+/**
+ * Uma jogada da magia na linha: à vista, o nome curto e a fórmula; no nome da linha, o rótulo do guia
+ * e a frase dele ("Raio de Fogo — ataque: 1d20 + 5"), que dizem de qual magia é. A condição que muda
+ * o modo vem na sublinha. O toque abre a receita (o ataque leva ao dano).
+ */
+export function RecipeLine({ roll, openRecipe }: { roll: RecipeRoll; openRecipe: OpenRecipe }) {
   return (
-    <button
-      onClick={() => openRecipe(entry)}
-      aria-label={rollButtonLabel(entry)}
-      className="min-h-10 flex items-center gap-1.5 rounded-lg border border-parchment-800 px-3 hover:border-gold-700 transition-colors"
-    >
-      <span className="text-[10px] uppercase tracking-wider text-parchment-500">{label}</span>
-      <span className="text-sm text-parchment-100">{entry.formula}</span>
-    </button>
+    <RollLine
+      name={<Spoken shown={roll.short} spoken={`${roll.entry.label}:`} />}
+      formula={<RollFormula entry={roll.entry} />}
+      sub={describeRollReasons(roll.entry) ?? undefined}
+      onOpen={() => openRecipe(roll.entry)}
+    />
+  )
+}
+
+/** As linhas de texto antes das jogadas (`recipeFacts`). */
+export function RecipeFacts({ facts }: { facts: readonly string[] }) {
+  if (facts.length === 0) return null
+  return (
+    <div className="grid gap-1">
+      {facts.map(fact => (
+        <p key={fact} className="font-sans text-small text-ink-muted">
+          {fact}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/** As notas do guia: o bônus da ficha que a fórmula ainda não inclui, o espaço de Pacto. */
+export function RecipeNotes({ notes }: { notes: readonly string[] }) {
+  if (notes.length === 0) return null
+  return (
+    <div className="grid gap-1.5">
+      {notes.map(note => (
+        <Note key={note}>{note}</Note>
+      ))}
+    </div>
   )
 }
 
 /**
  * O que rolar numa magia, pelo guia dela (`getSpellGuide`): o TR do alvo com a CD (e o condicional
- * dele), os feixes, os alvos e o ganho do nível maior numa linha cada; o ataque, o dano, a cura e os PV temporários,
- * tocáveis, abrem a receita (o ataque leva ao dano). A aba Magia mostra por conjuração, e a folha
- * da magia na aba Regras, a de cada uma. Nenhum número é montado aqui.
+ * dele), os feixes, os alvos e o ganho do nível maior numa linha cada; o ataque, o dano, a cura e os
+ * PV temporários, num cartão de linhas que abrem a receita (o ataque leva ao dano). A folha de
+ * conjurar e a folha da magia na aba Regras a mostram assim; a aba Magia usa as mesmas peças dentro
+ * do cartão de cada magia. Nenhum número é montado aqui.
  */
-export function SpellRecipe({ guide, openRecipe }: { guide: SpellGuide; openRecipe: PlayTabProps['openRecipe'] }) {
-  const facts = [
-    guide.instances && guide.instances.count > 1 ? `${guide.instances.text}, cada um com a sua jogada.` : null,
-    guide.save?.text ?? null,
-    guide.save?.note ?? null,
-    guide.targets?.text ?? null,
-    guide.upcastGain ?? null,
-  ].filter((f): f is string => f !== null)
-  const damageLabel = guide.instances ? `Dano por ${guide.instances.noun}` : 'Dano'
+export function SpellRecipe({ guide, openRecipe }: { guide: SpellGuide; openRecipe: OpenRecipe }) {
+  const rolls = recipeRolls(guide)
   return (
-    <div>
-      {facts.map(f => <p key={f} className="text-xs text-parchment-400 leading-snug">{f}</p>)}
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
-        {guide.attack && (
-          <button
-            onClick={() => openRecipe(guide.attack!)}
-            aria-label={rollButtonLabel(guide.attack)}
-            className="min-h-10 flex items-center gap-1.5 rounded-lg border border-gold-800 px-3 hover:border-gold-600 transition-colors"
-          >
-            <span className="text-[10px] uppercase tracking-wider text-gold-500">Ataque</span>
-            <span className="font-fantasy font-bold text-lg text-parchment-100" aria-hidden="true">
-              {formatModifier(guide.attack.modifier)} <RollMarks entry={guide.attack} />
-            </span>
-          </button>
-        )}
-        {guide.damage.map(d => <RecipeButton key={d.id} entry={d} label={damageLabel} openRecipe={openRecipe} />)}
-        {guide.heal && <RecipeButton entry={guide.heal} label="Cura" openRecipe={openRecipe} />}
-        {guide.tempHp && <RecipeButton entry={guide.tempHp} label="PV temporários" openRecipe={openRecipe} />}
-        {guide.maxHpIncrease && <RecipeButton entry={guide.maxHpIncrease} label="PV máximo" openRecipe={openRecipe} />}
-      </div>
-      {guide.notes.map(n => <p key={n} className="mt-1 text-[11px] text-parchment-500 leading-snug">{n}</p>)}
+    <div className="grid gap-2.5">
+      <RecipeFacts facts={recipeFacts(guide)} />
+      {rolls.length > 0 && (
+        <Card list>
+          {rolls.map(roll => (
+            <RecipeLine key={roll.entry.id} roll={roll} openRecipe={openRecipe} />
+          ))}
+        </Card>
+      )}
+      <RecipeNotes notes={guide.notes} />
     </div>
   )
 }

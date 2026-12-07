@@ -1,247 +1,62 @@
-import { useMemo, type ReactNode } from 'react'
-import type { SpellbookEntry, SpellbookList, SpellbookStatus } from '@rpg/rules/systems/dnd5e/types/spellbook'
-import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
-import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import {
-  getPactSlotsAvailable, getSpellSlotsAvailable, recoverPactSlot, recoverSpellSlot, spendPactSlot, spendSpellSlot,
-} from '@rpg/rules/systems/dnd5e/utils/playState'
-import type { SpellcastingGuide } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
-import { getCasterSpellGuides, type SpellGuide } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
-import { getSpellMechanics, scalesWithCharacterLevel } from '@rpg/rules/systems/dnd5e/utils/spellMechanics'
-import { getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
-import { spellSaveDcSource } from '../recipe/numberSources'
-import { castButtonLabel, ordinal, rollButtonLabel } from '../playFormat'
-import { RollMarks } from '../lines/RollMarks'
-import { SpellRecipe } from './SpellRecipe'
-import { UsesTrack } from '../resources/UsesTrack'
-import type { PlayTabProps, SpellCastTarget } from '../usePlayView'
-
-/** Como a magia está no grimório, ao lado do nome; o truque diz o nível de personagem, quando cresce. */
-const STATUS_LABEL: Record<SpellbookStatus, string | null> = {
-  cantrip: null,
-  prepared: 'preparada',
-  known: 'conhecida',
-  inSpellbook: 'no grimório',
-  perRest: '1×/descanso longo',
-}
-
-function Section({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
-  return (
-    <section className={className}>
-      <h2 className="text-[11px] uppercase tracking-wider text-parchment-600 font-fantasy mb-1.5">{title}</h2>
-      {children}
-    </section>
-  )
-}
+import { useMemo } from 'react'
+import { getCasterSpellGuides } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
+import { Callout } from '../../../../core/ui/content/Callout'
+import { EmptyState } from '../../../../core/ui/content/EmptyState'
+import { Note } from '../../../../core/ui/content/Note'
+import type { PlayTabProps } from '../usePlayView'
+import { CasterSection } from './CasterSection'
+import { SpellSlots } from './SpellSlots'
 
 /**
- * A pista ao lado do nome: o tempo de conjuração (sem o gatilho da reação), a concentração, o
- * ritual (só quando a ficha o faz), como ela está no grimório, a origem e, no truque que cresce, o
- * nível de personagem de que a conta parte (decisão de 2026-10-29).
- */
-function spellMeta(spell: Spell, entry: SpellbookEntry, characterLevel: number): string {
-  const mech = getSpellMechanics(spell.id)
-  return [
-    spell.castingTime.split(',')[0],
-    spell.concentration ? 'concentração' : null,
-    entry.ritual ? 'ritual' : null,
-    STATUS_LABEL[entry.status],
-    entry.origin,
-    spell.level === 0 && mech && scalesWithCharacterLevel(mech) ? `escala pelo nível de personagem: ${characterLevel}` : null,
-  ].filter(Boolean).join(' · ')
-}
-
-/** A CD e o ataque de magia de uma conjuração (o guia de rolagens): a CD abre o "de onde vem", o ataque, a receita. */
-function CastingNumbers({ sc, view }: { sc: SpellcastingGuide; view: PlayTabProps }) {
-  return (
-    <>
-      <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => view.openSource(spellSaveDcSource(sc))}
-          aria-label={`CD de magia ${sc.saveDc}: de onde vem`}
-          className="min-h-10 flex items-center gap-1.5 rounded-lg border border-parchment-800 px-3 hover:border-gold-600 transition-colors"
-        >
-          <span className="text-[10px] uppercase tracking-wider text-gold-500">CD de magia</span>
-          <span className="font-fantasy font-bold text-lg text-parchment-100" aria-hidden="true">{sc.saveDc}</span>
-        </button>
-        <button
-          onClick={() => view.openRecipe(sc.attack)}
-          aria-label={rollButtonLabel(sc.attack)}
-          className="min-h-10 flex items-center gap-1.5 rounded-lg border border-gold-800 px-3 hover:border-gold-600 transition-colors"
-        >
-          <span className="text-[10px] uppercase tracking-wider text-gold-500">Ataque de magia</span>
-          <span className="font-fantasy font-bold text-lg text-parchment-100" aria-hidden="true">
-            {formatModifier(sc.attack.modifier)} <RollMarks entry={sc.attack} />
-          </span>
-        </button>
-      </div>
-      <p className="mt-1 text-[11px] text-parchment-600">
-        A CD é o que os alvos das suas magias precisam tirar no teste de resistência.
-      </p>
-    </>
-  )
-}
-
-/**
- * As magias de uma conjuração por nível (truques primeiro), cada uma com a pista, o que rolar
- * (`SpellRecipe`, pelo guia da magia no espaço mais baixo) e o "Conjurar", que abre a folha.
- */
-function SpellbookSpells({ list, guides, view, onCast }: {
-  list: SpellbookList
-  guides: Map<string, SpellGuide>
-  view: PlayTabProps
-  onCast: (target: SpellCastTarget) => void
-}) {
-  const characterLevel = view.draft.level ?? 1
-  const spells = list.spells
-    .flatMap(entry => {
-      const spell = getSpell(entry.spellId)
-      return spell ? [{ entry, spell }] : []
-    })
-    .sort((a, b) => a.spell.level - b.spell.level || a.spell.name.localeCompare(b.spell.name, 'pt-BR'))
-  const levels = [...new Set(spells.map(s => s.spell.level))]
-  return (
-    <div className="mt-2.5 space-y-2 border-t border-parchment-900 pt-2">
-      {levels.map(level => (
-        <div key={level}>
-          <h3 className="text-[11px] uppercase tracking-wider text-parchment-600">{level === 0 ? 'Truques' : `${ordinal(level)} nível`}</h3>
-          <ul className="divide-y divide-parchment-900">
-            {spells.filter(s => s.spell.level === level).map(({ entry, spell }) => {
-              const guide = guides.get(spell.id)
-              return (
-                <li key={spell.id} className="py-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm text-parchment-100">{spell.name}</p>
-                      <p className="text-[11px] text-parchment-400 leading-snug">{spellMeta(spell, entry, characterLevel)}</p>
-                    </div>
-                    <button
-                      onClick={() => onCast({ casterKey: list.key, spellId: spell.id })}
-                      aria-label={castButtonLabel(view.sheet.spellbook, spell.id, spell.name, list.label)}
-                      className="min-h-10 shrink-0 rounded-lg border border-gold-800 px-3 text-sm text-gold-300 hover:border-gold-600"
-                    >
-                      Conjurar
-                    </button>
-                  </div>
-                  {guide && <SpellRecipe guide={guide} openRecipe={view.openRecipe} />}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Aba "Magia", o grimório (Fase 2, onda `grimorio`; decisão de 2026-10-30): os espaços do pool e os de
- * Magia de Pacto, como bolinhas; as magias por conjuração (`PlaySheet.spellbook`: cada classe, cada
- * talento que ensina magias, a raça e o truque da subclasse) e nível, com a CD e o ataque da conjuração, a pista de
- * cada uma, o que rolar e o "Conjurar", que abre a folha (`SpellCastSheet`) e gasta pelo `castSpell`
- * — nenhum gasto de espaço é feito aqui; as bolinhas são o toque que corrige. Com a restrição de
- * conjuração da ficha (Fúria) numa linha. O texto inteiro de cada magia fica na aba Regras, só
- * leitura; os recursos da ficha (Fúria, Chi), na aba Estado; os Dados de Vida, nos vitais fixos,
- * junto do "Descanso".
+ * Aba "Magia", o grimório (Fase 2, onda `grimorio`; decisão de 2026-10-30; no padrão Grimório desde a
+ * C6): os espaços do pool e os de Magia de Pacto, como bolinhas; as magias por conjuração
+ * (`PlaySheet.spellbook`: cada classe, cada talento que ensina magias, a raça e o truque da
+ * subclasse) e nível, com a CD e o ataque da conjuração, a pista de cada uma, o que rolar, a estrela
+ * dos Favoritos e o "Conjurar", que abre a folha (`SpellCastSheet`) e gasta pelo `castSpell` —
+ * nenhum gasto de espaço é feito aqui; as bolinhas são o toque que corrige.
+ *
+ * O que impede conjurar agora (em fúria, a armadura sem proficiência, sem poder falar) vem numa faixa
+ * no topo; a restrição condicional da ficha (a Fúria, desligada), numa nota. O texto inteiro de cada
+ * magia fica na aba Regras; os recursos da ficha, na aba Estado.
+ *
+ * Do md para cima, duas colunas: os espaços ao lado das conjurações.
  */
 export function MagicTab(view: PlayTabProps) {
-  const { draft, state, sheet, guide, run } = view
+  const { draft, state, sheet, guide } = view
   // O que rolar em cada magia, pelo guia que a tela já montou, por conjuração e magia.
   const spellGuides = useMemo(
     () => new Map(getCasterSpellGuides(draft, state, guide, sheet.spellbook)
       .map(c => [c.casterKey, new Map(c.guides.map(g => [g.ref.spellId, g]))])),
     [draft, state, guide, sheet.spellbook],
   )
-  const slotsAvailable = getSpellSlotsAvailable(state, sheet)
-  const slotLevels = sheet.spellSlots.map((max, i) => ({ level: i + 1, max })).filter(s => s.max > 0)
-  const pact = sheet.pactSlots
-  const hasSlots = slotLevels.length > 0 || (pact !== null && pact.slots > 0)
+  const hasSlots = sheet.spellSlots.some(max => max > 0) || (sheet.pactSlots?.slots ?? 0) > 0
   // As conjurações com CD e ataque (o guia de rolagens), cada uma com a lista dela: as classes, os
   // talentos, a raça e o truque da subclasse (desde 2026-10-31, toda lista do grimório tem a sua).
-  const casters = guide.spellcasting.map(sc => ({ key: sc.key, sc, list: sheet.spellbook.find(l => l.key === sc.key) ?? null }))
+  const casters = guide.spellcasting.map(sc => ({ sc, list: sheet.spellbook.find(l => l.key === sc.key) ?? null }))
 
-  // Do md para cima, duas colunas: os espaços (os do pool e os de Pacto) ao lado do grimório.
+  if (!hasSlots && casters.length === 0) return <EmptyState>Sem magias nesta ficha.</EmptyState>
+
   return (
-    <>
-      <div className="space-y-5 md:space-y-0 md:grid md:grid-cols-2 md:items-start md:gap-x-6 md:gap-y-5">
-        {guide.notes.length > 0 && (
-          <div className="rounded-xl border border-red-900 bg-red-950/30 p-3 space-y-1 md:col-span-2">
-            {guide.notes.map((n, i) => <p key={i} className="text-sm text-red-200 leading-snug">{n}</p>)}
-          </div>
-        )}
-
-        {hasSlots && (
-          <div className="space-y-5">
-            {slotLevels.length > 0 && (
-              <Section title="Espaços de magia">
-                <ul className="space-y-1">
-                  {slotLevels.map(({ level, max }) => (
-                    <li key={level} className="flex flex-wrap items-center gap-2">
-                      <span className="w-16 shrink-0 text-sm text-parchment-300">{ordinal(level)} nível</span>
-                      <UsesTrack
-                        label={`Espaço de ${ordinal(level)} nível`}
-                        total={max}
-                        available={slotsAvailable[level - 1]}
-                        onSpend={() => run((st, sh) => spendSpellSlot(st, sh, level))}
-                        onRecover={() => run((st, sh) => recoverSpellSlot(st, sh, level))}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-1 text-[11px] text-parchment-500">Voltam no descanso longo.</p>
-              </Section>
-            )}
-
-            {pact && pact.slots > 0 && (
-              <Section title="Magia de Pacto">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="w-16 shrink-0 text-sm text-parchment-300">{ordinal(pact.slotLevel)} nível</span>
-                  <UsesTrack
-                    label={`Espaço de Pacto (${ordinal(pact.slotLevel)} nível)`}
-                    total={pact.slots}
-                    available={getPactSlotsAvailable(state, sheet)}
-                    onSpend={() => run((st, sh) => spendPactSlot(st, sh))}
-                    onRecover={() => run((st, sh) => recoverPactSlot(st, sh))}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-parchment-500">Voltam no descanso curto ou longo.</p>
-              </Section>
-            )}
-            <p className="text-[11px] text-parchment-500 leading-snug">
-              O Conjurar gasta o espaço sozinho; o toque na bolinha corrige.
-            </p>
-          </div>
-        )}
-
-        {casters.length > 0 && (
-          <Section title="Grimório" className={hasSlots ? undefined : 'md:col-span-2'}>
-            <ul className="space-y-2">
-              {casters.map(({ key, sc, list }) => (
-                <li key={key} className="rounded-xl border border-parchment-900 bg-surface-raised p-3">
-                  <p className="font-fantasy text-parchment-100">{sc.label}</p>
-                  <CastingNumbers sc={sc} view={view} />
-                  {list?.note && <p className="mt-1.5 text-xs text-amber-200 leading-snug">{list.note}</p>}
-                  {list && (
-                    <SpellbookSpells list={list} guides={spellGuides.get(list.key) ?? new Map()} view={view} onCast={view.openCast} />
-                  )}
-                </li>
-              ))}
-            </ul>
-            {/* Condicional (em fúria, pág. 48): vale para toda conjuração, e a ficha não sabe se você
-                está em fúria — por isso não vai à caixa vermelha, que é só o que está em vigor. */}
-            {guide.castingRestrictions.map((r, i) => (
-              <p key={i} className="mt-1.5 text-xs text-amber-200 leading-snug">{r}</p>
-            ))}
-            <p className="mt-1.5 text-[11px] text-parchment-500">
-              O texto inteiro de cada magia está na aba Regras.
-            </p>
-          </Section>
-        )}
-
-        {casters.length === 0 && !hasSlots && (
-          <p className="text-sm text-parchment-500 md:col-span-2">Sem magias nesta ficha.</p>
-        )}
-      </div>
-    </>
+    <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
+      {guide.notes.length > 0 && <Callout title="Em vigor agora" items={guide.notes} className="md:col-span-2" />}
+      {/* Condicional (em fúria, pág. 48): vale para toda conjuração, e a ficha não sabe se você está
+          em fúria — por isso não vai à faixa do topo, que é só o que está em vigor. */}
+      {guide.castingRestrictions.length > 0 && (
+        <div className="grid gap-1.5 md:col-span-2">
+          {guide.castingRestrictions.map(r => (
+            <Note key={r}>{r}</Note>
+          ))}
+        </div>
+      )}
+      {hasSlots && <SpellSlots view={view} />}
+      {casters.length > 0 && (
+        <div className={hasSlots ? 'grid gap-6' : 'grid gap-6 md:col-span-2'}>
+          {casters.map(({ sc, list }, index) => (
+            <CasterSection key={sc.key} sc={sc} list={list} guides={spellGuides.get(sc.key)} view={view} explain={index === 0} />
+          ))}
+          <p className="font-sans text-meta text-ink-faint">O texto inteiro de cada magia está na aba Regras.</p>
+        </div>
+      )}
+    </div>
   )
 }

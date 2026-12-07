@@ -1,4 +1,5 @@
 import { Button } from '../actions/Button'
+import { LinkButton } from '../actions/LinkButton'
 import { Avatar } from '../content/Avatar'
 import { Badge } from '../content/Badge'
 import { Callout } from '../content/Callout'
@@ -8,6 +9,7 @@ import { FeatureList } from '../content/FeatureList'
 import { GainList } from '../content/GainList'
 import { Note } from '../content/Note'
 import { Ornament } from '../content/Ornament'
+import { Section } from '../content/Section'
 import { SystemEmblem } from '../content/SystemEmblem'
 import { Term } from '../content/Term'
 import { CatalogGroup } from './CatalogGroup'
@@ -93,6 +95,13 @@ export function ContentSection() {
         <Card>
           <p>O cartão guarda um bloco da página: a opção escolhida, a ficha na lista, um grupo de linhas.</p>
         </Card>
+      </CatalogGroup>
+      <CatalogGroup title="Section">
+        <Section title="Neste turno" level={4} action={<LinkButton>Novo turno</LinkButton>}>
+          <Card>
+            <p>Ação, Bônus, Movimento e Reação.</p>
+          </Card>
+        </Section>
       </CatalogGroup>
       <CatalogGroup title="GainList e FeatureList">
         <Gains />

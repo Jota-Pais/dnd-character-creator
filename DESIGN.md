@@ -534,6 +534,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | Componente | Protótipo | Regra |
 |---|---|---|
 | `Card` | `.card` | Fundo `surface`, borda `line`, 14 px de espaço interno |
+| `Section` | `.group`, o `eyebrow` | O bloco de uma aba: o título em `eyebrow` (um cabeçalho de verdade, `h2` nas abas do jogo), o controle da seção ao lado ("Novo turno") e o conteúdo embaixo. Com `id` (o destino de um chip) ou `headingRef` (o controle da seção que some), o título recebe o foco pelo código, fora do Tab e com o anel do tema |
 | `GainList` | `.gain` | "Você ganha": rótulo e valor num `<dl>`, sem caixa nem marcador |
 | `FeatureList` | `.feats` | As características; as dos próximos níveis vêm em `ink-muted` |
 | `Callout` | `.callout`, `.help-banner` | A faixa de estado, com o título em negrito: a pendência em `warning`, a Ajuda em `accent` |

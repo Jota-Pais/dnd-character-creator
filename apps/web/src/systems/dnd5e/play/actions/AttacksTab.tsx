@@ -5,7 +5,7 @@ import { getWeaponAmmo } from '@rpg/rules/systems/dnd5e/utils/inventoryPlay'
 import { recoverAmmo, spendAmmo } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { AttackGuide } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { rollButtonLabel } from '../playFormat'
-import { RollMarks } from '../recipe/RollMarks'
+import { RollMarks } from '../lines/RollMarks'
 import type { PlayTabProps } from '../usePlayView'
 
 /**

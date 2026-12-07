@@ -7,7 +7,7 @@ import { getSkillChecks } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import type { CheckProficiency } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { rollButtonLabel } from '../playFormat'
-import { RollMarks } from '../recipe/RollMarks'
+import { RollMarks } from '../lines/RollMarks'
 import type { PlayTabProps } from '../usePlayView'
 
 const PROFICIENCY_MARK: Record<CheckProficiency | 'half', { mark: string; title: string; className: string }> = {

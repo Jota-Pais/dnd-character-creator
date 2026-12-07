@@ -2,7 +2,7 @@ import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils
 import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import type { SpellGuide } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 import { rollButtonLabel } from '../playFormat'
-import { RollMarks } from './RollMarks'
+import { RollMarks } from '../lines/RollMarks'
 import type { PlayTabProps } from '../usePlayView'
 
 /** Uma jogada da magia, tocável: o rótulo curto e a fórmula, que abrem a receita. */

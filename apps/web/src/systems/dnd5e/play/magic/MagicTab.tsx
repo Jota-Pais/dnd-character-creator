@@ -11,7 +11,7 @@ import { getSpellMechanics, scalesWithCharacterLevel } from '@rpg/rules/systems/
 import { getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { spellSaveDcSource } from '../recipe/numberSources'
 import { castButtonLabel, ordinal, rollButtonLabel } from '../playFormat'
-import { RollMarks } from '../recipe/RollMarks'
+import { RollMarks } from '../lines/RollMarks'
 import { SpellRecipe } from '../recipe/SpellRecipe'
 import { UsesTrack } from '../UsesTrack'
 import type { PlayTabProps, SpellCastTarget } from '../usePlayView'

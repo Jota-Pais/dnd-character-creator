@@ -11,7 +11,7 @@ import { AttackList } from './AttacksTab'
 import { BAG_SECTION_ID } from '../status/BagSection'
 import { ChangeAnnouncer } from '../../../../core/ui/layers/ChangeAnnouncer'
 import { castButtonLabel, rollButtonLabel } from '../playFormat'
-import { RollMarks } from '../recipe/RollMarks'
+import { RollMarks } from '../lines/RollMarks'
 import { TurnChecklist } from './TurnChecklist'
 import type { PlayTabProps } from '../usePlayView'
 

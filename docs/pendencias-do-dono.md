@@ -1,0 +1,66 @@
+# Pendências do dono
+
+O que espera uma decisão sua, num lugar só. O trabalho segue sem esperar as respostas, que você dá
+em lote, quando tiver tempo.
+
+Cada item traz a minha recomendação. Para seguir a recomendação, basta responder "ok"; escreva
+alguma coisa só onde discordar. O que for respondido sai daqui e vai para onde mora: o CLAUDE.md, o
+DESIGN.md ou os dados, cada um no seu commit.
+
+Atualizado em 2026-12-09.
+
+## 1. Telas do Grimório: o jogo do D&D (C6)
+
+1. **Ordem dos blocos da receita de uma jogada.** Hoje é assim: O que rolar → Vantagem e
+   desvantagem → Neste turno → De onde vem → dados do app → "Acertou? Role o dano". *Recomendo:
+   manter.*
+2. **O dano aparece duas vezes.** Ele está no "O que rolar" e de novo no botão do fim, porque a
+   rolagem leva a folha até o fim. *Recomendo: manter.*
+3. **A folha depois do "Atacar".** Ela fica aberta, para você rolar e abrir o dano; no protótipo, ela
+   fechava. *Recomendo: aberta.*
+4. **Fonte dos números da receita.** Hoje é a Inter. Usar a fonte dos títulos (a Cormorant) pede
+   uma peça nova no núcleo. *Recomendo: Inter.*
+5. **Títulos de seção e de subseção.** Hoje têm o mesmo visual (o `Section` de nível 2 e o de nível
+   3). *Recomendo: a subseção um pouco menor, para a hierarquia aparecer.*
+
+## 2. Regras do D&D (entram pela `main`)
+
+1. **Velocidade** (pág. 289, linhas 28214-28217). A ação a mais da magia é "Ataque (um ataque com
+   arma, apenas)", mas os dados (o `extraTurnAction` em `active-effects.json`) não guardam esse
+   limite. Hoje o app diz só que ela "pode ser outra ação Atacar". *Recomendo: pôr o limite nos
+   dados.*
+2. **O pacote do equipamento inicial em cinco classes**: Bárbaro p. 48, Bruxo p. 58, Clérigo p. 64,
+   Druida p. 73 e Paladino p. 110. Os dados seguem o inglês e o pt-BR diz outro pacote. Isso não
+   está na lista "pt-BR × inglês" do CLAUDE.md nem no `bookText.test.ts`. *Recomendo: seguir o
+   inglês e registrar o caso na lista, com o teste.* Uma correção do que eu tinha dito: o "pacote
+   de aventureiro" existe, sim, na lista de equipamento.
+3. **O martelo de guerra e a cota de malha do clérigo** (p. 64). O livro os oferece "se for
+   proficiente". *Recomendo: oferecer só a quem tem a proficiência.*
+4. **Quantas magias preparadas a ficha cobra.** O motor cobra pelo menos 1; o livro diz um número
+   certo, o modificador + o nível (mínimo 1). *Recomendo: cobrar o número do livro.*
+5. **A Construção Rápida do mago** (p. 95). O pt-BR omite as mãos mágicas entre os truques
+   sugeridos. *Recomendo: seguir o inglês e registrar o caso na lista "pt-BR × inglês".*
+6. **Correções pequenas, sem regra a decidir** (só precisam do seu ok para entrar na `main`):
+   - o `addPurchasedItem` do criador altera o item que já está no carrinho em vez de criar outro;
+   - o alcance da arma sai com ponto ("1.5/4.5 m") no `formatWeaponProperty`;
+   - o truque da raça e o da subclasse aceitam qualquer valor, e o da subclasse fica fora do
+     `getSpellSources` (o aviso de magia repetida não o vê);
+   - o `getOwnedFeats` conta, na ficha importada, o talento de um espaço que o nível ainda não
+     alcançou;
+   - no texto do Sono, "Essa magia põem" (o certo é "põe"); e a página da proficiência repetida é a
+     127, não a 125;
+   - o criador antigo da `main` apaga a Especialização sem avisar.
+
+## 3. Regras do Ordem (entram pela `main`)
+
+1. **M34 a M41**, em `docs/ordem-auditoria-regras.md` (sexta rodada, "Para o dono decidir"). Cada
+   um já traz a leitura recomendada; responder "ok" aceita todas. A de mais peso é a **M41**: o NEX
+   0% e o NEX 5%. Pelo livro (p. 23), o agente de NEX 5% tem os valores iniciais da classe; com o
+   F29, ele ganha um degrau a mais de PV, PE e SAN.
+2. **M1 a M33**, na mesma rodada ("Problemas encontrados"): são correções para a `main` e só esperam
+   o seu ok.
+
+## 4. Para ver quando puder
+
+- **As fotos da C3** (a casca, a marca, a tela de entrar e Personagens), que você ainda não viu:
+  `C:\Users\jotap\.claude\projects\C--Users-jotap-Projetos-pessoais-dnd-character-creator\grimorio-c6-notas\fotos-c3`.

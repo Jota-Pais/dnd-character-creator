@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { PlayScreen } from '../../PlayScreen'
 import { usePlayStore } from '../../../stores/playStore'
 import { addCondition, applyDamage, applyHealing, completeLongRest, grantTempHp, setExhaustion, startConcentration } from '@rpg/rules/systems/dnd5e/utils/playState'
@@ -104,13 +105,16 @@ describe('PlayHeader — Dados de Vida e Descanso', () => {
     expect(restButton()).toHaveAccessibleName(/2 de 3 d8 e 2 de 2 d6/)
   })
 
-  it('"Descanso" abre a aba Estado com o foco nos descansos', () => {
+  it('"Descanso" abre a folha dos descansos sem sair da aba, e o foco volta ao chip ao fechar', async () => {
     openKrusk()
     render(<PlayScreen />)
+    const chip = restButton()
+    await userEvent.click(chip)
+    expect(screen.getByRole('dialog', { name: 'Descanso' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Ações' })).toHaveAttribute('aria-selected', 'true')
-    fireEvent.click(restButton())
-    expect(screen.getByRole('tab', { name: 'Estado' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('button', { name: 'Descansar' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(chip).toHaveFocus()
   })
 })
 
@@ -139,6 +143,21 @@ describe('PlayHeader — os chips', () => {
     expect(chip).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(chip)
     expect(usePlayStore.getState().state?.inspiration).toBe(false)
+  })
+
+  it('o "+ condição" abre as condições numa folha: pôr uma condição são dois toques, sem sair da aba', async () => {
+    openKrusk()
+    render(<PlayScreen />)
+    const chips = screen.getByTestId('vitals-chips')
+    const add = within(chips).getByRole('button', { name: 'Pôr uma condição' })
+    await userEvent.click(add)
+    const sheet = screen.getByRole('dialog', { name: 'Condições' })
+    await userEvent.click(within(sheet).getByRole('switch', { name: 'Envenenado' }))
+    expect(usePlayStore.getState().state?.conditions).toEqual(['poisoned'])
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Fechar' }))
+    expect(screen.getByRole('tab', { name: 'Ações' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(chips).getByRole('button', { name: 'Envenenado: ver as condições' })).toBeInTheDocument()
+    expect(add).toHaveFocus()
   })
 
   it('a condição e a exaustão levam à seção delas na aba Estado, com o foco no título', () => {

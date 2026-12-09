@@ -38,7 +38,10 @@ export interface PlayHeaderProps {
   onOpenHp: (action: Extract<HpAction, 'damage' | 'heal'>) => void
   onOpenRecipe: (entry: RollGuideEntry) => void
   onOpenSource: (source: NumberSource) => void
+  /** Abre a folha dos descansos. */
   onOpenRests: () => void
+  /** Abre as condições numa folha, para pôr ou tirar sem sair da aba. */
+  onOpenConditions: () => void
   onOpenSection: (sectionId: string) => void
   onOpenNotes: () => void
   onOpenSettings: () => void
@@ -55,7 +58,7 @@ export interface PlayHeaderProps {
  * o conteúdo do topo tem a largura das abas na lateral e da página juntas (`SIDE_TABS_FRAME`).
  */
 export function PlayHeader({
-  view, onOpenHp, onOpenRecipe, onOpenSource, onOpenRests, onOpenSection, onOpenNotes, onOpenSettings, damageRef,
+  view, onOpenHp, onOpenRecipe, onOpenSource, onOpenRests, onOpenConditions, onOpenSection, onOpenNotes, onOpenSettings, damageRef,
 }: PlayHeaderProps) {
   const { draft, state, sheet, guide, armorClass, baseArmorClass, baseSpeed } = view
   const exitPlay = useCharacterStore(s => s.exitPlay)
@@ -138,7 +141,7 @@ export function PlayHeader({
           </StatGrid>
         </div>
       )}
-      <VitalChips view={view} compact={compact} onOpenSource={onOpenSource} onOpenRests={onOpenRests} onOpenSection={onOpenSection} />
+      <VitalChips view={view} compact={compact} onOpenSource={onOpenSource} onOpenRests={onOpenRests} onOpenConditions={onOpenConditions} onOpenSection={onOpenSection} />
     </div>
   )
 

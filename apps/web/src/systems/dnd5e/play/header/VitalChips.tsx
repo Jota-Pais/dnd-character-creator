@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { Plus } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { endConcentration, getHitDiceAvailable, getPlayEffects, getPlayToggles, setInspiration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { getConditionalAcBonuses, isConditionSuspended } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
@@ -12,15 +13,19 @@ import { describeHitDiceAvailable, formatHitDiceAvailable } from './hpVitals'
 /**
  * A faixa de chips do topo do jogo, numa linha que rola de lado (com várias condições, o topo não
  * come a tela): a inspiração, que liga e desliga; a concentração, com o "encerrar"; um chip por
- * efeito ligado, pela exaustão e por condição, que levam à seção deles na aba Estado; e o Descanso,
- * com os Dados de Vida. No topo encolhido, a CA entra primeiro, porque os números somem.
+ * efeito ligado, pela exaustão e por condição, que levam à seção deles na aba Estado; o "+ condição",
+ * que abre as condições numa folha (pôr uma condição sem sair da aba: dois toques); e o Descanso, com
+ * os Dados de Vida, que abre a folha dos descansos. No topo encolhido, a CA entra primeiro, porque os
+ * números somem.
  */
-export function VitalChips({ view, compact, onOpenSource, onOpenRests, onOpenSection }: {
+export function VitalChips({ view, compact, onOpenSource, onOpenRests, onOpenConditions, onOpenSection }: {
   view: PlayView
   compact: boolean
   onOpenSource: (source: NumberSource) => void
-  /** Leva aos descansos curto e longo (aba Estado). */
+  /** Abre a folha dos descansos curto e longo. */
   onOpenRests: () => void
+  /** Abre as condições numa folha. */
+  onOpenConditions: () => void
   /** Leva a uma seção da aba Estado, com o foco no título dela. */
   onOpenSection: (sectionId: string) => void
 }) {
@@ -97,6 +102,9 @@ export function VitalChips({ view, compact, onOpenSource, onOpenRests, onOpenSec
           </Chip>
         )
       })}
+      <Chip icon={<Plus size={16} strokeWidth={1.75} aria-hidden />} onClick={onOpenConditions} label="Pôr uma condição">
+        condição
+      </Chip>
       <Chip
         onClick={onOpenRests}
         label={`Descanso. Dados de Vida disponíveis: ${describeHitDiceAvailable(hitDice) || 'nenhum'}. Abre os descansos curto e longo`}

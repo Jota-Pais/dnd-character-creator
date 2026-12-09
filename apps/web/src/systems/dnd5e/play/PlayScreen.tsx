@@ -33,7 +33,7 @@ import { RollRecipeSheet, type RecipeLink } from './recipe/RollRecipeSheet'
 import { RestSheet } from './rest/RestSheet'
 import { PlaySettings } from './settings/PlaySettings'
 import { useWakeLock } from './settings/wakeLock'
-import { REST_SECTION_ID } from './status/StatusTab'
+import { ConditionsSheet } from './status/ConditionsSheet'
 import { usePlayView, type PlayTabProps, type SpellCastTarget } from './usePlayView'
 
 /** O começo dos ids das abas e do painel: a aba Magia é `play-tab-magic`. */
@@ -78,6 +78,7 @@ export function PlayScreen() {
   const keepScreenOn = usePlayStore(s => s.prefs.keepScreenOn)
   const lastTab = usePlayStore(s => s.prefs.lastTab)
   const setLastTab = usePlayStore(s => s.setLastTab)
+  const setRestPanel = usePlayStore(s => s.setRestPanel)
   // A tela não apaga sozinha enquanto a ficha está na mesa (preferência ligada por padrão).
   useWakeLock(keepScreenOn && view !== null)
   const tabs = view ? getPlayTabs(view.sheet) : []
@@ -97,6 +98,8 @@ export function PlayScreen() {
   // A folha de PV, aberta pelo "−" (Dano) ou pelo "+" (Cura) do topo.
   const [hpAction, setHpAction] = useState<HpAction | null>(null)
   const [more, setMore] = useState<MorePanel | null>(null)
+  // As condições numa folha, abertas pelo "+ condição" do topo.
+  const [conditionsOpen, setConditionsOpen] = useState(false)
   const toastRef = useRef<NoticeStackHandle>(null)
   const damageRef = useRef<HTMLButtonElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -130,16 +133,6 @@ export function PlayScreen() {
       return
     }
     document.getElementById(tabId(PLAY_TAB_PREFIX, next))?.focus({ preventScroll: true })
-  }
-
-  // O "Descanso" dos chips: abre a aba Estado nos descansos, com o foco no primeiro botão (o teclado e
-  // o leitor de tela chegam junto).
-  function openRests() {
-    flushSync(() => selectTab('status'))
-    const section = document.getElementById(REST_SECTION_ID)
-    if (!section) return
-    section.querySelector('button')?.focus({ preventScroll: true })
-    scrollBelowHeader(section)
   }
 
   // Deslizar o dedo de lado no conteúdo e nas abas vai à aba vizinha, com o foco nela, como o toque.
@@ -240,7 +233,8 @@ export function PlayScreen() {
             onOpenHp={setHpAction}
             onOpenRecipe={openRecipe}
             onOpenSource={setSource}
-            onOpenRests={openRests}
+            onOpenRests={() => setRestPanel('choose')}
+            onOpenConditions={() => setConditionsOpen(true)}
             onOpenSection={sectionId => openTab('status', sectionId)}
             onOpenNotes={() => setMore('notes')}
             onOpenSettings={() => setMore('settings')}
@@ -285,6 +279,7 @@ export function PlayScreen() {
       <NoticeToast ref={toastRef} view={view} onOpenRecipe={openRecipe} onHeightChange={setToastHeight} onFocusAway={focusOpenTab} />
 
       {hpAction && <HpSheet view={view} action={hpAction} onClose={() => setHpAction(null)} onFocusAway={focusAfterHp} />}
+      {conditionsOpen && <ConditionsSheet view={view} onClose={() => setConditionsOpen(false)} />}
       {more === 'notes' && (
         <Sheet title="Notas da sessão" onClose={() => setMore(null)}>
           <SessionNotes {...tabProps} />

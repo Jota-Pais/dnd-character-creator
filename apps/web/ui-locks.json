@@ -6,6 +6,7 @@
     "systems/dnd5e/creator",
     "systems/dnd5e/presentation",
     "systems/dnd5e/play/checks",
+    "systems/dnd5e/play/recipe",
     "systems/ordem/creator",
     "systems/ordem/presentation"
   ],

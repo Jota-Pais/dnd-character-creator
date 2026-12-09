@@ -304,6 +304,7 @@ export function PlayScreen() {
           crit={recipe.crit}
           links={recipeLinks}
           critThreshold={attackRow?.critThreshold}
+          attacksPerAction={attackRow?.attacksPerAction}
           onOpenLink={openRecipe}
         />
       )}

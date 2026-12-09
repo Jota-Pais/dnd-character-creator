@@ -17,41 +17,45 @@ function animationClasses(root: Element): string[] {
 }
 
 describe('RollOutcome', () => {
-  it('total, faces e modificador; entra com o pulo curto', () => {
+  it('total, faces e modificador; entra com o pulo curto, e não é região viva', () => {
     const { container } = render(<RollOutcome copyText="x" record={d20(12)} natural={12} />)
     expect(screen.getByTestId('roll-total')).toHaveTextContent('17')
+    expect(screen.getByTestId('roll-total')).not.toHaveAttribute('data-natural')
     expect(screen.getByText(/Dados:/)).toHaveTextContent('Dados: 12 (+5)')
-    expect(animationClasses(container)).toEqual(['motion-safe:animate-roll-in'])
+    expect(container.firstElementChild).toHaveClass('motion-safe:animate-roll-in')
     expect(screen.queryByTestId('nat20')).toBeNull()
+    // Quem o usa o põe numa região viva que já existe antes da rolagem.
+    expect(container.querySelector('[aria-live]')).toBeNull()
   })
 
   it('20 natural: celebração discreta no total e nas estrelas, que o leitor de tela não lê', () => {
     const { container } = render(<RollOutcome copyText="x" record={d20(20)} natural={20} />)
     expect(screen.getByText('20 natural!')).toBeInTheDocument()
-    expect(screen.getByTestId('roll-total')).toHaveClass('text-gold-300', 'motion-safe:animate-nat20')
-    const sparks = screen.getByTestId('nat20').querySelectorAll('[aria-hidden="true"]')
+    expect(screen.getByTestId('roll-total')).toHaveAttribute('data-natural', '20')
+    const sparks = screen.getByTestId('nat20').querySelectorAll('svg[aria-hidden="true"]')
     expect(sparks).toHaveLength(2)
     // Com prefers-reduced-motion, nada se mexe: toda animação é `motion-safe:`.
     expect(animationClasses(container).every(c => c.startsWith('motion-safe:'))).toBe(true)
   })
 
   it('1 natural: vermelho e tremor; a frase vem da jogada', () => {
-    render(<RollOutcome copyText="x" record={d20(1)} natural={1} naturalOneText="1 natural: erra automaticamente (pág. 196)." />)
-    expect(screen.getByTestId('roll-total')).toHaveClass('text-red-400', 'motion-safe:animate-nat1')
+    const { container } = render(<RollOutcome copyText="x" record={d20(1)} natural={1} naturalOneText="1 natural: erra automaticamente (pág. 196)." />)
+    expect(screen.getByTestId('roll-total')).toHaveAttribute('data-natural', '1')
     expect(screen.getByText('1 natural: erra automaticamente (pág. 196).')).toBeInTheDocument()
+    expect(animationClasses(container).every(c => c.startsWith('motion-safe:'))).toBe(true)
   })
 
   it('sem d20 (dano), nenhum destaque de natural', () => {
     render(<RollOutcome copyText="x" record={roll('2d6+3', { roller: sequenceRoller([6, 1]), at: 1 })} natural={null} />)
     expect(screen.getByTestId('roll-total')).toHaveTextContent('10')
-    expect(screen.getByTestId('roll-total')).toHaveClass('text-parchment-100')
+    expect(screen.getByTestId('roll-total')).not.toHaveAttribute('data-natural')
     expect(screen.queryByText(/natural/)).toBeNull()
   })
 
   it('vantagem: o d20 descartado fica riscado, nunca escondido', () => {
     render(<RollOutcome copyText="x" record={roll('2d20kh1+5', { roller: sequenceRoller([4, 18]), at: 1 })} natural={18} />)
-    const discarded = screen.getByText('4')
-    expect(discarded).toHaveClass('line-through')
+    expect(screen.getByText('4')).not.toHaveAttribute('data-kept')
+    expect(screen.getByText('18')).toHaveAttribute('data-kept')
     expect(screen.getByTestId('roll-total')).toHaveTextContent('23')
   })
 })

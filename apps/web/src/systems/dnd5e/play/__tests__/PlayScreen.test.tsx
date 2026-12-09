@@ -360,7 +360,7 @@ describe('PlayScreen — vitais e receita', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Iniciativa +2: ver o que rolar' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByTestId('recipe-formula')).toHaveTextContent('1d20 + 2')
-    expect(screen.getByText('De onde vem')).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'De onde vem o +2' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rolar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('dialog')).toBeNull()

@@ -1,141 +1,154 @@
 import { useMemo } from 'react'
+import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import { ABILITY_LABELS, ALL_ABILITY_SCORES, formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { getFinalAbilityScores } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { SKILLS } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import { getPlayEffects } from '@rpg/rules/systems/dnd5e/utils/playState'
-import { getSkillChecks } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
-import type { CheckProficiency } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
-import { rollButtonLabel } from '../playFormat'
+import { getSkillChecks, type SkillCheck } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import type { PassiveGuide } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
+import {
+  getBestHalfProficiencySource, getHalfProficiencySources, type HalfProficiencySource,
+} from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
+import { cx } from '../../../../core/ui/cx'
+import { Callout } from '../../../../core/ui/content/Callout'
+import { Card } from '../../../../core/ui/content/Card'
+import { RollLine } from '../../../../core/ui/content/RollLine'
+import { Section } from '../../../../core/ui/content/Section'
+import { Stat } from '../../../../core/ui/content/Stat'
+import { StatGrid } from '../../../../core/ui/content/StatGrid'
 import { RollMarks } from '../lines/RollMarks'
+import { rollButtonLabel } from '../playFormat'
+import { passiveSource, spellSaveDcSource } from '../recipe/numberSources'
 import type { PlayTabProps } from '../usePlayView'
+import { CheckLine } from './CheckLine'
 
-const PROFICIENCY_MARK: Record<CheckProficiency | 'half', { mark: string; title: string; className: string }> = {
-  none: { mark: '○', title: 'Sem proficiência', className: 'text-parchment-600' },
-  half: { mark: '½', title: 'Meia proficiência', className: 'text-parchment-400' },
-  proficient: { mark: '●', title: 'Proficiente', className: 'text-gold-400' },
-  expertise: { mark: '◆', title: 'Especialização (proficiência dobrada)', className: 'text-gold-300' },
+/**
+ * O selo da perícia: a especialização e a proficiência, da ficha; sem elas, a meia proficiência
+ * (Versatilidade, Atletismo Extraordinário), quando uma fonte vale no atributo da perícia — a mesma
+ * conta que já está no número.
+ */
+function skillBadge(check: SkillCheck, halfSources: HalfProficiencySource[]): string | null {
+  if (check.proficiency === 'expertise') return 'especialização'
+  if (check.proficiency === 'proficient') return 'proficiente'
+  return getBestHalfProficiencySource(halfSources, check.ability) ? 'meia proficiência' : null
 }
 
-function SectionTitle({ children }: { children: string }) {
-  return <h2 className="text-[11px] uppercase tracking-wider text-parchment-600 font-fantasy mb-1.5">{children}</h2>
+/** "Desvantagem: Envenenado (−5)": o que mudou a Percepção passiva da ficha agora (pág. 175 e 177). */
+function describePassiveAdjustment(passive: PassiveGuide): string | null {
+  if (passive.adjustment === 0) return null
+  const [mode, reasons, sign] = passive.adjustment > 0
+    ? ['Vantagem', passive.advantage, '+5']
+    : ['Desvantagem', passive.disadvantage, '−5']
+  return `${mode}: ${reasons.map(r => r.label).join(', ')} (${sign})`
 }
 
-/** Uma linha tocável: marcador de proficiência, nome, e o número com o modo ao lado. */
-function RollRow({ entry, mark, sub, onOpen }: {
-  entry: RollGuideEntry
-  mark: keyof typeof PROFICIENCY_MARK
-  sub?: string
-  onOpen: (entry: RollGuideEntry) => void
-}) {
-  const m = PROFICIENCY_MARK[mark]
+/** A linha de um atributo na grade: o teste de atributo, que o toque abre. */
+function abilityStat(ab: AbilityScore, { guide, sheet, openRecipe }: Pick<PlayTabProps, 'guide' | 'sheet' | 'openRecipe'>) {
+  const entry = guide.checks[ab]
   return (
-    <button
-      onClick={() => onOpen(entry)}
-      aria-label={rollButtonLabel(entry)}
-      className="w-full min-h-10 flex items-center gap-2 px-2 rounded-lg hover:bg-surface-raised transition-colors text-left"
-    >
-      <span className={`w-4 text-center text-sm ${m.className}`} title={m.title} aria-hidden="true">{m.mark}</span>
-      <span className="flex-1 min-w-0 truncate text-sm text-parchment-200">
-        {entry.label.replace(/^TR de /, '')}
-        {sub && <span className="ml-1 text-[11px] text-parchment-600">{sub}</span>}
-      </span>
-      <span className="flex items-center gap-1 font-fantasy font-bold text-base text-parchment-100" aria-hidden="true">
-        {formatModifier(entry.modifier)} <RollMarks entry={entry} />
-      </span>
-    </button>
+    <Stat
+      key={ab}
+      label={`${ABILITY_LABELS[ab].long} ${sheet.abilityScores[ab]}`}
+      value={<>{formatModifier(entry.modifier)} <RollMarks entry={entry} /></>}
+      onOpen={() => openRecipe(entry)}
+      openLabel={rollButtonLabel(entry)}
+    />
   )
 }
 
 /**
- * Aba "Testes": os seis atributos (tocar abre o teste de atributo), os testes de resistência e as
- * 18 perícias, cada número já com o modo das condições e da ficha resolvido. As linhas
- * condicionais das condições ativas ficam num bloco "Lembretes" no topo: elas nunca mudam o número.
+ * Aba "Testes" (DESIGN.md, Jogo; o `tTestes` do protótipo): os seis atributos numa grade (o toque
+ * abre o teste de atributo), os testes de resistência e as 18 perícias em linhas, cada número já com o
+ * modo das condições e da ficha resolvido, e o que não se rola (a Percepção passiva e a CD de magia),
+ * que abre o "de onde vem". As linhas condicionais das condições ativas ficam num bloco "Lembretes"
+ * no topo: elas nunca mudam o número.
+ *
+ * Do md para cima, os atributos ficam numa linha e as listas em duas colunas: os testes de
+ * resistência e o que não se rola numa, as perícias na outra, lidas de cima para baixo.
  */
-export function ChecksTab({ draft, state, sheet, guide, openRecipe }: PlayTabProps) {
+export function ChecksTab({ draft, state, sheet, guide, openRecipe, openSource }: PlayTabProps) {
   const lines = getPlayEffects(state, sheet).lines
   // Proficiência e Especialização de cada perícia: a mesma fonte da Revisão e do PDF.
   const skillChecks = useMemo(() => getSkillChecks(draft, getFinalAbilityScores(draft)), [draft])
+  const halfSources = useMemo(() => getHalfProficiencySources(draft), [draft])
+  const passive = guide.passivePerception
 
   return (
-    <div className="space-y-5">
+    <div
+      className={cx(
+        'grid gap-4.5 md:grid-cols-2 md:items-start',
+        // A última linha é flexível: a coluna das perícias, mais alta, não abre espaço entre os blocos
+        // da outra coluna.
+        lines.length > 0 ? 'md:grid-rows-[auto_auto_auto_1fr]' : 'md:grid-rows-[auto_auto_1fr]',
+      )}
+    >
       {lines.length > 0 && (
-        <section className="rounded-xl border border-amber-900 bg-amber-950/20 p-3" aria-labelledby="checks-reminders">
-          <h2 id="checks-reminders" className="font-fantasy text-sm text-amber-200">Lembretes</h2>
-          <p className="text-[11px] text-parchment-500 leading-snug">Valem só quando a situação acontece na mesa: o app não muda os números por elas.</p>
-          <ul className="mt-2 space-y-1.5">
-            {lines.map((l, i) => (
-              <li key={i} className="text-xs text-parchment-300 leading-snug">
-                <span className="font-bold text-amber-300">{l.source.label}:</span> {l.text}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Section title="Lembretes" className="md:col-span-2">
+          <Callout
+            title="Valem só quando a situação acontece na mesa."
+            text="O app não muda os números por elas."
+            items={lines.map(l => `${l.source.label}: ${l.text}`)}
+          />
+        </Section>
       )}
 
-      <section>
-        <SectionTitle>Atributos</SectionTitle>
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-          {ALL_ABILITY_SCORES.map(ab => {
-            const entry = guide.checks[ab]
-            return (
-              <button
-                key={ab}
-                onClick={() => openRecipe(entry)}
-                aria-label={rollButtonLabel(entry)}
-                className="flex flex-col items-center justify-center min-h-16 rounded-lg border border-parchment-800 bg-surface-raised px-1 py-1.5 hover:border-gold-700 transition-colors"
-              >
-                <span className="text-[10px] uppercase tracking-wider text-gold-500 leading-none">{ABILITY_LABELS[ab].short}</span>
-                <span className="flex items-center gap-1 font-fantasy font-bold text-xl text-parchment-100 leading-tight" aria-hidden="true">
-                  {formatModifier(entry.modifier)} <RollMarks entry={entry} />
-                </span>
-                <span className="text-[10px] text-parchment-500 leading-none" aria-hidden="true">valor {sheet.abilityScores[ab]}</span>
-              </button>
-            )
-          })}
-        </div>
-      </section>
+      <Section title="Atributos" className="md:col-span-2">
+        <StatGrid columns={3} className="md:grid-cols-6">
+          {ALL_ABILITY_SCORES.map(ab => abilityStat(ab, { guide, sheet, openRecipe }))}
+        </StatGrid>
+      </Section>
 
-      <section>
-        <SectionTitle>Testes de resistência</SectionTitle>
-        {/* Do md para cima, três colunas: os físicos numa linha, os mentais na outra. */}
-        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-x-3">
+      <Section title="Testes de resistência" className="md:col-start-1">
+        <Card list>
           {ALL_ABILITY_SCORES.map(ab => (
-            <RollRow
+            <CheckLine
               key={ab}
               entry={guide.saves[ab]}
-              mark={sheet.savingThrows[ab].proficient ? 'proficient' : 'none'}
+              name={<><span className="sr-only">TR de</span> {ABILITY_LABELS[ab].long}</>}
+              badge={sheet.savingThrows[ab].proficient ? 'proficiente' : null}
               onOpen={openRecipe}
             />
           ))}
-        </div>
-      </section>
+        </Card>
+      </Section>
 
-      <section>
-        <SectionTitle>Perícias</SectionTitle>
-        {/* Do md para cima, três colunas de seis lidas de cima para baixo, como a lista da ficha. */}
-        <div className="grid sm:grid-cols-2 md:grid-cols-3 md:grid-rows-6 md:grid-flow-col gap-x-3">
+      <Section title="Perícias" className="md:col-start-2 md:row-span-2">
+        <Card list>
           {SKILLS.map(skill => {
             const entry = guide.skills[skill.id]
             const check = skillChecks[skill.id]
             if (!entry || !check) return null
-            // Sem proficiência, uma parcela além do atributo é a meia proficiência (Versatilidade).
-            const mark = check.proficiency === 'none' && entry.breakdown.length > 1 ? 'half' : check.proficiency
             return (
-              <RollRow
+              <CheckLine
                 key={skill.id}
                 entry={entry}
-                mark={mark}
-                sub={ABILITY_LABELS[check.ability].short}
+                name={<>{entry.label} <span aria-hidden="true" className="text-meta text-ink-faint">{ABILITY_LABELS[check.ability].short}</span></>}
+                badge={skillBadge(check, halfSources)}
                 onOpen={openRecipe}
               />
             )
           })}
-        </div>
-        <p className="mt-2 text-[11px] text-parchment-600">
-          ● proficiente · ◆ especialização · ½ meia proficiência · ▲ vantagem · ▼ desvantagem · ✕ falha automática
-        </p>
-      </section>
+        </Card>
+      </Section>
+
+      <Section title="O que não se rola" className="md:col-start-1">
+        <Card list>
+          <RollLine
+            name={passive.label}
+            formula={passive.value}
+            sub={describePassiveAdjustment(passive)}
+            onOpen={() => openSource(passiveSource(passive))}
+          />
+          {guide.spellcasting.map(sc => (
+            <RollLine
+              key={sc.key}
+              name={<>CD de magia <span className="text-meta text-ink-faint">{sc.label}</span></>}
+              formula={sc.saveDc}
+              onOpen={() => openSource(spellSaveDcSource(sc))}
+            />
+          ))}
+        </Card>
+      </Section>
     </div>
   )
 }

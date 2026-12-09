@@ -6,6 +6,7 @@ import { getCritRecipe, withInspirationSpent, withTableMode, type RollGuideEntry
 import { usePlayStore } from '../../stores/playStore'
 import { Button } from '../../../../core/ui/actions/Button'
 import { AppDiceRoll, type SheetRoll } from './AppDiceRoll'
+import { AttackTurn } from './AttackTurn'
 import { CritBox } from './CritBox'
 import { DamageLinks } from './DamageLinks'
 import { canRollEntry, describeRolledFormula, rollGuideEntry } from './playDice'
@@ -23,6 +24,11 @@ export type RollRecipeBodyProps = {
   /** A partir de que d20 natural o ataque é crítico. */
   critThreshold?: number
   onOpenLink?: (entry: RollGuideEntry, options: { crit: boolean }) => void
+  /**
+   * Os ataques da ação Atacar na linha da arma (o "2×" do Ataque Extra). Só a receita do ataque com
+   * arma e do golpe desarmado o tem, e só ela mostra o "Atacar".
+   */
+  attacksPerAction?: number
 }
 
 /**
@@ -39,7 +45,7 @@ export type RollRecipeBodyProps = {
  * mostra e rola os dados dobrados (pág. 198), com o "Não foi crítico" para voltar ao normal.
  */
 export function RollRecipeBody({
-  entry: baseEntry, appDice, crit = false, links = [], critThreshold = 20, onOpenLink,
+  entry: baseEntry, appDice, crit = false, links = [], critThreshold = 20, onOpenLink, attacksPerAction,
   step, onOpenSource, onDone,
 }: RollRecipeBodyProps & {
   step: RecipeStep
@@ -189,6 +195,7 @@ export function RollRecipeBody({
           returnRef={returnRef}
         />
       )}
+      {attacksPerAction !== undefined && <AttackTurn attacksPerAction={attacksPerAction} />}
       {/* A Rede com o Auxílio Divino não tem parcela de modificador, só o dado a mais: o "de onde vem" diz de quem ele é. */}
       {hasSource(entry) && (
         <Button ref={sourceRef} block onClick={onOpenSource}>

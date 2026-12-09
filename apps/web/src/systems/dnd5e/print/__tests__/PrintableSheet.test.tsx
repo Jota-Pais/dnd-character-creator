@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { useCharacterStore } from '../../stores/characterStore'
+import { axeViolations } from '../../../../test/axe'
 import { PrintableSheet } from '../PrintableSheet'
 import { KRUSK, KRUSK_ARCANO, LYRA, ZARIEL } from './printDrafts'
 
@@ -21,9 +22,10 @@ function open(draft: CharacterDraft) {
 
 /**
  * O texto de um trecho da ficha como sai no papel, com um espaço entre os elementos. As bolinhas para
- * marcar a lápis saem como "○": em texto, ou numa imagem sem texto que diz a conta no nome
- * ("Usos de Fúria: 2"). O que não é texto fica de fora: os brancos para o lápis ("___", ou a linha),
- * o "⚠" e o enfeite escondido do leitor de tela.
+ * marcar a lápis saem como "○": em texto, como na ficha de antes, ou na imagem sem texto do
+ * `PrintTrack`, que diz a conta no nome ("Fúria: 2"). O que não é texto fica de fora: os brancos para
+ * o lápis (os "___" de antes, a linha do `PrintBlank`), o "⚠" de antes e o enfeite escondido do leitor
+ * de tela.
  */
 function printed(node: Node): string {
   return read(node).replace(/_{2,}|⚠/g, ' ').replace(/\s+/g, ' ').trim()
@@ -370,5 +372,57 @@ describe('a ficha impressa: as tabelas e os blocos', () => {
     expect(spells.map(spell => printed(spell).split(' — ')[0])).toEqual([
       'Luz', 'Mãos Mágicas', 'Raio de Fogo', 'Armadura Arcana', 'Escudo Arcano', 'Mãos Flamejantes', 'Mísseis Mágicos', 'Queda Suave', 'Sono',
     ])
+  })
+})
+
+describe('a ficha impressa do Grimório: as peças de impressão', () => {
+  it('o cabeçalho diz o sistema ao lado do emblema', () => {
+    open(KRUSK)
+    expect(screen.getByRole('heading', { level: 1, name: 'Krusk' }).closest('header')).toHaveTextContent('D&D 5e')
+  })
+
+  it('as marcas das resistências e das perícias dizem o que são', () => {
+    open(LYRA)
+    expect(within(sectionOf('Testes de Resistência')).getAllByRole('img', { name: 'proficiente' })).toHaveLength(2)
+    expect(within(sectionOf('Perícias')).getAllByRole('img', { name: 'bônus de proficiência dobrado' })).toHaveLength(2)
+    expect(within(sectionOf('Perícias')).getAllByRole('img', { name: 'sem proficiência' })).toHaveLength(9)
+  })
+
+  it('as bolinhas para o lápis dizem a conta: os testes contra a morte, os espaços e os usos', () => {
+    open(ZARIEL)
+    expect(screen.getByRole('img', { name: 'Sucessos nos testes contra a morte: 3' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Espaços de Pacto de 1º nível: 2' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Dados de Superioridade: 4' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Uso de Repreensão Infernal: 1' })).toBeInTheDocument()
+  })
+
+  it('o texto corrido continua na folha seguinte; a seção curta não se parte', () => {
+    open(ZARIEL)
+    for (const title of ['Traços Raciais', 'Escolhas de Progressão', 'Habilidades de Classe', 'Talentos', 'Magias — descrições (11)']) {
+      expect(sectionOf(title), title).toHaveAttribute('data-flow')
+    }
+    for (const title of ['Controle de Sessão (preencha a lápis)', 'Ataques & Conjuração', 'Recursos', 'Proficiências & Idiomas']) {
+      expect(sectionOf(title), title).not.toHaveAttribute('data-flow')
+    }
+  })
+
+  it('nenhum emoji: o aviso que não trava vai em texto, com o filete', () => {
+    for (const draft of [KRUSK, KRUSK_ARCANO, LYRA, ZARIEL]) {
+      const { container } = open(draft)
+      expect(container.textContent, draft.name).not.toMatch(/\p{Extended_Pictographic}/u)
+      cleanup()
+    }
+    open(LYRA)
+    expect(screen.getByText(/^Mãos Mágicas aparece em Bardo e Alto Elfo \(raça\)\./)).toBeInTheDocument()
+  })
+
+  it('não tem violação do axe', async () => {
+    useCharacterStore.setState({ draft: structuredClone(ZARIEL) })
+    const { container } = render(
+      <main>
+        <PrintableSheet />
+      </main>,
+    )
+    expect(await axeViolations(container)).toEqual([])
   })
 })

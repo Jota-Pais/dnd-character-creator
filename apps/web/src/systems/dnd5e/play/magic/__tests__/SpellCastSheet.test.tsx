@@ -7,7 +7,7 @@ import type { SpellMechanics } from '@rpg/rules/systems/dnd5e/types/spellMechani
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { axeViolations } from '../../../../../test/axe'
-import { liveRegions, openDraft, resetPlay } from '../../__tests__/openPlay'
+import { getShownByTestId, liveRegions, openDraft, resetPlay } from '../../__tests__/openPlay'
 
 /**
  * Uma entrada de mentira para Curar Ferimentos, que chega no lote 1: só para exercitar o "Em você?"
@@ -86,6 +86,25 @@ describe('SpellCastSheet — conjurar pelo grimório', () => {
     expect(button).toHaveFocus()
     // O aviso do pé diz o que foi gasto, com o desfazer.
     expect(screen.getByText('Curar Ferimentos, no 2º nível: gastou um espaço de 2º nível.')).toBeInTheDocument()
+  })
+
+  // Antes, a receita abria numa segunda folha, atrás da de conjurar.
+  it('a receita abre como passo da folha de conjurar, no nível escolhido; o "←" volta com o espaço marcado', () => {
+    openMagic(CLERIC)
+    const { sheet } = openCast('Curar Ferimentos')
+    fireEvent.click(within(sheet).getByRole('radio', { name: 'Espaço de 2º nível — restam 2' }))
+    const line = within(sheet).getByRole('button', { name: /^Curar Ferimentos — / })
+    line.focus()
+    fireEvent.click(line)
+    expect(screen.getAllByRole('dialog')).toEqual([sheet])
+    expect(sheet).toHaveAccessibleName(/^Curar Ferimentos — /)
+    // 2º nível: 2d8 + SAB 3.
+    expect(getShownByTestId('recipe-formula', sheet)).toHaveTextContent('2d8 + 3')
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Voltar à magia' }))
+    expect(sheet).toHaveAccessibleName('Curar Ferimentos')
+    expect(within(sheet).getByRole('radio', { name: 'Espaço de 2º nível — restam 2' })).toBeChecked()
+    expect(line).toHaveFocus()
   })
 
   it('o ritual só aparece para quem pode: o clérigo com Detectar Magia preparada; o feiticeiro, não', () => {

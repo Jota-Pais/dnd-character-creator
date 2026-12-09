@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { useAppStore } from '../../../../core/stores/appStore'
 import { useCharacterStore } from '../../stores/characterStore'
 import { usePlayStore } from '../../stores/playStore'
@@ -62,4 +62,14 @@ export function openMore(item: 'Notas da sessão' | 'Configurações do jogo'): 
 /** Salva a ficha completa (Krusk, meio-orc bárbaro 1, 14 PV) e abre no modo de jogo. */
 export function openKrusk(): string {
   return openDraft(COMPLETE_DRAFT)
+}
+
+/**
+ * O elemento à vista com o `data-testid`: a folha guarda os passos de baixo montados e escondidos (o
+ * ataque embaixo do dano, a receita embaixo do "de onde vem"), e o `getByTestId` acharia os dois.
+ */
+export function getShownByTestId(id: string, container: HTMLElement = document.body): HTMLElement {
+  const shown = within(container).getAllByTestId(id).filter(el => !el.closest('[hidden]'))
+  if (shown.length !== 1) throw new Error(`Esperava 1 "${id}" à vista; achei ${shown.length}.`)
+  return shown[0]
 }

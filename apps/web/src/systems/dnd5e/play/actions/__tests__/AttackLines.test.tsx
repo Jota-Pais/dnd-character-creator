@@ -5,7 +5,7 @@ import { usePlayStore } from '../../../stores/playStore'
 import { addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { axeViolations } from '../../../../../test/axe'
-import { openDraft, openPlayTab, resetPlay } from '../../__tests__/openPlay'
+import { openDraft, openPlayTab, resetPlay, getShownByTestId } from '../../__tests__/openPlay'
 
 // Os dados do app saem sempre na face escolhida pelo teste (o d20 natural do crítico).
 const dice = vi.hoisted(() => ({ face: 10 }))
@@ -47,10 +47,28 @@ describe('AttackLines — uma linha por ataque, dentro de Atacar', () => {
     openWithGreataxe()
     fireEvent.click(screen.getByRole('button', { name: AXE }))
     const sheet = screen.getByRole('dialog', { name: 'Machado Grande — ataque' })
-    expect(within(sheet).getByTestId('recipe-formula')).toHaveTextContent('1d20 + 5')
+    expect(getShownByTestId('recipe-formula', sheet)).toHaveTextContent('1d20 + 5')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Dano: 1d12 + 3 cortante' }))
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Machado Grande — dano')
-    expect(screen.getByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
+    expect(getShownByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
+  })
+
+  it('o dano é um passo da folha do ataque: o "←" volta ao ataque com a mesa marcada e o foco no "Dano"', () => {
+    openWithGreataxe()
+    fireEvent.click(screen.getByRole('button', { name: AXE }))
+    const sheet = screen.getByRole('dialog', { name: 'Machado Grande — ataque' })
+    const table = within(sheet).getByRole('radiogroup', { name: 'Vantagem ou desvantagem da mesa' })
+    fireEvent.click(within(table).getByRole('radio', { name: 'Vantagem' }))
+    const damage = within(sheet).getByRole('button', { name: 'Dano: 1d12 + 3 cortante' })
+    damage.focus()
+    fireEvent.click(damage)
+    expect(screen.getAllByRole('dialog')).toEqual([sheet])
+    expect(sheet).toHaveAccessibleName('Machado Grande — dano')
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Voltar ao ataque' }))
+    expect(sheet).toHaveAccessibleName('Machado Grande — ataque')
+    expect(within(table).getByRole('radio', { name: 'Vantagem' })).toBeChecked()
+    expect(damage).toHaveFocus()
   })
 
   it('Caído: a marca "desvantagem" ao lado do bônus e o motivo na sublinha', () => {
@@ -63,19 +81,19 @@ describe('AttackLines — uma linha por ataque, dentro de Atacar', () => {
   it('a folha do ataque leva ao dano do crítico, que pode voltar ao normal', () => {
     openWithGreataxe()
     fireEvent.click(screen.getByRole('button', { name: AXE }))
-    expect(screen.getByTestId('recipe-formula')).toHaveTextContent('1d20 + 5')
+    expect(getShownByTestId('recipe-formula')).toHaveTextContent('1d20 + 5')
     fireEvent.click(screen.getByRole('button', { name: 'Dano do crítico' }))
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Machado Grande — dano')
-    expect(screen.getByTestId('recipe-formula')).toHaveTextContent('2d12 + 3 cortante')
+    expect(getShownByTestId('recipe-formula')).toHaveTextContent('2d12 + 3 cortante')
     // Meio-orc: os Ataques Selvagens só como nota do crítico.
     expect(screen.getByTestId('crit-note')).toHaveTextContent('Ataques Selvagens: no acerto crítico com esta arma corpo a corpo, role mais 1d12 (o dado da arma neste ataque)')
     const notCrit = screen.getByRole('button', { name: 'Não foi crítico' })
     notCrit.focus()
     fireEvent.click(notCrit)
-    expect(screen.getByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
+    expect(getShownByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
     expect(screen.queryByTestId('crit-note')).toBeNull()
     // O botão sumiu com a caixa do crítico: o foco vai à fórmula, o título da folha.
-    expect(screen.getByTestId('recipe-formula')).toHaveFocus()
+    expect(getShownByTestId('recipe-formula')).toHaveFocus()
   })
 
   it('Dano de Fúria: nota na linha do machado e na receita do dano, fora da fórmula', () => {
@@ -84,7 +102,7 @@ describe('AttackLines — uma linha por ataque, dentro de Atacar', () => {
     fireEvent.click(screen.getByRole('button', { name: AXE }))
     fireEvent.click(screen.getByRole('button', { name: 'Dano: 1d12 + 3 cortante' }))
     const sheet = screen.getByRole('dialog')
-    expect(within(sheet).getByTestId('recipe-formula')).toHaveTextContent('1d12 + 3 cortante')
+    expect(getShownByTestId('recipe-formula', sheet)).toHaveTextContent('1d12 + 3 cortante')
     expect(sheet).toHaveTextContent(RAGE_NOTE)
   })
 
@@ -96,7 +114,7 @@ describe('AttackLines — uma linha por ataque, dentro de Atacar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Golpe desarmado +5 · 4 concussão' }))
     fireEvent.click(screen.getByRole('button', { name: 'Dano: 4 concussão' }))
     const sheet = screen.getByRole('dialog')
-    expect(within(sheet).getByTestId('recipe-formula')).toHaveTextContent('4 concussão')
+    expect(getShownByTestId('recipe-formula', sheet)).toHaveTextContent('4 concussão')
     expect(sheet).toHaveTextContent(RAGE_NOTE)
   })
 
@@ -132,7 +150,7 @@ describe('AttackLines — uma linha por ataque, dentro de Atacar', () => {
     dice.face = 5
     fireEvent.click(screen.getByRole('button', { name: 'Rolar' }))
     // 2 × 5 + 3.
-    expect(screen.getByTestId('roll-total')).toHaveTextContent('13')
+    expect(getShownByTestId('roll-total')).toHaveTextContent('13')
     const rolls = usePlayStore.getState().state!.rolls
     expect(rolls.map(r => r.label)).toEqual(['Machado Grande — ataque', 'Machado Grande — dano (crítico)'])
   })

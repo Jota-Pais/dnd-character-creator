@@ -28,6 +28,7 @@ import { SessionNotes } from './notes/SessionNotes'
 import { getPlayTabs, resolvePlayTab, type PlayTabId } from './playTabs'
 import { NumberSourceSheet } from './recipe/NumberSourceSheet'
 import type { NumberSource } from './recipe/numberSources'
+import { spellDamageLinks } from './recipe/recipeFormat'
 import { RollRecipeSheet, type RecipeLink } from './recipe/RollRecipeSheet'
 import { RestSheet } from './rest/RestSheet'
 import { PlaySettings } from './settings/PlaySettings'
@@ -220,7 +221,7 @@ export function PlayScreen() {
       ...(attackRow.versatile ? [{ label: 'Dano a duas mãos', entry: attackRow.versatile }] : []),
     ]
     : spellAttack
-      ? spellAttack.damage.map(entry => ({ label: spellAttack.instances ? `Dano por ${spellAttack.instances.noun}` : 'Dano', entry }))
+      ? spellDamageLinks(spellAttack)
       : []
 
   const tabBar = (placement: TabsPlacement, className?: string) => (
@@ -305,7 +306,6 @@ export function PlayScreen() {
           links={recipeLinks}
           critThreshold={attackRow?.critThreshold}
           attacksPerAction={attackRow?.attacksPerAction}
-          onOpenLink={openRecipe}
         />
       )}
       {source && <NumberSourceSheet source={source} onClose={() => setSource(null)} />}

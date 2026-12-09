@@ -298,7 +298,7 @@ describe('RollRecipeSheet — o resultado à vista', () => {
 })
 
 describe('RollRecipeSheet — o "de onde vem", um passo da mesma folha', () => {
-  it('abre no lugar do que rolar: o título muda e recebe o foco; o "←" volta ao botão que o abriu', () => {
+  it('abre como passo por cima do que rolar: o título muda e recebe o foco; o "←" volta ao botão que o abriu', () => {
     openKrusk()
     const dialog = openAthletics()
     const source = within(dialog).getByRole('button', { name: 'De onde vem o +5' })
@@ -308,7 +308,8 @@ describe('RollRecipeSheet — o "de onde vem", um passo da mesma folha', () => {
     expect(dialog).toHaveAccessibleName('De onde vem')
     expect(within(dialog).getByRole('heading', { name: 'De onde vem' })).toHaveFocus()
     expect(terms(dialog)).toEqual(['Dado', 'Força', 'Proficiência', 'Total'])
-    expect(within(dialog).queryByTestId('recipe-formula')).toBeNull()
+    // O que rolar fica montado embaixo, escondido: a mesa e o crítico continuam lá na volta.
+    expect(within(dialog).getByTestId('recipe-formula')).not.toBeVisible()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Voltar ao que rolar' }))
     expect(dialog).toHaveAccessibleName('Atletismo')

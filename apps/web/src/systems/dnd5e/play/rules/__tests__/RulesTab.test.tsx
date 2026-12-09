@@ -63,7 +63,7 @@ describe('RulesTab: as listas e as folhas', () => {
     expect(dialog).toHaveTextContent('Concentração, até 10 minutos')
   })
 
-  it('a folha do truque diz o que rolar; o dano abre a receita por cima, e o Esc fecha só ela', () => {
+  it('a folha do truque diz o que rolar; o dano abre a receita como passo dela, com o "←" de volta à magia', () => {
     const panel = openRules(WIZARD_3)
     const bolt = within(section(panel, 'Magias')).getByRole('button', { name: /^Raio de Fogo/ })
     bolt.focus()
@@ -75,11 +75,12 @@ describe('RulesTab: as listas e as folhas', () => {
     const damageButton = within(recipe).getByRole('button', { name: 'Raio de Fogo — dano: 1d10 fogo' })
     damageButton.focus()
     fireEvent.click(damageButton)
-    expect(screen.getByRole('dialog', { name: 'Raio de Fogo — dano' })).toBeInTheDocument()
-    expect(screen.getAllByRole('dialog')).toHaveLength(2)
+    const step = screen.getByRole('dialog', { name: 'Raio de Fogo — dano' })
+    // Uma folha só: a receita é um passo da folha da magia, nunca outra folha por cima.
+    expect(screen.getAllByRole('dialog')).toEqual([step])
+    expect(within(step).getByRole('heading', { name: 'Raio de Fogo — dano' })).toHaveFocus()
 
-    fireEvent.keyDown(window, { key: 'Escape' })
-    expect(screen.queryByRole('dialog', { name: 'Raio de Fogo — dano' })).not.toBeInTheDocument()
+    fireEvent.click(within(step).getByRole('button', { name: 'Voltar à magia' }))
     expect(screen.getByRole('dialog', { name: 'Raio de Fogo' })).toBeInTheDocument()
     expect(damageButton).toHaveFocus()
 

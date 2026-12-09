@@ -6,7 +6,7 @@ import { addCondition } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { axeViolations } from '../../../../../test/axe'
-import { openDraft, resetPlay } from '../../__tests__/openPlay'
+import { openDraft, resetPlay, getShownByTestId } from '../../__tests__/openPlay'
 
 /** A seção de uma conjuração, pelo título dela (o `h2` do `Section`). */
 const casterSection = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
@@ -125,7 +125,7 @@ describe('MagicTab', () => {
       expect(attack).toHaveTextContent(RAGE)
       fireEvent.click(within(attack).getByRole('button', { name: 'Dano: 1d10 fogo' }))
       const damage = screen.getByRole('dialog', { name: 'Raio de Fogo — dano' })
-      expect(within(damage).getByTestId('recipe-formula')).toHaveTextContent('1d10 fogo')
+      expect(getShownByTestId('recipe-formula', damage)).toHaveTextContent('1d10 fogo')
       expect(damage).toHaveTextContent('Acerto crítico: 2d10 fogo')
     })
 

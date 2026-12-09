@@ -1,5 +1,6 @@
 import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import type { GuideExtraDice, RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
+import type { SpellGuide } from '@rpg/rules/systems/dnd5e/utils/spellGuide'
 
 /** "Envenenado, Caído": quem deu o modo, na ordem do guia. */
 export const reasonLabels = (reasons: readonly { label: string }[]) => reasons.map(r => r.label).join(', ')
@@ -16,8 +17,10 @@ export type ShownRoll = { formula: string; dice: string }
 /** Uma jogada ligada a esta, aberta de dentro da folha: o dano de um ataque. */
 export type RecipeLink = { label: string; entry: RollGuideEntry }
 
-/** O passo aberto na folha da receita: o que rolar, ou o "de onde vem" do número. */
-export type RecipeStep = 'recipe' | 'source'
+/** Do ataque de uma magia, o dano dela (por feixe, na Rajada Mística): a receita leva a ele. */
+export function spellDamageLinks(guide: SpellGuide): RecipeLink[] {
+  return guide.damage.map(entry => ({ label: guide.instances ? `Dano por ${guide.instances.noun}` : 'Dano', entry }))
+}
 
 /** Vantagem e desvantagem dos dois lados: sem modo, mas com os motivos (pág. 175). */
 export const isCanceled = (entry: RollGuideEntry) =>

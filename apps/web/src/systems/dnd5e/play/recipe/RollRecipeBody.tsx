@@ -1,17 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { RollMode } from '@rpg/rules/systems/dnd5e/types/condition'
 import { endConcentration, setInspiration } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { getCritRecipe, withInspirationSpent, withTableMode, type RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { usePlayStore } from '../../stores/playStore'
 import { Button } from '../../../../core/ui/actions/Button'
+import { useSheetSteps } from '../../../../core/ui/layers/sheetSteps'
 import { AppDiceRoll, type SheetRoll } from './AppDiceRoll'
 import { AttackTurn } from './AttackTurn'
 import { CritBox } from './CritBox'
 import { DamageLinks } from './DamageLinks'
 import { canRollEntry, describeRolledFormula, rollGuideEntry } from './playDice'
 import { RecipeSource } from './RecipeSource'
-import { hasSource, sourceButtonLabel, type RecipeLink, type RecipeStep } from './recipeFormat'
+import { hasSource, sourceButtonLabel, type RecipeLink } from './recipeFormat'
 import { TableCircumstance } from './TableCircumstance'
 import { WhatToRoll } from './WhatToRoll'
 
@@ -32,11 +33,11 @@ export type RollRecipeBodyProps = {
 }
 
 /**
- * O corpo da folha da receita, sem o `Sheet` que o embrulha (`RollRecipeSheet`): a folha única da C6.3
- * o monta como um passo. Guarda o que vale só com a folha aberta — a circunstância da mesa, a
- * Inspiração gasta aqui, o crítico, os dados a mais tirados do dobro e a última rolagem — e mostra o
- * passo pedido: o que rolar, ou o "de onde vem" do número (`step`), que quem embrulha abre com o "←"
- * do cabeçalho.
+ * O corpo da folha da receita, sem o `Sheet` que o embrulha (`RollRecipeSheet`; a folha de conjurar e
+ * a da magia na aba Regras o abrem como passo delas). Guarda o que vale só com a folha aberta — a
+ * circunstância da mesa, a Inspiração gasta aqui, o crítico, os dados a mais tirados do dobro e a
+ * última rolagem. O "de onde vem" do número e o dano do ataque abrem como passo da folha em volta
+ * (`useSheetSteps`): o "←" volta aqui, com tudo isso no lugar e o foco no botão que os abriu.
  *
  * O jogador rola os próprios dados; com os dados do app ligados, um "Rolar" rola pelo motor com o modo
  * que resultou e grava no histórico. O 20 e o 1 naturais só ganham destaque: num teste comum eles não
@@ -46,13 +47,10 @@ export type RollRecipeBodyProps = {
  */
 export function RollRecipeBody({
   entry: baseEntry, appDice, crit = false, links = [], critThreshold = 20, onOpenLink, attacksPerAction,
-  step, onOpenSource, onDone,
+  onDone,
 }: RollRecipeBodyProps & {
-  step: RecipeStep
-  /** Abre o "de onde vem" (quem embrulha troca o título e põe o "←"). */
-  onOpenSource: () => void
-  /** A folha acabou (o "Falhei: encerrar" encerrou a concentração): quem embrulha a fecha. */
-  onDone: () => void
+  /** A folha acabou (o "Falhei: encerrar" encerrou a concentração). Sem ela, fecha a folha em volta. */
+  onDone?: () => void
 }) {
   const logRoll = usePlayStore(s => s.logRoll)
   const run = usePlayStore(s => s.run)
@@ -88,13 +86,7 @@ export function RollRecipeBody({
     sheetEndRef.current?.scrollIntoView?.({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
   }, [rolledId])
 
-  // De volta do "de onde vem", o foco vai ao botão que o abriu (antes de o `Sheet` o levar ao título).
-  const sourceRef = useRef<HTMLButtonElement>(null)
-  const lastStep = useRef(step)
-  useLayoutEffect(() => {
-    if (lastStep.current === 'source' && step === 'recipe') sourceRef.current?.focus()
-    lastStep.current = step
-  }, [step])
+  const steps = useSheetSteps()
 
   // Os botões abaixo somem com a própria ação. Síncrono (flushSync), o foco vai ao que entra no
   // lugar (o "Usar" e o "Devolver" da inspiração trocam de lugar) ou à fórmula, o título do conteúdo.
@@ -113,7 +105,8 @@ export function RollRecipeBody({
   // tela disser (o `onFocusAway` do embrulho).
   function endFailedConcentration() {
     run((st, sh) => endConcentration(st, sh))
-    onDone()
+    if (onDone) onDone()
+    else steps?.close()
   }
 
   function leaveCrit() {
@@ -168,7 +161,23 @@ export function RollRecipeBody({
   const failedConcentration = entry.id === 'concentration' && concentrating && result !== null
     && entry.dc !== undefined && (entry.autoFail.length > 0 || result.record.total < entry.dc)
 
-  // O passo do que rolar; o do "de onde vem" troca tudo isto pela conta.
+  // O "de onde vem" do número, com a conta do que a folha mostra agora (a mesa, o crítico).
+  function openSource() {
+    steps?.push({
+      title: 'De onde vem',
+      backLabel: 'Voltar ao que rolar',
+      content: <RecipeSource entry={entry} shown={shown} critMode={critMode} undoubled={undoubled} />,
+    })
+  }
+  // O dano do ataque: a receita dele, no passo seguinte (quem embrulha pode decidir outra coisa).
+  const openLink = onOpenLink ?? ((link: RollGuideEntry, options: { crit: boolean }) => {
+    steps?.push({
+      title: link.label,
+      backLabel: 'Voltar ao ataque',
+      content: <RollRecipeBody entry={link} appDice={appDice} crit={options.crit} />,
+    })
+  })
+
   const recipe = (
     <>
       <WhatToRoll entry={entry} shown={shown} critMode={critMode} links={links} formulaRef={formulaRef}>
@@ -198,7 +207,7 @@ export function RollRecipeBody({
       {attacksPerAction !== undefined && <AttackTurn attacksPerAction={attacksPerAction} />}
       {/* A Rede com o Auxílio Divino não tem parcela de modificador, só o dado a mais: o "de onde vem" diz de quem ele é. */}
       {hasSource(entry) && (
-        <Button ref={sourceRef} block onClick={onOpenSource}>
+        <Button block onClick={openSource}>
           {sourceButtonLabel(entry)}
         </Button>
       )}
@@ -214,14 +223,14 @@ export function RollRecipeBody({
           onEndConcentration={endFailedConcentration}
         />
       )}
-      {links.length > 0 && onOpenLink && !autoMiss && <DamageLinks links={links} critHit={critHit} onOpenLink={onOpenLink} />}
+      {links.length > 0 && !autoMiss && <DamageLinks links={links} critHit={critHit} onOpenLink={openLink} />}
     </>
   )
 
   return (
     <div className="font-sans">
       <div className="grid gap-5">
-        {step === 'source' ? <RecipeSource entry={entry} shown={shown} critMode={critMode} undoubled={undoubled} /> : recipe}
+        {recipe}
       </div>
       {/* A margem é o recuo de baixo da folha: rola até o fim de verdade, e o que crescer depois
           (a fonte do total que termina de carregar) ainda cabe. */}

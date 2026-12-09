@@ -13,7 +13,7 @@ import { BagItemRow } from './BagItemRow'
 import { describeBag } from './bagText'
 import type { PlayTabProps } from '../usePlayView'
 
-/** A seção da bolsa, na aba Estado (decisão de 2026-10-30: seis abas); o Usar um Objeto leva a ela. */
+/** A seção da bolsa, na aba Estado (a bolsa não ganhou aba própria); o Usar um Objeto leva a ela. */
 export const BAG_SECTION_ID = 'play-bag'
 
 /**

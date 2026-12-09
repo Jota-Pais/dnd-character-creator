@@ -17,7 +17,7 @@ import { Note } from '../../../../core/ui/content/Note'
 import { ChangeAnnouncer } from '../../../../core/ui/layers/ChangeAnnouncer'
 import type { PlayTabProps } from '../usePlayView'
 
-/** A seção do equipamento vestido, na aba Estado (decisão de 2026-10-30: seis abas). */
+/** A seção do equipamento vestido, na aba Estado (o equipamento não ganhou aba própria). */
 export const WORN_EQUIPMENT_SECTION_ID = 'play-worn-equipment'
 
 const CATEGORY_LABEL: Record<ArmorCategory, string> = {

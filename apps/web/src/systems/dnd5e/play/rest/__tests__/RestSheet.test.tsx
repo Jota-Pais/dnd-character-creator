@@ -249,7 +249,7 @@ describe('Descanso longo', () => {
     expect(preview).toHaveTextContent('PV 10 → 14 (o máximo)')
     expect(preview).toHaveTextContent('1 Dado de Vida')
     expect(preview).toHaveTextContent('Fúria')
-    expect(screen.getByText(/Confirme só o descanso que terminou/)).toBeInTheDocument()
+    expect(screen.getByText(/Conclua só o descanso que terminou/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Concluir descanso longo' }))
     expect(screen.queryByRole('dialog')).toBeNull()

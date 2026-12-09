@@ -2758,7 +2758,7 @@ export function previewLongRest(state0: PlayState, sheet: PlaySheet, options: Lo
   const current = getCurrentHp(state, sheet)
   const notices = [
     note('info', 'Só um descanso longo a cada 24 horas no jogo (pág. 188).'),
-    note('info', 'Confirme só o descanso que terminou: 1 hora de caminhada, combate ou conjuração interrompe e ele recomeça (pág. 188).'),
+    note('info', 'Conclua só o descanso que terminou: 1 hora de caminhada, combate ou conjuração interrompe e ele recomeça (pág. 188).'),
   ]
   const blockReason = state.lifeState === 'dead'
     ? 'O personagem está morto: o descanso longo não dá benefícios.'

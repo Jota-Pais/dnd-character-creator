@@ -78,10 +78,13 @@ export function useLayerFocus(initial: RefObject<HTMLElement | null>, onFocusAwa
 /** O que recebe o foco dentro de uma camada (para prender o Tab). */
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-/** O Tab circula dentro da camada modal: a tela atrás da cortina não recebe o foco. */
+/**
+ * O Tab circula dentro da camada modal: a tela atrás da cortina não recebe o foco, nem o passo
+ * escondido embaixo do que está à vista.
+ */
 export function trapTab(e: ReactKeyboardEvent<HTMLElement>, container: HTMLElement | null): void {
   if (e.key !== 'Tab' || !container) return
-  const focusable = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  const focusable = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => !el.closest('[hidden]'))
   if (focusable.length === 0) return
   const first = focusable[0]
   const last = focusable[focusable.length - 1]

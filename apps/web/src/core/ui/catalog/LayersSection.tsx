@@ -7,6 +7,7 @@ import { Dialog } from '../layers/Dialog'
 import { LiveRegion } from '../layers/LiveRegion'
 import { Menu } from '../layers/Menu'
 import { Sheet, type SheetHandle } from '../layers/Sheet'
+import { useSheetSteps, type SheetStep } from '../layers/sheetSteps'
 import { CatalogGroup } from './CatalogGroup'
 import { LayersNotices } from './LayersNotices'
 
@@ -26,7 +27,7 @@ const SPELLS: Spell[] = [
 ]
 
 /** A folha com o passo seguinte dentro dela: a lista e, tocada uma magia, o detalhe com o "←". */
-function SheetSteps() {
+function ReceivedSheet() {
   const [open, setOpen] = useState(false)
   const [spell, setSpell] = useState<Spell | null>(null)
   const sheet = useRef<SheetHandle>(null)
@@ -68,6 +69,49 @@ function SheetSteps() {
               ))}
             </div>
           )}
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+/** Abre um passo por cima do que está à vista, dentro da folha em volta. */
+function StepButton({ label, step }: { label: string; step: SheetStep }) {
+  const steps = useSheetSteps()
+  return <Button onClick={() => steps?.push(step)}>{label}</Button>
+}
+
+const SOURCE_STEP: SheetStep = {
+  title: 'De onde vem o +3',
+  content: <Note>Sabedoria 16: modificador +3.</Note>,
+}
+
+const RECIPE_STEP: SheetStep = {
+  title: 'O que rolar',
+  backLabel: 'Voltar a Conjurar',
+  content: (
+    <div className="grid gap-3.5">
+      <p>1d8 + 3: os pontos de vida que a criatura tocada recupera.</p>
+      <StepButton label="De onde vem o +3" step={SOURCE_STEP} />
+    </div>
+  ),
+}
+
+/**
+ * Os passos de dentro (useSheetSteps): a receita abre por cima da magia, e o "de onde vem" por cima
+ * da receita. O "←" desce um passo, com o foco em quem o abriu; o "Fechar" fecha tudo.
+ */
+function CastSheet() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Conjurar: Curar Ferimentos</Button>
+      {open && (
+        <Sheet title="Conjurar: Curar Ferimentos" onClose={() => setOpen(false)}>
+          <div className="grid gap-3.5">
+            <p className="text-small text-ink-muted">1º nível · 1 ação · Toque</p>
+            <StepButton label="O que rolar" step={RECIPE_STEP} />
+          </div>
         </Sheet>
       )}
     </>
@@ -165,7 +209,8 @@ export function LayersSection() {
     <div className="space-y-6">
       <CatalogGroup title="Sheet">
         <div className="flex flex-wrap gap-2">
-          <SheetSteps />
+          <ReceivedSheet />
+          <CastSheet />
           <LongSheet />
         </div>
       </CatalogGroup>

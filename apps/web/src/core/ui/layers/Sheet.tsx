@@ -1,9 +1,14 @@
-import { useId, useImperativeHandle, useRef, type ReactNode, type Ref, type RefObject } from 'react'
+import { useCallback, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowLeft, X } from 'lucide-react'
 import { useBackHandler } from '../../navigation/back'
 import { IconButton } from '../actions/IconButton'
 import { trapTab, useEscapeLayer, useLayerFocus } from './layerStack'
+import { getOpener } from './pressedControl'
+import { SheetStepsContext, type SheetStep, type SheetSteps } from './sheetSteps'
+
+/** Um passo aberto: quem o abriu (o foco volta a ele) e onde o de baixo estava rolado. */
+type OpenStep = SheetStep & { id: number; opener: HTMLElement | null; scrollBelow: number }
 
 /** O que quem usa a folha pede a ela. */
 export type SheetHandle = {
@@ -23,10 +28,16 @@ export type SheetHandle = {
  * "Fechar", ou no `initialFocus`), circula dentro dela no Tab e volta para quem a abriu ao fechar — ou, se ele sumiu
  * enquanto ela estava aberta, vai à `onFocusAway`.
  *
- * O passo seguinte de uma tarefa abre dentro da mesma folha, nunca numa folha por cima: quem usa
- * troca o título e o conteúdo e passa `onBack`, que põe o "←" no cabeçalho. O voltar do Android
- * também volta um passo; o Esc fecha a folha, como em todo diálogo. No primeiro passo, o "←" some, e
- * o foco que estava nele vai ao título.
+ * O passo seguinte abre dentro da mesma folha, nunca numa folha por cima, de dois jeitos:
+ * - quem é dono da tarefa troca o título e o conteúdo e passa `onBack` (a lista e o detalhe de uma
+ *   magia recebida);
+ * - quem está dentro da folha abre um detalhe por cima do que está à vista com `useSheetSteps` (a
+ *   receita de uma jogada, o "de onde vem" de um número). O passo de baixo fica montado e escondido,
+ *   com o que estava escolhido nele; o "←" volta a ele, com o foco em quem abriu o passo e a rolagem
+ *   onde estava.
+ *
+ * O "←" e o voltar do Android voltam um passo; o Esc e o "Fechar" fecham a folha, como em todo
+ * diálogo. No primeiro passo, o "←" some, e o foco que estava nele vai ao título.
  */
 export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAway, initialFocus, ref, children }: {
   title: ReactNode
@@ -52,6 +63,17 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
   const panelRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [steps, setSteps] = useState<OpenStep[]>([])
+  const stepsRef = useRef(steps)
+  useLayoutEffect(() => {
+    stepsRef.current = steps
+  })
+  const nextStepId = useRef(0)
+  const onCloseRef = useRef(onClose)
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose
+  })
 
   useImperativeHandle(ref, () => ({ focusTitle: () => titleRef.current?.focus() }), [])
   useLayerFocus(initialFocus ?? closeRef, onFocusAway)
@@ -64,7 +86,31 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
     flushSync(onBack)
     if (!panelRef.current?.contains(document.activeElement)) titleRef.current?.focus()
   }
-  useBackHandler(onBack ? goBack : onClose, 'overlay')
+
+  // O passo novo começa do alto, com o foco no título: quem o abriu ficou escondido embaixo dele.
+  const push = useCallback((step: SheetStep) => {
+    const opener = getOpener()
+    const scrollBelow = contentRef.current?.scrollTop ?? 0
+    nextStepId.current += 1
+    const id = nextStepId.current
+    flushSync(() => setSteps(s => [...s, { ...step, id, opener, scrollBelow }]))
+    if (contentRef.current) contentRef.current.scrollTop = 0
+    titleRef.current?.focus()
+  }, [])
+  const pop = useCallback(() => {
+    const top = stepsRef.current.at(-1)
+    if (!top) return
+    flushSync(() => setSteps(s => s.slice(0, -1)))
+    if (contentRef.current) contentRef.current.scrollTop = top.scrollBelow
+    if (top.opener?.isConnected && !top.opener.closest('[hidden]')) top.opener.focus()
+    else titleRef.current?.focus()
+  }, [])
+  const close = useCallback(() => onCloseRef.current(), [])
+  const stepsApi = useMemo<SheetSteps>(() => ({ push, pop, close }), [push, pop, close])
+
+  const top = steps.at(-1)
+  const hasBack = top !== undefined || onBack !== undefined
+  useBackHandler(top ? pop : onBack ? goBack : onClose, 'overlay')
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-scrim md:items-center md:p-4" onClick={onClose}>
@@ -83,20 +129,32 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
           'text-ink shadow-sheet motion-safe:animate-sheet-up md:max-w-lg md:rounded-sheet md:border'
         }
       >
-        <div className="flex items-center gap-1 border-b border-line py-2 pr-2 pl-4 data-back:pl-2" data-back={onBack ? '' : undefined}>
-          {onBack && (
-            <IconButton label={backLabel} onClick={goBack}>
+        <div className="flex items-center gap-1 border-b border-line py-2 pr-2 pl-4 data-back:pl-2" data-back={hasBack ? '' : undefined}>
+          {hasBack && (
+            <IconButton label={top ? (top.backLabel ?? 'Voltar') : backLabel} onClick={top ? pop : goBack}>
               <ArrowLeft size={22} strokeWidth={1.75} />
             </IconButton>
           )}
           <h2 ref={titleRef} id={titleId} tabIndex={-1} className="min-w-0 flex-1 font-title text-heading font-semibold text-ink">
-            {title}
+            {top ? top.title : title}
           </h2>
           <IconButton ref={closeRef} label="Fechar" onClick={onClose}>
             <X size={22} strokeWidth={1.75} />
           </IconButton>
         </div>
-        <div className="overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+        {/* Os passos de baixo ficam montados, escondidos: o que estava escolhido neles continua lá. */}
+        <div ref={contentRef} className="overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <SheetStepsContext.Provider value={stepsApi}>
+            <div className="contents" hidden={top !== undefined}>
+              {children}
+            </div>
+            {steps.map(step => (
+              <div key={step.id} className="contents" hidden={step !== top}>
+                {step.content}
+              </div>
+            ))}
+          </SheetStepsContext.Provider>
+        </div>
       </div>
     </div>
   )

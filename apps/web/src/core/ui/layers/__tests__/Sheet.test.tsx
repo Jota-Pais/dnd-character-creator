@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { axeViolations } from '../../../../test/axe'
 import { handleBack } from '../../../navigation/back'
 import { Sheet, type SheetHandle } from '../Sheet'
+import { useSheetSteps, type SheetStep } from '../sheetSteps'
 
 afterEach(() => {
   cleanup()
@@ -192,6 +193,122 @@ describe('Sheet — o passo seguinte dentro da mesma folha', () => {
         </Sheet>
       </main>,
     )
+    expect(await axeViolations(container)).toEqual([])
+  })
+})
+
+describe('Sheet — os passos de dentro (useSheetSteps)', () => {
+  function StepOpener({ label, step }: { label: string; step: SheetStep }) {
+    const steps = useSheetSteps()
+    return <button onClick={() => steps?.push(step)}>{label}</button>
+  }
+
+  const SOURCE: SheetStep = { title: 'De onde vem o +5', content: <p>Sabedoria +3, proficiência +2.</p> }
+  const RECIPE: SheetStep = {
+    title: 'O que rolar',
+    backLabel: 'Voltar a Conjurar',
+    content: (
+      <>
+        <p>2d8 + 3 de cura.</p>
+        <StepOpener label="De onde vem" step={SOURCE} />
+      </>
+    ),
+  }
+
+  function Cast({ onClose = () => {} }: { onClose?: () => void }) {
+    return (
+      <Sheet title="Conjurar: Curar Ferimentos" onClose={onClose}>
+        <input aria-label="Nível do espaço" defaultValue="1" />
+        <StepOpener label="Ver o que rolar" step={RECIPE} />
+      </Sheet>
+    )
+  }
+
+  it('o passo abre por cima, com o título no nome da folha e o foco nele; o de baixo fica montado e escondido', async () => {
+    render(<Cast />)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nível do espaço' }), { target: { value: '2' } })
+    const opener = screen.getByRole('button', { name: 'Ver o que rolar' })
+    await userEvent.click(opener)
+    expect(screen.getByRole('dialog', { name: 'O que rolar' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'O que rolar' })).toHaveFocus()
+    expect(screen.queryByRole('textbox', { name: 'Nível do espaço' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar a Conjurar' }))
+    expect(screen.getByRole('dialog', { name: 'Conjurar: Curar Ferimentos' })).toBeInTheDocument()
+    expect(opener).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Nível do espaço' })).toHaveValue('2')
+    expect(screen.queryByRole('button', { name: /^Voltar/ })).toBeNull()
+  })
+
+  it('os passos se empilham: cada voltar desce um, também o do Android; o Esc fecha a folha inteira', async () => {
+    const onClose = vi.fn()
+    render(<Cast onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que rolar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'De onde vem' }))
+    expect(screen.getByRole('dialog', { name: 'De onde vem o +5' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeInTheDocument()
+
+    act(() => {
+      handleBack()
+    })
+    expect(screen.getByRole('dialog', { name: 'O que rolar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'De onde vem' })).toHaveFocus()
+    act(() => {
+      handleBack()
+    })
+    expect(screen.getByRole('dialog', { name: 'Conjurar: Curar Ferimentos' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que rolar' }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('o Tab fica no passo à vista: o de baixo, escondido, não entra na volta', async () => {
+    render(
+      <Sheet title="Bênção" onClose={() => {}}>
+        <button>Conjurar</button>
+        <StepOpener label="Ler a regra" step={{ title: 'Concentração', content: <p>Uma magia de cada vez.</p> }} />
+      </Sheet>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Ler a regra' }))
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Voltar' })).toHaveFocus()
+  })
+
+  it('o passo fecha a folha inteira quando a tarefa dele acaba', async () => {
+    const onClose = vi.fn()
+    function Done() {
+      const steps = useSheetSteps()
+      return <button onClick={() => steps?.close()}>Falhei: encerrar</button>
+    }
+    render(
+      <Sheet title="Concentração" onClose={onClose}>
+        <StepOpener label="Ver o que rolar" step={{ title: 'Teste de resistência', content: <Done /> }} />
+      </Sheet>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que rolar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Falhei: encerrar' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('fora de uma folha, não há passos', () => {
+    function Outside() {
+      return <p>{useSheetSteps() === null ? 'sem folha' : 'na folha'}</p>
+    }
+    render(<Outside />)
+    expect(screen.getByText('sem folha')).toBeInTheDocument()
+  })
+
+  it('não tem violação do axe com um passo aberto', async () => {
+    const { container } = render(
+      <main>
+        <Cast />
+      </main>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Ver o que rolar' }))
     expect(await axeViolations(container)).toEqual([])
   })
 })

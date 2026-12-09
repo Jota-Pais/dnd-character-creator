@@ -64,6 +64,15 @@ describe('RollMarks — as marcas ao lado do número', () => {
     expect(screen.getByText(/\+1d4/)).toHaveTextContent('+1d4 de Bênção')
   })
 
+  it('as marcas juntas se separam por espaço no texto (o nome da linha, o leitor de tela)', () => {
+    const blessed = { sign: 1, count: 1, sides: 4, label: 'Bênção' } as const
+    const bane = { sign: -1, count: 1, sides: 4, label: 'Perdição' } as const
+    const { container } = render(
+      <RollMarks entry={entry({ mode: 'disadvantage', disadvantage: [PRONE], autoFail: [PARALYZED], extraDice: [blessed, bane] })} />,
+    )
+    expect(container).toHaveTextContent('+1d4 de Bênção −1d4 de Perdição desvantagem falha automática', { normalizeWhitespace: false })
+  })
+
   it('a jogada normal não ganha marca', () => {
     const { container } = render(<RollMarks entry={entry()} />)
     expect(container).toBeEmptyDOMElement()

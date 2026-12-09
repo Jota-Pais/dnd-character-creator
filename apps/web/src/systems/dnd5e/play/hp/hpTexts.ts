@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useMediaQuery } from '../../../../core/utils/useMediaQuery'
 import type { HpAction } from './hpEntry'
 
 /** Cada lado do "O que aplicar": o nome, o rótulo do campo com ele escolhido e a ajuda do campo. */
@@ -40,14 +40,8 @@ const ENTRY_TEXT = {
 export type EntryTexts = (typeof ENTRY_TEXT)['fine']
 
 const COARSE_POINTER = '(pointer: coarse)'
-const isCoarsePointer = () => window.matchMedia?.(COARSE_POINTER).matches ?? false
-function subscribeCoarsePointer(onChange: () => void) {
-  const query = window.matchMedia?.(COARSE_POINTER)
-  query?.addEventListener?.('change', onChange)
-  return () => query?.removeEventListener?.('change', onChange)
-}
 
 /** Os textos do campo para o ponteiro de agora, acompanhando a troca (o tablet com teclado e mouse). */
 export function useEntryTexts(): EntryTexts {
-  return useSyncExternalStore(subscribeCoarsePointer, isCoarsePointer) ? ENTRY_TEXT.coarse : ENTRY_TEXT.fine
+  return useMediaQuery(COARSE_POINTER) ? ENTRY_TEXT.coarse : ENTRY_TEXT.fine
 }

@@ -12,18 +12,20 @@ export interface SystemEmblemProps {
   size?: number
   /** O nome, quando o emblema fala sozinho ("D&D 5e"). Sem ele, é enfeite: quem fala é o texto ao lado. */
   label?: string
+  /** `ink`: na cor do texto em volta (a tinta da ficha impressa), no lugar da cor do sistema. */
+  tone?: 'system' | 'ink'
   className?: string
 }
 
 /** O emblema do sistema (DESIGN.md, Conteúdo), na cor dele: a única coisa que muda de um sistema para o outro. */
-export function SystemEmblem({ emblem, size = 22, label, className }: SystemEmblemProps) {
+export function SystemEmblem({ emblem, size = 22, label, tone = 'system', className }: SystemEmblemProps) {
   const Icon = ICONS[emblem]
   return (
     <Icon
       size={size}
       label={label}
       data-emblem={emblem}
-      className={cx('shrink-0 data-[emblem=d20]:text-accent data-[emblem=sigil]:text-ordem', className)}
+      className={cx('shrink-0', tone === 'system' && 'data-[emblem=d20]:text-accent data-[emblem=sigil]:text-ordem', className)}
     />
   )
 }

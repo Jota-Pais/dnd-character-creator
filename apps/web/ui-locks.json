@@ -10,7 +10,6 @@
     "systems/ordem/presentation"
   ],
   "legacy": [
-    "core/ui/Loading.tsx",
-    "core/ui/PrintScreen.tsx"
+    "core/ui/Loading.tsx"
   ]
 }

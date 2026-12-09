@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useBackHandler } from '../../core/navigation/back'
 import { useCharacterStore } from './stores/characterStore'
-import { PrintScreen } from '../../core/ui/PrintScreen'
+import { PrintScreen } from '../../core/ui/print/PrintScreen'
 import { dnd5eSystem } from './index'
 import { PlayScreen } from './play/PlayScreen'
 import { CreatorScreen } from './creator/CreatorScreen'

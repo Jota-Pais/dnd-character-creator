@@ -112,7 +112,7 @@ describe('travas do Grimório', () => {
     expect(paths).toContain('core/ui/Loading.tsx')
     expect(paths).toContain('app/App.tsx')
     expect(isLocked('core/ui/Loading.tsx')).toBe(false)
-    expect(isLocked('core/ui/PrintScreen.tsx')).toBe(false)
+    expect(isLocked('core/ui/print/PrintScreen.tsx')).toBe(true)
     expect(isLocked('core/ui/Button.tsx')).toBe(true)
     // A trava lê os arquivos migrados de verdade, não uma lista vazia.
     expect(locked.map(f => f.file)).toContain('core/ui/icons/SealIcon.tsx')

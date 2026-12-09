@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useBackHandler } from '../../core/navigation/back'
 import { useOrdemStore } from './stores/characterStore'
-import { PrintScreen } from '../../core/ui/PrintScreen'
+import { PrintScreen } from '../../core/ui/print/PrintScreen'
 import { ordemSystem } from './index'
 import { CreatorScreen } from './creator/CreatorScreen'
 
@@ -29,7 +29,7 @@ export function OrdemApp() {
   // caminho desta visita).
   useBackHandler(view === 'print' ? exitPrint : null)
 
-  if (view === 'print') return <PrintScreen Sheet={PrintableSheet} onBack={exitPrint} className="theme-ordem" />
+  if (view === 'print') return <PrintScreen Sheet={PrintableSheet} onBack={exitPrint} />
 
   return <CreatorScreen />
 }

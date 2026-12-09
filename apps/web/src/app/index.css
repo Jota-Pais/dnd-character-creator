@@ -72,6 +72,13 @@
   --color-info: #86B7E1;
   --color-inverse-accent: #7B5100;
   --color-ordem: #CA564D;
+  /* A ficha impressa (DESIGN.md, Ficha impressa): a tinta sobre o papel branco, que sai bem também
+     numa impressora preto e branco. Só a impressão usa estas. */
+  --color-paper: #FFFFFF;
+  --color-print-ink: #1C1D1F;
+  --color-print-muted: #4A4C50;
+  --color-print-faint: #66686C;
+  --color-print-line: #B7B9BC;
   /* Derivados: o fundo de 12% de cada estado e a cortina das camadas seguem a paleta sozinhos. */
   --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, transparent);
   --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, transparent);
@@ -105,6 +112,24 @@
   --text-eyebrow--font-weight: 600;
   --text-tab: 0.75rem;
   --text-tab--line-height: 1.25;
+
+  /* A ficha impressa (DESIGN.md, Ficha impressa): a folha A4 tem 794 px, e a letra é menor que a da
+     tela, como a de uma ficha de papel. */
+  --text-sheet-name: 1.5rem;
+  --text-sheet-name--line-height: 1.15;
+  --text-sheet-stat: 1.25rem;
+  --text-sheet-stat--line-height: 1.1;
+  --text-sheet-body: 0.75rem;
+  --text-sheet-body--line-height: 1.4;
+  --text-sheet-small: 0.65625rem;
+  --text-sheet-small--line-height: 1.35;
+  --text-sheet-heading: 0.6875rem;
+  --text-sheet-heading--line-height: 1.3;
+  --text-sheet-heading--letter-spacing: 0.1em;
+  --text-sheet-heading--font-weight: 600;
+  --text-sheet-label: 0.5625rem;
+  --text-sheet-label--line-height: 1.2;
+  --text-sheet-label--letter-spacing: 0.06em;
 
   /* Raio por papel (DESIGN.md, Shapes): rounded-chip, rounded-control, rounded-card, rounded-sheet. */
   --radius-chip: 6px;

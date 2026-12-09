@@ -66,6 +66,9 @@ function pairs(t: Record<string, string>): Pair[] {
     [t.accent, t.raised, GRAPHIC, 'o emblema do D&D'],
     [t.ordem, t.raised, GRAPHIC, 'o emblema do Ordem'],
     [t.ordem, t.canvas, GRAPHIC, 'o emblema do Ordem no fundo'],
+    ...text('print-ink', ['paper']),
+    ...text('print-muted', ['paper']),
+    ...text('print-faint', ['paper']),
   ]
 }
 

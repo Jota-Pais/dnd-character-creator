@@ -10,6 +10,7 @@ import { FieldsSection } from './FieldsSection'
 import { IconSection } from './IconSection'
 import { LayersSection } from './LayersSection'
 import { NavigationSection } from './NavigationSection'
+import { PrintDemo } from './PrintDemo'
 import { ShapeSection } from './ShapeSection'
 import { ShellSection } from './ShellSection'
 import { TypeSection } from './TypeSection'
@@ -31,6 +32,7 @@ const SECTIONS = [
   { id: 'navegacao', title: 'Navegação', Body: NavigationSection },
   { id: 'criador', title: 'Criador', Body: CreatorSection },
   { id: 'casca', title: 'Casca', Body: ShellSection },
+  { id: 'impressao', title: 'Impressão', Body: PrintDemo },
 ] as const
 
 /**

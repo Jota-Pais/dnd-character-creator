@@ -42,7 +42,7 @@ function notYetLoaded(text: string) {
   return { Lazy, arrive: () => arrive() }
 }
 
-const PRINT = '🖨 Imprimir / Salvar PDF'
+const PRINT = 'Imprimir / Salvar PDF'
 
 function openOrdemPrint() {
   useOrdemStore.getState().importDraft({ ...structuredClone(ORDEM_EMPTY), name: 'Bianca' })
@@ -52,7 +52,7 @@ function openOrdemPrint() {
 
 describe('a ficha imprimível ainda descendo', () => {
   // Antes, o "Imprimir" ficava ativo, e a impressão saía só com o "Carregando…".
-  it('no D&D, a barra com o "← Voltar" e o "Carregando…" no lugar da ficha; o "Imprimir" só com ela', async () => {
+  it('no D&D, o topo com o "←" e o "Carregando…" no lugar da ficha; o "Imprimir" só com ela', async () => {
     const sheet = notYetLoaded('A ficha do D&D')
     dnd5eSystem.PrintableSheet = sheet.Lazy
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
@@ -60,7 +60,7 @@ describe('a ficha imprimível ainda descendo', () => {
     useCharacterStore.getState().goToPrint()
     render(<App />)
 
-    expect(screen.getByText('← Voltar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Voltar à ficha' })).toBeInTheDocument()
     expect(screen.getByText('Carregando…')).toBeInTheDocument()
     expect(screen.queryByText(PRINT)).toBeNull()
 
@@ -76,7 +76,7 @@ describe('a ficha imprimível ainda descendo', () => {
     openOrdemPrint()
     render(<App />)
 
-    expect(screen.getByText('← Voltar')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Voltar à ficha' })).toBeInTheDocument()
     expect(screen.getByText('Carregando…')).toBeInTheDocument()
     expect(screen.queryByText(PRINT)).toBeNull()
 
@@ -86,12 +86,12 @@ describe('a ficha imprimível ainda descendo', () => {
     expect(screen.queryByText('Carregando…')).toBeNull()
   })
 
-  it('o "← Voltar" não espera a ficha', () => {
+  it('o "←" não espera a ficha', () => {
     ordemSystem.PrintableSheet = notYetLoaded('A ficha do Ordem').Lazy
     openOrdemPrint()
     render(<App />)
 
-    fireEvent.click(screen.getByText('← Voltar'))
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar à ficha' }))
     expect(useOrdemStore.getState().view).toBe('wizard')
     expect(screen.queryByText('Carregando…')).toBeNull()
   })

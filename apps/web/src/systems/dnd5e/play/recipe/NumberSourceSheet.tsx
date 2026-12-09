@@ -1,41 +1,46 @@
 import { formatModifier } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import type { NumberSource } from './numberSources'
+import { BreakdownList } from '../../../../core/ui/content/BreakdownList'
+import { Section } from '../../../../core/ui/content/Section'
 import { Sheet } from '../../../../core/ui/layers/Sheet'
+import type { NumberSource } from './numberSources'
 
 /**
- * A folha "de onde vem este número" de um valor que não se rola (CA, CD de magia, Percepção
- * passiva): o número grande, a conta parcela a parcela e as linhas condicionais, fora do número.
+ * O "de onde vem este número" de um valor que não se rola (a CA, a CD de magia, a Percepção passiva),
+ * sem o `Sheet`: o número em destaque, a dica, as linhas condicionais (fora do número) e a conta
+ * parcela a parcela, com a primeira como está (a base) e as outras com o sinal.
  */
-export function NumberSourceSheet({ source, onClose }: { source: NumberSource; onClose: () => void }) {
+export function NumberSourceBody({ source }: { source: NumberSource }) {
   return (
-    <Sheet title={source.title} onClose={onClose}>
-      <p className="mt-2 font-fantasy font-bold text-3xl text-gold-300" data-testid="source-value">{source.value}</p>
-      {source.hint && <p className="mt-1 text-sm text-parchment-400 leading-snug">{source.hint}</p>}
-
+    <div className="grid gap-4 font-sans">
+      <div className="grid gap-1">
+        <p data-testid="source-value" className="text-stat font-semibold text-ink tabular-nums lining-nums">{source.value}</p>
+        {source.hint && <p className="text-small text-ink-muted">{source.hint}</p>}
+      </div>
       {source.notes.length > 0 && (
-        <ul className="mt-3 space-y-1">
+        <ul className="grid list-disc gap-1 pl-5 text-small text-ink-muted">
           {source.notes.map((n, i) => (
-            <li key={i} className="text-xs text-parchment-400 leading-snug">• {n}</li>
+            <li key={i}>{n}</li>
           ))}
         </ul>
       )}
+      <Section title="De onde vem" level={3}>
+        <div data-testid="source-items">
+          <BreakdownList
+            items={source.items.map((item, i) => ({ label: item.label, value: i === 0 ? item.value : formatModifier(item.value) }))}
+            total={{ label: 'Total', value: source.value }}
+          />
+        </div>
+        {source.formula && <p className="text-meta text-ink-faint tabular-nums lining-nums">{source.formula}</p>}
+      </Section>
+    </div>
+  )
+}
 
-      <div className="mt-4">
-        <p className="text-[11px] uppercase tracking-wider text-parchment-600">De onde vem</p>
-        <ul className="mt-1 divide-y divide-parchment-900" data-testid="source-items">
-          {source.items.map((item, i) => (
-            <li key={i} className="flex justify-between gap-3 py-1 text-sm">
-              <span className="text-parchment-400">{item.label}</span>
-              <span className="text-parchment-200">{i === 0 ? item.value : formatModifier(item.value)}</span>
-            </li>
-          ))}
-          <li className="flex justify-between gap-3 py-1 text-sm font-bold">
-            <span className="text-parchment-300">Total</span>
-            <span className="text-parchment-100">{source.value}</span>
-          </li>
-        </ul>
-        {source.formula && <p className="mt-1 text-[11px] text-parchment-600">{source.formula}</p>}
-      </div>
+/** A folha do "de onde vem" de um número que não se rola: o título do número e o corpo (`NumberSourceBody`). */
+export function NumberSourceSheet({ source, onClose }: { source: NumberSource; onClose: () => void }) {
+  return (
+    <Sheet title={source.title} onClose={onClose}>
+      <NumberSourceBody source={source} />
     </Sheet>
   )
 }

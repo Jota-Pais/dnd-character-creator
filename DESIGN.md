@@ -347,9 +347,9 @@ São duas famílias, servidas pelo próprio site (fontsource, woff2, só o latim
 |---|---|---|---|---|
 | `display` | Cormorant | 30 / 1 | 600 | o PV no topo do jogo; o nome na ficha pronta |
 | `title` | Cormorant | 26 / 1,2 | 600 | o título da página ou da etapa ("Escolha a classe", "Guerreiro") |
-| `title-bar` | Cormorant | 22 / 1,2 | 600 | a barra do topo ("Personagens") |
-| `heading` | Cormorant | 20 / 1,2 | 600 | folha, diálogo, a etapa no cabeçalho do criador, o nome no topo do jogo |
-| `stat` | Cormorant | 22 / 1,1 | 600 | o valor do bloco de número (CA, PV máximo, deslocamento) |
+| `title-bar` | Cormorant | 22 / 1,2 | 600 | a barra do topo ("Personagens"; no jogo, o nome do personagem) |
+| `heading` | Cormorant | 20 / 1,2 | 600 | folha, diálogo, a etapa no cabeçalho do criador |
+| `stat` | Cormorant | 22 / 1,1 | 600 | o valor do bloco de número (CA, PV máximo, deslocamento); o PV no topo encolhido do jogo |
 | `body` | Inter | 16 / 1,5 | 400; 600 no nome da opção e no título do grupo | texto corrido, campo |
 | `lead` | Inter | 15 / 1,5 | 400, `ink-muted` | a linha sob o título da página |
 | `button` | Inter | 15 / 1,25 | 500; 600 no principal | botões |
@@ -504,8 +504,9 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `LinkButton` | `.link` | Ação de texto em dourado ("Trocar de classe", "Alterar"), com 44 px de alvo |
 | `ToggleButton` | `.help-btn` | `aria-pressed`. A Ajuda é uma pílula que fica dourada quando ligada |
 | `CardButton` | `.opt` sem marcador | O cartão que age no toque, sem marcar nada: a folha "Novo personagem", com o emblema, o nome (o nome do botão) e a linha (a descrição), e a "Adicionar classe" da multiclasse |
-| `Chip` | `.chip` | <ul><li>A pílula de 44 px do topo do jogo, com o tom em `data-tone`: neutro, `accent` (o efeito ligado), `warning` (a condição), `info` (a concentração) e `muted` (a suspensa).</li><li>Tocável, é um botão. O que liga e desliga (a inspiração) leva `aria-pressed`, com o nome fixo.</li><li>Com `action`, um segundo botão na mesma pílula: o "encerrar" da concentração.</li></ul> |
-| `FavoriteToggle` | `.star` | A estrela dos favoritos: 44 × 44, `aria-pressed` e o nome fixo ("Favorito: Furtividade"). Dourada e cheia quando marcada |
+| `Chip` | `.chip` | <ul><li>A pílula de 44 px do topo do jogo, com o tom em `data-tone`: neutro, `accent` (o efeito ligado), `warning` (a condição, a exaustão), `info` (a concentração) e `muted` (a suspensa, o efeito sem os benefícios).</li><li>Tocável, é um botão. O que liga e desliga (a inspiração) leva `aria-pressed`, com o nome fixo.</li><li>Com `icon`, um ícone de 16 px antes do texto: o "+" do "+ condição".</li><li>Com `action`, um segundo botão na mesma pílula: o "encerrar" da concentração.</li></ul> |
+| `FavoriteToggle` | `.star` | A estrela dos favoritos: 44 × 44, `aria-pressed` e o nome fixo ("Favorito: Furtividade"). Dourada e cheia quando marcada. O toque não leva o foco a lugar nenhum |
+| `SlotToggle` | `.turn button` | <ul><li>A casa do turno: o botão de 52 px que marca e desmarca, com `aria-pressed`. Usada, fica riscada, no fundo `raised` e em `ink-faint`; o rótulo não muda.</li><li>O rótulo curto à vista ("Bônus", que cabe quatro por linha a 360 px) e o nome por extenso no `aria-label`, começando pelo que se vê ("Ação bônus: livre", "Movimento: 9 m, com Disparada"). A linha de baixo diz o que resta ("9 m", "+1").</li><li>O toque não leva o foco a lugar nenhum.</li></ul> |
 
 ### Campos
 
@@ -515,7 +516,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `NumberStepperField` | — | <ul><li>O número que se digita ou se acerta de um em um: o "−", a caixa e o "+" (a quantidade e o modificador do rolador livre).</li><li>Quem usa lê o número do texto e passa o que vale agora; no limite, o botão se apaga e fica com o foco.</li><li>O número que o "−" e o "+" deixam é dito numa região viva; o digitado, não.</li></ul> |
 | `Switch` | `.switch` | `role="switch"`, com 46 × 28 dentro de uma linha de 48 px |
 | `FilePicker` | — | O `<input type="file">` escondido, aberto por um botão ou um item de menu ("Importar ficha") pelo `pickFile`, que no APK marca a ida ao seletor do Android |
-| `SegmentedControl` | — | Uma escolha de dois ou três lados: "Entrar \| Criar conta", e Dano, Cura e PV temporários |
+| `SegmentedControl` | — | Uma escolha de dois ou três lados: "Entrar \| Criar conta"; Dano, Cura e PV temporários, na folha de PV; e Normal, Vantagem e Desvantagem, a circunstância da mesa na receita |
 
 ### Escolha
 
@@ -544,20 +545,20 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `Stat` e `StatGrid` | `.stat`, `.stats` | Quatro por linha no celular, com o número em `stat` e o rótulo em `tab`. `sub` é a linha de baixo ("era 16"). Com `onOpen` (o topo do jogo), o bloco inteiro é um botão, com o nome em `openLabel` |
 | `Meter` | `.meter` | `role="meter"` com o valor, o mínimo e o máximo. A cor vem de `data-band` (`ok`, `mid`, `low`) |
 | `VitalMeter` | `.hp` | O PV do topo do jogo: o número em `display` (em `stat` com `compact`), o máximo, a `Meter` e as ações ("−" e "+"). O dano e a cura piscam o número (`flash`: `data-flash` `danger` ou `success`), com o pulso só em `motion-safe:`. Embaixo, as linhas de estado ("PV baixo", "Morrendo") |
-| `UsesTrack` | — | As bolinhas de uso (espaços de magia, recursos). Cada uma é um botão, com o saldo no nome |
+| `UsesTrack` | — | As bolinhas de uso (espaços de magia, recursos). Cada uma é um botão de 44 px: a cheia gasta uma, e a vazia recupera uma, o toque que corrige. O saldo vai no nome do grupo e é anunciado quando muda |
 | `BreakdownList` | — | O "de onde vem" de um número, parcela a parcela |
 | `DiceResult` | — | O resultado dos dados do app, numa região viva que existe antes da primeira rolagem |
 | `Ornament` | `.ornament` | No máximo um por tela |
 | `EmptyState` | `.empty` | Uma frase e a ação ("Criar meu primeiro personagem") |
 | `Avatar` e `SystemEmblem` | `.avatar` | O emblema do sistema, na cor dele, com 36 px |
-| `RollLine` | `.line` | A jogada na linha: o nome, a fórmula com algarismos tabulares e a sublinha. Tocar na linha abre a receita |
+| `RollLine` | `.line` | A jogada na linha, com 52 px: o nome, a fórmula com algarismos tabulares e a sublinha. Tocar na linha abre a receita; o nome do botão é o nome com a fórmula, e a sublinha o descreve. `strong` põe o nome em negrito (a linha de ataque, a da aba Regras), e o que fica ao lado, fora do botão (`end`), é a estrela |
 | `Term` | — | O jargão com a explicação ao lado, tirada do `glossary.ts`. Nunca só ao passar o mouse |
 
 ### Camadas
 
 | Componente | Protótipo | Regra |
 |---|---|---|
-| `Sheet` | `.sheet` | <ul><li>O passo seguinte abre dentro da mesma folha, com "←" interno (`onBack`). O voltar do Android volta um passo; o Esc fecha a folha. No primeiro passo, o "←" some e o foco vai ao título.</li><li>O foco entra no "Fechar", fica preso e volta a quem abriu; se quem abriu sumiu, vai à `onFocusAway`. A folha que existe para digitar um número (a do PV) põe o foco no campo (`initialFocus`), e o teclado do celular abre no mesmo toque.</li><li>"Fechar" fica à vista: o cabeçalho para, e o conteúdo rola embaixo dele.</li></ul> |
+| `Sheet` | `.sheet` | <ul><li>Uma folha por vez: o passo seguinte abre dentro da mesma folha, nunca numa folha por cima, de dois jeitos. Quem é dono da tarefa troca o título e o conteúdo e passa `onBack` (a escolha do descanso; a lista e o detalhe do "Recebeu uma magia?", com o título e o `onBack` vindos de um gancho, e o foco de volta ao item de onde se veio num efeito de layout). Quem está dentro da folha abre um detalhe por cima do que está à vista com `useSheetSteps` (`push`, `pop` e `close`): a receita de uma magia, o "de onde vem" e o dano na receita. Fora de uma folha, `useSheetSteps()` é `null`, e o detalhe abre na folha da tela.</li><li>O passo de cima dá o título e o "←", com o nome que diz para onde volta (`backLabel`: "Voltar à magia"). O passo novo começa do alto, com o foco no título. Os de baixo ficam montados e escondidos (`hidden`), com o que estava escolhido neles, e o Tab não entra neles.</li><li>O "←" e o voltar do Android voltam um passo, com o foco em quem abriu o passo e a rolagem onde estava; o Esc e o "Fechar" fecham a folha inteira. No primeiro passo, o "←" some e o foco vai ao título.</li><li>O foco entra no "Fechar", fica preso e volta a quem abriu; se quem abriu sumiu, vai à `onFocusAway`. A folha que existe para digitar um número (a do PV) põe o foco no campo (`initialFocus`), e o teclado do celular abre no mesmo toque.</li><li>"Fechar" fica à vista: o cabeçalho para, e o conteúdo rola embaixo dele.</li></ul> |
 | `Menu` | `.menu` | Só ações secundárias. A perigosa vem em `danger`, no fim. O da conta abre pelo avatar (`icon`), com o e-mail e a sincronização no topo (`header`) |
 | `Dialog` | `.dialog` | Só para o que não se desfaz, com verbos ("Excluir personagem" / "Manter") |
 | `NoticeStack` | `.toast` | <ul><li>Mostra o resultado da ação, com "Desfazer" e "Fechar". Fica até ser fechado ou trocado pela ação seguinte: não some sozinho.</li><li>`role="status"` montado desde o início.</li><li>Nunca rouba o foco nem é o único caminho para uma ação.</li><li>Fica acima da barra de baixo da casca (`--shell-bottom`): no jogo, acima das abas.</li><li>A escolha que um aviso pede agora (`NoticeActions`) fica presa ao pé da lista quando ela rola. O botão que some com a própria ação passa o foco ao "Desfazer" ou ao "Fechar" do aviso que ficou.</li></ul> |
@@ -596,7 +597,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | Componente | Protótipo | Regra |
 |---|---|---|
 | `AppShell` | `#scroller` | <ul><li>A tela: a barra do topo (`header`) e a de baixo (`footer`), presas, com o conteúdo no `main`.</li><li>Mede as barras (`useStickyBar`, em `shell/stickyBars.ts`) e dá à página o `scroll-padding` da altura delas, com 8 px de folga, e as variáveis `--shell-top` e `--shell-bottom`. Assim o foco nunca para atrás de uma barra.</li><li>Anota o controle tocado (`trackPressedControls`), para as camadas devolverem o foco a ele no Safari.</li></ul> |
-| `Page` | `.page` | <ul><li>A margem de 16 px, que soma a área segura dos lados e de baixo, e 18 px entre os blocos.</li><li>No computador, centrada: a coluna (`column`), com até 40rem, ou a larga (`wide`), com até 48rem no `md` e 64rem no `lg`, para o que se divide em colunas. A C6 confere a larga.</li><li>`besideTabs`: ao lado das abas na lateral, a margem da esquerda fica nos 16 px (a área segura é da coluna das abas, que encosta na borda), e a página encolhe na linha sem estourar.</li></ul> |
+| `Page` | `.page` | <ul><li>A margem de 16 px, que soma a área segura dos lados e de baixo, e 18 px entre os blocos.</li><li>No computador, centrada: a coluna (`column`), com até 40rem, ou a larga (`wide`), com até 48rem no `md` e 64rem no `lg`, para o que se divide em colunas. A larga foi conferida na C6, no jogo, ao lado das abas na lateral: sem estouro na horizontal a 1280 px (fotos de 2026-12-09).</li><li>`besideTabs`: ao lado das abas na lateral, a margem da esquerda fica nos 16 px (a área segura é da coluna das abas, que encosta na borda), e a página encolhe na linha sem estourar.</li></ul> |
 | `ListDetail` | — | <ul><li>No computador, a lista com 18rem à esquerda e o detalhe à direita.</li><li>No celular, só uma das duas (`mobile`): a lista nos catálogos, onde a escolha vira foco; a etapa no criador, com a lista de etapas na folha do título.</li><li>No computador, a parte que o celular não mostra fica presa à vista, logo abaixo da barra do topo (`--shell-top`).</li></ul> |
 | `PrintLayout` | — | Usa os tokens de impressão (C7) |
 
@@ -745,16 +746,68 @@ O voltar (o Esc e o do Android) vai aos personagens.
 - **O topo** tem:
   - "←", o nome (`title-bar`), "Desfazer" e "⋯" (as notas da sessão e as configurações do jogo, cada uma numa folha);
   - os vitais: o PV em `display`, a barra, "−" e "+" (`VitalMeter`);
-  - os blocos de número: CA, deslocamento, iniciativa e Percepção passiva, tocáveis;
-  - os chips: a inspiração, a concentração, os efeitos ligados, a exaustão, as condições e o Descanso, com os Dados de Vida. O toque leva à seção deles na aba Estado.
+  - os blocos de número: CA, deslocamento, iniciativa e Percepção passiva. A CA e a Percepção abrem o "de onde vem", e a iniciativa, a receita. A CA e o deslocamento mostram embaixo o "era N" da ficha quando o jogo os muda;
+  - os chips, numa faixa que rola de lado:
+    - a inspiração, que liga e desliga;
+    - a concentração, os efeitos ligados, a exaustão e as condições, que levam à seção deles na aba Estado, com o foco no título; a da concentração tem ao lado o "encerrar";
+    - o "+ condição", que abre as condições numa folha;
+    - o Descanso, com os Dados de Vida, que abre a folha dos descansos.
 
-  Rolada a página além dos números, ele encolhe: os números somem, a CA vai para os chips e o PV diminui. Volta perto do começo da página, e não encolhe com o foco num dos números.
-- **O "−" e o "+"** abrem a folha de PV já no Dano ou na Cura, com o foco no campo: o número e o "Aplicar", que fecha a folha e devolve o foco ao botão. Os PV temporários, o PV máximo e o tipo do dano ficam dentro dela.
-- **A 0 PV,** os testes contra a morte abrem o conteúdo, e o "−" e o "+" continuam no topo. Morto, eles saem: só o "Fui revivido" vale.
+    Os dois que abrem folha valem em qualquer aba, sem sair dela, e o foco volta ao chip ao fechar.
+
+  Rolada a página além dos números, ele encolhe: os números somem, a CA vai para o começo dos chips e o PV diminui. Volta perto do começo da página, e não encolhe com o foco num dos números.
+- **A folha de PV** abre pelo "−" ou pelo "+", já no Dano ou na Cura, com o foco no campo. Ela tem:
+  - o campo e, ao lado, o "Aplicar", que fecha a folha e devolve o foco ao botão. Ele fica ao lado porque o teclado numérico do iPhone não tem Enter;
+  - o "O que aplicar" (Dano, Cura, PV temporários), que troca o lado;
+  - no Dano, o tipo do dano em pílulas, só para quem tem defesa por tipo, com o "Adicionar outra parcela";
+  - as caixas de "Sobre este dano" (a resistência, o crítico a 0 PV, o nocaute), cada uma com a explicação embaixo;
+  - nos PV temporários que não se somam, a pergunta de com quais ficar, com a sugestão (o maior) em dourado;
+  - à parte, o "PV máximo", com o "Ajustar".
+
+  O texto que não é número deixa o campo inválido, com o motivo no erro dele.
+- **A 0 PV,** os testes contra a morte abrem o conteúdo, num cartão por estado:
+  - morrendo: a regra, as marcas, o d20 com o "Registrar" ao lado e o "Estabilizar";
+  - estável: o que esperar (1 PV depois de 1d4 horas) e o "Passou o tempo: recuperei 1 PV";
+  - morto: o "Fui revivido".
+
+  As marcas de sucesso e de fracasso só mostram: não se tocam. O "−" e o "+" continuam no topo, e uma nota no cartão diz o que eles fazem ali. Morto, eles saem: só o "Fui revivido" vale.
 - **As abas,** embaixo no celular e na lateral no computador, cada uma com ícone e rótulo: Ações, Testes, Magia (só para quem conjura), Estado e Regras. O jogo abre em Ações, e reabrir volta à última aba aberta no aparelho.
-- **Cada jogada é uma linha** (`RollLine`) com a estrela dos favoritos, de 44 px, dourada quando marcada. A condição que muda a jogada aparece na linha dela.
-- **O turno** tem quatro casas que se riscam ao usar (Ação, Bônus, Movimento, Reação) e "Novo turno".
-- **Regras é uma aba,** com a busca no topo. As Notas vão para o "⋯".
+- **Cada aba, de cima para baixo.** Os blocos são `Section`, com o título em `eyebrow`; a faixa de aviso e a busca vêm sem título.
+  - **Ações:**
+    1. o aviso do Caído, quando há;
+    2. os Favoritos e o turno, lado a lado do `md` para cima;
+    3. os grupos Ação, Ação bônus, Reação e Outras, cada um com o título que diz se a casa do turno já foi usada. Em Ação, o Atacar traz as linhas de ataque e, dentro dele, o agarrão e o encontrão. As magias de ação bônus e de reação entram nos grupos delas. Do `md` para cima, Ação fica numa coluna e os outros três na outra.
+  - **Testes:**
+    1. os Lembretes, quando há: as linhas condicionais das condições, num `Callout`, porque valem só quando a situação acontece e o app não muda os números por elas;
+    2. os seis atributos numa grade, três por linha no celular e os seis numa linha do `md` para cima, que abrem o teste de atributo;
+    3. os testes de resistência e as perícias, em linhas, com o selo da proficiência quando há ("proficiente", "especialização" ou "meia proficiência");
+    4. "O que não se rola": a Percepção passiva e a CD de magia, que abrem o "de onde vem".
+
+    Do `md` para cima, os Lembretes e os atributos ocupam a largura toda; embaixo, as perícias ficam numa coluna e o resto na outra.
+  - **Magia:**
+    1. a faixa "Em vigor agora", quando algo impede conjurar agora;
+    2. os espaços de magia e os de Pacto, em bolinhas (`UsesTrack`): o "Conjurar" gasta, e o toque corrige;
+    3. uma seção por conjuração, com a CD e o ataque de magia em linhas e as magias por nível. Cada magia é um cartão, com o "Conjurar", a estrela, a pista e o que rolar.
+
+    Do `md` para cima, duas colunas: os espaços em 2/5 e as conjurações em 3/5.
+  - **Estado:** Efeitos ativos (um cartão por efeito e o "Recebeu uma magia?"), Condições, Exaustão, Concentração, Defesas (só quem tem), Descansos (o "Descansar", que abre a folha), Equipamento vestido (só quem carrega armadura ou escudo), Bolsa e Recursos (só quem tem).
+    - As condições ficam num cartão de linhas, cada uma com a chave (`Switch`) e o "?" da regra (`HelpButton`), uma regra aberta por vez. Do `md` para cima, em duas colunas.
+    - A exaustão vem em pílulas de rádio, quatro por linha no celular e as sete numa linha do `md` para cima.
+  - **Regras:**
+    1. a busca;
+    2. os grupos por tipo: os da ficha (Magias, Características de classe, Traços raciais, Talentos e os Itens da bolsa) e os de todo personagem (Ações em combate, Condições e Descanso).
+
+    Cada linha é uma `RollLine` que abre a folha da regra: o tipo em `eyebrow`, os fatos (a escolha feita, o gatilho) e o texto; na magia, também o que rolar. A estrela fica só na magia do grimório e na ação que a ficha tem. A busca acha enquanto se digita, sem acento nem maiúscula, e diz numa região viva quantas linhas achou; sem nada, a aba mostra "Nada encontrado.". Trocar de aba limpa a busca. Do `md` para cima, as linhas de cada grupo se dividem em colunas (três no `lg`).
+- **Cada jogada é uma linha** (`RollLine`) com a estrela dos favoritos, de 44 px, dourada quando marcada. A condição que muda a jogada aparece na linha dela: o selo do modo ao lado do número e, na sublinha, quem o deu ("Desvantagem: Caído"). Na linha que abrevia (o "Ataque" e o "+3" de uma magia), o leitor de tela ouve o nome inteiro ("Raio de Fogo — ataque").
+- **Os Favoritos,** no topo da aba Ações, são as linhas fixadas com a estrela em qualquer aba, na ordem em que foram fixadas. Cada uma é igual à de onde veio: a linha de ataque, a da jogada, a ação com o "Usar", a magia com o "Conjurar". O que não vale agora fica escondido, sem sair da lista, e volta quando valer. Sem favorito, uma frase diz como fixar. Fixar não entra no desfazer.
+- **O turno** tem quatro casas que se riscam ao usar (`SlotToggle`: Ação, Bônus, Movimento, Reação) e "Novo turno". A casa do movimento diz o que resta do deslocamento, e a da ação, a ação a mais ("+1").
+- **Na receita,** o modo vem por extenso, com quem o deu e como rolar, e a desvantagem num `Callout` de aviso. A circunstância da mesa e a Inspiração ficam nela, e o "Atacar", no ataque com arma e no golpe desarmado, marca a ação no turno.
+- **Uma folha por vez.** O detalhe aberto de dentro de uma folha é um passo dela (`useSheetSteps`):
+  - a receita de uma magia, na folha de conjurar e na da aba Regras ("Voltar à magia");
+  - o "De onde vem o +N" ("Voltar ao que rolar") e o dano do ataque ("Voltar ao ataque"), na receita.
+
+  O descanso (a escolha, depois o curto ou o longo) e o "Recebeu uma magia?" (a lista, depois o detalhe) também andam em passos. O "←" e o voltar do Android voltam um passo; o Esc e o "Fechar" fecham a folha.
+- **Regras é uma aba,** com a busca no topo. As Notas vão para o "⋯": a anotação livre e, com os dados do app, o rolador livre e as rolagens recentes, com o "Nova sessão".
 
 ## Linguagem
 
@@ -770,11 +823,12 @@ O voltar (o Esc e o do Android) vai aos personagens.
 
 As conquistas do jogo, registradas no CLAUDE.md em "Acessibilidade mínima", viram o piso de todo componente.
 
-- **Alvo de toque:** 44 px; 48 px no campo e na linha de atributo.
+- **Alvo de toque:** 44 px; 48 px no campo e na linha de atributo; 52 px na linha da jogada e na casa do turno.
 - **Contraste:** 4,5:1 no texto; 3:1 na borda de controle, na barra e no emblema. Um teste confere.
 - **Foco à vista:** anel de 2 px em dourado, a 2 px do elemento (`*:focus-visible`). Nunca `outline-none`, nem no título que recebe o foco.
 - **O foco não se perde:**
   - entra na folha e volta a quem a abriu;
+  - no passo de dentro da folha, o "←" o devolve a quem abriu o passo;
   - se quem abriu sumiu, vai ao vizinho mais próximo ou ao título da seção (`tabIndex={-1}`);
   - nunca vai a um campo de texto, porque isso abriria o teclado;
   - nunca fica atrás de uma barra fixa.
@@ -792,7 +846,7 @@ As conquistas do jogo, registradas no CLAUDE.md em "Acessibilidade mínima", vir
   - o texto que já existe ao abrir vai no `aria-describedby`, e não numa região viva.
 - **Teclado:**
   - setas no grupo de rádio, nas abas e na exaustão;
-  - o Esc fecha a camada de cima, como o voltar do Android.
+  - o Esc fecha a camada de cima: a folha inteira, com os passos dela. O voltar do Android também fecha, mas, numa folha com passos, volta um passo antes.
 - **Movimento reduzido** respeitado (ver Motion).
 - **Como conferir:**
   - o `axe-core` roda nos testes de componente e pega cerca de metade dos problemas;

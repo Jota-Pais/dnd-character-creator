@@ -7,7 +7,8 @@
     "systems/dnd5e/presentation",
     "systems/dnd5e/play",
     "systems/ordem/creator",
-    "systems/ordem/presentation"
+    "systems/ordem/presentation",
+    "systems/ordem/print"
   ],
   "legacy": [
     "core/ui/Loading.tsx"

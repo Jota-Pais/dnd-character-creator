@@ -80,4 +80,4 @@ export function getClassManeuverSaveDc(draft: CharacterDraft, scores: FinalScore
  * O aviso da manobra do talento que o Mestre de Batalha já ensina (ficha antiga ou subclasse
  * trocada) — a Revisão e o PDF mostram ao lado dela; a etapa do talento fica pendente.
  */
-export const REPEATED_FEAT_MANEUVER_NOTE = '⚠ já conhecida pelo Mestre de Batalha: troque por outra manobra no talento'
+export const REPEATED_FEAT_MANEUVER_NOTE = 'já conhecida pelo Mestre de Batalha: troque por outra manobra no talento'

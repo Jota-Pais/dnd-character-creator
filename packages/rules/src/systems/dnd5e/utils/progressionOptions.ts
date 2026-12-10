@@ -221,7 +221,7 @@ export function describeRequiredPick(required: RequiredPick): string {
 
 /** O aviso da opção escolhida sem o pré-requisito, na Revisão e no PDF. */
 export function formatUnmetPick(required: RequiredPick): string {
-  return `⚠ Sem o pré-requisito: ${describeRequiredPick(required)}. Não vale até ser cumprido.`
+  return `Sem o pré-requisito: ${describeRequiredPick(required)}. Não vale até ser cumprido.`
 }
 
 /**

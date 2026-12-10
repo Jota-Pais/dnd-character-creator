@@ -123,7 +123,7 @@ describe('a fronteira do motor', () => {
     expect(await lint(long(301), ui)).toContain('max-lines')
     expect(await lint(long(300), ui)).not.toContain('max-lines')
     // O arquivo de antes que ainda mora na pasta (ui-locks.json, legacy) fica fora da trava até migrar.
-    expect(await lint(long(301), at('core/ui/PrintScreen.tsx'))).not.toContain('max-lines')
+    expect(await lint(long(301), at('core/ui/Loading.tsx'))).not.toContain('max-lines')
   }, 60_000)
 
   it('o tsconfig do código não compila o que só o Vite (ou o navegador) tem', () => {

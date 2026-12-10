@@ -22,7 +22,7 @@ afterEach(() => {
   vi.mocked(printNative).mockClear()
 })
 
-const PRINT = '🖨 Imprimir / Salvar PDF'
+const PRINT = 'Imprimir / Salvar PDF'
 
 function openDndPrint() {
   useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))
@@ -35,7 +35,7 @@ describe('"Imprimir / Salvar PDF"', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     openDndPrint()
     render(<App />)
-    fireEvent.click(screen.getByText(PRINT))
+    fireEvent.click(screen.getByRole('button', { name: PRINT }))
     expect(print).toHaveBeenCalledTimes(1)
     expect(printNative).not.toHaveBeenCalled()
   })
@@ -46,7 +46,7 @@ describe('"Imprimir / Salvar PDF"', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     openDndPrint()
     render(<App />)
-    fireEvent.click(screen.getByText(PRINT))
+    fireEvent.click(screen.getByRole('button', { name: PRINT }))
     expect(printNative).toHaveBeenCalledWith('Krusk — D&D 5e')
     expect(print).not.toHaveBeenCalled()
   })
@@ -58,7 +58,7 @@ describe('"Imprimir / Salvar PDF"', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.getState().goToPrint()
     render(<App />)
-    fireEvent.click(screen.getByText(PRINT))
+    fireEvent.click(screen.getByRole('button', { name: PRINT }))
     expect(printNative).toHaveBeenCalledWith('Bianca — Ordem Paranormal')
     expect(print).not.toHaveBeenCalled()
   })

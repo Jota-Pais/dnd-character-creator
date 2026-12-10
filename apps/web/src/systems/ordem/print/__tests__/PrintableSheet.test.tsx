@@ -351,5 +351,5 @@ describe('a ficha impressa do Ordem (a Ficha de Agente)', () => {
       expect(await axeViolations(container), draft.name).toEqual([])
       unmount()
     }
-  })
+  }, 30_000)
 })

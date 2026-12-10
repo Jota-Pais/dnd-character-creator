@@ -340,7 +340,7 @@ O tema é um só, escuro. A base é uma escada de claridade em OKLCH, com matiz 
 - **Fora do `@theme`, nada de hex, `rgb()` ou cor do Tailwind.** Dois testes cobram isso:
   - o teste de cores do tema (`themeColors.test.ts`) confere que toda classe de cor existe;
   - o teste de contraste confere cada par desta tabela.
-- **A ficha impressa** tem tokens próprios de impressão, com tinta preta sobre papel branco, revistos na C7.
+- **A ficha impressa** tem cores próprias (C7): a tinta sobre o papel branco, que sai bem também numa impressora preto e branco. São o `paper` (#FFFFFF), a `print-ink` (#1C1D1F), a `print-muted` (#4A4C50), a `print-faint` (#66686C) e a `print-line` (#B7B9BC, o filete fino). As três tintas de texto passam de 4,5:1 sobre o papel, e o teste de contraste cobra. As letras da folha são as `sheet-*` (`sheet-name`, `sheet-stat`, `sheet-body`, `sheet-small`, `sheet-heading` e `sheet-label`), menores que as da tela, como numa ficha de papel; o nome delas não começa com `print-`, porque o teste de cor tomaria o tamanho por cor.
 
 ## Typography
 
@@ -604,7 +604,8 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | `AppShell` | `#scroller` | <ul><li>A tela: a barra do topo (`header`) e a de baixo (`footer`), presas, com o conteúdo no `main`.</li><li>Mede as barras (`useStickyBar`, em `shell/stickyBars.ts`) e dá à página o `scroll-padding` da altura delas, com 8 px de folga, e as variáveis `--shell-top` e `--shell-bottom`. Assim o foco nunca para atrás de uma barra.</li><li>Anota o controle tocado (`trackPressedControls`), para as camadas devolverem o foco a ele no Safari.</li></ul> |
 | `Page` | `.page` | <ul><li>A margem de 16 px, que soma a área segura dos lados e de baixo, e 18 px entre os blocos.</li><li>No computador, centrada: a coluna (`column`), com até 40rem, ou a larga (`wide`), com até 48rem no `md` e 64rem no `lg`, para o que se divide em colunas. A larga foi conferida na C6, no jogo, ao lado das abas na lateral: sem estouro na horizontal a 1280 px (fotos de 2026-12-09).</li><li>`besideTabs`: ao lado das abas na lateral, a margem da esquerda fica nos 16 px (a área segura é da coluna das abas, que encosta na borda), e a página encolhe na linha sem estourar.</li></ul> |
 | `ListDetail` | — | <ul><li>No computador, a lista com 18rem à esquerda e o detalhe à direita.</li><li>No celular, só uma das duas (`mobile`): a lista nos catálogos, onde a escolha vira foco; a etapa no criador, com a lista de etapas na folha do título.</li><li>No computador, a parte que o celular não mostra fica presa à vista, logo abaixo da barra do topo (`--shell-top`).</li></ul> |
-| `PrintLayout` | — | Usa os tokens de impressão (C7) |
+| `PrintLayout` | — | <ul><li>A folha A4 (794 px a 96 dpi) de papel branco, com a tinta e as fontes do app; na tela, a prévia sobre o fundo escuro, com sombra. Na impressão, só a folha sai, e a margem é a do `@page`.</li><li>As peças (`core/ui/print`): o `PrintHeader` (o nome na Cormorant, as linhas de baixo e o emblema do sistema na tinta da página), a `PrintSection` (o título em versalete com o filete; a curta não se parte entre folhas, a de texto corrido, `flow`, continua na seguinte, e o título nunca fica sozinho no pé da folha), o `PrintGrid`, o `PrintEntry` ("Fúria (nv 1). No seu turno…"), o `PrintNote`, o `PrintStat` (o nome em cima, o número grande, a letra miúda e, com `fill`, a linha "Atuais"), o `PrintField` e o `PrintBlank` (as linhas para o lápis), o `PrintTrack` (as bolinhas para marcar), o `PrintRow` (a marca desenhada, vazia, cheia ou dupla, com o nome que o sistema dá) e o `PrintTable`.</li><li>Os dois sistemas usam as mesmas peças; o que muda é o emblema. O D&D tem a ficha própria, com tudo o que se usa na mesa; o Ordem, o arranjo da Ficha de Agente oficial em duas páginas, com o cabeçalho dentro da primeira folha.</li></ul> |
+| `PrintScreen` | — | A tela de impressão: o topo com o "←" ("Voltar à ficha") e o "Imprimir / Salvar PDF", que só entra com a ficha na tela, a folha sobre o fundo escuro e a dica. No celular, a folha rola de lado. |
 
 ## Do's and Don'ts
 
@@ -876,7 +877,7 @@ O lint e os testes cobram estas regras.
    - cor fora dos tokens;
    - a classe `font-title`.
 
-   A ficha impressa fica de fora, com os tokens de impressão.
+   A ficha impressa segue as mesmas regras (desde a C7, `systems/<sistema>/print` está travada), com as cores `paper`/`print-*` e as letras `sheet-*`.
 3. **`max-lines` de 300** nos `.tsx`.
 4. **Travas por pasta.** Cada regra vale para a pasta assim que ela termina de migrar, e para o site todo na limpeza (C8).
    - A lista das pastas migradas é o `apps/web/ui-locks.json` (`folders`), com os arquivos de antes que ainda moram nelas (`legacy`). Arquivo de antes que migra ou sai deixa a lista junto, e o teste cobra.

@@ -49,7 +49,17 @@ Atualizado em 2026-12-09.
      alcançou;
    - no texto do Sono, "Essa magia põem" (o certo é "põe"); e a página da proficiência repetida é a
      127, não a 125;
-   - o criador antigo da `main` apaga a Especialização sem avisar.
+   - o criador antigo da `main` apaga a Especialização sem avisar;
+   - **o texto da Ressurreição** (p. 278-279) está cortado em "…reduzidas em 1, até" e emenda uma
+     frase em inglês que não é do livro, no `spells.json` e em `docs/magias/regras-magias.md`. Falta
+     o último parágrafo, e o erro aparece na aba Regras do jogo e na ficha impressa. A correção vem do
+     extrato do livro;
+   - nove magias têm um parágrafo marcado como título ("##"), que sai em versalete: Chicote de
+     Espinhos (p. 226), Curar Ferimentos (p. 236), Detectar Pensamentos (p. 239), Espirro Ácido
+     (p. 245), Golpe Constritor (p. 249), Luz do Dia (p. 255), Mover Terra (p. 260), Similaridade
+     (p. 282) e Tsunami (p. 288);
+   - no bloco da classe da ficha, o nível sai com o sinal de grau ("Bárbaro 2°"), e no cabeçalho com
+     o ordinal ("2º").
 
 ## 3. Regras do Ordem (entram pela `main`)
 
@@ -59,6 +69,9 @@ Atualizado em 2026-12-09.
    F29, ele ganha um degrau a mais de PV, PE e SAN.
 2. **M1 a M33**, na mesma rodada ("Problemas encontrados"): são correções para a `main` e só esperam
    o seu ok.
+3. **A Âncora Temporal** (p. 124): no `rituals.json`, a descrição termina com "DESCRIÇÃO DOS
+   RITUAIS", o título de seção do livro colado no texto. Aparece na ficha impressa. É correção, sem
+   regra a decidir.
 
 ## 4. Para ver quando puder
 

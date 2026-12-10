@@ -16,7 +16,8 @@ export function PrintSection({ title, aside, flow = false, className, children }
 }) {
   return (
     <section data-flow={flow ? '' : undefined} className={cx(!flow && 'break-inside-avoid', className)}>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 border-b border-print-ink pb-0.5">
+      {/* O título nunca fica sozinho no pé da folha: ele vai junto com o começo do conteúdo. */}
+      <div className="mb-1.5 flex break-after-avoid items-baseline justify-between gap-3 border-b border-print-ink pb-0.5">
         <h2 className="font-sans text-sheet-heading uppercase text-print-ink">{title}</h2>
         {aside && <span className="text-sheet-small text-print-muted">{aside}</span>}
       </div>
@@ -43,12 +44,19 @@ export function PrintGrid({ cols, className, children }: { cols: keyof typeof CO
  * Um verbete de texto corrido: o nome em negrito, a meta ao lado e o texto na mesma linha ("Fúria
  * (nv 1). No seu turno…").
  */
-export function PrintEntry({ term, meta, children }: { term: ReactNode; meta?: ReactNode; children?: ReactNode }) {
+export function PrintEntry({ term, meta, className, children }: {
+  term: ReactNode
+  meta?: ReactNode
+  className?: string
+  children?: ReactNode
+}) {
+  // O 0 também é texto: `{children && …}` o mostraria sem o espaço antes.
+  const hasText = children !== undefined && children !== null && children !== false && children !== ''
   return (
-    <p className="text-sheet-body text-print-ink">
+    <p className={cx('text-sheet-body text-print-ink', className)}>
       <strong className="font-semibold">{term}</strong>
       {meta && <span className="text-print-muted"> {meta}</span>}
-      {children && <> {children}</>}
+      {hasText && <> {children}</>}
     </p>
   )
 }

@@ -66,9 +66,14 @@ describe('as peças da ficha impressa', () => {
     render(<Sample />)
     expect(screen.getByText('Força').closest('div')).toHaveTextContent('Força17+3')
     expect(screen.getByText(/^Atuais:/)).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'proficiente' })).toHaveTextContent('●')
-    expect(screen.getByRole('img', { name: 'sem proficiência' })).toHaveTextContent('○')
+    expect(screen.getByRole('img', { name: 'proficiente' })).toHaveAttribute('data-mark', 'filled')
+    expect(screen.getByRole('img', { name: 'sem proficiência' })).toHaveAttribute('data-mark', 'empty')
     expect(screen.getByRole('img', { name: 'Fúria: 2' }).children).toHaveLength(2)
+  })
+
+  it('o verbete mostra o 0 com o espaço antes, como qualquer texto', () => {
+    render(<PrintEntry term="Pontos de prestígio:">{0}</PrintEntry>)
+    expect(screen.getByText(/^Pontos de prestígio:/).closest('p')).toHaveTextContent('Pontos de prestígio: 0', { normalizeWhitespace: false })
   })
 
   it('a tabela tem o cabeçalho de colunas e uma linha por item', () => {

@@ -34,6 +34,9 @@ function printed(node: Node): string {
 function read(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
   if (!(node instanceof Element) || node.getAttribute('aria-hidden') === 'true') return ''
+  // A marca da linha (○ ● ◉) agora é desenhada: o texto dela é o da ficha de antes.
+  const mark = node.getAttribute('data-mark')
+  if (node.getAttribute('role') === 'img' && mark) return ` ${{ empty: '○', filled: '●', double: '◉' }[mark] ?? ''} `
   if (node.getAttribute('role') === 'img' && !node.textContent) {
     const count = Number(/: (\d+)$/.exec(node.getAttribute('aria-label') ?? '')?.[1] ?? 0)
     return ` ${Array.from({ length: count }, () => '○').join(' ')} `

@@ -4,7 +4,17 @@ import { cx } from '../cx'
 /** A marca da linha: vazia, cheia ou dupla (no D&D, sem proficiência, proficiente e com o bônus dobrado). */
 export type PrintMark = 'empty' | 'filled' | 'double'
 
-const MARKS: Record<PrintMark, string> = { empty: '○', filled: '●', double: '◉' }
+/**
+ * As marcas desenhadas, como as bolinhas do `PrintTrack`: os símbolos ○ ● ◉ não estão nas faixas da
+ * Inter que o app carrega, e a fonte de reserva os desenhava em tamanhos diferentes.
+ */
+function MarkShape({ mark }: { mark: PrintMark }) {
+  return (
+    <span className="relative inline-block size-2 rounded-full border border-print-ink data-[mark=filled]:bg-print-ink" data-mark={mark}>
+      {mark === 'double' && <span className="absolute inset-[1.5px] rounded-full bg-print-ink" />}
+    </span>
+  )
+}
 
 /**
  * Uma linha de lista: a marca, o nome e o número à direita ("● Atletismo (FOR) +5"). O que a marca
@@ -22,8 +32,8 @@ export function PrintRow({ mark, markLabel, label, value, note }: {
     <div className="flex items-baseline justify-between gap-2 py-px text-sheet-body">
       <span className="min-w-0">
         {mark && (
-          <span role="img" aria-label={markLabel ?? mark} className="mr-1 inline-block w-3 text-center">
-            {MARKS[mark]}
+          <span role="img" aria-label={markLabel ?? mark} data-mark={mark} className="mr-1 inline-flex w-3 items-center justify-center">
+            <MarkShape mark={mark} />
           </span>
         )}
         {label}
@@ -58,7 +68,7 @@ export function PrintTable({ columns, rows, className }: {
             <th
               key={i}
               scope="col"
-              className={cx('border-b border-print-line pb-0.5 text-sheet-label font-semibold uppercase text-print-muted', ALIGN[column.align ?? 'left'])}
+              className={cx('border-b border-print-line pr-2 pb-0.5 text-sheet-label font-semibold uppercase text-print-muted last:pr-0', ALIGN[column.align ?? 'left'])}
             >
               {column.label}
             </th>

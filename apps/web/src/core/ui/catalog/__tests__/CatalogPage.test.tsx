@@ -52,7 +52,9 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     expect(helpOff).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('nas Camadas, a folha anda um passo, o "⋯" pede o diálogo e o aviso traz o "Desfazer"', async () => {
+  // As três partes das Camadas em testes separados: cada um monta o catálogo inteiro, e juntas passavam
+  // dos 5 s na suíte cheia.
+  it('nas Camadas, a folha anda um passo e volta à lista', async () => {
     render(<CatalogPage />)
     const layers = screen.getByRole('region', { name: 'Camadas' })
     await userEvent.click(within(layers).getByRole('button', { name: 'Recebeu uma magia?' }))
@@ -63,14 +65,22 @@ describe('o catálogo do Grimório (/?catalogo)', () => {
     const list = screen.getByRole('dialog', { name: 'Recebeu uma magia?' })
     await userEvent.click(within(list).getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
 
+  it('nas Camadas, o "⋯" pede o diálogo, e o "Manter" devolve o foco ao "⋯"', async () => {
+    render(<CatalogPage />)
+    const layers = screen.getByRole('region', { name: 'Camadas' })
     await userEvent.click(within(layers).getByRole('button', { name: 'Mais ações: Borin' }))
     expect(screen.getAllByRole('menuitem').at(-1)).toHaveTextContent('Excluir')
     await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
     expect(screen.getByRole('alertdialog', { name: 'Excluir Borin?' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Manter' }))
     expect(within(layers).getByRole('button', { name: 'Mais ações: Borin' })).toHaveFocus()
+  })
 
+  it('nas Camadas, o aviso traz o "Desfazer"', async () => {
+    render(<CatalogPage />)
+    const layers = screen.getByRole('region', { name: 'Camadas' })
     await userEvent.click(within(layers).getByRole('button', { name: 'Gastar Fúria' }))
     const notice = screen.getByText('Fúria: 1 de 3.').closest<HTMLElement>('[role="status"]')!
     await userEvent.click(within(notice).getByRole('button', { name: 'Desfazer' }))

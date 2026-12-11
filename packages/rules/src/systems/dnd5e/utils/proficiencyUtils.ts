@@ -1,4 +1,4 @@
-import type { CharacterDraft, ClassEntry, WizardStep } from '../types/character'
+import type { CharacterDraft, ClassEntry } from '../types/character'
 import type { ClassChoiceSelections, ArmorProficiency } from '../types/class'
 import type { AbilityScore } from '../types/race'
 import type { Armor, ArmorCategory, EquipmentOption, Tool, Weapon } from '../types/equipment'
@@ -459,16 +459,6 @@ function comesVerb(name: string): string {
 export function formatRepeatedProficiencyTask(draft: CharacterDraft, r: RepeatedProficiency): string {
   const name = repeatedName(r)
   return `Trocar ${name}, que já ${comesVerb(name)} ${r.source}, por ${repeatedInstead(r)} ${describeOwner(draft, r.owner)}`
-}
-
-/** A etapa do wizard onde mora a escolha de um dono — o talento do Humano Variante fica na Raça. */
-export function getOwnerStep(draft: CharacterDraft, owner: ProficiencyOwner): WizardStep {
-  switch (owner.kind) {
-    case 'race': return 'race'
-    case 'class': return 'class'
-    case 'feat': return owner.featId === draft.raceChoices.feat ? 'race' : 'improvements'
-    case 'background': return 'background'
-  }
 }
 
 /**

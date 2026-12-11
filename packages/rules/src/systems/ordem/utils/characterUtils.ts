@@ -1,4 +1,4 @@
-import type { OrdemCharacterDraft } from '../types/character'
+import type { OrdemCharacterDraft, VersatilityChoice } from '../types/character'
 import type { OrdemClass } from '../types/class'
 import type { Trilha, TrilhaFeature } from '../types/trilha'
 import type { OrdemRitual, OrdemElement, OrdemRitualCircle } from '../types/ritual'
@@ -448,16 +448,36 @@ export const POWER_PARAM_SPECS: Record<string, { kind: 'skills' | 'element'; cou
   'element-master': { kind: 'element', count: 1 },
 }
 
-/** Instâncias de poderes escolhidos que exigem parâmetro (slots regulares + Versatilidade). */
-export function getPowerParamSlots(draft: OrdemCharacterDraft): { key: string; powerId: string }[] {
-  const slots: { key: string; powerId: string }[] = []
-  draft.powerChoices.forEach((id, i) => {
-    if (id && POWER_PARAM_SPECS[id]) slots.push({ key: `slot-${i}`, powerId: id })
+/** Um poder de classe escolhido: onde mora (`slot-N` ou `versatility`) e o NEX em que veio. */
+export type ClassPowerChoice = { key: string; powerId: string; acquisitionNex: number }
+
+/**
+ * Os poderes de classe que a ficha tem no NEX dela: os dos espaços alcançados e o da Versatilidade
+ * a partir do NEX 50%. O de um espaço acima do NEX (a ficha que baixou o NEX, a importada) fica
+ * guardado, dormente: não entra nas contas, nos efeitos nem nas pendências, e volta a valer quando
+ * o NEX o alcança (M4 da sexta auditoria).
+ */
+export function getActiveClassPowerChoices(draft: OrdemCharacterDraft): ClassPowerChoice[] {
+  const reached = getRequiredPowerSlots(draft.nex)
+  const choices: ClassPowerChoice[] = []
+  draft.powerChoices.slice(0, reached).forEach((id, i) => {
+    if (id) choices.push({ key: `slot-${i}`, powerId: id, acquisitionNex: POWER_SLOT_NEX[i] })
   })
-  if (draft.versatilityChoice?.kind === 'power' && POWER_PARAM_SPECS[draft.versatilityChoice.powerId]) {
-    slots.push({ key: 'versatility', powerId: draft.versatilityChoice.powerId })
-  }
-  return slots
+  const versatility = getActiveVersatility(draft)
+  if (versatility?.kind === 'power') choices.push({ key: 'versatility', powerId: versatility.powerId, acquisitionNex: VERSATILITY_NEX })
+  return choices
+}
+
+/** A Versatilidade que vale: a partir do NEX 50% (p. 26). Antes, a escolha guardada dorme. */
+export function getActiveVersatility(draft: OrdemCharacterDraft): VersatilityChoice | null {
+  return hasVersatility(draft.nex) ? draft.versatilityChoice : null
+}
+
+/** Os poderes com parâmetro que a ficha tem no NEX dela (espaços alcançados + Versatilidade a partir do 50%). */
+export function getPowerParamSlots(draft: OrdemCharacterDraft): { key: string; powerId: string }[] {
+  return getActiveClassPowerChoices(draft)
+    .filter(choice => POWER_PARAM_SPECS[choice.powerId])
+    .map(({ key, powerId }) => ({ key, powerId }))
 }
 
 /** Perícias escolhidas em todas as instâncias de Treinamento em Perícia. */
@@ -493,10 +513,9 @@ export function arePowerParamsComplete(draft: OrdemCharacterDraft): boolean {
 
 // ── Personalização da ficha (F24) ──────────────────────────────────────────────
 
-/** O agente tem um poder de classe da PRÓPRIA classe (via slots regulares ou Versatilidade)? */
+/** O agente tem, no NEX dele, um poder de classe da PRÓPRIA classe (via slots alcançados ou Versatilidade)? */
 export function hasOwnClassPower(draft: OrdemCharacterDraft, powerId: string): boolean {
-  if (draft.powerChoices.includes(powerId)) return true
-  return draft.versatilityChoice?.kind === 'power' && draft.versatilityChoice.powerId === powerId
+  return getActiveClassPowerChoices(draft).some(choice => choice.powerId === powerId)
 }
 
 /**
@@ -520,9 +539,8 @@ export function hasFavoredRitualPower(draft: OrdemCharacterDraft): boolean {
  */
 export function hasTrilhaFeature(draft: OrdemCharacterDraft, trilhaId: string, nex: number): boolean {
   if (draft.trilha === trilhaId && draft.nex >= nex) return true
-  return nex === TRILHA_FEATURE_NEX[0]
-    && draft.versatilityChoice?.kind === 'trilha'
-    && draft.versatilityChoice.trilhaId === trilhaId
+  const versatility = getActiveVersatility(draft)
+  return nex === TRILHA_FEATURE_NEX[0] && versatility?.kind === 'trilha' && versatility.trilhaId === trilhaId
 }
 
 /**
@@ -531,8 +549,7 @@ export function hasTrilhaFeature(draft: OrdemCharacterDraft, trilhaId: string, n
  * se já o conhece, e os ataques com a arma amaldiçoada podem usar Ocultismo.
  */
 export function hasLaminaMaldita(draft: OrdemCharacterDraft): boolean {
-  if (draft.trilha === 'paranormal-blade' && draft.nex >= 10) return true
-  return draft.versatilityChoice?.kind === 'trilha' && draft.versatilityChoice.trilhaId === 'paranormal-blade'
+  return hasTrilhaFeature(draft, 'paranormal-blade', TRILHA_FEATURE_NEX[0])
 }
 
 /**
@@ -549,8 +566,7 @@ export function getFavoriteWeaponReduction(draft: OrdemCharacterDraft): number {
     if (draft.nex >= 10) return 1
     return 0
   }
-  if (draft.versatilityChoice?.kind === 'trilha' && draft.versatilityChoice.trilhaId === 'annihilator') return 1
-  return 0
+  return hasTrilhaFeature(draft, 'annihilator', TRILHA_FEATURE_NEX[0]) ? 1 : 0
 }
 
 /**
@@ -635,8 +651,9 @@ export function getReachedTrilhaFeaturesWithSource(draft: OrdemCharacterDraft): 
       result.push({ feature, source: `Trilha ${trilha.name}`, trilhaId: trilha.id, acquisitionNex: feature.nex })
     }
   }
-  if (draft.versatilityChoice?.kind === 'trilha') {
-    const versTrilha = getTrilha(draft.versatilityChoice.trilhaId)
+  const versatility = getActiveVersatility(draft)
+  if (versatility?.kind === 'trilha') {
+    const versTrilha = getTrilha(versatility.trilhaId)
     if (versTrilha) {
       for (const feature of versTrilha.features.filter(f => f.nex <= TRILHA_FEATURE_NEX[0])) {
         // A Versatilidade concede a feature no NEX 50%, não no NEX 10% dela — o que importa para

@@ -337,11 +337,11 @@ describe('vagas da Patente com transbordo (F21) — item menor ocupa vaga maior'
 
 describe('poderes com efeito mecânico no equipamento (F25)', () => {
   it('Tanque de Guerra: +2 na Defesa da proteção pesada (só com ela equipada)', () => {
-    const comPesada = makeDraft({ powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
+    const comPesada = makeDraft({ nex: 15, powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
     const semPoder = makeDraft({ equipmentChoices: ['protecao-pesada'] })
     expect(getModifiedDefenseBonus(comPesada)).toBe(getModifiedDefenseBonus(semPoder) + 2)
     // Com proteção leve, o poder não faz nada.
-    const comLeve = makeDraft({ powerChoices: ['war-tank'], equipmentChoices: ['protecao-leve'] })
+    const comLeve = makeDraft({ nex: 15, powerChoices: ['war-tank'], equipmentChoices: ['protecao-leve'] })
     expect(getModifiedDefenseBonus(comLeve)).toBe(getModifiedDefenseBonus(makeDraft({ equipmentChoices: ['protecao-leve'] })))
   })
 
@@ -365,9 +365,10 @@ describe('poderes com efeito mecânico no equipamento (F25)', () => {
   })
 
   it('Tanque de Guerra soma +2 na RD da proteção pesada, com ou sem Blindada', () => {
-    const semBlindada = makeDraft({ powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
+    const semBlindada = makeDraft({ nex: 15, powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
     expect(getEquipmentDamageResistances(semBlindada)[0].value).toBe(4) // 2 + 2
     const comBlindada = makeDraft({
+      nex: 15,
       powerChoices: ['war-tank'],
       equipmentChoices: ['protecao-pesada'],
       equipmentModifications: { 'protecao-pesada': ['blindada'] },
@@ -386,14 +387,17 @@ describe('poderes com efeito mecânico no equipamento (F25)', () => {
     const metralhadora = getEquipmentById('metralhadora')!
     const combatente = makeDraft({ class: 'combatant' })
     expect(hasWeaponProficiency(combatente, metralhadora)).toBe(false)
-    const comPoder = makeDraft({ class: 'combatant', powerChoices: ['heavy-weapons'] })
+    const comPoder = makeDraft({ class: 'combatant', nex: 15, powerChoices: ['heavy-weapons'] })
     expect(hasWeaponProficiency(comPoder, metralhadora)).toBe(true)
+    // M4: o poder de um espaço acima do NEX fica guardado, sem efeito.
+    expect(hasWeaponProficiency({ ...comPoder, nex: 10 }, metralhadora)).toBe(false)
   })
 })
 
 describe('Mochila de Utilidades (F27) — item escolhido conta −1 categoria e −1 espaço', () => {
   it('aplica só com o poder, na unidade escolhida, e nunca em armas', () => {
     const base = {
+      nex: 15,
       powerChoices: ['utility-backpack'],
       equipmentChoices: ['protecao-leve', 'revolver'],
       utilityBackpackItem: 'protecao-leve',

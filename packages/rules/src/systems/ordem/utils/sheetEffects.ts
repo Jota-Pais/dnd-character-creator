@@ -5,7 +5,7 @@ import { getOrigin } from './originUtils'
 import { getPower } from './powerUtils'
 import { getPatente } from './patenteUtils'
 import {
-  getReachedTrilhaFeaturesWithSource, hasClassPower, getOriginEffects,
+  getActiveClassPowerChoices, getReachedTrilhaFeaturesWithSource, hasClassPower, getOriginEffects,
   getTrainedSkills, getSkillGrade, getConditionalDamageResistances, GRADE_BONUS,
 } from './characterUtils'
 import { getExpansionGrantedClassPowers, getParanormalInstances } from './paranormalPowerUtils'
@@ -46,11 +46,10 @@ export type SheetSkillBonus = {
   nonCumulative?: boolean
 }
 
-/** Poderes de classe que o agente possui, por qualquer via, com os dados do catálogo. */
+/** Poderes de classe que o agente possui no NEX dele, por qualquer via, com os dados do catálogo. */
 function getOwnedClassPowers(draft: OrdemCharacterDraft): ClassPower[] {
   const ids = new Set<string>()
-  for (const id of draft.powerChoices) if (id) ids.add(id)
-  if (draft.versatilityChoice?.kind === 'power') ids.add(draft.versatilityChoice.powerId)
+  for (const { powerId } of getActiveClassPowerChoices(draft)) ids.add(powerId)
   for (const granted of getExpansionGrantedClassPowers(draft)) ids.add(granted.powerId)
   return [...ids].map(getPower).filter((p): p is ClassPower => Boolean(p))
 }

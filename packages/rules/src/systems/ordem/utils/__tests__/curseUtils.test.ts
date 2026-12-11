@@ -309,20 +309,20 @@ describe('getRitualDt', () => {
 
   it('Especialista em Elemento soma +2 só no elemento escolhido', () => {
     const sangue = makeDraft({
-      nex: 5,
+      nex: 15,
       powerChoices: ['element-specialist'],
       powerParams: { 'slot-0': ['blood'] },
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 2, vigor: 1 },
     })
-    expect(getRitualDt(sangue, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(5) + 2 + 2, notes: ['Especialista em Elemento +2'] })
+    expect(getRitualDt(sangue, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(15) + 2 + 2, notes: ['Especialista em Elemento +2'] })
 
     const medo = makeDraft({
-      nex: 5,
+      nex: 15,
       powerChoices: ['element-specialist'],
       powerParams: { 'slot-0': ['fear'] },
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 2, vigor: 1 },
     })
-    expect(getRitualDt(medo, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(5) + 2, notes: [] })
+    expect(getRitualDt(medo, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(15) + 2, notes: [] })
   })
 })
 

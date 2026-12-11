@@ -258,7 +258,7 @@ describe('personalização da ficha (F24) — Ritual Predileto e Lâmina Maldita
   })
 
   it('Ritual Predileto reduz −1 PE só no ritual escolhido, e só com o poder', () => {
-    const comPoder = makeDraft({ powerChoices: ['favored-ritual'], favoriteRitual: 'qualquer' })
+    const comPoder = makeDraft({ nex: 15, powerChoices: ['favored-ritual'], favoriteRitual: 'qualquer' })
     expect(getRitualCost(comPoder, ritual3).cost).toBe(5)
     expect(getRitualCost(comPoder, outroRitual).cost).toBe(1) // não é o predileto
     // Escolha marcada sem o poder não reduz nada.
@@ -267,7 +267,7 @@ describe('personalização da ficha (F24) — Ritual Predileto e Lâmina Maldita
   })
 
   it('poder concedido pela Versatilidade também conta', () => {
-    const draft = makeDraft({ versatilityChoice: { kind: 'power', powerId: 'favored-ritual' }, favoriteRitual: 'qualquer' })
+    const draft = makeDraft({ nex: 50, versatilityChoice: { kind: 'power', powerId: 'favored-ritual' }, favoriteRitual: 'qualquer' })
     expect(hasFavoredRitualPower(draft)).toBe(true)
     expect(getRitualCost(draft, ritual3).cost).toBe(5)
   })
@@ -277,7 +277,7 @@ describe('personalização da ficha (F24) — Ritual Predileto e Lâmina Maldita
     expect(hasLaminaMaldita(lamina)).toBe(true)
     expect(getRitualCost(lamina, amaldicoarArma).cost).toBe(0) // 1 − 1
     const dupla = makeDraft({
-      trilha: 'paranormal-blade', nex: 10,
+      trilha: 'paranormal-blade', nex: 15,
       powerChoices: ['favored-ritual'], favoriteRitual: 'amaldicoar-arma',
     })
     expect(getRitualCost(dupla, amaldicoarArma)).toEqual({ cost: 0, notes: ['predileto −1', 'Lâmina Maldita −1'] })
@@ -335,18 +335,23 @@ describe('poderes com escolha embutida (F27)', () => {
   })
 
   it('validação: poder com parâmetro pendente bloqueia; preenchido libera', () => {
-    const pendente = makeDraft({ powerChoices: ['skill-training'] })
+    const pendente = makeDraft({ nex: 15, powerChoices: ['skill-training'] })
     expect(arePowerParamsComplete(pendente)).toBe(false)
     expect(arePowerParamsComplete(makeDraft({
+      nex: 15,
       powerChoices: ['skill-training'],
       powerParams: { 'slot-0': ['stealth', 'perception'] },
     }))).toBe(true)
     // Poder sem parâmetro não exige nada.
-    expect(arePowerParamsComplete(makeDraft({ powerChoices: ['potent-ritual'] }))).toBe(true)
+    expect(arePowerParamsComplete(makeDraft({ nex: 15, powerChoices: ['potent-ritual'] }))).toBe(true)
+    // M4 da sexta auditoria: o poder de um espaço acima do NEX fica guardado e não é cobrado.
+    expect(arePowerParamsComplete({ ...pendente, nex: 10 })).toBe(true)
+    expect(arePowerParamsComplete(makeDraft({ nex: 45, versatilityChoice: { kind: 'power', powerId: 'skill-training' } }))).toBe(true)
   })
 
   it('Mestre em Elemento: −1 PE nos rituais do elemento escolhido', () => {
     const draft = makeDraft({
+      nex: 15,
       powerChoices: ['element-master'],
       powerParams: { 'slot-0': ['energy'] },
     })
@@ -357,7 +362,7 @@ describe('poderes com escolha embutida (F27)', () => {
   })
 
   it('Tatuagem Ritualística: −1 PE só em ritual de alcance pessoal que mira "você"', () => {
-    const comTatuagem = makeDraft({ powerChoices: ['ritualistic-tattoo'] })
+    const comTatuagem = makeDraft({ nex: 15, powerChoices: ['ritualistic-tattoo'] })
     const armaduraDeSangue = { id: 'armadura-de-sangue', circle: 1, elements: ['blood'], range: 'pessoal', target: 'você' } as OrdemRitual
     // Pessoal mas área centrada em você (não "você" como alvo) — não conta, mesmo com alcance pessoal.
     const deteccaoDeAmeacas = { id: 'deteccao-de-ameacas', circle: 2, elements: ['knowledge'], range: 'pessoal', target: 'esfera de 18m de raio' } as OrdemRitual
@@ -366,6 +371,36 @@ describe('poderes com escolha embutida (F27)', () => {
     // Sem o poder, nenhuma redução.
     const semPoder = makeDraft({})
     expect(getRitualCost(semPoder, armaduraDeSangue).cost).toBe(1)
+  })
+})
+
+// M4 da sexta auditoria: o poder escolhido acima do NEX da ficha fica guardado, sem entrar nas contas.
+describe('o poder de classe guardado acima do NEX', () => {
+  it('não treina perícia, não sobe grau e não dá efeito', () => {
+    const draft = makeDraft({
+      class: 'occultist', // Ocultismo e Vontade fixas
+      nex: 30,
+      powerChoices: ['skill-training', 'skill-training', 'favored-ritual'],
+      powerParams: { 'slot-0': ['stealth', 'crime'], 'slot-1': ['piloting', 'arts'] },
+      favoriteRitual: 'qualquer',
+    })
+    expect(getTrainedSkills(draft)).toEqual(expect.arrayContaining(['stealth', 'crime', 'piloting', 'arts']))
+    const lowered = { ...draft, nex: 15 }
+    expect(getTrainedSkills(lowered)).not.toContain('piloting')
+    expect(getSkillGrade(lowered, 'arts')).toBe('destreinado')
+    // O Ritual Predileto do NEX 45% ainda não chegou.
+    expect(hasFavoredRitualPower(draft)).toBe(false)
+    expect(hasFavoredRitualPower({ ...draft, nex: 45 })).toBe(true)
+  })
+
+  it('a Versatilidade guardada antes do NEX 50% também dorme, poder ou trilha', () => {
+    const power = makeDraft({ nex: 45, versatilityChoice: { kind: 'power', powerId: 'favored-ritual' } })
+    expect(hasFavoredRitualPower(power)).toBe(false)
+    expect(hasFavoredRitualPower({ ...power, nex: 50 })).toBe(true)
+    const trilha = makeDraft({ class: 'occultist', trilha: 'scholar', nex: 45, versatilityChoice: { kind: 'trilha', trilhaId: 'paranormal-blade' } })
+    expect(hasLaminaMaldita(trilha)).toBe(false)
+    expect(getGrantedRituals(trilha).map(g => g.ritual.id)).not.toContain('amaldicoar-arma')
+    expect(hasLaminaMaldita({ ...trilha, nex: 50 })).toBe(true)
   })
 })
 
@@ -434,7 +469,7 @@ describe('Bônus de perícia de todas as fontes', () => {
   })
 
   it('bônus condicionais NÃO somam no total da perícia', () => {
-    const draft = makeDraft({ class: 'specialist', powerChoices: ['hacker'] })
+    const draft = makeDraft({ class: 'specialist', nex: 15, powerChoices: ['hacker'] })
     expect(getSkillBonusTotal(draft, 'technology')).toBe(0)
     expect(getConditionalSkillBonuses(draft)).toEqual([
       { source: 'Hacker', condition: 'para invadir sistemas', value: 5, skillIds: ['technology'] },
@@ -442,7 +477,7 @@ describe('Bônus de perícia de todas as fontes', () => {
   })
 
   it('Envolto em Mistério agrupa as 2 perícias numa linha só', () => {
-    const draft = makeDraft({ class: 'occultist', powerChoices: ['shrouded-in-mystery'] })
+    const draft = makeDraft({ class: 'occultist', nex: 15, powerChoices: ['shrouded-in-mystery'] })
     expect(getConditionalSkillBonuses(draft)).toEqual([
       {
         source: 'Envolto em Mistério',
@@ -597,7 +632,7 @@ describe('Notas com valores resolvidos', () => {
 
   it('Criar Selo resolve o máximo de selos pela Presença', () => {
     const draft = makeDraft({
-      class: 'occultist', powerChoices: ['create-seal'],
+      class: 'occultist', nex: 15, powerChoices: ['create-seal'],
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 4, vigor: 1 },
     })
     expect(getResolvedAbilityNotes(draft).find(n => n.source === 'Criar Selo')?.note)
@@ -704,7 +739,7 @@ describe('getSheetExplosives (DT = 10 + limite de PE + atributo, p. 80)', () => 
 
 describe('Defesa condicional e dados de dano por NEX', () => {
   it('Reflexos Defensivos: +5 em Defesa e em testes de resistência, com a condição', () => {
-    const draft = makeDraft({ class: 'combatant', powerChoices: ['defensive-reflexes'] })
+    const draft = makeDraft({ class: 'combatant', nex: 15, powerChoices: ['defensive-reflexes'] })
     expect(getConditionalDefenseBonuses(draft)).toEqual([
       { value: 5, condition: 'contra inimigos em alcance curto', appliesToResistanceTests: true, source: 'Reflexos Defensivos' },
     ])

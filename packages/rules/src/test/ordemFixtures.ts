@@ -291,6 +291,11 @@ export function incompleteDrafts(): Mutation[] {
     ['Perito com Luta', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'fighting'] })],
     ['Perito com perícia não treinada', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'piloting'] })],
     ['Perito com três', mutate(specialist5, d => { d.expertSkillChoices = getExpertSkillOptions(d).slice(0, 3) })],
+    // A inválida a mais, com as duas válidas marcadas (p. 28, M11 da sexta auditoria).
+    ['Perito com as duas e Luta', mutate(specialist5, d => { d.expertSkillChoices = [...d.expertSkillChoices, 'fighting'] })],
+    ['Perito com as duas e uma não treinada', mutate(specialist5, d => { d.expertSkillChoices = [...d.expertSkillChoices, 'piloting'] })],
+    ['Perito com a mesma duas vezes', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], d.expertSkillChoices[0]] })],
+    ['Perito com perícia desconhecida', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'alquimia'] })],
     // Trilha e poderes
     ['sem trilha', mutate(combatant35, d => { d.trilha = null })],
     ['trilha de outra classe', mutate(combatant35, d => { d.trilha = 'infiltrator' })],

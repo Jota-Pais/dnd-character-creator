@@ -6,7 +6,7 @@ import { GM_SKILL_COUNT, describeFreeSkillCount, describeSkillGradeCount } from 
 import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
   getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions, getExpertDie, getExpertSkillOptions, getInvalidClassSkillPicks,
-  getInvalidOriginSkillPicks, getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGradeCount,
+  getInvalidExpertPicks, getInvalidOriginSkillPicks, getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGradeCount,
   getSkillGradeSteps, hasExpertAbility, isOpenChoiceGroup, type InvalidClassSkillPick, type SkillGradeStep,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
@@ -196,9 +196,14 @@ export function expertGroups(draft: OrdemCharacterDraft, cls: OrdemClass): Group
   const chosen = draft.expertSkillChoices
   if (required === 0 && chosen.length === 0) return []
   const forbidden = joinPt(EXPERT_FORBIDDEN_SKILLS.map(getSkillName))
-  const reasons = Object.fromEntries(chosen.filter(id => !eligible.includes(id)).map(id => [id, EXPERT_FORBIDDEN_SKILLS.includes(id)
-    ? `${forbidden} não valem no Perito: troque por outra.`
-    : `${getSkillName(id)} não é uma perícia treinada: troque por outra.`]))
+  // A marcada que não vale, pelo motor: fica marcada, com o motivo, mesmo com as duas válidas (M11).
+  const invalid = getInvalidExpertPicks(draft)
+  const reasons = Object.fromEntries(invalid.map(pick => [pick.skillId, {
+    unknown: unknownReason(pick.skillId),
+    forbidden: `${forbidden} não valem no Perito: troque por outra.`,
+    untrained: `${getSkillName(pick.skillId)} não é uma perícia treinada: troque por outra.`,
+    repeated: `${getSkillName(pick.skillId)} está marcada duas vezes: troque por outra.`,
+  }[pick.issue]]))
   const { pe, die } = getExpertDie(draft.nex)
   return [{
     key: 'expert',
@@ -210,7 +215,7 @@ export function expertGroups(draft: OrdemCharacterDraft, cls: OrdemClass): Group
     available: eligible,
     reasons,
     hidden: null,
-    pending: chosen.filter(id => eligible.includes(id)).length !== required,
+    pending: chosen.length !== required || invalid.length > 0,
     sortNex: 0,
     patch: next => ({ to: 'expert', skills: next }),
   }]

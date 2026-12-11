@@ -1,7 +1,7 @@
 import type { OrdemCharacterDraft, ParanormalSourceKey, WizardStep } from '../types/character'
 import { WIZARD_STEPS } from '../types/character'
 import type { OrdemClass } from '../types/class'
-import type { InvalidClassSkillPick, SkillGradeStep } from './characterUtils'
+import type { InvalidClassSkillPick, InvalidExpertPick, SkillGradeStep } from './characterUtils'
 import type { OrdemRitualCircle } from '../types/ritual'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
@@ -13,8 +13,9 @@ import {
   ATTRIBUTE_INCREASE_NEX, POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasTrilha, hasVersatility,
 } from './progressionUtils'
 import {
-  EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
-  getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
+  EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes,
+  getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidExpertPicks,
+  getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, hasExpertAbility, isTrilhaChoiceValid,
   SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
 } from './characterUtils'
@@ -291,23 +292,38 @@ function invalidClassPickTask(draft: OrdemCharacterDraft, cls: OrdemClass, pick:
   }
 }
 
-/** O Perito do Especialista: 2 perícias treinadas, menos Luta e Pontaria (`isExpertChoiceComplete`). */
+/** O porquê da perícia do Perito que não vale (`getInvalidExpertPicks`), depois de dois-pontos. */
+const EXPERT_PICK_WHY: Record<Exclude<InvalidExpertPick['issue'], 'unknown'>, string> = {
+  forbidden: `${joinAnd(EXPERT_FORBIDDEN_SKILLS.map(getSkillName))} não valem nele`,
+  untrained: 'ela não é uma perícia treinada',
+  repeated: 'ela está marcada duas vezes',
+}
+
+/**
+ * O Perito do Especialista: 2 perícias treinadas, menos Luta e Pontaria (`isExpertChoiceComplete`).
+ * A marcada que não vale se troca enquanto falta perícia válida; sem vaga, se desmarca (M11).
+ */
 function expertPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (!hasExpertAbility(draft)) return []
-  const eligible = getExpertSkillOptions(draft)
-  const required = Math.min(EXPERT_SKILL_COUNT, eligible.length)
-  const valid = draft.expertSkillChoices.filter(id => eligible.includes(id))
-  const invalid = draft.expertSkillChoices.filter(id => !eligible.includes(id))
-  if (valid.length > required) {
-    return [task('skills', `Desmarcar ${plural(valid.length - required, 'perícia', 'perícias')} do Perito: ${countIs(required)}`)]
+  const required = Math.min(EXPERT_SKILL_COUNT, getExpertSkillOptions(draft).length)
+  const picks = draft.expertSkillChoices
+  const invalid = getInvalidExpertPicks(draft)
+  const valid = picks.length - invalid.length
+  const out: CreatorPending[] = []
+  if (valid > required) {
+    out.push(task('skills', `Desmarcar ${plural(valid - required, 'perícia', 'perícias')} do Perito: ${countIs(required)}`))
   }
-  if (valid.length === required) return []
-  const out = invalid.map(id => task('skills', ['fighting', 'aim'].includes(id)
-    ? `Trocar ${getSkillName(id)} no Perito: Luta e Pontaria não valem nele`
-    : `Trocar ${getSkillName(id)} no Perito: ela não é uma perícia treinada`))
-  const chosen = valid.length + invalid.length
-  if (required > chosen) {
-    out.push(task('skills', `Escolher ${howMany(required - chosen, chosen, 'perícia treinada', 'perícias treinadas')} para o Perito`))
+  let room = Math.max(0, required - valid)
+  for (const pick of invalid) {
+    const verb = room > 0 ? 'Trocar' : 'Desmarcar'
+    room = Math.max(0, room - 1)
+    const where = verb === 'Trocar' ? 'no Perito' : 'do Perito'
+    out.push(task('skills', pick.issue === 'unknown'
+      ? `${verb} a perícia desconhecida (${pick.skillId}) ${where}`
+      : `${verb} ${getSkillName(pick.skillId)} ${where}: ${EXPERT_PICK_WHY[pick.issue]}`))
+  }
+  if (required > picks.length) {
+    out.push(task('skills', `Escolher ${howMany(required - picks.length, picks.length, 'perícia treinada', 'perícias treinadas')} para o Perito`))
   }
   return out
 }

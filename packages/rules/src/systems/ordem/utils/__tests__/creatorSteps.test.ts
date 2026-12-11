@@ -232,6 +232,16 @@ describe('o que falta em cada etapa', () => {
     expect(expert(['science', 'fighting'])).toEqual(['Trocar Luta no Perito: Luta e Pontaria não valem nele'])
     expect(expert(['science', 'piloting'])).toEqual(['Trocar Pilotagem no Perito: ela não é uma perícia treinada'])
     expect(expert(['science', 'investigation', 'arts'])).toEqual(['Desmarcar 1 perícia do Perito: são 2'])
+    // Com as duas válidas, a inválida a mais se desmarca; com vaga, se troca (p. 28, M11).
+    expect(expert(['science', 'investigation', 'fighting'])).toEqual(['Desmarcar Luta do Perito: Luta e Pontaria não valem nele'])
+    expect(expert(['science', 'investigation', 'piloting'])).toEqual(['Desmarcar Pilotagem do Perito: ela não é uma perícia treinada'])
+    expect(expert(['science', 'science'])).toEqual(['Trocar Ciências no Perito: ela está marcada duas vezes'])
+    expect(expert(['science', 'alquimia'])).toEqual(['Trocar a perícia desconhecida (alquimia) no Perito'])
+    expect(expert(['fighting', 'piloting', 'aim'])).toEqual([
+      'Trocar Luta no Perito: Luta e Pontaria não valem nele',
+      'Trocar Pilotagem no Perito: ela não é uma perícia treinada',
+      'Desmarcar Pontaria do Perito: Luta e Pontaria não valem nele',
+    ])
   })
 
   it('Perícias também tem os Graus de Treinamento e o Treinamento em Perícia; o elemento fica na Trilha', () => {

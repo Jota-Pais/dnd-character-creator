@@ -109,6 +109,14 @@ describe('a vista da etapa Perícias', () => {
     expect(option(fighting, 'fighting')).toMatchObject({ checked: true, reason: 'Luta e Pontaria não valem no Perito: troque por outra.' })
     const untrained = groupOf(getSkillsStepView({ ...draft, expertSkillChoices: ['science', 'piloting'] }, false), 'expert')
     expect(option(untrained, 'piloting')?.reason).toBe('Pilotagem não é uma perícia treinada: troque por outra.')
+    // Com as duas válidas, a inválida a mais continua marcada, com o motivo, e pende (p. 28, M11).
+    const extra = getSkillsStepView({ ...draft, expertSkillChoices: ['science', 'investigation', 'fighting'] }, false)
+    expect(option(groupOf(extra, 'expert'), 'fighting')).toMatchObject({ checked: true, reason: 'Luta e Pontaria não valem no Perito: troque por outra.' })
+    expect(groupOf(extra, 'expert').pending).toBe(true)
+    expect(extra.firstPending).toBe('expert')
+    const twice = groupOf(getSkillsStepView({ ...draft, expertSkillChoices: ['science', 'science'] }, false), 'expert')
+    expect(option(twice, 'science')?.reason).toBe('Ciências está marcada duas vezes: troque por outra.')
+    expect(twice.pending).toBe(true)
   })
 
   it('as escolhas de grupo que a classe não tem, só para desmarcar', () => {

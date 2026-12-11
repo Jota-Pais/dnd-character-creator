@@ -174,6 +174,15 @@ describe('o que falta em cada etapa', () => {
     expect(free(['arts', 'crime', 'stealth', 'piloting'])).toEqual([
       'Desmarcar 1 perícia livre da classe Combatente: são 3 (1 da classe e 2 do Intelecto)',
     ])
+    // O Intelecto aumentado também dá perícia livre (p. 15): a conta usa o do NEX da ficha.
+    const raised = completeDraft({ class: 'combatant', nex: 80 })
+    expect(raised.attributeIncreaseChoices[2]).toBe('intellect')
+    expect(getCreatorStepPending(edit(raised, d => { d.classFreeSkillChoices.push('piloting') }), 'skills')).toEqual([
+      'Desmarcar 1 perícia livre da classe Combatente: são 4 (1 da classe e 3 do Intelecto)',
+    ])
+    expect(getCreatorStepPending(edit(raised, d => { d.classFreeSkillChoices.pop() }), 'skills')).toEqual([
+      'Escolher mais 1 perícia livre da classe Combatente',
+    ])
     // A perícia fixa da classe que a origem já dá vira uma livre a mais (pág. 25).
     const cultist = completeDraft({ class: 'occultist', origin: 'repentant-cultist', nex: 5 })
     expect(getCreatorStepPending(edit(cultist, d => { d.classFreeSkillChoices.push('piloting') }), 'skills')).toEqual([

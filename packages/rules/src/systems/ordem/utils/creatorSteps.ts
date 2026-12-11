@@ -12,7 +12,7 @@ import {
   ATTRIBUTE_INCREASE_NEX, POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasTrilha, hasVersatility,
 } from './progressionUtils'
 import {
-  EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getExpertSkillOptions,
+  EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
   getFixedSkillOverlapWithOrigin, getGrantedRituals, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, hasExpertAbility, isTrilhaChoiceValid,
 } from './characterUtils'
@@ -235,11 +235,15 @@ function missingClassTask(draft: OrdemCharacterDraft): CreatorPending {
 
 // ── Perícias ────────────────────────────────────────────────────────────────────
 
-/** "1 da classe e 2 do Intelecto": de onde vem a quantidade de perícias livres. */
-function describeFreeCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
+/**
+ * "1 da classe e 2 do Intelecto": de onde vem a quantidade de perícias livres. O Intelecto é o do
+ * NEX da ficha, com os aumentos (p. 15), como em `getRequiredFreeSkillCount`.
+ */
+export function describeFreeSkillCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
   const overlap = getFixedSkillOverlapWithOrigin(draft, cls).length
+  const intellect = getEffectiveAttributes(draft).intellect
   const parts = [`${cls.skills.freeChoiceBase} da classe`]
-  if (draft.attributes.intellect !== 0) parts.push(`${draft.attributes.intellect} do Intelecto`)
+  if (intellect !== 0) parts.push(`${intellect} do Intelecto`)
   if (overlap > 0) parts.push(`${overlap} ${overlap === 1 ? 'da perícia fixa' : 'das perícias fixas'} que a origem já dá`)
   return joinAnd(parts)
 }
@@ -288,7 +292,7 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
     out.push(task('skills', `Escolher ${howMany(required - chosen, chosen, 'perícia livre', 'perícias livres')} ${of}`))
   }
   if (chosen > required) {
-    out.push(task('skills', `Desmarcar ${plural(chosen - required, 'perícia livre', 'perícias livres')} ${of}: ${countIs(required)} (${describeFreeCount(draft, cls)})`))
+    out.push(task('skills', `Desmarcar ${plural(chosen - required, 'perícia livre', 'perícias livres')} ${of}: ${countIs(required)} (${describeFreeSkillCount(draft, cls)})`))
   }
 
   out.push(...expertPending(draft))

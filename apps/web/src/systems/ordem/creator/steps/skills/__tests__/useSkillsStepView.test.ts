@@ -68,6 +68,9 @@ describe('a vista da etapa Perícias', () => {
     expect(groupOf(occultist, 'free').hidden).toContain('Ocultismo e Vontade não aparecem: já vêm da classe Ocultista.')
     const cultist = getSkillsStepView(completeDraft({ origin: 'repentant-cultist', class: 'occultist', nex: 5 }), false)
     expect(groupOf(cultist, 'free').description).toBe('Escolha 6 perícias: 3 da classe, 2 do Intelecto e 1 da perícia fixa que a origem já dá.')
+    // O Intelecto aumentado no NEX 80% dá mais uma (p. 15), como no motor.
+    const raised = getSkillsStepView(completeDraft({ class: 'combatant', nex: 80 }), false)
+    expect(groupOf(raised, 'free').description).toBe('Escolha 4 perícias: 1 da classe e 3 do Intelecto.')
   })
 
   it('o Amnésico: as 2 do Mestre, cobradas mesmo sem a classe', () => {

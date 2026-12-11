@@ -2,10 +2,10 @@ import { joinPt } from '@rpg/rules/core/utils/text'
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import type { OrdemClass } from '@rpg/rules/systems/ordem/types/class'
 import type { Origin } from '@rpg/rules/systems/ordem/types/origin'
-import { GM_SKILL_COUNT } from '@rpg/rules/systems/ordem/utils/creatorSteps'
+import { GM_SKILL_COUNT, describeFreeSkillCount } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
-  getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getOriginSkills,
+  getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getOriginSkills,
   getPowerParamSlots, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGrade, getTrainedSkills, hasExpertAbility,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
@@ -119,15 +119,6 @@ export function extraGroupPicks(draft: OrdemCharacterDraft, cls: OrdemClass): Gr
   }]
 }
 
-/** "1 da classe, 2 do Intelecto e 1 da perícia fixa que a origem já dá": de onde vem a quantidade, como o motor a diz. */
-function describeFreeCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
-  const overlap = getFixedSkillOverlapWithOrigin(draft, cls).length
-  const parts = [`${cls.skills.freeChoiceBase} da classe`]
-  if (draft.attributes.intellect !== 0) parts.push(`${draft.attributes.intellect} do Intelecto`)
-  if (overlap > 0) parts.push(`${overlap} ${overlap === 1 ? 'da perícia fixa' : 'das perícias fixas'} que a origem já dá`)
-  return joinPt(parts)
-}
-
 /** As perícias livres da classe, sem o que a origem, as fixas e os grupos já dão. */
 export function freeGroup(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass): GroupInput {
   const required = getRequiredFreeSkillCount(draft, cls)
@@ -141,7 +132,7 @@ export function freeGroup(draft: OrdemCharacterDraft, origin: Origin | undefined
     key: 'free',
     title: `Perícias livres (${cls.name})`,
     label: 'Perícias livres',
-    description: `Escolha ${required} ${required === 1 ? 'perícia' : 'perícias'}: ${describeFreeCount(draft, cls)}.`,
+    description: `Escolha ${required} ${required === 1 ? 'perícia' : 'perícias'}: ${describeFreeSkillCount(draft, cls)}.`,
     total: required,
     chosen,
     available,

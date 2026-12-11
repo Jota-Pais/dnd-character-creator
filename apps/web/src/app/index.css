@@ -1,16 +1,12 @@
-/* As fontes (OFL) saem do próprio site, não do Google: o service worker guarda só o que é do site,
-   então elas abrem sem rede com o resto do app, e a primeira abertura não espera o CSS e as fontes
-   de dois outros domínios. As variáveis cobrem os pesos que o app usa (Cinzel 400–900, Lora
-   400–700 e o itálico); cada subconjunto só baixa quando a página tem um caractere dele. */
-@import '@fontsource-variable/cinzel';
-@import '@fontsource-variable/lora';
-@import '@fontsource-variable/lora/wght-italic.css';
 @import "tailwindcss";
 
-/* As fontes do Grimório (DESIGN.md, Typography): a Inter e a Cormorant Garamond, variáveis, como as
-   de antes, do próprio site. Só o latim e o latim estendido: o app é em português, e cada arquivo
-   que o build emite entra no cache do service worker (os outros cinco subconjuntos somariam ~200 kB
-   a cada instalação). As regras são as do index.css de cada pacote, com o caminho do pacote. */
+/* As fontes do Grimório (DESIGN.md, Typography): a Inter e a Cormorant Garamond, variáveis (OFL), saem
+   do próprio site, não do Google. O service worker guarda só o que é do site, então elas abrem sem
+   rede com o resto do app, e a primeira abertura não espera o CSS e as fontes de outro domínio. Só o
+   latim e o latim estendido: o app é em português, e cada arquivo que o build emite entra no cache do
+   service worker (os outros cinco subconjuntos somariam ~200 kB a cada instalação). Cada subconjunto
+   só baixa quando a página tem um caractere dele. As regras são as do index.css de cada pacote, com o
+   caminho do pacote. */
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;
@@ -48,8 +44,7 @@
   /* ── Grimório (DESIGN.md) ─────────────────────────────────────────────────────────────────────
      O padrão do redesenho: a paleta Grafite, Cormorant Garamond nos títulos e Inter no resto. Os
      nomes são de função; o DESIGN.md tem o uso e o contraste de cada um, e dois testes os prendem:
-     app/__tests__/contrast.test.ts (os pares e os valores do DESIGN.md) e themeColors.test.ts. Os
-     tokens antigos, abaixo, convivem com estes até a limpeza (C8). */
+     app/__tests__/contrast.test.ts (os pares e os valores do DESIGN.md) e themeColors.test.ts. */
   --font-title: 'Cormorant Garamond Variable', 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -64,7 +59,7 @@
   --color-ink-faint: #97989B;
   --color-accent: #E4AF4D;
   --color-accent-hover: #F3C065;
-  /* Também o texto sobre o botão dourado das telas antigas (6,9:1 sobre o gold-500). */
+  /* O texto e o visto sobre o dourado: o botão principal, o chip marcado, o selo sugerido. */
   --color-on-accent: #111315;
   --color-danger: #ED7665;
   --color-success: #7CC58C;
@@ -185,35 +180,7 @@
     100% { opacity: 1; transform: scale(1) rotate(0deg); }
   }
 
-  /* ── Legado: o tema de antes do redesenho, até a limpeza (C8) ────────────────────────────────── */
-  --font-fantasy: 'Cinzel Variable', 'Cinzel', 'Georgia', serif;
-  --font-body: 'Lora Variable', 'Lora', 'Merriweather', 'Georgia', serif;
-
-  --color-parchment-100: #f5e8cc;
-  --color-parchment-200: #e8d5b7;
-  --color-parchment-300: #d4b896;
-  /* Tons 400-700 são texto secundário sobre fundo escuro — clareados pra legibilidade
-     (feedback de playtest: rótulos como "NEX" quase sumiam). 800+ seguem escuros (bordas/fundos). */
-  --color-parchment-400: #c9a883;
-  --color-parchment-500: #b08d63;
-  --color-parchment-600: #9a7650;
-  --color-parchment-700: #7d5c3c;
-  --color-parchment-800: #3a2614;
-  --color-parchment-900: #231608;
-  --color-parchment-950: #120c04;
-
-  --color-gold-300: #fcd67a;
-  --color-gold-400: #f0b429;
-  --color-gold-500: #d4900a;
-  --color-gold-600: #a36b07;
-  --color-gold-700: #7a4e05;
-  --color-gold-800: #52330a;
-  --color-gold-900: #2d1c06;
-
-  /* Superfícies da casca do wizard (fundo da página e da sidebar). Eram hex soltos dentro do
-     OrdemApp; viraram token pra casca compartilhada re-tematizar junto com o resto. */
-  --color-surface-base: #0e0a06;
-  --color-surface-raised: #141008;
+  /* ── O jogo: o PV e os dados ─────────────────────────────────────────────────────────────────── */
 
   /* Modo de jogo: o número de PV pulsa ao tomar dano ou curar. A cor vem da classe do número; o
      pulso só entra com `motion-safe:` (com prefers-reduced-motion, fica só a cor). */
@@ -259,52 +226,17 @@
   }
 }
 
-/* Tema do módulo Ordem Paranormal (handoff "Redesign Ordem", 2026-07-13): acento vermelho do
-   Símbolo Maior + neutros quentes de alto contraste. As utilities do Tailwind v4 resolvem via
-   var(), então sobrescrever os tokens no escopo re-tematiza todas as telas do sistema. */
-.theme-ordem {
-  --color-gold-300: #fecaca;
-  --color-gold-400: #ef4444;
-  --color-gold-500: #dc2626;
-  --color-gold-600: #c96a6a;
-  --color-gold-700: #991b1b;
-  --color-gold-800: #7f1d1d;
-  --color-gold-900: #2a0d0f;
-
-  --color-parchment-100: #f6ece0;
-  --color-parchment-200: #ede2d6;
-  --color-parchment-300: #d8c7b8;
-  --color-parchment-400: #cbb8a8;
-  --color-parchment-500: #b3a094;
-  --color-parchment-600: #a08b80;
-  --color-parchment-700: #8a7368;
-  --color-parchment-800: #3d2a2c;
-  --color-parchment-900: #2a1518;
-  --color-parchment-950: #120a0c;
-
-  --color-surface-base: #0b0608;
-  --color-surface-raised: #0e080a;
-  /* O texto branco sobre o vermelho das telas antigas do Ordem: sai quando elas migram (C5), antes
-     de qualquer botão dourado entrar aqui dentro. */
-  --color-on-accent: #ffffff;
-}
-
-/* Rotação lenta do Símbolo Maior de fundo (240s, contínua). */
-@keyframes sigilSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 @layer base {
   /* A raiz do navegador (16 px, DESIGN.md): os tamanhos do Grimório são papéis em rem (text-body,
-     text-meta…), desenhados sobre ela. A de 18 px (112,5%) era a resposta às fontes pequenas demais
-     da turma, e os papéis novos respondem pelo tamanho de cada texto; as telas antigas encolhem até
-     migrarem. Em 100%, quem aumenta a fonte no aparelho aumenta tudo. */
+     text-meta…), desenhados sobre ela. A de 18 px (112,5%) de antes do redesenho era a resposta às
+     fontes pequenas demais da turma, e os papéis respondem pelo tamanho de cada texto. Em 100%, quem
+     aumenta a fonte no aparelho aumenta tudo. */
   html {
     font-size: 100%;
   }
 
-  /* O fundo, o texto e a fonte do Grimório (DESIGN.md), também nas telas que ainda não migraram. */
+  /* O fundo, o texto e a fonte do Grimório (DESIGN.md). Os títulos também herdam a Inter: a Cormorant
+     só entra pelo font-title, nos componentes de core/ui. */
   body {
     background-color: var(--color-canvas);
     min-height: 100vh;
@@ -318,8 +250,8 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
-  /* A casca nova (o AppShell) soma a área segura nas barras e na página, cada uma no seu lado: o body
-     não soma de novo. As telas sem a casca seguem com a margem do body até migrarem. */
+  /* A casca (o AppShell) soma a área segura nas barras e na página, cada uma no seu lado: o body não
+     soma de novo. A tela sem a casca (a da impressão) fica com a margem do body. */
   body:has([data-app-shell]) {
     padding: 0;
   }
@@ -337,10 +269,6 @@
     background-color: var(--color-canvas);
     z-index: 60;
     pointer-events: none;
-  }
-
-  h1, h2, h3 {
-    font-family: var(--font-fantasy);
   }
 
   /* A barra de rolagem no tom das bordas, sobre o fundo (no Chrome e no Edge do computador; o
@@ -378,23 +306,6 @@
   *:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-  }
-}
-
-@layer utilities {
-  .animate-fade-in {
-    animation: fadeIn 0.4s ease-out forwards;
-  }
-
-  /* Só a opacidade: o rodapé fixo do criador (StepNav) mora no <main> que anima, e um transform no
-     quadro final (o `forwards` o mantém) prenderia o `position: fixed` no fim da página. */
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
   }
 }
 

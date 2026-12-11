@@ -20,7 +20,14 @@ export function colorNames(css: string): string[] {
   return [...css.matchAll(/--color-([a-z0-9-]+):/g)].map(m => m[1])
 }
 
-/** Utilitário de cor (com variantes e opacidade): `hover:text-gold-300`, `bg-red-950/30`. O valor é o grupo 1. */
+/**
+ * As famílias de cor de antes do Grimório, que saíram na limpeza do redesenho (C8). A classe delas não
+ * gera CSS e não dá erro (o texto herda a cor do pai, e o fundo some): os testes do tema as contam como
+ * família conhecida, para recusar a que sobrar ou voltar por engano.
+ */
+export const RETIRED_FAMILIES = ['gold', 'parchment']
+
+/** Utilitário de cor (com variantes e opacidade): `hover:text-accent-hover`, `bg-red-950/30`. O valor é o grupo 1. */
 export const COLOR_UTILITY = /^(?:[\w-]+:)*(?:text|bg|border(?:-[xytrblse])?|divide|ring|outline|accent|caret|fill|stroke|decoration|from|via|to|shadow)-([a-z][\w-]*?)(?:\/\d+)?$/
 
 /** As palavras de um código-fonte que podem ser uma classe: o que fica entre aspas, chaves e espaços. */

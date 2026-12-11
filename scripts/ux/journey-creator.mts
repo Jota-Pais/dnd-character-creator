@@ -1,174 +1,323 @@
-// Jornada medida do criador (redesenho, Fase A, passo A1): cria um guerreiro humano de nível 1 do zero, pela
-// tela, no celular (390 × 844), pelo caminho mais curto, e conta toques, campos digitados, rolagens até o
-// próximo controle e telas. É a linha de base que o redesenho tem de bater (docs/ux/jornadas.md).
+// Jornadas medidas do criador (redesenho Grimório; a linha de base é a da Fase A, docs/ux/jornadas.md): cria
+// fichas do zero, pela tela, no celular (390 × 844), pelo caminho mais curto, e conta toques, campos
+// digitados, rolagens até o próximo controle, telas e escolhas (os toques que decidem algo da ficha).
 //
-// Segue a Construção Rápida do guerreiro (PHB p. 84: Força, depois Constituição; antecedente Soldado), como
-// um iniciante que leu a sugestão do livro. O tempo que o roteiro leva é de máquina, sem valor de pesquisa:
-// o tempo de gente aparece no teste do dono sobre o protótipo (Fase B).
+// As jornadas (UX_JOURNEY escolhe, separadas por vírgula; sem ela, todas):
+// - guerreiro: o guerreiro humano de nível 1, do iniciante que segue a Construção Rápida do livro (PHB
+//   p. 84: Força, depois Constituição; antecedente Soldado), com a Ajuda desligada, como ela começa;
+// - guerreiro-ajuda: o mesmo, com o iniciante que liga a Ajuda na Classe, como a tela convida ("Primeira
+//   vez jogando? Toque em Ajuda, no topo"), e usa a sugestão do livro nos Atributos;
+// - experiente: Bardo 4 do Colégio do Conhecimento / Ladino 1, Humano Variante, Charlatão (o relato F34),
+//   com as escolhas contadas até o fim do básico e depois dele;
+// - ordem: um agente do Ordem Paranormal do zero, Combatente Militar no NEX 5%, com arma, munição e
+//   proteção.
 //
-// Precisa do site e da API locais (npm run dev:api:local; npm run dev -- --port 5199 --strictPort).
+// O tempo que o roteiro leva é de máquina, sem valor de pesquisa. Precisa do site e da API locais
+// (npm run dev:api:local; npm run dev -- --port 5199 --strictPort; outro endereço: UX_BASE=http://...).
 // Uso (da raiz): node node_modules/tsx/dist/cli.mjs scripts/ux/journey-creator.mts
-// Com UX_DUMP=1, lista os controles da tela em que parar (para ajustar o roteiro depois de uma mudança de tela).
-import { createRequire } from 'node:module'
+// Com UX_DUMP=1, mostra a árvore de acessibilidade da tela em que parar (os nomes novos dos controles).
+import { BASE, Journey, cell, dumpIfAsked, launch, openPage, signUp, type Browser, type Locator, type Page } from './measure.mts'
 
-const require = createRequire(import.meta.url)
-const { chromium } = require('playwright-core') as typeof import('playwright-core')
-type Page = import('playwright-core').Page
-type Locator = import('playwright-core').Locator
+const JOURNEYS = ['guerreiro', 'guerreiro-ajuda', 'experiente', 'ordem'] as const
+type JourneyId = (typeof JOURNEYS)[number]
 
-const BASE = process.env.UX_BASE ?? 'http://localhost:5199'
-const VIEWPORT = { width: 390, height: 844 }
-/** A faixa de baixo que o rodapé fixo do criador cobre: alvo atrás dele também pede rolagem. */
-const FOOTER = 96
+/**
+ * O nome de uma opção. Com a Ajuda ligada, o nome ganha o número da conta ("Percepção +3") ou quem fala
+ * o idioma ("Élfico · Elfos"); "Humano" continua sem pegar o "Humano (Variante)".
+ */
+function named(name: string): RegExp {
+  return new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|\\s[+−-]\\d|\\s·)`)
+}
 
-const metrics = { taps: 0, typed: 0, scrolls: 0, screens: [] as string[], log: [] as string[] }
+/** O título do topo do criador diz a etapa ("Etapas: Classe, 2 de 8"): "Classe (2 de 8)". */
+async function stepName(page: Page): Promise<string> {
+  const label = await page.getByRole('button', { name: /^Etapas: / }).first().getAttribute('aria-label', { timeout: 30_000 })
+  const match = label?.match(/^Etapas: (.*), (\d+ de \d+)$/)
+  return match ? `${match[1]} (${match[2]})` : (label ?? '?')
+}
 
-async function tap(page: Page, target: Locator, what: string) {
-  await target.waitFor({ state: 'attached', timeout: 8000 })
-  // Mede ANTES de rolar: alvo fora da tela (ou atrás do rodapé fixo) conta uma rolagem.
-  const box = await target.boundingBox()
-  const inFixedBar = await target.evaluate(el => {
-    for (let n: Element | null = el; n; n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return true
-    return false
-  })
-  if (box && !inFixedBar && (box.y < 0 || box.y + box.height > VIEWPORT.height - FOOTER)) {
-    metrics.scrolls += 1
-    metrics.log.push(`  (rolou até "${what}")`)
+/** O criador sobre a contagem: as telas, o "Continuar" do rodapé e o "Concluir ficha". */
+class Creator {
+  readonly page: Page
+  readonly j: Journey
+
+  constructor(page: Page, journey: Journey) {
+    this.page = page
+    this.j = journey
   }
-  await target.scrollIntoViewIfNeeded()
-  await target.click()
-  metrics.taps += 1
-  metrics.log.push(`toque: ${what}`)
-  await page.waitForTimeout(250)
+
+  async screen(): Promise<void> {
+    this.j.begin(await stepName(this.page))
+  }
+
+  /** O "Continuar": a etapa seguinte. A folha "Falta nesta etapa" no lugar dela para o roteiro. */
+  async next(): Promise<void> {
+    const before = await stepName(this.page)
+    await this.j.tap(this.page.getByRole('contentinfo').getByRole('button', { name: 'Continuar', exact: true }), 'Continuar')
+    const pending = this.page.getByRole('dialog', { name: 'Falta nesta etapa' })
+    for (let wait = 0; wait < 40; wait++) {
+      if (await pending.isVisible()) throw new Error(`o "Continuar" abriu "Falta nesta etapa": ${(await pending.getByRole('listitem').allTextContents()).join('; ')}`)
+      if ((await stepName(this.page)) !== before) return this.screen()
+      await this.page.waitForTimeout(100)
+    }
+    throw new Error(`o "Continuar" não saiu de ${before}`)
+  }
+
+  async conclude(): Promise<void> {
+    await this.j.tap(this.page.getByRole('contentinfo').getByRole('button', { name: 'Concluir ficha', exact: true }), 'Concluir ficha')
+    await this.page.getByText('Ficha pronta', { exact: true }).waitFor({ timeout: 10_000 })
+    const play = await this.page.getByRole('button', { name: 'Jogar', exact: true }).isVisible()
+    this.j.note(play ? 'a Ficha pronta, com o "Jogar"' : 'a Ficha pronta')
+  }
+
+  radio(name: string, within?: Locator): Locator {
+    return (within ?? this.page).getByRole('radio', { name: named(name) })
+  }
+
+  checkbox(name: string, within?: Locator): Locator {
+    return (within ?? this.page).getByRole('checkbox', { name: named(name) })
+  }
+
+  async pick(target: Locator, what: string): Promise<void> {
+    await this.j.tap(target, what, 'escolha')
+  }
+
+  /**
+   * Várias escolhas de um grupo, de cima para baixo, como quem percorre a lista: a ordem da tela, não a
+   * do roteiro, para a rolagem de volta não entrar na conta.
+   */
+  async pickAll(role: 'radio' | 'checkbox', names: readonly string[], within: Locator, what: (name: string) => string): Promise<void> {
+    const placed = await Promise.all(names.map(async name => ({ name, box: await this[role](name, within).boundingBox() })))
+    placed.sort((a, b) => (a.box?.y ?? 0) - (b.box?.y ?? 0))
+    for (const { name } of placed) await this.pick(this[role](name, within), what(name))
+  }
+
+  /**
+   * Os atributos por toque (o arranjo padrão já vem marcado): do mais importante ao menos, cada toque dá o
+   * maior valor que sobrou, e o último atributo recebe o último valor sozinho.
+   */
+  async assign(order: readonly string[]): Promise<void> {
+    for (const ability of order) {
+      const row = this.page.getByRole('button', { name: ability, exact: true })
+      if ((await row.getAttribute('aria-pressed')) === 'true') {
+        this.j.note(`${ability} recebeu o último valor sozinho`)
+        continue
+      }
+      await this.pick(row, ability)
+    }
+  }
 }
 
-async function type(page: Page, target: Locator, text: string, what: string) {
-  await target.click()
-  await target.fill(text)
-  metrics.taps += 1
-  metrics.typed += 1
-  metrics.log.push(`digitou: ${what}`)
-  await page.waitForTimeout(150)
+/** Abre o criador de um sistema a partir da galeria vazia. */
+async function startCreator(page: Page, j: Journey, system: 'D&D 5e' | 'Ordem Paranormal'): Promise<Creator> {
+  j.begin('Galeria', false)
+  await j.tap(page.getByRole('button', { name: 'Criar meu primeiro personagem' }), 'Criar meu primeiro personagem')
+  await j.tap(page.getByRole('dialog', { name: 'Novo personagem' }).getByRole('button', { name: system }), system)
+  const creator = new Creator(page, j)
+  await creator.screen()
+  return creator
 }
 
-/** O select nativo, no celular, pede um toque para abrir e outro para escolher. */
-async function choose(target: Locator, value: string, what: string) {
-  await target.scrollIntoViewIfNeeded()
-  await target.selectOption(value)
-  metrics.taps += 2
-  metrics.log.push(`select: ${what} (2 toques)`)
+async function warrior(page: Page, j: Journey, help: boolean): Promise<void> {
+  const c = await startCreator(page, j, 'D&D 5e')
+
+  // 1. Nome e nível: o nível 1 já vem marcado
+  await j.type(page.getByRole('textbox', { name: 'Nome' }), 'Borin', 'o nome')
+  await c.next()
+
+  // 2. Classe
+  if (help) await j.tap(page.getByRole('button', { name: 'Ajuda', exact: true }), 'Ajuda (liga)')
+  await c.pick(c.radio('Guerreiro'), 'Guerreiro')
+  await c.pick(c.radio('Defesa'), 'estilo Defesa')
+  await c.next()
+
+  // 3. Raça: o Humano (Padrão) já vem marcado
+  await c.pick(c.radio('Humano'), 'Humano')
+  await c.next()
+
+  // 4. Antecedente
+  await c.pick(c.radio('Soldado'), 'Soldado')
+  await c.next()
+
+  // 5. Atributos: Força, depois Constituição (PHB p. 84); o resto do maior para o menor
+  if (help) {
+    await c.pick(page.getByRole('button', { name: /^Pôr 15 em Força e 14 em Constituição/ }), 'a sugestão do livro: 15 em Força e 14 em Constituição')
+    await c.assign(['Destreza', 'Sabedoria', 'Inteligência', 'Carisma'])
+  } else {
+    await c.assign(['Força', 'Constituição', 'Destreza', 'Sabedoria', 'Inteligência', 'Carisma'])
+  }
+  await c.next()
+
+  // 6. Perícias e idiomas: o Atletismo e a Intimidação já vêm do Soldado
+  await c.pickAll('checkbox', ['Percepção', 'Sobrevivência'], page.getByRole('group', { name: 'Perícias da classe', exact: true }), skill => `perícia ${skill}`)
+  await c.pick(c.radio('Élfico'), 'idioma Élfico')
+  await c.pick(c.radio('Conjunto de Dados'), 'ferramenta Conjunto de Dados')
+  await c.next()
+
+  // 7. Equipamento: o equipamento inicial já vem marcado
+  await c.pick(c.radio('Cota de Malha'), 'Cota de Malha')
+  await c.pick(page.getByRole('radio', { name: /^Qualquer arma marcial \+ Escudo/ }), 'arma marcial + Escudo')
+  await c.pick(c.radio('Espada Longa'), 'Espada Longa')
+  await c.pick(page.getByRole('radio', { name: /^Besta Leve/ }), 'Besta Leve + Virotes')
+  await c.pick(c.radio('Pacote de Aventureiro'), 'Pacote de Aventureiro')
+  await c.pick(c.radio('Dados de Osso'), 'item Dados de Osso')
+  await c.next()
+
+  // 8. Revisão
+  await c.conclude()
 }
 
-async function screen(page: Page) {
-  const label = await page.locator('main p').filter({ hasText: /^Etapa \d+ de \d+/ }).first().textContent().catch(() => null)
-  const name = label ?? (await page.title())
-  metrics.screens.push(name)
-  metrics.log.push(`— tela: ${name}`)
-  return name
+async function experienced(page: Page, j: Journey): Promise<void> {
+  const c = await startCreator(page, j, 'D&D 5e')
+  const group = (name: string) => page.getByRole('group', { name, exact: true })
+  const radios = (name: string) => page.getByRole('radiogroup', { name, exact: true })
+
+  // 1. Nome e nível: o 5º nível são quatro toques no "+"
+  await j.type(page.getByRole('textbox', { name: 'Nome' }), 'Lobo Mau', 'o nome')
+  for (let level = 2; level <= 5; level++) await j.tap(page.getByRole('button', { name: 'Aumentar o nível' }), `nível ${level}`, level === 2 ? 'escolha' : 'navegação')
+  await c.next()
+
+  // 2. Classe: Bardo 4 do Colégio do Conhecimento e Ladino 1 (a classe nova começa com 1 nível)
+  await c.pick(c.radio('Bardo'), 'Bardo')
+  await c.pick(c.radio('Colégio do Conhecimento'), 'Colégio do Conhecimento')
+  await j.tap(page.getByRole('button', { name: 'Adicionar classe' }), 'Adicionar classe')
+  await c.pick(page.getByRole('dialog', { name: 'Adicionar classe' }).getByRole('button', { name: /^Ladino/ }), 'Ladino (1 nível, tirado do Bardo)')
+  await c.next()
+
+  // 3. Raça
+  await c.pick(c.radio('Humano'), 'Humano')
+  await c.pick(c.radio('Humano (Variante)'), 'Humano (Variante)')
+  await c.next()
+
+  // 4. Antecedente
+  await c.pick(c.radio('Charlatão'), 'Charlatão')
+  await c.next()
+
+  // 5. Atributos: o arranjo padrão, Carisma primeiro; o básico termina aqui
+  await c.assign(['Carisma', 'Destreza', 'Constituição', 'Sabedoria', 'Inteligência', 'Força'])
+  j.mark('básico')
+  await c.pickAll('checkbox', ['Carisma', 'Destreza'], group('Bônus da raça: +1 em 2 atributos'), ability => `bônus da raça: ${ability}`)
+  await c.pick(c.radio('Sortudo', radios('Talentos')), 'talento Sortudo')
+  await c.pick(c.radio('+2 em um', radios('O que o incremento dá')), 'incremento do 4º nível: +2 em um')
+  await c.pick(c.radio('Carisma', radios('Atributo que ganha +2')), '+2 em Carisma')
+  await c.next()
+
+  // 6. Perícias e idiomas
+  await c.pickAll('checkbox', ['Persuasão', 'Atuação', 'Intuição'], group('Perícias da classe'), skill => `perícia do Bardo: ${skill}`)
+  await c.pickAll('checkbox', ['Alaúde', 'Flauta', 'Lira'], group('Ferramentas da classe'), tool => `instrumento: ${tool}`)
+  await c.pickAll('checkbox', ['Arcanismo', 'História', 'Investigação'], group('Perícias da subclasse'), skill => `perícia do Conhecimento: ${skill}`)
+  await c.pickAll('checkbox', ['Persuasão', 'Enganação'], group('Aptidão'), skill => `Aptidão: ${skill}`)
+  await c.pick(c.radio('Furtividade', radios('Perícias da classe')), 'perícia do Ladino: Furtividade')
+  await c.pickAll('checkbox', ['Prestidigitação', 'Ferramentas de Ladrão'], group('Especialização'), skill => `Especialização: ${skill}`)
+  await c.pick(c.radio('Percepção', radios('Perícias da raça')), 'perícia da raça: Percepção')
+  await c.pick(c.radio('Élfico', radios('Idiomas da raça')), 'idioma Élfico')
+  await c.next()
+
+  // 7. Magias: 3 truques e 7 magias do Bardo 4
+  await c.pickAll('checkbox', ['Zombaria Viciosa', 'Mãos Mágicas', 'Mensagem'], group('Truques de Bardo'), spell => `truque ${spell}`)
+  const spells = ['Palavra Curativa', 'Sussurros Dissonantes', 'Enfeitiçar Pessoa', 'Sono', 'Disfarçar-se', 'Invisibilidade', 'Sugestão']
+  await c.pickAll('checkbox', spells, group('Magias conhecidas de Bardo'), spell => `magia ${spell}`)
+  await c.next()
+
+  // 8. Equipamento: o equipamento inicial já vem marcado
+  await c.pick(c.radio('Rapieira'), 'Rapieira')
+  await c.pick(c.radio('Pacote de Artista'), 'Pacote de Artista')
+  await c.pick(c.radio('Alaúde'), 'Alaúde')
+  await c.pick(c.radio('Baralho de Cartas Marcadas'), 'ferramenta de trapaça: Baralho de Cartas Marcadas')
+  await c.next()
+
+  // 9. Revisão
+  await c.conclude()
 }
 
-async function dump(page: Page) {
-  const items = await page.locator('main').first().evaluate(root =>
-    Array.from(root.querySelectorAll('button, [role="button"], [role="radio"], [role="checkbox"], input, select, textarea')).map(el => {
-      const e = el as HTMLElement
-      const name = (e.getAttribute('aria-label') || e.textContent || (e as HTMLInputElement).placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 90)
-      const off = (e as HTMLButtonElement).disabled || e.getAttribute('aria-disabled') === 'true' ? ' (desabilitado)' : ''
-      return `${e.tagName.toLowerCase()} "${name}"${off}`
-    }))
-  console.log(`\nControles da tela:\n${items.join('\n')}`)
+async function agent(page: Page, j: Journey): Promise<void> {
+  const c = await startCreator(page, j, 'Ordem Paranormal')
+
+  // 1. Nome e NEX: o NEX 5% já vem marcado
+  await j.type(page.getByRole('textbox', { name: 'Nome' }), 'Lia', 'o nome')
+  await c.next()
+
+  // 2. Atributos: os 4 pontos, um toque cada
+  for (const attribute of ['Força', 'Força', 'Agilidade', 'Vigor']) await c.pick(page.getByRole('button', { name: `Aumentar ${attribute}` }), `+1 em ${attribute}`)
+  await c.next()
+
+  // 3. Origem
+  await c.pick(c.radio('Militar'), 'Militar')
+  await c.next()
+
+  // 4. Classe
+  await c.pick(c.radio('Combatente'), 'Combatente')
+  await c.next()
+
+  // 5. Perícias: a Pontaria e a Tática já vêm do Militar
+  await c.pick(c.radio('Luta'), 'Luta')
+  await c.pick(c.radio('Reflexos'), 'Reflexos')
+  await c.pickAll('checkbox', ['Iniciativa', 'Percepção'], page.locator('main'), skill => `perícia livre: ${skill}`)
+  await c.next()
+
+  // 6. Equipamento e patente: a patente Recruta já vem marcada
+  await j.tap(page.getByRole('button', { name: 'Adicionar item' }), 'Adicionar item')
+  const sheet = page.getByRole('dialog')
+  await c.pick(sheet.getByRole('button', { name: /^Adicionar Pistola/ }), 'Pistola')
+  await j.tap(c.radio('Munições', sheet), 'tipo Munições')
+  await c.pick(sheet.getByRole('button', { name: /^Adicionar Balas Curtas/ }), 'Balas Curtas')
+  await j.tap(c.radio('Proteções', sheet), 'tipo Proteções')
+  await c.pick(sheet.getByRole('button', { name: /^Adicionar Proteção Leve/ }), 'Proteção Leve')
+  await j.tap(sheet.getByRole('button', { name: 'Fechar', exact: true }), 'Fechar a folha')
+  await c.next()
+
+  // 7. Revisão
+  await c.conclude()
 }
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true })
-const context = await browser.newContext({ viewport: VIEWPORT })
-await context.addInitScript('globalThis.__name = fn => fn')
-const page = await context.newPage()
+const TITLES: Record<JourneyId, string> = {
+  guerreiro: 'Criar um guerreiro humano de nível 1 (o iniciante, com a Ajuda desligada)',
+  'guerreiro-ajuda': 'Criar um guerreiro humano de nível 1 (o iniciante que liga a Ajuda)',
+  experiente: 'Ficha de jogador experiente: Bardo 4 (Colégio do Conhecimento) / Ladino 1, Humano Variante, Charlatão',
+  ordem: 'Criar um agente do Ordem Paranormal (Combatente Militar, NEX 5%)',
+}
+
+function report(id: JourneyId, j: Journey, error: unknown): void {
+  const t = j.totals()
+  console.log(`\n## ${TITLES[id]}\n`)
+  if (error) console.log(`**PAROU:** ${error instanceof Error ? error.message.split('\n')[0] : String(error)}\n`)
+  console.log(`**Total: ${t.taps} toques (campos digitados: ${t.typed}), ${t.scrolls} rolagens, ${t.screens} telas e ${t.choices} escolhas.**`)
+  const basic = j.marked('básico')
+  if (basic !== undefined) console.log(`Escolhas até o fim do básico: ${basic}; depois dele: ${t.choices - basic}.`)
+  console.log('\n| Tela | Toques | Rolagens | Escolhas | O que aconteceu |\n|---|---|---|---|---|')
+  for (const s of j.segments) console.log(`| ${cell(s.name)} | ${s.taps} | ${s.scrolls} | ${s.choices} | ${cell(s.steps.join(' → '))} |`)
+}
+
+async function run(browser: Browser, id: JourneyId): Promise<void> {
+  const page = await openPage(browser)
+  const j = new Journey(page)
+  let error: unknown = null
+  try {
+    await page.goto(BASE)
+    await signUp(page, `jornada-${id}`)
+    if (id === 'guerreiro' || id === 'guerreiro-ajuda') await warrior(page, j, id === 'guerreiro-ajuda')
+    else if (id === 'experiente') await experienced(page, j)
+    else await agent(page, j)
+  } catch (caught) {
+    error = caught
+    process.exitCode = 1
+    await dumpIfAsked(page)
+  } finally {
+    report(id, j, error)
+    await page.context().close()
+  }
+}
+
+const wanted = process.env.UX_JOURNEY?.split(',').map(id => id.trim()) ?? [...JOURNEYS]
+const unknown = wanted.filter(id => !(JOURNEYS as readonly string[]).includes(id))
+if (unknown.length > 0) {
+  console.log(`Jornada desconhecida: ${unknown.join(', ')}. As que existem: ${JOURNEYS.join(', ')}.`)
+  process.exit(1)
+}
+
+const browser = await launch()
 try {
-  await page.goto(BASE)
-  await page.getByRole('button', { name: 'Criar conta' }).click()
-  await page.getByLabel('E-mail').fill(`jornada-${Date.now()}@ficha.dev`)
-  await page.getByLabel('Senha').fill('dado-de-vinte')
-  await page.locator('button[type="submit"]').click()
-  await page.getByText('MEUS PERSONAGENS').waitFor()
-  metrics.log.push('(conta criada; a contagem começa na galeria vazia)')
-
-  await tap(page, page.getByRole('button', { name: /Novo personagem/ }), 'Novo personagem')
-  await tap(page, page.getByRole('button', { name: /D&D 5e/ }), 'D&D 5e')
-
-  // 1. Nome
-  await screen(page)
-  await type(page, page.getByRole('textbox', { name: /Thalindra/ }), 'Borin', 'nome')
-  await tap(page, page.getByRole('button', { name: /Iniciar a Aventura/ }), 'Iniciar a Aventura')
-
-  // 2. Raça (o idioma extra do humano fica mais abaixo, no painel de detalhes, e passa despercebido)
-  await screen(page)
-  await tap(page, page.getByRole('button', { name: /Humano/ }).first(), 'Humano')
-  await tap(page, page.getByRole('button', { name: /^Continuar/ }), 'Continuar')
-
-  // 3. Classe
-  await screen(page)
-  await tap(page, page.getByRole('button', { name: /Guerreiro/ }).first(), 'Guerreiro')
-  await tap(page, page.getByRole('button', { name: 'Atletismo', exact: true }), 'perícia Atletismo')
-  await tap(page, page.getByRole('button', { name: 'Percepção', exact: true }), 'perícia Percepção')
-  await tap(page, page.getByRole('button', { name: /^Defesa\b/ }), 'estilo Defesa')
-  await tap(page, page.getByRole('button', { name: /^Continuar/ }), 'Continuar')
-
-  // 4. Atributos: arranjo padrão, FOR, DES, CON, INT, SAB, CAR na ordem da tela
-  await screen(page)
-  await tap(page, page.getByRole('button', { name: /Array Padrão/ }), 'Array Padrão')
-  for (const [i, value] of ['15', '13', '14', '10', '12', '8'].entries()) await choose(page.locator('main select').nth(i), value, `atributo ${i + 1} = ${value}`)
-  await tap(page, page.getByRole('button', { name: /^Continuar/ }), 'Continuar')
-
-  // 5 e 6. Aprimoramentos e Magias: nada a fazer no guerreiro de nível 1, mas as telas aparecem
-  for (let guard = 0; guard < 3; guard++) {
-    const name = await screen(page)
-    if (/Antecedente/.test(name)) break
-    await tap(page, page.getByRole('button', { name: /^Continuar/ }), `Continuar (${name}: nada a fazer)`)
-  }
-
-  // 7. Antecedente: o Soldado repete o Atletismo escolhido na classe, e o app manda trocar lá
-  await tap(page, page.getByRole('button', { name: /Soldado/ }).first(), 'Soldado')
-  await tap(page, page.getByRole('button', { name: 'Conjunto de Dados', exact: true }), 'ferramenta Conjunto de Dados')
-  await tap(page, page.getByRole('button', { name: 'Dados de Osso', exact: true }), 'item Dados de Osso')
-  await tap(page, page.getByRole('button', { name: /Trocar em Classe/ }), 'Trocar em Classe →')
-  await screen(page)
-  await tap(page, page.getByRole('button', { name: /^⚠ Atletismo$/ }), 'desmarca ⚠ Atletismo')
-  await tap(page, page.getByRole('button', { name: 'Sobrevivência', exact: true }), 'perícia Sobrevivência')
-  await tap(page, page.locator('button[title="Revisar Antecedente"]:visible, button[title="Preencher Antecedente"]:visible').first(), 'etapa Antecedente no indicador')
-  await screen(page)
-  await tap(page, page.getByRole('button', { name: /^Continuar/ }), 'Continuar')
-
-  // 8. Equipamento
-  await screen(page)
-  await tap(page, page.getByRole('button', { name: /Equipamento Padrão/ }), 'Equipamento Padrão')
-  await tap(page, page.getByRole('button', { name: /^1\.Cota de Malha/ }), 'Cota de Malha')
-  await tap(page, page.getByRole('button', { name: /^1\.Qualquer arma marcial \+ Escudo/ }), 'arma marcial + Escudo')
-  await tap(page, page.getByRole('button', { name: /^Espada Longa/ }), 'Espada Longa (entre 23 armas marciais)')
-  await tap(page, page.getByRole('button', { name: /^1\.Besta Leve/ }), 'Besta Leve + Virotes')
-  await tap(page, page.getByRole('button', { name: /^1\.Pacote de Aventureiro/ }), 'Pacote de Aventureiro')
-  await tap(page, page.getByRole('button', { name: /^Continuar/ }), 'Continuar')
-
-  // 9. Revisão: o idioma do humano ficou pendente e só aparece aqui
-  await screen(page)
-  const finish = page.getByRole('button', { name: /^Concluir/ }).first()
-  const blocked = await finish.evaluate(el => (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true')
-  if (blocked) {
-    metrics.log.push('Concluir BLOQUEADO na primeira chegada à Revisão')
-    await tap(page, page.getByRole('button', { name: /Preencher/ }).first(), 'Preencher →')
-    await screen(page)
-    await tap(page, page.getByRole('button', { name: /Detalhes/ }).first(), 'Detalhes ▼ (o painel volta fechado no celular)')
-    await tap(page, page.getByRole('button', { name: 'Élfico', exact: true }), 'idioma Élfico')
-    await tap(page, page.locator('button[title="Revisar Revisão"]:visible, button[title="Preencher Revisão"]:visible').first(), 'etapa Revisão no indicador')
-    await screen(page)
-  }
-  await tap(page, finish, 'Concluir')
-  await page.getByText('MEUS PERSONAGENS').waitFor({ timeout: 10_000 })
-  metrics.log.push('— de volta à galeria, com a ficha pronta')
-} catch (error) {
-  console.log('PAROU:', error instanceof Error ? error.message.split('\n')[0] : error)
-  if (process.env.UX_DUMP) await dump(page)
-  process.exitCode = 1
+  for (const id of JOURNEYS) if (wanted.includes(id)) await run(browser, id)
 } finally {
-  console.log(`\nToques: ${metrics.taps} (campos digitados: ${metrics.typed}) · rolagens: ${metrics.scrolls} · telas: ${metrics.screens.length}`)
-  console.log(metrics.log.join('\n'))
   await browser.close()
 }

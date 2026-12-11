@@ -153,7 +153,15 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(gm([]), 'origin')).toEqual([])
     expect(getCreatorStepPending(gm([]), 'skills')).toEqual(['Escolher 2 perícias da origem Amnésico'])
     expect(getCreatorStepPending(gm(['stealth']), 'skills')).toEqual(['Escolher mais 1 perícia da origem Amnésico'])
-    expect(getCreatorStepPending(gm(['stealth', 'crime', 'arts']), 'skills')).toEqual(['Desmarcar 1 perícia da origem Amnésico: ela dá 2'])
+    // Sem as perícias livres da classe (Artes é uma delas, e repetiria a da origem).
+    expect(getCreatorStepPending(gm(['stealth', 'crime', 'piloting']), 'skills')).toEqual(['Desmarcar 1 perícia da origem Amnésico: ela dá 2'])
+    // A marcada duas vezes e a desconhecida pedem a troca (M8 da sexta auditoria).
+    expect(getCreatorStepPending(gm(['stealth', 'stealth']), 'skills')).toEqual([
+      'Trocar Furtividade nas perícias da origem Amnésico: ela está marcada duas vezes',
+    ])
+    expect(getCreatorStepPending(gm(['stealth', 'alquimia']), 'skills')).toEqual([
+      'Trocar a perícia desconhecida (alquimia) nas perícias da origem Amnésico',
+    ])
   })
 
   it('Classe: a escolha; a desconhecida pede troca nas Perícias e na Trilha', () => {
@@ -174,6 +182,24 @@ describe('o que falta em cada etapa', () => {
     expect(free(['arts'])).toEqual(['Escolher mais 2 perícias livres da classe Combatente'])
     expect(free(['arts', 'crime', 'stealth', 'piloting'])).toEqual([
       'Desmarcar 1 perícia livre da classe Combatente: são 3 (1 da classe e 2 do Intelecto)',
+    ])
+    // A escolha gravada que repete outra fonte ou não vale pede a troca, com a conta certa (p. 22, M8).
+    expect(getCreatorStepPending(edit(combatant, d => { d.origin = 'brawler' }), 'skills')).toEqual([
+      'Trocar Luta na escolha Luta ou Pontaria da classe Combatente: já vem da origem Lutador',
+    ])
+    expect(getCreatorStepPending(edit(combatant, d => { d.classChoiceGroupPicks = ['crime', 'fortitude'] }), 'skills')).toEqual([
+      'Trocar Crime na escolha Luta ou Pontaria da classe Combatente: ela não é uma das opções',
+    ])
+    expect(free(['science', 'arts', 'crime'])).toEqual([
+      'Trocar Ciências nas perícias livres da classe Combatente: já vem da origem Acadêmico',
+    ])
+    expect(free(['fighting', 'arts', 'crime'])).toEqual([
+      'Trocar Luta nas perícias livres da classe Combatente: já vem da escolha Luta ou Pontaria',
+    ])
+    expect(free(['arts', 'arts', 'crime'])).toEqual(['Trocar Artes nas perícias livres da classe Combatente: ela está marcada duas vezes'])
+    expect(free(['alquimia', 'arts', 'crime'])).toEqual(['Trocar a perícia desconhecida (alquimia) nas perícias livres da classe Combatente'])
+    expect(getCreatorStepPending(edit(completeDraft({ class: 'occultist', nex: 5 }), d => { d.classFreeSkillChoices[0] = 'occultism' }), 'skills')).toEqual([
+      'Trocar Ocultismo nas perícias livres da classe Ocultista: ela já é fixa da classe',
     ])
     // O Intelecto aumentado também dá perícia livre (p. 15): a conta usa o do NEX da ficha.
     const raised = completeDraft({ class: 'combatant', nex: 80 })

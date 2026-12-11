@@ -5,8 +5,9 @@ import type { Origin } from '@rpg/rules/systems/ordem/types/origin'
 import { GM_SKILL_COUNT, describeFreeSkillCount, describeSkillGradeCount } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
-  getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getOriginSkills,
-  getPowerParamSlots, getRequiredFreeSkillCount, getSkillGrade, getSkillGradeCount, getTrainedSkills, hasExpertAbility,
+  getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getInvalidClassSkillPicks, getInvalidOriginSkillPicks,
+  getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGrade, getSkillGradeCount, getTrainedSkills,
+  hasExpertAbility, type InvalidClassSkillPick,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
@@ -37,6 +38,26 @@ function givenBy(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: Or
   return { from: `das escolhas de grupo a mais da classe ${cls.name}`, rank: 99 }
 }
 
+/** "Perícia desconhecida (alquimia): troque por outra.": a marcada que o app não conhece. */
+function unknownReason(id: string): string {
+  return `Perícia desconhecida (${id}): troque por outra.`
+}
+
+/** "Luta já vem da origem Lutador: troque por outra.": a escolhida na classe que não vale, pelo motor. */
+function classPickReason(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass, pick: InvalidClassSkillPick): string {
+  const name = getSkillName(pick.skillId)
+  switch (pick.issue) {
+    case 'unknown':
+      return unknownReason(pick.skillId)
+    case 'notInGroup':
+      return `${name} não é opção desta escolha: troque por outra.`
+    case 'free':
+      return `${name} está marcada duas vezes: troque por outra.`
+    default:
+      return `${name} já vem ${givenBy(draft, origin, cls, pick.skillId).from}: troque por outra.`
+  }
+}
+
 /** A nota do que não aparece porque outra fonte já dá, na ordem da ficha. */
 function hiddenGiven(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass, ids: readonly string[]): string | null {
   const entries = ids.map(id => ({ id, ...givenBy(draft, origin, cls, id) }))
@@ -47,6 +68,8 @@ function hiddenGiven(draft: OrdemCharacterDraft, origin: Origin | undefined, cls
 export function originGroups(draft: OrdemCharacterDraft, origin: Origin): GroupInput[] {
   if (origin.skillProficiencies.length > 0) return []
   const chosen = draft.originGmSkillChoices
+  // A desconhecida e a marcada duas vezes, que o motor cobra (M8 da sexta auditoria).
+  const invalid = getInvalidOriginSkillPicks(draft)
   return [{
     key: 'origin',
     title: `${origin.name}: escolha do Mestre`,
@@ -55,9 +78,11 @@ export function originGroups(draft: OrdemCharacterDraft, origin: Origin): GroupI
     total: GM_SKILL_COUNT,
     chosen,
     available: SKILL_IDS,
-    reasons: {},
+    reasons: Object.fromEntries(invalid.map(pick => [pick.skillId, pick.issue === 'unknown'
+      ? unknownReason(pick.skillId)
+      : `${getSkillName(pick.skillId)} está marcada duas vezes: troque por outra.`])),
     hidden: null,
-    pending: chosen.length !== GM_SKILL_COUNT,
+    pending: chosen.length !== GM_SKILL_COUNT || invalid.length > 0,
     sortNex: 0,
     patch: next => ({ to: 'origin', skills: next }),
   }]
@@ -66,16 +91,14 @@ export function originGroups(draft: OrdemCharacterDraft, origin: Origin): GroupI
 /** Uma escolha por grupo da classe ("Luta ou Pontaria"), sem o que a origem ou as fixas já dão. */
 export function classChoiceGroups(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass): GroupInput[] {
   const picks = draft.classChoiceGroupPicks
+  const invalidPicks = getInvalidClassSkillPicks(draft, cls)
   return cls.skills.choiceGroups.map((group, index): GroupInput => {
     const pick = picks[index] ?? null
     const available = getAvailableChoiceGroupOptions(draft, cls, index)
     const names = joinPt(group.from.map(getSkillName), 'ou')
-    const reasons: Record<string, string> = {}
-    if (pick && !available.includes(pick)) {
-      reasons[pick] = group.from.includes(pick)
-        ? `${getSkillName(pick)} já vem ${givenBy(draft, origin, cls, pick).from}: troque por outra.`
-        : `${getSkillName(pick)} não é opção desta escolha: troque por outra.`
-    }
+    // A marcada que repete outra fonte ou não vale (p. 22), que o motor cobra.
+    const invalid = invalidPicks.find(item => item.source === 'group' && item.index === index)
+    const reasons: Record<string, string> = invalid ? { [invalid.skillId]: classPickReason(draft, origin, cls, invalid) } : {}
     return {
       key: `group:${index}`,
       title: `${names} (${cls.name})`,
@@ -87,7 +110,7 @@ export function classChoiceGroups(draft: OrdemCharacterDraft, origin: Origin | u
       available,
       reasons,
       hidden: hiddenGiven(draft, origin, cls, group.from.filter(id => !available.includes(id) && id !== pick)),
-      pending: !pick,
+      pending: !pick || invalid !== undefined,
       sortNex: 0,
       patch: next => (next[0] ? { to: 'group', index, skill: next[0] } : { to: 'groupPicks', picks: replaceAt(picks, index, null) }),
     }
@@ -125,9 +148,9 @@ export function freeGroup(draft: OrdemCharacterDraft, origin: Origin | undefined
   const chosen = draft.classFreeSkillChoices
   const available = getAvailableFreeSkillOptions(draft, cls, [...SKILL_IDS])
   const given = SKILL_IDS.filter(id => !available.includes(id))
-  const reasons = Object.fromEntries(chosen.filter(id => given.includes(id)).map(id => [
-    id, `${getSkillName(id)} já vem ${givenBy(draft, origin, cls, id).from}: troque por outra.`,
-  ]))
+  // A marcada que repete outra fonte, a marcada duas vezes e a desconhecida (p. 22), que o motor cobra.
+  const invalid = getInvalidClassSkillPicks(draft, cls).filter(pick => pick.source === 'free')
+  const reasons = Object.fromEntries(invalid.map(pick => [pick.skillId, classPickReason(draft, origin, cls, pick)]))
   return {
     key: 'free',
     title: `Perícias livres (${cls.name})`,
@@ -138,7 +161,7 @@ export function freeGroup(draft: OrdemCharacterDraft, origin: Origin | undefined
     available,
     reasons,
     hidden: hiddenGiven(draft, origin, cls, given.filter(id => !chosen.includes(id))),
-    pending: chosen.length !== required,
+    pending: chosen.length !== required || invalid.length > 0,
     sortNex: 0,
     patch: next => ({ to: 'free', skills: next }),
   }

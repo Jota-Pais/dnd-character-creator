@@ -1,6 +1,7 @@
 import type { OrdemCharacterDraft, ParanormalSourceKey, WizardStep } from '../types/character'
 import { WIZARD_STEPS } from '../types/character'
 import type { OrdemClass } from '../types/class'
+import type { InvalidClassSkillPick } from './characterUtils'
 import type { OrdemRitualCircle } from '../types/ritual'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
@@ -13,7 +14,7 @@ import {
 } from './progressionUtils'
 import {
   EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
-  getFixedSkillOverlapWithOrigin, getGrantedRituals, getMismatchedPowerElements, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
+  getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidOriginSkillPicks, getMismatchedPowerElements, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, hasExpertAbility, isTrilhaChoiceValid,
 } from './characterUtils'
 import {
@@ -206,13 +207,20 @@ function originPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (origin.skillProficiencies.length > 0) return []
   const chosen = draft.originGmSkillChoices.length
   const of = `da origem ${origin.name}`
+  const out: CreatorPending[] = []
   if (chosen < GM_SKILL_COUNT) {
-    return [task('skills', `Escolher ${howMany(GM_SKILL_COUNT - chosen, chosen, 'perícia', 'perícias')} ${of}`)]
+    out.push(task('skills', `Escolher ${howMany(GM_SKILL_COUNT - chosen, chosen, 'perícia', 'perícias')} ${of}`))
   }
   if (chosen > GM_SKILL_COUNT) {
-    return [task('skills', `Desmarcar ${plural(chosen - GM_SKILL_COUNT, 'perícia', 'perícias')} ${of}: ela dá ${GM_SKILL_COUNT}`)]
+    out.push(task('skills', `Desmarcar ${plural(chosen - GM_SKILL_COUNT, 'perícia', 'perícias')} ${of}: ela dá ${GM_SKILL_COUNT}`))
   }
-  return []
+  // A desconhecida e a marcada duas vezes (M8 da sexta auditoria), que `getInvalidOriginSkillPicks` acha.
+  for (const pick of getInvalidOriginSkillPicks(draft)) {
+    out.push(task('skills', pick.issue === 'unknown'
+      ? `Trocar a perícia desconhecida (${pick.skillId}) nas perícias ${of}`
+      : `Trocar ${getSkillName(pick.skillId)} nas perícias ${of}: ela está marcada duas vezes`))
+  }
+  return out
 }
 
 // ── Classe ──────────────────────────────────────────────────────────────────────
@@ -253,6 +261,35 @@ export function describeSkillGradeCount(draft: OrdemCharacterDraft, cls: OrdemCl
   return `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
 }
 
+/**
+ * "Trocar Luta na escolha Luta ou Pontaria da classe Combatente: já vem da origem Lutador": a
+ * perícia escolhida na classe que não vale (`getInvalidClassSkillPicks`, p. 22).
+ */
+function invalidClassPickTask(draft: OrdemCharacterDraft, cls: OrdemClass, pick: InvalidClassSkillPick): CreatorPending {
+  const of = `da classe ${cls.name}`
+  const where = pick.source === 'group'
+    ? `na escolha ${joinOr(cls.skills.choiceGroups[pick.index].from.map(getSkillName))} ${of}`
+    : `nas perícias livres ${of}`
+  const trade = (why: string) => task('skills', `Trocar ${getSkillName(pick.skillId)} ${where}: ${why}`)
+  switch (pick.issue) {
+    case 'unknown':
+      return task('skills', `Trocar a perícia desconhecida (${pick.skillId}) ${where}`)
+    case 'origin':
+      return trade(`já vem da origem ${getOrigin(draft.origin ?? '')?.name ?? draft.origin}`)
+    case 'fixed':
+      return trade('ela já é fixa da classe')
+    case 'group': {
+      // A primeira escolha de grupo com a perícia: a de antes, quando a repetida é de grupo também.
+      const group = cls.skills.choiceGroups[draft.classChoiceGroupPicks.indexOf(pick.skillId)]
+      return trade(group ? `já vem da escolha ${joinOr(group.from.map(getSkillName))}` : 'já vem de outra escolha')
+    }
+    case 'free':
+      return trade('ela está marcada duas vezes')
+    case 'notInGroup':
+      return trade('ela não é uma das opções')
+  }
+}
+
 /** O Perito do Especialista: 2 perícias treinadas, menos Luta e Pontaria (`isExpertChoiceComplete`). */
 function expertPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (!hasExpertAbility(draft)) return []
@@ -281,8 +318,11 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const of = `da classe ${cls.name}`
 
   const picks = draft.classChoiceGroupPicks
+  const invalid = getInvalidClassSkillPicks(draft, cls)
   cls.skills.choiceGroups.forEach((group, i) => {
     if (!picks[i]) out.push(task('skills', `Escolher ${joinOr(group.from.map(getSkillName))} ${of}`))
+    const repeated = invalid.find(pick => pick.source === 'group' && pick.index === i)
+    if (repeated) out.push(invalidClassPickTask(draft, cls, repeated))
   })
   if (picks.length > cls.skills.choiceGroups.length) {
     const extra = picks.length - cls.skills.choiceGroups.length
@@ -299,6 +339,7 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (chosen > required) {
     out.push(task('skills', `Desmarcar ${plural(chosen - required, 'perícia livre', 'perícias livres')} ${of}: ${countIs(required)} (${describeFreeSkillCount(draft, cls)})`))
   }
+  for (const pick of invalid) if (pick.source === 'free') out.push(invalidClassPickTask(draft, cls, pick))
 
   out.push(...expertPending(draft))
   return out

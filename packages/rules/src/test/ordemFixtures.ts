@@ -257,6 +257,9 @@ export function incompleteDrafts(): Mutation[] {
     ['Amnésico sem as perícias', mutate(amnesiac, d => { d.originGmSkillChoices = [] })],
     ['Amnésico com uma perícia', mutate(amnesiac, d => { d.originGmSkillChoices = ['stealth'] })],
     ['Amnésico com três perícias', mutate(amnesiac, d => { d.originGmSkillChoices = ['stealth', 'perception', 'crime'] })],
+    // A escolha gravada que não vale, com a conta certa (M8 da sexta auditoria).
+    ['Amnésico com a mesma perícia duas vezes', mutate(amnesiac, d => { d.originGmSkillChoices = ['stealth', 'stealth'] })],
+    ['Amnésico com perícia desconhecida', mutate(amnesiac, d => { d.originGmSkillChoices = ['stealth', 'alquimia'] })],
     // Classe
     ['sem classe', mutate(combatant35, d => { d.class = null })],
     ['classe desconhecida', mutate(combatant35, d => { (d as { class: string }).class = 'mago' })],
@@ -268,6 +271,13 @@ export function incompleteDrafts(): Mutation[] {
     ['sem perícias livres', mutate(combatant35, d => { d.classFreeSkillChoices = [] })],
     ['perícias livres pela metade', mutate(specialist5, d => { d.classFreeSkillChoices = d.classFreeSkillChoices.slice(0, 4) })],
     ['perícias livres demais', mutate(combatant35, d => { d.classFreeSkillChoices = [...d.classFreeSkillChoices, 'piloting'] })],
+    // A escolha gravada que repete outra fonte ou não vale, com a conta certa (p. 22, M8 da sexta auditoria).
+    ['grupo com a perícia que a origem passou a dar', mutate(combatant5, d => { d.origin = 'brawler' })],
+    ['grupo com perícia de fora dele', mutate(combatant5, d => { d.classChoiceGroupPicks = ['crime', 'fortitude'] })],
+    ['perícia livre que a origem já dá', mutate(combatant5, d => { d.classFreeSkillChoices[0] = 'science' })],
+    ['perícia livre que a classe já dá', mutate(completeDraft({ class: 'occultist', nex: 5 }), d => { d.classFreeSkillChoices[0] = 'occultism' })],
+    ['perícia livre marcada duas vezes', mutate(combatant5, d => { d.classFreeSkillChoices[1] = d.classFreeSkillChoices[0] })],
+    ['perícia livre desconhecida', mutate(combatant5, d => { d.classFreeSkillChoices[0] = 'alquimia' })],
     ['Perito vazio', mutate(specialist5, d => { d.expertSkillChoices = [] })],
     ['Perito com uma', mutate(specialist5, d => { d.expertSkillChoices = d.expertSkillChoices.slice(0, 1) })],
     ['Perito com Luta', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'fighting'] })],

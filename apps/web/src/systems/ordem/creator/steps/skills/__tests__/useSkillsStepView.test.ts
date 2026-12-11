@@ -128,9 +128,31 @@ describe('a vista da etapa Perícias', () => {
     expect(names(group)).toEqual(['Luta', 'Pontaria'])
     expect(option(group, 'fighting')).toMatchObject({ checked: true, reason: 'Luta já vem da origem Lutador: troque por outra.' })
     expect(group.needsChange).toBe(true)
-    // O motor não cobra a repetida (lista de correções): a escolha não pende.
-    expect(group.pending).toBe(false)
+    // O motor cobra a repetida (p. 22, M8 da sexta auditoria): a escolha pende.
+    expect(group.pending).toBe(true)
+    expect(view.firstPending).toBe('group:0')
     expect(groupOf(view, 'group:1').hidden).toBe('Reflexos não aparece: já vem da origem Lutador.')
+  })
+
+  it('a livre marcada duas vezes ou desconhecida e a do Amnésico repetida pendem, com o motivo (M8)', () => {
+    const view = getSkillsStepView({ ...combatant5(), classFreeSkillChoices: ['arts', 'arts', 'alquimia'] }, false)
+    const free = groupOf(view, 'free')
+    expect(option(free, 'arts')).toMatchObject({ checked: true, reason: 'Artes está marcada duas vezes: troque por outra.' })
+    expect(option(free, 'alquimia')).toMatchObject({ checked: true, reason: 'Perícia desconhecida (alquimia): troque por outra.' })
+    expect(free.needsChange).toBe(true)
+    expect(free.pending).toBe(true)
+    expect(view.firstPending).toBe('free')
+    const fromGroup = groupOf(getSkillsStepView({ ...combatant5(), classFreeSkillChoices: ['fighting', 'arts', 'crime'] }, false), 'free')
+    expect(option(fromGroup, 'fighting')?.reason).toBe('Luta já vem da escolha Luta ou Pontaria: troque por outra.')
+
+    const amnesiac = completeDraft({ origin: 'amnesiac', class: 'specialist', nex: 5 })
+    const twice = getSkillsStepView({ ...amnesiac, originGmSkillChoices: ['stealth', 'stealth'] }, false)
+    const origin = groupOf(twice, 'origin')
+    expect(option(origin, 'stealth')).toMatchObject({ checked: true, reason: 'Furtividade está marcada duas vezes: troque por outra.' })
+    expect(origin.pending).toBe(true)
+    expect(twice.firstPending).toBe('origin')
+    const unknown = groupOf(getSkillsStepView({ ...amnesiac, originGmSkillChoices: ['stealth', 'alquimia'] }, false), 'origin')
+    expect(option(unknown, 'alquimia')?.reason).toBe('Perícia desconhecida (alquimia): troque por outra.')
   })
 
   it('os Graus de Treinamento do NEX 35% e 70%', () => {

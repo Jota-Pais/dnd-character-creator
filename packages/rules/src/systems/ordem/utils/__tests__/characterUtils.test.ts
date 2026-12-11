@@ -14,6 +14,7 @@ import {
   getFavoriteEquipmentReduction,
   arePowerParamsComplete,
   getEffectiveAttributes,
+  getEffectiveAttributesAtNex,
   getSkillGrade,
   getAvailablePowerOptions,
   getClassPowerOptions,
@@ -954,6 +955,7 @@ describe('getEffectiveAttributes', () => {
 
   it('aplica os aumentos de atributo escolhidos', () => {
     const draft = makeDraft({
+      nex: 80,
       attributes: { agility: 2, strength: 0, intellect: 3, presence: 3, vigor: 1 },
       attributeIncreaseChoices: ['strength', 'strength', 'vigor'],
     })
@@ -962,10 +964,25 @@ describe('getEffectiveAttributes', () => {
 
   it('nunca ultrapassa o teto 5', () => {
     const draft = makeDraft({
-      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
-      attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'vigor', 'vigor', 'vigor'],
+      nex: 99,
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 2 },
+      attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'vigor'],
     })
     expect(getEffectiveAttributes(draft).vigor).toBe(5)
+  })
+
+  // M1 da sexta auditoria: "Em NEX 20%, e novamente em NEX 50%, 80% e 95%, aumente um atributo" (p. 26).
+  it('o aumento guardado acima do NEX da ficha fica dormente, também nos números', () => {
+    const draft = makeDraft({
+      nex: 20,
+      class: 'combatant',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      attributeIncreaseChoices: ['vigor', 'vigor', 'presence'],
+    })
+    expect(getEffectiveAttributes(draft)).toEqual({ agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 2 })
+    expect(getEffectiveAttributesAtNex(draft, 50).vigor).toBe(3)
+    // Os PV da ficha contam só o Vigor 2: 20 + 2 + 4 × (4 + 2).
+    expect(getCursedDerivedStats(draft, getOrdemClass('combatant')!).hp).toBe(46)
   })
 
   // F16: aumentar Vigor/Presença via Aumento de Atributo recalcula PV/PE retroativamente,
@@ -974,6 +991,7 @@ describe('getEffectiveAttributes', () => {
     const combatant = getOrdemClass('combatant')!
     const base = makeDraft({ attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 } })
     const increased = makeDraft({
+      nex: 20,
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
       attributeIncreaseChoices: ['vigor'],
     })
@@ -988,6 +1006,7 @@ describe('getEffectiveAttributes', () => {
   it('F16: +1 Presença (Aumento de Atributo) aumenta o PE retroativamente em todos os degraus de NEX', () => {
     const occultist = getOrdemClass('occultist')!
     const increased = makeDraft({
+      nex: 50,
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 2, vigor: 0 },
       attributeIncreaseChoices: ['presence'],
     })

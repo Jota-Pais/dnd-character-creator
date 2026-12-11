@@ -161,17 +161,17 @@ export function isExpertChoiceComplete(draft: OrdemCharacterDraft): boolean {
 
 // ── Progressão por NEX (trilha, poderes, aumento de atributo, grau de treinamento, versatilidade) ──
 
-/** Atributos base + os aumentos de Aumento de Atributo já escolhidos (teto 5 por atributo). */
+/**
+ * Os atributos no NEX da ficha: os da criação com os Aumentos de Atributo que o NEX já alcançou
+ * (teto 5 por atributo, p. 26). O aumento guardado num NEX acima do da ficha (a que baixou o NEX,
+ * a importada) fica dormente: volta a valer quando o NEX o alcança.
+ */
 export function getEffectiveAttributes(draft: OrdemCharacterDraft): OrdemCharacterDraft['attributes'] {
-  const effective = { ...draft.attributes }
-  for (const attr of draft.attributeIncreaseChoices) {
-    if (attr) effective[attr] = Math.min(ATTRIBUTE_INCREASE_CAP, effective[attr] + 1)
-  }
-  return effective
+  return getEffectiveAttributesAtNex(draft, draft.nex)
 }
 
-/** Atributos efetivos no instante de uma escolha de progressão (sem aumentos de NEX futuros). */
-function getEffectiveAttributesAtNex(draft: OrdemCharacterDraft, nex: number): OrdemCharacterDraft['attributes'] {
+/** Os atributos num NEX dado: só os aumentos alcançados até ele (o instante de uma escolha de progressão). */
+export function getEffectiveAttributesAtNex(draft: OrdemCharacterDraft, nex: number): OrdemCharacterDraft['attributes'] {
   const effective = { ...draft.attributes }
   for (let i = 0; i < draft.attributeIncreaseChoices.length; i++) {
     if (getReachedAttributeIncreaseSlots(nex)[i] === undefined) break

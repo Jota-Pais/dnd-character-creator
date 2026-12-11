@@ -267,6 +267,8 @@ describe('ortografia corrigida não volta', () => {
     /\bmantem\b/, /\b\w+a-l[oa]s?\b/, /\bcompreende-lo\b/,
     // Livro de Segredos Antigos (invocação do bruxo, p. 61): eram duas magias no singular.
     /A magia aparece no livro e não conta/, /tenha aprendido elas/, /encontrar tais magias, você pode adicioná-la/,
+    // Sono (pág. 283): "Essa magia põem" — o sujeito é a magia.
+    /\bmagia põem\b/,
   ]
   const lines = Object.entries(DATA).flatMap(([path, mod]) => collectLines(path.replace('../', ''), mod.default))
 

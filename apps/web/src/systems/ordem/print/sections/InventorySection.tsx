@@ -7,32 +7,23 @@ import { getCategoryLimit, getPatente } from '@rpg/rules/systems/ordem/utils/pat
 import { getEffectiveCreditLimit, resolveDtInText } from '@rpg/rules/systems/ordem/utils/sheetEffects'
 import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
 import { PrintTable, type PrintColumn } from '../../../../core/ui/print/PrintLists'
-import { blankRows } from '../printRows'
 import type { EquipmentUnit, PrintableSheetView } from '../usePrintableSheetView'
 
-const COLUMNS: readonly PrintColumn[] = [{ label: 'Item' }, { label: 'Categoria', align: 'center' }, { label: 'Espaços', align: 'center' }]
+/**
+ * O item com a largura de escrita, e a Categoria e os Espaços estreitos, com uma largura mínima: o
+ * item fica com quase toda a largura da tabela, e no inventário vazio ele ainda tem onde escrever.
+ */
+const COLUMNS: readonly PrintColumn[] = [
+  { label: 'Item', minWidth: 'wide' },
+  { label: 'Categoria', align: 'center', minWidth: 'narrow' },
+  { label: 'Espaços', align: 'center', minWidth: 'narrow' },
+]
 
 /** A categoria em algarismo romano, como o livro a escreve (a 0 fica 0). */
 const CATEGORY = ['0', 'I', 'II', 'III', 'IV']
 
 /** A tabela tem pelo menos três linhas: as que faltam ficam em branco, para o que o agente ganhar na missão. */
 const MIN_ROWS = 3
-
-/**
- * A célula das colunas estreitas (Categoria, Espaços) com uma largura mínima: o item fica com quase
- * toda a largura da tabela, e sem ela os dois títulos se encostariam ("CATEGORIAESPAÇOS").
- */
-function narrow(value: string): ReactNode {
-  return <span className="inline-block min-w-16">{value}</span>
-}
-
-/**
- * A linha em branco, para o lápis. A célula do item tem uma largura de escrita: no inventário vazio,
- * sem ela, a tabela dividiria a largura pelo conteúdo, e a coluna do item ficaria a mais estreita.
- */
-function blankItemRow([blank]: string[]): ReactNode[] {
-  return [<span className="block min-w-96">{blank}</span>, narrow(''), narrow('')]
-}
 
 /** A linha de um item: o nome, as perícias do acessório, o kit, as modificações e as maldições, e o texto, com a DT resolvida. */
 function itemRow(draft: OrdemCharacterDraft, { uid, item }: EquipmentUnit): ReactNode[] {
@@ -52,8 +43,8 @@ function itemRow(draft: OrdemCharacterDraft, { uid, item }: EquipmentUnit): Reac
       ))}
       {item.description && <span className="block text-sheet-small text-print-muted">{resolveDtInText(draft, item.description)}</span>}
     </>,
-    narrow(CATEGORY[getDraftInstanceCategory(draft, uid)]),
-    narrow(String(item.spaces)),
+    CATEGORY[getDraftInstanceCategory(draft, uid)],
+    String(item.spaces),
   ]
 }
 
@@ -83,14 +74,7 @@ export function InventorySection({ view }: { view: PrintableSheetView }) {
           {load.overloaded && <strong className="font-semibold"> · SOBRECARREGADO</strong>}
         </PrintEntry>
       </div>
-      <PrintTable
-        className="mt-1.5"
-        columns={COLUMNS}
-        rows={[
-          ...equipmentUnits.map(unit => itemRow(draft, unit)),
-          ...blankRows(MIN_ROWS - equipmentUnits.length, 1).map(blankItemRow),
-        ]}
-      />
+      <PrintTable className="mt-1.5" columns={COLUMNS} rows={equipmentUnits.map(unit => itemRow(draft, unit))} minRows={MIN_ROWS} />
     </PrintSection>
   )
 }

@@ -294,6 +294,8 @@ Em caso de divergência, voltar à fonte conceitual (o livro).
 
 **Página do livro no extract do Ordem** (`docs/_book-extracts/ordem-paranormal.txt`): a página impressa é o marcador `===== PAGINA N =====` menos 2, no livro inteiro (conferido em 2026-12-07: nas 286 páginas em que o número impresso aparece, todas dão N − 2). O extract traz a marca d'água do comprador (nome e e-mail): nenhum trecho dela vai aos dados, aos documentos, aos commits ou às mensagens.
 
+**A marca d'água dos extratos nunca entra no repositório**, que é público (decisão do dono). No extrato do Ordem, cada página traz o nome e o e-mail do comprador. Eles não vão para script, teste, documento nem mensagem de commit. O filtro de ruído acha a linha pela forma (palavras e um e-mail), como no `scripts/extract-rituais-ordem.mjs`. O `packages/rules/src/__tests__/bookWatermark.test.ts` acha a marca no extrato e confere todos os arquivos do repositório; sem o extrato, como na CI, ele não roda.
+
 ### pt-BR × inglês (decisão de 2026-10-25)
 
 O livro do projeto é o PHB 2014 em português (`docs/_book-extracts/dnd-phb.txt`). Quando o pt-BR diverge do original em inglês por **erro claro de tradução que muda a regra**, os dados seguem o inglês; diferença só de redação, sem efeito de regra, fica com o pt-BR. Cada caso adotado entra na lista abaixo e num teste em `data/__tests__/bookText.test.ts` (o extract carrega o erro: copiar o trecho de novo, ou rodar `scripts/parse-spells.mjs` sobre `docs/magias`, o traria de volta — por isso a digitalização em `docs/` acompanha a correção quando os dados saem dela).

@@ -2,6 +2,7 @@ import type { PrintFact } from '../../../core/ui/print/PrintEntries'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import type { ClassSpellcasting } from '@rpg/rules/systems/dnd5e/types/class'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
+import { formatSpellDuration } from '../presentation/spellDuration'
 import { calculateModifier, formatModifier, ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { getMaxPreparedSpells } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { describeResource, type ResourceDisplay, type SheetResource } from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
@@ -87,9 +88,7 @@ function capitalize(text: string): string {
  * pela concentração (a Velocidade, o Voo) não a repete.
  */
 export function getSpellFacts(spell: Spell): PrintFact[] {
-  const duration = spell.concentration && !/^concentração/iu.test(spell.duration)
-    ? `Concentração, ${spell.duration}`
-    : capitalize(spell.duration)
+  const duration = capitalize(formatSpellDuration(spell))
   return [
     { label: 'Tempo de conjuração', value: capitalize(spell.castingTime) },
     { label: 'Alcance', value: capitalize(spell.range) },

@@ -1,6 +1,7 @@
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
 import { stripInlineBold } from '@rpg/rules/systems/dnd5e/utils/ruleText'
 import { firstSentence } from '../../../../../core/utils/firstSentence'
+import { formatSpellDuration } from '../../../presentation/spellDuration'
 
 /*
  * O que a etapa Magias diz de cada magia: a linha da lista, o resumo e o que a folha do "Ler" mostra.
@@ -38,6 +39,6 @@ export function describeSpellRows(spell: Spell): { label: string; value: string 
     { label: 'Tempo de conjuração', value: spell.castingTime },
     { label: 'Alcance', value: spell.range },
     { label: 'Componentes', value: spell.components },
-    { label: 'Duração', value: spell.concentration ? `Concentração, ${spell.duration}` : spell.duration },
+    { label: 'Duração', value: formatSpellDuration(spell) },
   ]
 }

@@ -1,5 +1,6 @@
 import type { CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
+import { formatSpellDuration } from '../../presentation/spellDuration'
 import { spellFavoriteId } from '@rpg/rules/systems/dnd5e/utils/favorites'
 import { getSheetInventory } from '@rpg/rules/systems/dnd5e/utils/inventoryPlay'
 import { ABILITY_LABELS, formatMeters } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
@@ -29,9 +30,9 @@ export function describeSpellKind(spell: Spell): string {
   return spell.ritual ? `${kind} (ritual)` : kind
 }
 
-/** A duração como a mesa lê: "Concentração, até 1 minuto". */
+/** A duração como a mesa lê: "Concentração, até 1 minuto", sem repetir a que a duração já traz. */
 export function describeSpellDuration(spell: Spell): string {
-  return spell.concentration ? `Concentração, ${spell.duration}` : spell.duration
+  return formatSpellDuration(spell)
 }
 
 /** O que se lê antes de conjurar, no topo da folha da magia: o tempo, o alcance, os componentes e a duração. */

@@ -4,7 +4,6 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
-import uiLocks from './apps/web/ui-locks.json' with { type: 'json' }
 
 // As camadas do site (apps/web/src), num sentido só: core ← systems ← features ← app. Cada camada
 // só importa as que estão à esquerda dela, e um sistema não importa o outro. A regra olha o caminho
@@ -18,8 +17,8 @@ const inSelector = regex => regex.replaceAll('/', '\\u002F')
 
 /**
  * As regras de import de uma camada. `syntax` soma outras proibições de sintaxe aos mesmos arquivos
- * (as travas do Grimório, abaixo): no flat config, o bloco mais específico substitui a regra do mais
- * geral, então a trava de uma pasta repete as regras da camada dela neste mesmo bloco.
+ * (as travas do Grimório, abaixo): no flat config, um bloco que vale para o mesmo arquivo substitui a
+ * regra do outro, não soma, então a trava entra no próprio bloco da camada.
  */
 function webLayer(files, forbidden, { syntax = [], ignores = [] } = {}) {
   return {
@@ -56,11 +55,9 @@ const ABOVE_FEATURES = {
   message: 'Um fluxo (features) não importa a casca do app: é ela que monta os fluxos.',
 }
 
-// As travas do Grimório (DESIGN.md, "Regras de código da tela"). Cada uma vale para a pasta assim que
-// ela termina de migrar: as pastas e os arquivos de antes que ainda moram nelas estão em
-// apps/web/ui-locks.json (folders e legacy), e na limpeza (C8) a trava passa ao site todo, sem
-// exceção. O ESLint cobra o que se vê na árvore: o controle cru e o style fora de core/ui, e o
-// tamanho do .tsx. O resto (emoji, cor fora dos tokens, a fonte de título) é do
+// As travas do Grimório (DESIGN.md, "Regras de código da tela"), no site todo, sem exceção, desde a
+// limpeza do redesenho (C8). O ESLint cobra o que se vê na árvore: o controle cru e o style fora de
+// core/ui, e o tamanho do .tsx. O resto (emoji, cor fora dos tokens, as fontes) é do
 // app/__tests__/uiLocks.test.ts.
 const RAW_CONTROL = {
   selector: 'JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]',
@@ -70,35 +67,8 @@ const STYLE_PROP = {
   selector: 'JSXAttribute[name.name="style"]',
   message: 'Fora de core/ui, nada de style: a cor, o espaço e o tamanho vêm dos tokens (DESIGN.md).',
 }
-/** As regras de import da camada de uma pasta do site (o caminho a partir de apps/web/src). */
-function layerOf(folder) {
-  if (folder.startsWith('core')) return [ABOVE_CORE, SYSTEM_RULES_IN_CORE]
-  if (folder.startsWith('systems/dnd5e')) return [ABOVE_SYSTEMS, otherSystem('ordem')]
-  if (folder.startsWith('systems/ordem')) return [ABOVE_SYSTEMS, otherSystem('dnd5e')]
-  if (folder.startsWith('systems')) return [ABOVE_SYSTEMS]
-  if (folder.startsWith('features')) return [ABOVE_FEATURES]
-  return []
-}
-/**
- * Os blocos da trava de uma pasta migrada: a camada dela com as proibições do Grimório, e o tamanho.
- * Sai exportada para o boundary.test.ts do motor travar uma pasta de mentira, fora de core/ui, antes
- * de alguma de verdade migrar.
- */
-export function uiLock(folder) {
-  const legacy = uiLocks.legacy.map(path => `${WEB}/${path}`)
-  const inCoreUi = folder === 'core/ui' || folder.startsWith('core/ui/')
-  return [
-    webLayer([`${WEB}/${folder}/**/*.{ts,tsx}`], layerOf(folder), {
-      syntax: inCoreUi ? [] : [RAW_CONTROL, STYLE_PROP],
-      ignores: legacy,
-    }),
-    {
-      files: [`${WEB}/${folder}/**/*.tsx`],
-      ignores: [...WEB_TESTS, ...legacy],
-      rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] },
-    },
-  ]
-}
+/** O que a trava recusa fora de core/ui, onde moram os componentes (o controle cru e o style são deles). */
+const GRIMORIO_LOCK = [RAW_CONTROL, STYLE_PROP]
 
 export default defineConfig([
   // .claude/worktrees: cópias do repositório de sessões paralelas, cada uma com o próprio lint.
@@ -202,15 +172,23 @@ export default defineConfig([
       }],
     },
   },
-  // As camadas do site. O sistema leva as duas regras num bloco só: no flat config, a regra do bloco
-  // mais específico substitui a do mais geral, não soma.
-  webLayer([`${WEB}/core/**/*.{ts,tsx}`], [ABOVE_CORE, SYSTEM_RULES_IN_CORE]),
-  webLayer([`${WEB}/systems/*.{ts,tsx}`], [ABOVE_SYSTEMS]),
-  webLayer([`${WEB}/systems/dnd5e/**/*.{ts,tsx}`], [ABOVE_SYSTEMS, otherSystem('ordem')]),
-  webLayer([`${WEB}/systems/ordem/**/*.{ts,tsx}`], [ABOVE_SYSTEMS, otherSystem('dnd5e')]),
-  webLayer([`${WEB}/features/**/*.{ts,tsx}`], [ABOVE_FEATURES]),
-  // As travas do Grimório, depois das camadas: o bloco de cada pasta migrada vale sobre o da camada.
-  ...uiLocks.folders.flatMap(uiLock),
+  // As camadas do site, cada uma com a trava do Grimório no mesmo bloco. O sistema leva as duas regras
+  // de import num bloco só: no flat config, a regra de um bloco substitui a do outro, não soma. Os
+  // blocos não se cruzam: core/ui fica fora do de core, e a casca do app e a entrada (main.tsx), que
+  // importam de todas as camadas, só levam a trava.
+  webLayer([`${WEB}/core/ui/**/*.{ts,tsx}`], [ABOVE_CORE, SYSTEM_RULES_IN_CORE]),
+  webLayer([`${WEB}/core/**/*.{ts,tsx}`], [ABOVE_CORE, SYSTEM_RULES_IN_CORE], { syntax: GRIMORIO_LOCK, ignores: [`${WEB}/core/ui/**`] }),
+  webLayer([`${WEB}/systems/*.{ts,tsx}`], [ABOVE_SYSTEMS], { syntax: GRIMORIO_LOCK }),
+  webLayer([`${WEB}/systems/dnd5e/**/*.{ts,tsx}`], [ABOVE_SYSTEMS, otherSystem('ordem')], { syntax: GRIMORIO_LOCK }),
+  webLayer([`${WEB}/systems/ordem/**/*.{ts,tsx}`], [ABOVE_SYSTEMS, otherSystem('dnd5e')], { syntax: GRIMORIO_LOCK }),
+  webLayer([`${WEB}/features/**/*.{ts,tsx}`], [ABOVE_FEATURES], { syntax: GRIMORIO_LOCK }),
+  webLayer([`${WEB}/app/**/*.{ts,tsx}`, `${WEB}/*.{ts,tsx}`], [], { syntax: GRIMORIO_LOCK }),
+  {
+    // O tamanho da tela: o .tsx do site, de core/ui também, até 300 linhas (DESIGN.md).
+    files: [`${WEB}/**/*.tsx`],
+    ignores: WEB_TESTS,
+    rules: { 'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }] },
+  },
   {
     // Componente de tela (.tsx) não mora no motor.
     files: ['packages/rules/**/*.tsx'],

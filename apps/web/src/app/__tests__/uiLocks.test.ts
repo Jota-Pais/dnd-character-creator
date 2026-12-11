@@ -1,27 +1,19 @@
 import { describe, it, expect } from 'vitest'
 import tailwindTheme from 'tailwindcss/theme.css?raw'
 import appCss from '../index.css?raw'
-import locksJson from '../../../ui-locks.json?raw'
 import { COLOR_UTILITY, RETIRED_FAMILIES, classTokens, colorNames, themeBlock } from '../../test/themeCss'
 
 /**
  * As travas do Grimório (DESIGN.md, "Regras de código da tela") no que o ESLint não vê pela árvore:
- * o emoji, a cor fora dos tokens e as fontes. Valem para as pastas que já migraram
- * (apps/web/ui-locks.json, `folders`), menos os arquivos de antes que ainda moram nelas (`legacy`), e
- * na limpeza (C8) para o site todo. O controle cru, o `style` e o tamanho do .tsx são do ESLint
- * (`uiLock`, no eslint.config.js), com as sondas no boundary.test.ts do motor.
+ * o emoji, a cor fora dos tokens e as fontes. Valem para o site todo (apps/web/src, sem os testes),
+ * desde a limpeza do redesenho (C8). O controle cru, o `style` e o tamanho do .tsx são do ESLint (no
+ * eslint.config.js, no bloco de cada camada), com as sondas no boundary.test.ts do motor.
  *
  * O emoji e a cor fora dos tokens valem também dentro de core/ui: é lá que os componentes moram, e
  * eles só usam os tokens de função. A fonte de título é a exceção, só de core/ui. O trecho só para o
  * leitor de tela que começa com pontuação também fica de fora, por causa do nome que o navegador
  * calcula (`srOnlyPunctuation`).
  */
-interface UiLocks {
-  folders: string[]
-  legacy: string[]
-}
-const locks: UiLocks = JSON.parse(locksJson)
-
 const sources = import.meta.glob<string>(
   ['../../**/*.{ts,tsx}', '!../../**/__tests__/**', '!../../**/*.test.{ts,tsx}', '!../../test/**'],
   { query: '?raw', import: 'default', eager: true },
@@ -35,13 +27,7 @@ const files = Object.entries(sources).map(([key, source]) => ({
   source,
 }))
 
-/** O arquivo casa com o padrão da lista: o caminho exato ou a pasta inteira (`pasta/**`). */
-const matches = (file: string, pattern: string) =>
-  pattern.endsWith('/**') ? file.startsWith(pattern.slice(0, -2)) : file === pattern
 const inFolder = (file: string, folder: string) => file.startsWith(`${folder}/`)
-const isLocked = (file: string) =>
-  locks.folders.some(folder => inFolder(file, folder)) && !locks.legacy.some(pattern => matches(file, pattern))
-const locked = files.filter(({ file }) => isLocked(file))
 
 /** As cores do Grimório: os `--color-*` do `@theme`, mais as três palavras do Tailwind que não são cor própria. */
 const GRIMORIO = new Set(['inherit', 'current', 'transparent', ...colorNames(themeBlock(appCss))])
@@ -85,26 +71,19 @@ function srOnlyPunctuation(source: string): string[] {
 
 /** `arquivo: o que achou`, para o erro dizer onde está. */
 const report = (check: (file: string, source: string) => string[]) =>
-  locked.flatMap(({ file, source }) => check(file, source).map(found => `${file}: ${found}`))
+  files.flatMap(({ file, source }) => check(file, source).map(found => `${file}: ${found}`))
 
 describe('travas do Grimório', () => {
-  it('a lista das travas aponta para o que existe', () => {
+  it('a trava lê o site todo, das pontas às camadas, sem os testes', () => {
     const paths = files.map(f => f.file)
-    for (const folder of locks.folders) {
-      expect(paths.some(file => inFolder(file, folder)), folder).toBe(true)
+    for (const file of [
+      'main.tsx', 'app/App.tsx', 'core/ui/Loading.tsx', 'core/ui/icons/SealIcon.tsx', 'core/pwa/serviceWorker.ts',
+      'features/gallery/Gallery.tsx', 'systems/registry.ts', 'systems/dnd5e/Dnd5eApp.tsx', 'systems/dnd5e/ui/RuleText.tsx',
+      'systems/ordem/OrdemApp.tsx',
+    ]) {
+      expect(paths, file).toContain(file)
     }
-    // O arquivo de antes que migrou ou saiu deixa a lista junto: a exceção que sobra esconderia o novo.
-    for (const pattern of locks.legacy) {
-      expect(paths.some(file => matches(file, pattern)), pattern).toBe(true)
-      expect(locks.folders.some(folder => inFolder(pattern, folder)), pattern).toBe(true)
-    }
-    expect(paths).toContain('core/ui/Loading.tsx')
-    expect(paths).toContain('app/App.tsx')
-    expect(isLocked('core/ui/Loading.tsx')).toBe(false)
-    expect(isLocked('core/ui/print/PrintScreen.tsx')).toBe(true)
-    expect(isLocked('core/ui/Button.tsx')).toBe(true)
-    // A trava lê os arquivos migrados de verdade, não uma lista vazia.
-    expect(locked.map(f => f.file)).toContain('core/ui/icons/SealIcon.tsx')
+    expect(paths.some(file => file.includes('__tests__') || /\.test\.tsx?$/.test(file) || file.startsWith('test/'))).toBe(false)
   })
 
   it('as cores do Grimório são as do @theme, sem as de antes', () => {
@@ -130,15 +109,15 @@ describe('travas do Grimório', () => {
     )).toEqual(['className="sr-only">,', 'className="sr-only">:'])
   })
 
-  it('nenhum emoji nas pastas migradas: os ícones são do Lucide e de core/ui/icons', () => {
+  it('nenhum emoji no site: os ícones são do Lucide e de core/ui/icons', () => {
     expect(report((_, source) => emojis(source))).toEqual([])
   })
 
-  it('nenhuma cor fora dos tokens do Grimório nas pastas migradas', () => {
+  it('nenhuma cor fora dos tokens do Grimório no site', () => {
     expect(report((_, source) => offTokenColors(source))).toEqual([])
   })
 
-  it('nas pastas migradas, só as fontes do Grimório, e a de título só em core/ui', () => {
+  it('no site, só as fontes do Grimório, e a de título só em core/ui', () => {
     expect(report(offFonts)).toEqual([])
   })
 

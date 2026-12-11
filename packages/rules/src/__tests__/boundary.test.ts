@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { ESLint } from 'eslint'
 import ts from 'typescript'
 
@@ -13,16 +12,10 @@ import ts from 'typescript'
 const root = path.resolve(__dirname, '../../../..')
 const probePath = path.join(root, 'packages/rules/src/__probe__.ts')
 
-async function lint(code: string, file = probePath, overrideConfig?: ESLint.Options['overrideConfig']): Promise<string[]> {
-  const eslint = new ESLint({ cwd: root, overrideConfig })
+async function lint(code: string, file = probePath): Promise<string[]> {
+  const eslint = new ESLint({ cwd: root })
   const [result] = await eslint.lintText(code, { filePath: file })
   return result.messages.map(m => m.ruleId ?? m.message)
-}
-
-/** A trava do Grimório de uma pasta do site (`uiLock`, no eslint.config.js), para somar à configuração. */
-async function uiLockOf(folder: string): Promise<ESLint.Options['overrideConfig']> {
-  const config = await import(/* @vite-ignore */ pathToFileURL(path.join(root, 'eslint.config.js')).href)
-  return config.uiLock(folder)
 }
 
 /** Os erros de tipo do arquivo de mentira, compilado com o tsconfig do código do motor. */
@@ -94,36 +87,41 @@ describe('a fronteira do motor', () => {
   }, 60_000)
 
   /**
-   * As travas do Grimório (DESIGN.md, "Regras de código da tela"): a pasta que migrou
-   * (apps/web/ui-locks.json) ganha, além das regras da camada dela, o controle cru e o `style`
-   * recusados fora de core/ui e o .tsx de até 300 linhas. Nenhuma pasta fora de core/ui migrou
-   * ainda, então a sonda trava uma de mentira com a mesma função do eslint.config.js.
+   * As travas do Grimório (DESIGN.md, "Regras de código da tela"), no site todo desde a limpeza do
+   * redesenho (C8): fora de core/ui, o controle cru e o `style` são recusados, e o .tsx tem até 300
+   * linhas. A trava entra no bloco da camada de cada pasta: se viesse num bloco à parte, ele
+   * substituiria o da camada, e o import que sobe de camada passaria.
    */
-  it('o ESLint trava a pasta migrada sem perder as regras da camada dela', async () => {
+  it('o ESLint trava o site todo sem perder as regras de cada camada', async () => {
     const at = (file: string) => path.join(root, 'apps/web/src', file)
     const raw = 'export function Probe() {\n  return <button type="button" style={{ margin: 0 }}>Ok</button>\n}\n'
     const restricted = (ids: string[]) => ids.filter(id => id === 'no-restricted-syntax')
     const long = (lines: number) => Array.from({ length: lines }, (_, i) => `export const a${i} = ${i}`).join('\n') + '\n'
 
-    // Fora de core/ui, o controle cru e o style são recusados; o componente do Grimório, não.
-    const lock = await uiLockOf('features/__probe__')
-    const feature = at('features/__probe__/Probe.tsx')
-    expect(restricted(await lint(raw, feature, lock))).toHaveLength(2)
-    expect(restricted(await lint("import { Button } from '../../core/ui/Button'\nexport function Probe() {\n  return <Button>Ok</Button>\n}\n", feature, lock))).toEqual([])
-    // A trava substitui o bloco da camada, então repete as regras dele: sem elas, o import sumiria.
-    const plain = at('features/__probe__/probe.ts')
-    expect(await lint("import App from '../../app/App'\nexport const a = App\n", plain, lock)).toContain('no-restricted-imports')
-    expect(await lint("export const a = () => import('../../app/App')\n", plain, lock)).toContain('no-restricted-syntax')
+    // Fora de core/ui, em toda camada, o controle cru e o style são recusados; o componente do Grimório, não.
+    for (const file of [
+      '__probe__.tsx', 'app/__probe__.tsx', 'features/gallery/__probe__.tsx', 'systems/__probe__.tsx',
+      'systems/dnd5e/ui/__probe__.tsx', 'systems/ordem/__probe__.tsx', 'core/utils/__probe__.tsx',
+    ]) {
+      expect(restricted(await lint(raw, at(file))), file).toHaveLength(2)
+    }
+    const feature = at('features/gallery/__probe__.tsx')
+    expect(restricted(await lint("import { Button } from '../../core/ui/actions/Button'\nexport function Probe() {\n  return <Button>Ok</Button>\n}\n", feature))).toEqual([])
+    // A camada continua recusando o import que sobe ou cruza.
+    expect(await lint("import App from '../../app/App'\nexport const a = App\n", feature)).toContain('no-restricted-imports')
+    expect(await lint("export const a = () => import('../../app/App')\n", feature)).toContain('no-restricted-syntax')
+    expect(await lint("import { loadLibrary } from '../../ordem/storage/storage'\nexport const a = loadLibrary\n", at('systems/dnd5e/ui/__probe__.tsx'))).toContain('no-restricted-imports')
+    expect(await lint("import { GlobalGallery } from '../../features/gallery/GlobalGallery'\nexport const a = GlobalGallery\n", at('core/utils/__probe__.tsx'))).toContain('no-restricted-imports')
     // Os testes ficam de fora, como nas camadas.
-    expect(restricted(await lint(raw, at('features/__probe__/Probe.test.tsx'), lock))).toEqual([])
+    expect(restricted(await lint(raw, at('features/gallery/__probe__.test.tsx')))).toEqual([])
 
-    // Em core/ui, o controle cru e o style são do próprio componente; o tamanho vale.
+    // Em core/ui, o controle cru e o style são do próprio componente; o tamanho vale no site todo.
     const ui = at('core/ui/__probe__.tsx')
     expect(restricted(await lint(raw, ui))).toEqual([])
     expect(await lint(long(301), ui)).toContain('max-lines')
     expect(await lint(long(300), ui)).not.toContain('max-lines')
-    // O arquivo de antes que ainda mora na pasta (ui-locks.json, legacy) fica fora da trava até migrar.
-    expect(await lint(long(301), at('core/ui/Loading.tsx'))).not.toContain('max-lines')
+    expect(await lint(long(301), at('systems/dnd5e/play/__probe__.tsx'))).toContain('max-lines')
+    expect(await lint(long(301), at('features/gallery/__probe__.test.tsx'))).not.toContain('max-lines')
   }, 60_000)
 
   it('o tsconfig do código não compila o que só o Vite (ou o navegador) tem', () => {

@@ -53,8 +53,30 @@ export function PrintDemo() {
           </PrintGrid>
           <PrintSection title="Ataques">
             <PrintTable
-              columns={[{ label: 'Ataque' }, { label: 'Bônus', align: 'right' }, { label: 'Dano' }]}
-              rows={[['Machado Grande', '+5', '1d12 + 3 cortante'], ['Golpe desarmado', '+5', '4 concussão']]}
+              columns={[{ label: 'Ataque' }, { label: 'Bônus', align: 'right', cellClassName: 'font-semibold' }, { label: 'Dano' }]}
+              rows={[
+                { cells: ['Machado Grande', '+5', '1d12 + 3 cortante'], note: '+2 de dano em fúria, sem armadura pesada (Dano de Fúria)' },
+                ['Golpe desarmado', '+5', '4 concussão'],
+              ]}
+            />
+          </PrintSection>
+          <PrintGrid cols={2} className="items-start gap-x-4">
+            <PrintSection title="Perícias (tabela densa)">
+              <PrintTable
+                dense
+                columns={[{ label: 'Perícia' }, { label: 'Treino', align: 'center' }, { label: 'Outros', align: 'center' }]}
+                rows={[['Acrobacia', '+5', <PrintBlank cell />], ['Atletismo', '0', '+2'], ['Luta', '+5', <PrintBlank cell />]]}
+              />
+            </PrintSection>
+            <PrintSection title="Explosivos">
+              <PrintTable columns={[{ label: 'Item' }, { label: 'Dano' }]} rows={[['Granada ×2', '8d6 impacto']]} minRows={3} />
+            </PrintSection>
+          </PrintGrid>
+          <PrintSection title="Inventário">
+            <PrintTable
+              columns={[{ label: 'Item', minWidth: 'wide' }, { label: 'Categoria', align: 'center', minWidth: 'narrow' }, { label: 'Espaços', align: 'center', minWidth: 'narrow' }]}
+              rows={[['Faca de combate', 'I', '1']]}
+              minRows={3}
             />
           </PrintSection>
           <PrintSection title="Habilidades de Classe" flow columns>

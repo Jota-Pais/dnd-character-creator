@@ -53,9 +53,19 @@ export function PrintField({ label, value, lines = 0, className }: {
 
 const BLANK = { short: 'w-12', medium: 'w-24', long: 'w-40' } as const
 
-/** O espaço em branco no meio da frase, para o lápis ("PV atual: ____ / 29"). */
-export function PrintBlank({ size = 'short' }: { size?: keyof typeof BLANK }) {
-  return <span className={cx('inline-block h-[1.1em] border-b border-print-faint align-baseline', BLANK[size])} />
+/**
+ * O espaço em branco no meio da frase, para o lápis ("PV atual: ____ / 29"). Na célula de uma tabela
+ * (`cell`), só a linha, sem a altura: com 1,1em, o branco passaria da entrelinha justa da tabela densa
+ * e deixaria cada linha dela mais alta.
+ */
+export function PrintBlank({ size = 'short', cell = false }: { size?: keyof typeof BLANK; cell?: boolean }) {
+  return (
+    <span
+      data-size={size}
+      data-cell={cell ? '' : undefined}
+      className={cx('inline-block border-b border-print-faint', !cell && 'h-[1.1em] align-baseline', BLANK[size])}
+    />
+  )
 }
 
 /**

@@ -134,6 +134,79 @@ describe('as peças da ficha impressa', () => {
   })
 })
 
+/**
+ * Uma tabela com o que as duas fichas pedem: a nota do item (os ataques do D&D), a largura mínima, a
+ * tabela densa, as linhas em branco e o branco do lápis na célula (as perícias e o inventário do Ordem).
+ */
+function TableSample() {
+  return (
+    <PrintTable
+      dense
+      columns={[
+        { label: 'Item', minWidth: 'wide' },
+        { label: 'Espaços', align: 'center', minWidth: 'narrow' },
+        { label: 'Bônus', align: 'right', cellClassName: 'font-semibold' },
+      ]}
+      rows={[
+        { cells: ['Machado Grande', '2', '+5'], note: '+2 de dano em fúria (Dano de Fúria)' },
+        ['Corda', '1', <PrintBlank cell />],
+      ]}
+      minRows={4}
+    />
+  )
+}
+
+describe('a tabela da ficha', () => {
+  /** As células de cada grupo de linhas do corpo (um item, com a nota, ou uma linha em branco), em texto. */
+  const bodyGroups = (table: HTMLElement) =>
+    within(table).getAllByRole('rowgroup').slice(1).map(group => within(group).getAllByRole('cell').map(cell => cell.textContent?.trim()))
+
+  it('a nota do item vai embaixo dele, de ponta a ponta, no mesmo grupo de linhas', () => {
+    render(<TableSample />)
+    const table = screen.getByRole('table')
+    expect(bodyGroups(table).slice(0, 2)).toEqual([['Machado Grande', '2', '+5', '+2 de dano em fúria (Dano de Fúria)'], ['Corda', '1', '']])
+    const note = screen.getByRole('cell', { name: '+2 de dano em fúria (Dano de Fúria)' })
+    expect(note).toHaveAttribute('colspan', '3')
+    expect(note.closest('tr')).toHaveAttribute('data-note')
+  })
+
+  it('as linhas que faltam para o mínimo ficam em branco, para o lápis', () => {
+    render(<TableSample />)
+    const table = screen.getByRole('table')
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + 2 + 1 + 2)
+    expect(table.querySelectorAll('[data-blank]')).toHaveLength(2)
+    expect(bodyGroups(table).slice(2)).toEqual([['', '', ''], ['', '', '']])
+  })
+
+  it('a tabela com linhas suficientes não ganha linha em branco', () => {
+    render(<PrintTable columns={[{ label: 'Arma' }]} rows={[['Faca'], ['Desarmado']]} minRows={2} />)
+    expect(screen.getByRole('table').querySelector('[data-blank]')).toBeNull()
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+  })
+
+  it('a largura mínima de cada coluna, a densa e o branco da célula dizem o que são', () => {
+    render(<TableSample />)
+    const table = screen.getByRole('table')
+    expect(table).toHaveAttribute('data-dense')
+    expect(within(table).getAllByRole('columnheader').map(header => header.getAttribute('data-width'))).toEqual(['wide', 'narrow', null])
+    expect(within(table).getAllByRole('columnheader').map(header => header.textContent)).toEqual(['Item', 'Espaços', 'Bônus'])
+    // Na célula, o branco do lápis é só a linha (sem a altura do que fica no meio da frase).
+    const rope = screen.getByRole('cell', { name: 'Corda' }).closest('tr')!
+    expect(within(rope).getAllByRole('cell')[2].firstElementChild).toHaveAttribute('data-cell')
+    render(<PrintBlank size="long" />)
+    expect(document.querySelector('[data-size="long"]')).not.toHaveAttribute('data-cell')
+  })
+
+  it('não tem violação do axe', async () => {
+    const { container } = render(
+      <main>
+        <TableSample />
+      </main>,
+    )
+    expect(await axeViolations(container)).toEqual([])
+  })
+})
+
 describe('PrintScreen', () => {
   it('o "Imprimir" entra com a ficha e chama a impressão; o "←" volta', () => {
     const onBack = vi.fn()

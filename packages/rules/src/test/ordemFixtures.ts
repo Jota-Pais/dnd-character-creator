@@ -9,7 +9,7 @@ import {
   hasExpertAbility,
 } from '../systems/ordem/utils/characterUtils'
 import { getActiveParanormalSources, getAvailableExpansionPowers, getAvailableParanormalPowers, getLearnRitualSlots } from '../systems/ordem/utils/paranormalPowerUtils'
-import { RITUALS, getMaxRitualCircle, getRitualSlotsCount } from '../systems/ordem/utils/ritualUtils'
+import { RITUALS, getMaxRitualCircle, getRitualSlotNex, getRitualSlotsCount } from '../systems/ordem/utils/ritualUtils'
 import { hasTrilha, hasVersatility } from '../systems/ordem/utils/progressionUtils'
 
 /**
@@ -133,7 +133,10 @@ function fillRituals(d: OrdemCharacterDraft): void {
   }
   if (d.class === 'occultist') {
     const count = getRitualSlotsCount(d.nex)
-    for (let i = 0; i < count; i++) if (!d.ritualChoices[i]) d.ritualChoices[i] = take(getMaxRitualCircle(d.nex))
+    // Cada espaço até o círculo do NEX em que veio: os três iniciais são de 1º círculo (p. 32).
+    for (let i = 0; i < count; i++) {
+      if (!d.ritualChoices[i]) d.ritualChoices[i] = take(i < 3 ? 1 : getMaxRitualCircle(getRitualSlotNex(i)))
+    }
   }
   for (const slot of getLearnRitualSlots(d)) {
     const choice = d.paranormalPowerChoices[slot.key]!

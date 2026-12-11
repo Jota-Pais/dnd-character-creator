@@ -83,8 +83,9 @@ export function getRitualSlotsCount(nex: number): number {
 
 /**
  * NEX em que o ritual de um slot foi ganho. Os 3 primeiros slots são iniciais (NEX 5%);
- * o slot i>=3 corresponde ao ritual ganho ao alcançar `NEX_STEPS[i-2]`
- * (i=3 → NEX 10%, ..., i=21 → NEX 99%). O teto de progressão é 99% (NEX 100% não existe).
+ * o slot i>=3 corresponde ao ritual ganho ao alcançar `NEX_STEPS[i-1]` — a lista começa no
+ * NEX 0% (F29) — (i=3 → NEX 10%, ..., i=21 → NEX 99%). O teto de progressão é 99% (NEX 100% não
+ * existe).
  */
 export function getRitualSlotNex(slotIndex: number): number {
   if (slotIndex < 3) return 5

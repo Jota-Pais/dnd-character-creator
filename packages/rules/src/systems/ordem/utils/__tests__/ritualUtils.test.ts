@@ -11,6 +11,7 @@ import {
   getRitualById,
   RITUALS,
 } from '../ritualUtils'
+import { NEX_STEPS } from '../progressionUtils'
 
 const VALID_ELEMENTS = ['blood', 'death', 'energy', 'knowledge', 'fear']
 
@@ -153,6 +154,8 @@ describe('ritualUtils', () => {
     expect(getRitualSlotNex(4)).toBe(15)
     // regressão: o último slot (i=21 em NEX 99%) era rotulado como 100% pela fórmula linear
     expect(getRitualSlotNex(getRitualSlotsCount(99) - 1)).toBe(99)
+    // M30: o slot i>=3 é o NEX_STEPS[i-1], porque a lista começa no NEX 0% (F29).
+    for (let i = 3; i < getRitualSlotsCount(99); i++) expect(getRitualSlotNex(i)).toBe(NEX_STEPS[i - 1])
   })
 
   it('getAvailableRituals returns only rituals up to max circle', () => {

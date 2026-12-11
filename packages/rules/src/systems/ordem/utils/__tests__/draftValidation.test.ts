@@ -191,6 +191,9 @@ describe('isStepComplete — progression', () => {
 
     const comVersatilidade = makeDraft({ ...base, versatilityChoice: { kind: 'power' as const, powerId: 'opportunity-attack' } })
     expect(isStepComplete(comVersatilidade, 'progression')).toBe(true)
+    // A Versatilidade dá o 1º poder de uma trilha "que não a sua" (p. 26, M13).
+    expect(isStepComplete({ ...comVersatilidade, versatilityChoice: { kind: 'trilha', trilhaId: 'warrior' } }, 'progression')).toBe(true)
+    expect(isStepComplete({ ...comVersatilidade, versatilityChoice: { kind: 'trilha', trilhaId: 'annihilator' } }, 'progression')).toBe(false)
   })
 
   it('bloqueia poder sem pré-requisito e trilha Médico de Campo sem Medicina treinada', () => {

@@ -476,6 +476,15 @@ export function isTrilhaChoiceValid(draft: OrdemCharacterDraft, cls: OrdemClass,
   )
 }
 
+/**
+ * A trilha escolhida na Versatilidade vale? "Um poder de combatente ou o primeiro poder de uma trilha
+ * de combatente que não a sua" (p. 26; o mesmo no especialista e no ocultista): da classe, com o
+ * requisito de perícia, e diferente da trilha principal (M13 da sexta auditoria).
+ */
+export function isVersatilityTrilhaValid(draft: OrdemCharacterDraft, cls: OrdemClass, trilhaId: string): boolean {
+  return trilhaId !== draft.trilha && isTrilhaChoiceValid(draft, cls, trilhaId)
+}
+
 /** Uma trilha da classe com o motivo do bloqueio, quando o requisito de perícia não é atendido. */
 export type TrilhaOption = {
   trilha: Trilha
@@ -681,9 +690,16 @@ export function getActiveClassPowerChoices(draft: OrdemCharacterDraft): ClassPow
   return choices
 }
 
-/** A Versatilidade que vale: a partir do NEX 50% (p. 26). Antes, a escolha guardada dorme. */
+/**
+ * A Versatilidade que vale: a partir do NEX 50% (p. 26). Antes, a escolha guardada dorme. A trilha
+ * principal escolhida nela não vale ("uma trilha [...] que não a sua", M13): fica guardada, sem
+ * repetir a habilidade do NEX 10%, e a etapa pede a troca.
+ */
 export function getActiveVersatility(draft: OrdemCharacterDraft): VersatilityChoice | null {
-  return hasVersatility(draft.nex) ? draft.versatilityChoice : null
+  if (!hasVersatility(draft.nex)) return null
+  const choice = draft.versatilityChoice
+  if (choice?.kind === 'trilha' && choice.trilhaId === draft.trilha) return null
+  return choice
 }
 
 /** Os poderes com parâmetro que a ficha tem no NEX dela (espaços alcançados + Versatilidade a partir do 50%). */

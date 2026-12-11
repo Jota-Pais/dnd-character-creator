@@ -46,6 +46,9 @@ import {
   hasCarryCapacityIntellectBonus,
   getWorkToolBonus,
   getTrilhaHpBonus,
+  isVersatilityTrilhaValid,
+  getActiveVersatility,
+  getReachedTrilhaFeaturesWithSource,
   getBonusRitualSlots,
   areBonusRitualSlotsComplete,
   hasExpertAbility,
@@ -1115,6 +1118,22 @@ describe('getTrilhaHpBonus (Casca Grossa, Tropa de Choque NEX 10%)', () => {
       versatilityChoice: { kind: 'trilha', trilhaId: 'shock-trooper' },
     })
     expect(getTrilhaHpBonus(draft)).toBe(10)
+  })
+
+  // M13 da sexta auditoria: "o primeiro poder de uma trilha de combatente que não a sua" (p. 26).
+  it('a Versatilidade com a própria trilha não vale: fica guardada, sem repetir a habilidade', () => {
+    const cls = getOrdemClass('combatant')!
+    const own = makeDraft({
+      class: 'combatant', trilha: 'shock-trooper', nex: 50,
+      versatilityChoice: { kind: 'trilha', trilhaId: 'shock-trooper' },
+    })
+    expect(isVersatilityTrilhaValid(own, cls, 'shock-trooper')).toBe(false)
+    expect(isVersatilityTrilhaValid(own, cls, 'warrior')).toBe(true)
+    expect(getActiveVersatility(own)).toBeNull()
+    expect(own.versatilityChoice).toEqual({ kind: 'trilha', trilhaId: 'shock-trooper' })
+    // A Casca Grossa vem uma vez, pela trilha: 1 PV por degrau de NEX.
+    expect(getTrilhaHpBonus(own)).toBe(10)
+    expect(getReachedTrilhaFeaturesWithSource(own).filter(item => item.source === 'Versatilidade')).toEqual([])
   })
 
   it('entra no PV final da ficha', () => {

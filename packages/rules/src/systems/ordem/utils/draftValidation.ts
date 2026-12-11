@@ -17,6 +17,7 @@ import {
   getSkillGradeCount,
   getSkillGradeSteps,
   getInvalidAttributeIncreases,
+  isVersatilityTrilhaValid,
   arePowerParamsComplete,
   areClassPowerChoicesValid,
   getMismatchedPowerElements,
@@ -98,7 +99,7 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
 
       if (hasVersatility(draft.nex) && !draft.versatilityChoice) return false
       if (hasVersatility(draft.nex) && draft.versatilityChoice?.kind === 'trilha'
-        && !isTrilhaChoiceValid(draft, cls, draft.versatilityChoice.trilhaId)) return false
+        && !isVersatilityTrilhaValid(draft, cls, draft.versatilityChoice.trilhaId)) return false
 
       // Poderes com escolha embutida (Treinamento em Perícia, Especialista/Mestre em Elemento)
       // precisam dos parâmetros preenchidos (F27).

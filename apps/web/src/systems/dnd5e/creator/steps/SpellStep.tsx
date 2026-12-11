@@ -39,7 +39,7 @@ import { formatPendingHint, getStepPendingReasons } from '@rpg/rules/systems/dnd
 
 type Tab = 'cantrips' | number // number = spell level
 
-const ORDINALS = ['', '1°', '2°', '3°', '4°', '5°', '6°', '7°', '8°', '9°']
+const ORDINALS = ['', '1º', '2º', '3º', '4º', '5º', '6º', '7º', '8º', '9º']
 const ACCENT = '#9b59b6'
 
 export function SpellStep() {
@@ -311,7 +311,7 @@ function ClassSpellSection({
             <p className="text-xs mb-3" style={{ color: school.freeUsed > school.freeSlots ? '#e74c3c' : '#a08a6a' }}>
               Escolas: {formatSchools(school.schools)}. Fora delas, só nas escolhas livres:{' '}
               <strong>{school.freeUsed}/{school.freeSlots}</strong>
-              {' '}(uma a cada um destes níveis da classe: {sc.schoolRestriction!.freeChoices.map(c => `${c.level}°`).join(', ')}).
+              {' '}(uma a cada um destes níveis da classe: {sc.schoolRestriction!.freeChoices.map(c => `${c.level}º`).join(', ')}).
             </p>
           )}
           <SpellGrid
@@ -555,7 +555,7 @@ function SpellDetail({ spell, accent }: { spell: Spell; accent: string }) {
       <div className="mb-4">
         <h3 className="font-fantasy text-xl font-bold" style={{ color }}>{emoji} {spell.name}</h3>
         <p className="text-xs text-parchment-600 mt-0.5">
-          {spell.level === 0 ? 'Truque' : `Magia de ${spell.level}° nível`} de {spell.school}{spell.ritual ? ' (ritual)' : ''}
+          {spell.level === 0 ? 'Truque' : `Magia de ${spell.level}º nível`} de {spell.school}{spell.ritual ? ' (ritual)' : ''}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2 text-sm mb-4">

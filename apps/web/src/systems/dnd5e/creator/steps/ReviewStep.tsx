@@ -749,7 +749,7 @@ export function ReviewStep() {
                 <div key={e.classId}>
                   {isMc && (
                     <p className="text-sm font-fantasy font-bold mb-2" style={{ color: accent }}>
-                      {ec.name} {e.level}°
+                      {ec.name} {e.level}º
                     </p>
                   )}
                   <div className="space-y-3">
@@ -893,7 +893,7 @@ export function ReviewStep() {
                     <p className="text-xs text-parchment-600 uppercase tracking-widest font-fantasy mb-2">Espaços de Magia</p>
                     <div className="flex flex-wrap gap-1.5">
                       {combined.map(({ spellLevel, count }) => (
-                        <span key={spellLevel} className="px-2 py-1 rounded-md bg-parchment-900 border border-parchment-800 text-xs text-parchment-400 font-fantasy">{count}× {spellLevel}°</span>
+                        <span key={spellLevel} className="px-2 py-1 rounded-md bg-parchment-900 border border-parchment-800 text-xs text-parchment-400 font-fantasy">{count}× {spellLevel}º</span>
                       ))}
                     </div>
                   </div>
@@ -902,7 +902,7 @@ export function ReviewStep() {
                   <div>
                     <p className="text-xs text-parchment-600 uppercase tracking-widest font-fantasy mb-2">Magia de Pacto</p>
                     <span className="px-2 py-1 rounded-md bg-parchment-900 border border-parchment-800 text-xs text-parchment-400 font-fantasy">
-                      {pact.slots}× {pact.slotLevel}° · recupera em descanso curto
+                      {pact.slots}× {pact.slotLevel}º · recupera em descanso curto
                     </span>
                   </div>
                 )}

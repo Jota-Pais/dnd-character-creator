@@ -69,7 +69,7 @@ describe('SpellStep: magia repetida entre classes (aviso, não bloqueio)', () =>
     const { container, getAllByText } = renderWith(draft)
     expect((container.textContent ?? '').split('Mísseis Mágicos aparece em Mago e Guerreiro (Cavaleiro Arcano)').length - 1).toBe(2)
     // A aba do 1º nível de cada seção ganha ⚠; aberta, o card diz onde mais a magia está.
-    for (const tab of getAllByText(/1° nível/)) fireEvent.click(tab)
+    for (const tab of getAllByText(/1º nível/)) fireEvent.click(tab)
     const text = container.textContent ?? ''
     expect(text).toContain('também em Guerreiro (Cavaleiro Arcano)')
     expect(text).toContain('também em Mago')

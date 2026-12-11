@@ -558,7 +558,7 @@ export function PrintableSheet() {
         <Box title="Habilidades de Classe" className="mb-4">
           {featureBlocks.map(({ e, ec, features }) => features.length > 0 && (
             <div key={e.classId} className="mb-1">
-              {isMc && <p className="text-xs font-bold text-gray-700">{ec?.name} {e.level}°</p>}
+              {isMc && <p className="text-xs font-bold text-gray-700">{ec?.name} {e.level}º</p>}
               {features.map((f, i) => (
                 <p key={`${f.name}-${i}`} className="text-xs mb-1">
                   <strong>{f.name}</strong> (nv {f.level}). {f.description}

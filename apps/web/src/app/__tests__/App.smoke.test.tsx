@@ -22,7 +22,7 @@ afterEach(() => {
   cleanup()
 })
 
-/** Um agente do Ordem sem pendência. */
+/** Um agente do Ordem sem pendência: as perícias livres não repetem as da origem (Ciências e Investigação, p. 22). */
 const AGENT = {
   ...ORDEM_EMPTY,
   name: 'Bianca',
@@ -30,7 +30,7 @@ const AGENT = {
   origin: 'academic',
   class: 'combatant' as const,
   classChoiceGroupPicks: ['fighting', 'fortitude'],
-  classFreeSkillChoices: ['medicine', 'technology', 'science'],
+  classFreeSkillChoices: ['medicine', 'technology', 'perception'],
 }
 
 describe('App (smoke) — Personagens', () => {

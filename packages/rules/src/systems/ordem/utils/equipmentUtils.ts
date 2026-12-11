@@ -491,10 +491,15 @@ export function usesLongBullets(item: OrdemEquipment): boolean {
   return item.type === 'weapon' && item.ammo === 'municao-balas-longas'
 }
 
-/** Se o agente tem proficiência com a arma — pela classe ou por poderes (apenas informativo, não bloqueia). */
+/**
+ * Se o agente tem proficiência com a arma — pela classe ou por poderes (apenas informativo, não
+ * bloqueia). Sem classe, só as simples ("Todos os personagens sabem usar armas simples", p. 54) e a
+ * arma da Ferramenta de Trabalho, que vem da origem (M20 da sexta auditoria).
+ */
 export function hasWeaponProficiency(draft: OrdemCharacterDraft, item: OrdemEquipment): boolean {
-  if (item.type !== 'weapon' || !draft.class) return true
-  const cls = getOrdemClass(draft.class)
+  if (item.type !== 'weapon') return true
+  if (item.proficiency === 'simple') return true
+  const cls = draft.class ? getOrdemClass(draft.class) : undefined
   if (cls?.weaponProficiencies.includes(item.proficiency)) return true
   // Poderes que concedem proficiência: Armamento Pesado, Balística Avançada, Ninja Urbano.
   if (item.proficiency === 'heavy' && hasClassPower(draft, 'heavy-weapons')) return true
@@ -510,12 +515,13 @@ export function hasWeaponProficiency(draft: OrdemCharacterDraft, item: OrdemEqui
 /**
  * Se o agente tem proficiência com a proteção. O Escudo "conta como proteção pesada para fins de
  * proficiência" (descrição do item), e o poder Proteção Pesada concede a categoria pesada.
- * Informativo, como nas armas: o livro permite vestir sem proficiência, com penalidade.
+ * Informativo, como nas armas: o livro permite vestir sem proficiência, com penalidade. Sem classe,
+ * nenhuma: a proteção leve vem da classe (Combatente e Especialista; M20 da sexta auditoria).
  */
 export function hasProtectionProficiency(draft: OrdemCharacterDraft, item: OrdemEquipment): boolean {
-  if (item.type !== 'protection' || !draft.class) return true
+  if (item.type !== 'protection') return true
   const weight: 'light' | 'heavy' = item.isShield || item.id === 'protecao-pesada' ? 'heavy' : 'light'
-  const cls = getOrdemClass(draft.class)
+  const cls = draft.class ? getOrdemClass(draft.class) : undefined
   if (cls?.armorProficiencies.includes(weight)) return true
   return weight === 'heavy' && hasClassPower(draft, 'heavy-armor-proficiency')
 }

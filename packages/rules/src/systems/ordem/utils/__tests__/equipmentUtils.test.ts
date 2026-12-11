@@ -175,6 +175,17 @@ describe('equipmentUtils', () => {
     expect(hasWeaponProficiency(makeDraft({ class: 'combatant' }), machadinha)).toBe(true)
   })
 
+  // M20 da sexta auditoria: sem classe, a proficiência não vem de graça.
+  it('sem classe: só as armas simples (p. 54) e a arma da Ferramenta de Trabalho', () => {
+    const none = makeDraft({})
+    expect(hasWeaponProficiency(none, getEquipmentById('faca')!)).toBe(true)
+    expect(hasWeaponProficiency(none, getEquipmentById('machadinha')!)).toBe(false)
+    expect(hasWeaponProficiency(none, getEquipmentById('lanca-chamas')!)).toBe(false)
+    expect(hasWeaponProficiency(makeDraft({ origin: 'laborer', workToolWeapon: 'machadinha' }), getEquipmentById('machadinha')!)).toBe(true)
+    expect(hasProtectionProficiency(none, getEquipmentById('protecao-leve')!)).toBe(false)
+    expect(hasItemProficiency(none, getEquipmentById('corda')!)).toBe(true)
+  })
+
   it('Ferramenta de Trabalho (origem Operário) dá proficiência só com a arma escolhida', () => {
     const machadinha = getEquipmentById('machadinha')!
     const semEscolha = makeDraft({ class: 'occultist', origin: 'laborer' })

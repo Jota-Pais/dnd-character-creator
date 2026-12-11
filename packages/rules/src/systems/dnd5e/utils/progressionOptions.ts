@@ -168,7 +168,7 @@ export type UnmetPickRequirement = { slot: ProgressionSlot; option: ProgressionO
 /**
  * As opções escolhidas (nos slots que o nível na classe liberou) que perderam o pré-requisito:
  * Lâmina Sedenta sem o Pacto da Lâmina, Livro de Segredos Antigos depois de trocar o Tomo pela
- * Corrente. A etapa Classe reprova (draftValidation) e diz o motivo (pendingReasons); a ficha não
+ * Corrente. A etapa Classe reprova (draftValidation) e diz o que trocar (creatorSteps); a ficha não
  * aplica o efeito delas (sheetEffects) e as mostra com o aviso.
  */
 export function getUnmetPickRequirements(

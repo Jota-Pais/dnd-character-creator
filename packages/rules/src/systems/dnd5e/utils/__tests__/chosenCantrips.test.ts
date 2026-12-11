@@ -6,7 +6,7 @@ import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
 import { getAreaPending } from '../creatorSteps'
 import { getKnownSpells } from '../sheetModel'
 import {
-  findInvalidRaceCantrip, formatInvalidCantrip, getCantrips, getInvalidRaceCantrip, getInvalidSubclassCantrips,
+  findInvalidRaceCantrip, getCantrips, getInvalidRaceCantrip, getInvalidSubclassCantrips,
   getRaceCantripOptions, getRepeatedSpells, getSpellSources, getSubclassCantripOptions,
 } from '../spellUtils'
 
@@ -66,8 +66,6 @@ describe('o truque da raça (Alto Elfo)', () => {
   it('o truque de outra lista, a magia que não é truque e o texto ficam apontados', () => {
     expect(findInvalidRaceCantrip(HIGH_ELF_CHOICE, 'sacred-flame')).toEqual({ value: 'sacred-flame', list: 'da lista de magias de mago' })
     expect(findInvalidRaceCantrip(HIGH_ELF_CHOICE, 'sleep')).not.toBeNull()
-    expect(formatInvalidCantrip({ value: 'sacred-flame', list: 'da lista de magias de mago' }))
-      .toBe('Chama Sagrada não é truque da lista de magias de mago: troque por um da lista')
   })
 
   it('a área Raça não fecha com o truque de fora, e a pendência (na etapa Magias) diz por quê', () => {

@@ -46,12 +46,6 @@ export function getSkillName(id: string): string {
   return SKILL_MAP[id] ?? id
 }
 
-export const TOOL_CHOICE_LABEL: Record<string, string> = {
-  artisan: 'Ferramenta de Artesão',
-  'musical-instrument': 'Instrumento Musical',
-  'gaming-set': 'Conjunto de Jogos',
-}
-
 export function isBackgroundStepComplete(
   background: Background | null,
   choices: BackgroundChoiceSelections,

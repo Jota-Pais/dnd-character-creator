@@ -2,8 +2,8 @@
  * Fichas para os testes das pendências: os construtores (`draft`, `entry`) e um leque grande de
  * fichas completas, em branco e meio preenchidas em cada classe, raça, antecedente e talento, com os
  * casos que já deram problema (perícia repetida, Segredos Mágicos, Dádiva do Pacto, totens). As
- * pendências por área do draft (pendingReasons.test.ts) e as por etapa do criador
- * (creatorSteps.test.ts) passam pelo mesmo leque.
+ * pendências do criador (creatorSteps.test.ts), por área do draft e por etapa, passam por este
+ * leque.
  */
 import { EMPTY_DRAFT, type CharacterDraft, type ClassEntry } from '../../types/character'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'

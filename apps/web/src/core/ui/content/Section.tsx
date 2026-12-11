@@ -1,5 +1,6 @@
-import type { ReactNode, Ref } from 'react'
+import { useContext, type ReactNode, type Ref } from 'react'
 import { cx } from '../cx'
+import { SectionNestingContext } from './sectionNesting'
 
 export interface SectionProps {
   title: ReactNode
@@ -25,22 +26,27 @@ export interface SectionProps {
  *
  * Com `id` ou `headingRef`, o título sai do Tab (`tabIndex={-1}`) e pode receber o foco pelo código,
  * com o anel de foco do tema, sem `outline-none`.
+ *
+ * Dentro de outro `Section`, o bloco é uma subseção, e o título fica um pouco menor
+ * (`eyebrow-sub`, com `data-nested`), qualquer que seja o nível do cabeçalho.
  */
 export function Section({ title, id, headingRef, action, level = 2, children, className }: SectionProps) {
   const Heading = `h${level}` as const
+  const nested = useContext(SectionNestingContext)
   return (
     <section id={id} className={cx('grid gap-2', className)}>
       <div className="flex items-center justify-between gap-2">
         <Heading
           ref={headingRef}
           tabIndex={id || headingRef ? -1 : undefined}
-          className="font-sans text-eyebrow uppercase text-ink-faint"
+          data-nested={nested ? '' : undefined}
+          className={cx('font-sans uppercase text-ink-faint', nested ? 'text-eyebrow-sub' : 'text-eyebrow')}
         >
           {title}
         </Heading>
         {action}
       </div>
-      {children}
+      <SectionNestingContext.Provider value={true}>{children}</SectionNestingContext.Provider>
     </section>
   )
 }

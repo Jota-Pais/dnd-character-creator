@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { ArrowLeft, X } from 'lucide-react'
 import { useBackHandler } from '../../navigation/back'
 import { IconButton } from '../actions/IconButton'
+import { SectionNestingContext } from '../content/sectionNesting'
 import { trapTab, useEscapeLayer, useLayerFocus } from './layerStack'
 import { getOpener } from './pressedControl'
 import { SheetStepsContext, type SheetStep, type SheetSteps } from './sheetSteps'
@@ -144,16 +145,19 @@ export function Sheet({ title, onClose, onBack, backLabel = 'Voltar', onFocusAwa
         </div>
         {/* Os passos de baixo ficam montados, escondidos: o que estava escolhido neles continua lá. */}
         <div ref={contentRef} className="overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <SheetStepsContext.Provider value={stepsApi}>
-            <div className="contents" hidden={top !== undefined}>
-              {children}
-            </div>
-            {steps.map(step => (
-              <div key={step.id} className="contents" hidden={step !== top}>
-                {step.content}
+          {/* Os blocos da folha são as seções dela, mesmo quando ela abre de dentro de uma seção da aba. */}
+          <SectionNestingContext.Provider value={false}>
+            <SheetStepsContext.Provider value={stepsApi}>
+              <div className="contents" hidden={top !== undefined}>
+                {children}
               </div>
-            ))}
-          </SheetStepsContext.Provider>
+              {steps.map(step => (
+                <div key={step.id} className="contents" hidden={step !== top}>
+                  {step.content}
+                </div>
+              ))}
+            </SheetStepsContext.Provider>
+          </SectionNestingContext.Provider>
         </div>
       </div>
     </div>

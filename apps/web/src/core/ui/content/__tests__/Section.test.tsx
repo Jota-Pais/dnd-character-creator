@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import { axeViolations } from '../../../../test/axe'
 import { LinkButton } from '../../actions/LinkButton'
 import { Section } from '../Section'
+import { Sheet } from '../../layers/Sheet'
 
 afterEach(() => {
   cleanup()
@@ -45,5 +46,23 @@ describe('Section', () => {
     )
     expect(ref.current).toBe(screen.getByRole('heading', { level: 3, name: 'Concentração' }))
     expect(ref.current).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('dentro de outro Section é uma subseção, com o título menor; a folha recomeça a contagem', () => {
+    render(
+      <Section title="Mago">
+        <Section title="Truques" level={3}>
+          <p>Luz</p>
+        </Section>
+        <Sheet title="Conjurar" onClose={() => {}}>
+          <Section title="O que rolar" level={3}>
+            <p>1d20 + 5</p>
+          </Section>
+        </Sheet>
+      </Section>,
+    )
+    expect(screen.getByRole('heading', { name: 'Mago' })).not.toHaveAttribute('data-nested')
+    expect(screen.getByRole('heading', { name: 'Truques' })).toHaveAttribute('data-nested')
+    expect(screen.getByRole('heading', { name: 'O que rolar' })).not.toHaveAttribute('data-nested')
   })
 })

@@ -319,6 +319,8 @@ export function incompleteDrafts(): Mutation[] {
     ['sem a Versatilidade', mutate(specialist50, d => { d.versatilityChoice = null })],
     ['Versatilidade com poder já escolhido', mutate(specialist50, d => { d.versatilityChoice = { kind: 'power', powerId: d.powerChoices[0]! } })],
     ['Versatilidade com trilha de outra classe', mutate(specialist50, d => { d.versatilityChoice = { kind: 'trilha', trilhaId: 'warrior' } })],
+    // "O primeiro poder de uma trilha [...] que não a sua" (p. 26, M13 da sexta auditoria).
+    ['Versatilidade com a própria trilha', mutate(specialist50, d => { d.versatilityChoice = { kind: 'trilha', trilhaId: d.trilha! } })],
     ['grau sem escolha', mutate(combatant35, d => { d.skillGradeChoices = [] })],
     ['grau pela metade', mutate(specialist50, d => { d.skillGradeChoices = [d.skillGradeChoices[0].slice(0, 2)] })],
     ['grau a mais', mutate(combatant35, d => { d.skillGradeChoices = [[...d.skillGradeChoices[0], 'piloting']] })],

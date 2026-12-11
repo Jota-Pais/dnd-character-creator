@@ -501,6 +501,10 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
     } else if (choice.kind === 'power') {
       const issue = classPowerIssue(draft, cls, choice.powerId)
       if (issue) out.push(task('progression', issue))
+    } else if (choice.trilhaId === draft.trilha) {
+      // "O primeiro poder de uma trilha [...] que não a sua" (p. 26, M13).
+      const name = getTrilha(choice.trilhaId)?.name ?? choice.trilhaId
+      out.push(task('progression', `Trocar a trilha da Versatilidade: ${name} já é a sua trilha, e ela dá o 1º poder de uma trilha diferente`))
     } else if (!isTrilhaChoiceValid(draft, cls, choice.trilhaId)) {
       out.push(task('progression', trilhaIssue(cls, choice.trilhaId, ' da Versatilidade')))
     }

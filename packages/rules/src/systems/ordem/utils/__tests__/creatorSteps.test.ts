@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { WIZARD_STEPS, type OrdemCharacterDraft } from '../../types/character'
 import { isStepComplete } from '../draftValidation'
+import { getTrilha } from '../trilhaUtils'
 import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, DRAFT_AREAS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
   getCreatorStepPending, getCreatorSteps, getResumeStep, hasParanormalChoices, hasProgressionChoices, hasRitualChoices,
@@ -309,6 +310,15 @@ describe('o que falta em cada etapa', () => {
     const combatant = completeDraft({ class: 'combatant', nex: 35 })
     expect(getCreatorStepPending(edit(combatant, d => { d.attributeIncreaseChoices = ['sorte' as never] }), 'attributes')).toEqual([
       'Trocar o atributo desconhecido (sorte) que aumenta no NEX 20%',
+    ])
+  })
+
+  it('Trilha e poderes: a Versatilidade com a própria trilha pede a troca (p. 26, M13)', () => {
+    const specialist = completeDraft({ class: 'specialist', nex: 50 })
+    const own = edit(specialist, d => { d.versatilityChoice = { kind: 'trilha', trilhaId: d.trilha! } })
+    const name = getTrilha(specialist.trilha!)!.name
+    expect(getCreatorStepPending(own, 'progression')).toEqual([
+      `Trocar a trilha da Versatilidade: ${name} já é a sua trilha, e ela dá o 1º poder de uma trilha diferente`,
     ])
   })
 

@@ -30,15 +30,9 @@ const resistTranscend = () => completeDraft(
   { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } },
 )
 
-/** A Versatilidade com a própria trilha da ficha: o motor ainda não a recusa (lista de correções da C5). */
-function versatilityWithMainTrilha(): OrdemCharacterDraft {
-  const draft = specialist50()
-  return { ...draft, versatilityChoice: { kind: 'trilha', trilhaId: draft.trilha! } }
-}
-
 describe('a vista da etapa Trilha e poderes', () => {
   it('o primeiro item que falta é o primeiro do motor, em todo o leque de fichas', () => {
-    for (const draft of [...corpus(), versatilityWithMainTrilha()]) {
+    for (const draft of corpus()) {
       const view = getProgressionStepView(draft, false)
       const pending = getCreatorStepPending(draft, 'progression')
       const label = `${draft.class} NEX ${draft.nex}: ${pending.join(' | ') || 'nada'}`
@@ -247,12 +241,15 @@ describe('a vista da etapa Trilha e poderes', () => {
     expect(getProgressionStepView(incomplete('Versatilidade com poder já escolhido'), false).versatility!.pending).toBe('issue')
   })
 
-  it('a Versatilidade com a própria trilha: a tela pede outra, mesmo sem o motor cobrar', () => {
-    const draft = versatilityWithMainTrilha()
-    const view = getProgressionStepView(draft, false).versatility!
+  it('a Versatilidade com a própria trilha: a tela pede outra, e o motor também (p. 26, M13)', () => {
+    const draft = incomplete('Versatilidade com a própria trilha')
+    const step = getProgressionStepView(draft, false)
+    const view = step.versatility!
     const name = getTrilha(draft.trilha!)!.name
     expect(view.trilha!.sameAsMain).toBe(`${name} já é a sua trilha: a Versatilidade dá o 1º poder de uma trilha diferente da sua.`)
     expect(view.needsChange).toBe(true)
+    expect(view.pending).toBe('issue')
+    expect(step.firstPending).toBe('versatility')
     expect(view.trilhaOptions[0]).toMatchObject({ value: draft.trilha, checked: true, reason: 'É a sua trilha: a Versatilidade dá o 1º poder de uma trilha diferente.' })
   })
 

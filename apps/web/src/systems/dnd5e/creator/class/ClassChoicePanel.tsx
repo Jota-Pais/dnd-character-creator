@@ -24,7 +24,11 @@ import { isChoiceFull, toggleChoice } from '@rpg/rules/systems/dnd5e/utils/choic
 import {
   describeRequiredPick, getProgressionOptions, getSecretSpellOptions, getUnmetRequirement, type ProgressionOption,
 } from '@rpg/rules/systems/dnd5e/utils/progressionOptions'
-import { getMaxSpellLevel, getSecretCantripRoom, getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
+import {
+  findInvalidSubclassCantrip, formatInvalidCantrip, getMaxSpellLevel, getSecretCantripRoom, getSpell, getSubclassCantripOptions,
+  type InvalidCantrip,
+} from '@rpg/rules/systems/dnd5e/utils/spellUtils'
+import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
 import type { ClassSlotProficiencies } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import type { TakenFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { MANEUVER_LIST_ID } from '@rpg/rules/systems/dnd5e/utils/maneuverUtils'
@@ -288,6 +292,8 @@ export function ClassChoicePanel({ cls, choices, accent, level, onChange, profic
           excludedTools={proficiencies.excludedSubclassTools}
           excludedLanguages={proficiencies.excludedSubclassLanguages}
           repeated={proficiencies.repeatedSubclass}
+          cantripOptions={getSubclassCantripOptions(cls.id, choices.subclass)}
+          invalidCantrip={findInvalidSubclassCantrip(cls, choices, level)}
           onChangeExtras={(patch) =>
             onChange({ subclassExtras: { ...choices.subclassExtras, ...patch } })
           }
@@ -370,6 +376,10 @@ type SubclassExtrasPanelProps = {
   excludedLanguages: string[]
   /** Perícias e ferramentas escolhidas aqui que outra fonte já dá (id → aviso): marcadas, para trocar. */
   repeated: Record<string, string>
+  /** Os truques que a subclasse deixa escolher (o Acólito da Natureza: os de druida). */
+  cantripOptions: Spell[]
+  /** O truque gravado fora da lista (ficha importada, o texto do campo de antes): marcado, com o aviso. */
+  invalidCantrip: InvalidCantrip | null
   onChangeExtras: (patch: Partial<import('@rpg/rules/systems/dnd5e/types/class').SubclassChoiceSelections>) => void
 }
 
@@ -381,9 +391,9 @@ const ARMOR_LABELS: Record<string, string> = {
 }
 
 function SubclassExtrasPanel({
-  extras, subclassExtras, accent, excludedSkills, excludedTools, excludedLanguages, repeated, onChangeExtras,
+  extras, subclassExtras, accent, excludedSkills, excludedTools, excludedLanguages, repeated, cantripOptions, invalidCantrip,
+  onChangeExtras,
 }: SubclassExtrasPanelProps) {
-  const [cantripInput, setCantripInput] = useState(subclassExtras.cantrip ?? '')
   const excludedSkillSet = new Set(excludedSkills)
   const excludedToolSet = new Set(excludedTools)
 
@@ -554,25 +564,41 @@ function SubclassExtrasPanel({
         </ChoiceSection>
       )}
 
-      {/* Truque (Domínio da Natureza — placeholder) */}
+      {/* Truque (Domínio da Natureza, "um truque de druida, à sua escolha", pág. 69). Escolha de 1 é
+          rádio; o gravado fora da lista fica marcado, com o aviso, até a troca. */}
       {extras.cantripChoice && (
-        <ChoiceSection title="Truque de Druida" accent={accent}>
-          <p className="text-parchment-600 text-xs mb-2">
-            Escolha um truque da lista do druida (lista de magias em breve).
-          </p>
-          <input
-            type="text"
-            value={cantripInput}
-            placeholder="Nome do truque..."
-            onChange={e => {
-              setCantripInput(e.target.value)
-              onChangeExtras({ cantrip: e.target.value.trim() || undefined })
-            }}
-            className="w-full px-3 py-2 rounded-lg text-sm bg-parchment-950/80 border text-parchment-200 placeholder-parchment-700 outline-none focus:ring-1"
-            style={{
-              borderColor: `${accent}40`,
-            }}
-          />
+        <ChoiceSection title={`Truque de Druida (${subclassExtras.cantrip ? 1 : 0}/1)`} accent={accent}>
+          <div className="flex flex-wrap gap-1.5">
+            {invalidCantrip && (
+              <button
+                aria-pressed
+                onClick={() => onChangeExtras({ cantrip: undefined })}
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                style={REPEATED_CHIP_STYLE}
+              >
+                ⚠ {getSpell(invalidCantrip.value)?.name ?? invalidCantrip.value}
+              </button>
+            )}
+            {cantripOptions.map(spell => {
+              const selected = subclassExtras.cantrip === spell.id
+              return (
+                <button
+                  key={spell.id}
+                  aria-pressed={selected}
+                  onClick={() => onChangeExtras({ cantrip: selected ? undefined : spell.id })}
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                  style={{
+                    backgroundColor: selected ? accent : 'rgba(40,28,12,0.8)',
+                    color: selected ? '#0a0704' : '#c4a97a',
+                    border: selected ? 'none' : '1px solid rgba(90,62,36,0.5)',
+                  }}
+                >
+                  {spell.name}
+                </button>
+              )
+            })}
+          </div>
+          {invalidCantrip && <p className="mt-2 text-xs text-red-400 font-semibold">⚠ {formatInvalidCantrip(invalidCantrip)}</p>}
         </ChoiceSection>
       )}
     </div>

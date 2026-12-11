@@ -1,8 +1,8 @@
-import type { RaceChoice, AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
+import type { RaceChoice, AbilityScore, CantripChoice } from '@rpg/rules/systems/dnd5e/types/race'
 import type { RaceChoiceSelections } from '@rpg/rules/systems/dnd5e/types/character'
 import { ALL_ABILITY_SCORES, ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import { SKILLS, TOOL_NAMES } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
-import { getCantrips, SPELLS } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
+import { findInvalidRaceCantrip, formatInvalidCantrip, getRaceCantripOptions, getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { getFeat } from '@rpg/rules/systems/dnd5e/utils/featUtils'
 import { FeatCatalog } from '../common/FeatCatalog'
 import { FeatChoiceSlots } from '../common/FeatChoiceSlots'
@@ -85,7 +85,7 @@ export function ChoicePanel({ choices, selections, accent, onChange, excludedLan
             return (
               <CantripChoiceField
                 key={idx}
-                from={choice.from}
+                choice={choice}
                 accent={accent}
                 value={selections.cantrip ?? ''}
                 onChange={cantrip => onChange({ cantrip })}
@@ -287,17 +287,17 @@ function ToolChoiceField({ from, accent, selected, excluded, repeated, onSelect 
 }
 
 type CantripChoiceFieldProps = {
-  from: 'wizard-list' | string[]
+  choice: CantripChoice
   accent: string
   value: string
   onChange: (v: string) => void
 }
 
-function CantripChoiceField({ from, accent, value, onChange }: CantripChoiceFieldProps) {
-  const options =
-    from === 'wizard-list'
-      ? getCantrips('wizard')
-      : SPELLS.filter(s => s.level === 0 && from.includes(s.id))
+function CantripChoiceField({ choice, accent, value, onChange }: CantripChoiceFieldProps) {
+  const options = getRaceCantripOptions(choice)
+  // Truque gravado fora da lista (ficha importada): fica marcado, com o aviso, até a troca — a
+  // etapa não fecha enquanto isso, com o mesmo texto na pendência.
+  const invalid = findInvalidRaceCantrip(choice, value)
 
   return (
     <div>
@@ -306,6 +306,16 @@ function CantripChoiceField({ from, accent, value, onChange }: CantripChoiceFiel
         <span className="text-parchment-600 font-normal">({value ? '1' : '0'}/1)</span>
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+        {invalid && (
+          <button
+            onClick={() => onChange('')}
+            aria-pressed
+            className="px-2 py-1.5 rounded-lg border text-xs text-left transition-all"
+            style={REPEATED_OPTION_STYLE}
+          >
+            ⚠ {getSpell(invalid.value)?.name ?? invalid.value}
+          </button>
+        )}
         {options.map(spell => {
           const isSelected = value === spell.id
           return (
@@ -324,6 +334,7 @@ function CantripChoiceField({ from, accent, value, onChange }: CantripChoiceFiel
           )
         })}
       </div>
+      {invalid && <p className="mt-2 text-xs text-red-400 font-semibold">⚠ {formatInvalidCantrip(invalid)}</p>}
     </div>
   )
 }

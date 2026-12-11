@@ -220,3 +220,40 @@ describe('ClassStep: bardo como classe adicional', () => {
     expect(bard().tools).toEqual(['flute'])
   })
 })
+
+// O Acólito da Natureza aprende "um truque de druida, à sua escolha" (pág. 69). O campo de texto
+// livre virou o seletor da lista de druida; o texto gravado antes fica marcado, com o aviso.
+describe('ClassStep: truque do Domínio da Natureza', () => {
+  const cleric = (cantrip?: string): CharacterDraft => ({
+    ...structuredClone(EMPTY_DRAFT),
+    race: 'human',
+    class: 'cleric',
+    classChoices: {
+      ...structuredClone(EMPTY_DRAFT.classChoices),
+      skills: ['insight', 'medicine'], subclass: 'nature-domain',
+      subclassExtras: { skills: ['nature'], ...(cantrip ? { cantrip } : {}) },
+    },
+  })
+  const cantrip = () => useCharacterStore.getState().draft.classChoices.subclassExtras.cantrip
+
+  it('escolhe o truque na lista de druida: outro troca o marcado, e o marcado desmarca', () => {
+    useCharacterStore.setState({ draft: cleric() })
+    const { getByRole } = render(<ClassStep />)
+    fireEvent.click(getByRole('button', { name: 'Druidismo' }))
+    expect(cantrip()).toBe('druidcraft')
+    fireEvent.click(getByRole('button', { name: 'Orientação' }))
+    expect(cantrip()).toBe('guidance')
+    fireEvent.click(getByRole('button', { name: 'Orientação' }))
+    expect(cantrip()).toBeUndefined()
+  })
+
+  it('o texto do campo de antes fica marcado, com o aviso, até a troca', () => {
+    useCharacterStore.setState({ draft: cleric('Arte Druídica') })
+    const { container, getByRole } = render(<ClassStep />)
+    expect(container.textContent).toContain('⚠ "Arte Druídica" não é truque da lista de magias de druida: troque por um da lista')
+    expect(getByRole('button', { name: '⚠ Arte Druídica' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(getByRole('button', { name: 'Druidismo' }))
+    expect(cantrip()).toBe('druidcraft')
+    expect(container.textContent).not.toContain('não é truque')
+  })
+})

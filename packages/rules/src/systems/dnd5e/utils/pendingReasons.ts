@@ -48,6 +48,9 @@ import {
   getWizardSpellbookSize,
   getCasterEntries,
   getSpellStepOverflows,
+  findInvalidRaceCantrip,
+  findInvalidSubclassCantrip,
+  formatInvalidCantrip,
 } from './spellUtils'
 import { describeEquipmentOption, isChoiceResolved } from './equipmentUtils'
 import {
@@ -164,9 +167,15 @@ function raceReasons(draft: CharacterDraft): string[] {
         if (missing > 0) out.push(`${name}: escolha mais ${plural(missing, 'ferramenta', 'ferramentas')}`)
         break
       }
-      case 'cantrip':
-        if (!choices.cantrip) out.push(`${name}: escolha o truque racial`)
+      case 'cantrip': {
+        if (!choices.cantrip) {
+          out.push(`${name}: escolha o truque racial`)
+          break
+        }
+        const invalid = findInvalidRaceCantrip(choice, choices.cantrip)
+        if (invalid) out.push(`${name}: ${formatInvalidCantrip(invalid)}`)
         break
+      }
       case 'feat': {
         if (!choices.feat) {
           out.push(`${name}: escolha o talento racial`)
@@ -243,6 +252,8 @@ function classEntryReasons(cls: GameClass, choices: ClassChoiceSelections, level
         out.push(`${where}: escolha mais ${plural(toolMissing, one, many)}`)
       }
       if (extras.cantripChoice && !choices.subclassExtras.cantrip) out.push(`${where}: escolha o truque`)
+      const invalidCantrip = findInvalidSubclassCantrip(cls, choices, level)
+      if (invalidCantrip) out.push(`${where}: ${formatInvalidCantrip(invalidCantrip)}`)
     }
   }
 

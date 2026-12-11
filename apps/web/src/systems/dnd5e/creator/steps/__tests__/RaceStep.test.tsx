@@ -127,3 +127,25 @@ describe('RaceStep: Humano Padrão ou Variante', () => {
     expect(queryByRole('button', { name: /Padrão/ })).toBeNull()
   })
 })
+
+// O Alto Elfo conhece "um truque, à sua escolha, da lista de truques do mago" (pág. 24). O truque
+// gravado de outra lista (ficha importada) não some: fica marcado, com o aviso, até a troca.
+describe('RaceStep: truque do Alto Elfo fora da lista de mago', () => {
+  const highElf = (cantrip: string): CharacterDraft => ({
+    ...structuredClone(EMPTY_DRAFT),
+    race: 'elf', subrace: 'high-elf',
+    raceChoices: { languages: ['dwarvish'], cantrip },
+  })
+  const cantrip = () => useCharacterStore.getState().draft.raceChoices.cantrip
+
+  it('o truque de outra lista fica marcado, com o aviso, e um da lista o troca', () => {
+    useCharacterStore.setState({ draft: highElf('sacred-flame') })
+    const { container, getByRole } = render(<RaceStep />)
+    expect(container.textContent).toContain('⚠ Chama Sagrada não é truque da lista de magias de mago: troque por um da lista')
+    expect(getByRole('button', { name: '⚠ Chama Sagrada' }).getAttribute('aria-pressed')).toBe('true')
+    expect(cantrip()).toBe('sacred-flame')
+    fireEvent.click(getByRole('button', { name: 'Raio de Fogo' }))
+    expect(cantrip()).toBe('fire-bolt')
+    expect(container.textContent).not.toContain('não é truque')
+  })
+})

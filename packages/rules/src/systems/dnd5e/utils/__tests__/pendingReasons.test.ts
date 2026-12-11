@@ -386,9 +386,48 @@ function corpus(): CharacterDraft[] {
     }),
   )
   out.push(...bardSecretsDrafts(), ...pactBoonDrafts(), ...draconicAncestorDrafts(), ...totemWarriorDrafts(), ...martialAdeptDrafts(), ...magicInitiateDrafts())
-  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts())
+  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...chosenCantripDrafts())
   return out
 }
+
+/**
+ * O truque escolhido na raça (o Alto Elfo, da lista de mago) e na subclasse (o Acólito da
+ * Natureza, de druida): sem, da lista, de outra lista, magia que não é truque e o texto livre do
+ * campo de antes do seletor — na classe inicial e na adicional.
+ */
+function chosenCantripDrafts(): CharacterDraft[] {
+  const highElf = (cantrip?: string) => draft({
+    race: 'elf', subrace: 'high-elf',
+    raceChoices: { languages: ['dwarvish'], ...(cantrip ? { cantrip } : {}) },
+  })
+  const nature = (cantrip?: string) => ({
+    ...structuredClone(EMPTY_DRAFT.classChoices),
+    subclass: 'nature-domain',
+    subclassExtras: { skills: ['nature'], ...(cantrip ? { cantrip } : {}) },
+  })
+  const cantrips = [undefined, 'druidcraft', 'fire-bolt', 'cure-wounds', 'Arte Druídica']
+  return [
+    ...[undefined, 'fire-bolt', 'sacred-flame', 'sleep'].map(highElf),
+    ...cantrips.map(c => draft({ class: 'cleric', classChoices: { ...nature(c), skills: ['insight', 'medicine'] } })),
+    ...cantrips.map(c => draft({
+      class: 'fighter', level: 3,
+      classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['acrobatics', 'history'], fightingStyle: 'defense' },
+      additionalClasses: [entry({ classId: 'cleric', classChoices: nature(c) })],
+      multiclass: true,
+    })),
+  ]
+}
+
+describe('motivos × isStepComplete — truque da raça e da subclasse', () => {
+  const drafts = chosenCantripDrafts()
+
+  it('o leque tem as etapas Raça e Classe aprovadas e reprovadas', () => {
+    for (const step of ['race', 'class'] as const) {
+      expect(drafts.some(d => isStepComplete(d, step)), step).toBe(true)
+      expect(drafts.some(d => !isStepComplete(d, step)), step).toBe(true)
+    }
+  })
+})
 
 const ALERT = { kind: 'feat' as const, featId: 'alerta' }
 const VARIANT_HUMAN_ALERT: Partial<CharacterDraft> = {

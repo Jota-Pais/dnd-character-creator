@@ -1,11 +1,11 @@
 import type { Spell, SpellClass, SpellChoices, SpellSchool } from '../types/spell'
-import type { GameClass, ClassSpellcasting } from '../types/class'
+import type { GameClass, ClassChoiceSelections, ClassSpellcasting, ClassSubclass } from '../types/class'
 import type { CastingTimeKind, RitualRule, SpellbookStatus } from '../types/spellbook'
-import type { AbilityScore } from '../types/race'
+import type { AbilityScore, CantripChoice } from '../types/race'
 import type { CharacterDraft, ClassEntry, FeatSelections } from '../types/character'
 import type { FeatureChoices } from '../types/effects'
 import { calculateModifier, getProficiencyBonus } from './abilityScoreUtils'
-import { isActiveCaster, getClass, getSpellcastingSource } from './classUtils'
+import { isActiveCaster, getClass, getSubclass, getSpellcastingSource } from './classUtils'
 import { allClassEntries, getCasterProgression, getCombinedCasterLevel } from './multiclassUtils'
 import { getKnownColumnSecretIds, getProgressionSlotsUpToLevel, getProgressionSpellIds, isSpellChoiceSlot } from './progressionChoiceUtils'
 import { getRace, getSubrace, getAllChoices, getAvailableInnateSpells } from './raceUtils'
@@ -529,13 +529,129 @@ export function getFeatChosenSpell(choice: FeatSpellChoice, selections: FeatSele
   return id ? getSpell(id) : undefined
 }
 
+// ── O truque escolhido na raça e na subclasse ──────────────────────────────────
+
+/**
+ * Um truque gravado que a escolha não aceita: fora da lista dela (ficha importada, raça ou
+ * subclasse trocada para outra com outra lista), magia que não é truque, ou o texto livre do campo
+ * de antes do seletor do Domínio da Natureza. A escolha fica no draft, marcada no seletor com o
+ * aviso, e a etapa dona não fecha até a troca: nunca some em silêncio.
+ */
+export type InvalidCantrip = {
+  /** O valor gravado: o id da magia ou o texto. */
+  value: string
+  /** De onde o truque tem de sair: "da lista de magias de mago". */
+  list: string
+}
+
+/** "da lista de magias de mago", "da lista de magias de druida". */
+function cantripListLabel(classId: string): string {
+  return `da lista de magias de ${getClass(classId)?.name.toLowerCase() ?? classId}`
+}
+
+/**
+ * Os truques que a escolha de truque da raça aceita: os da lista de magias de mago (o Alto Elfo,
+ * "um truque, à sua escolha, da lista de truques do mago", pág. 24, linhas 1882-1884) ou os que o
+ * traço lista. Fonte única do seletor da etapa Raça, da validação e da ficha.
+ */
+export function getRaceCantripOptions(choice: CantripChoice): Spell[] {
+  return choice.from === 'wizard-list'
+    ? getCantrips('wizard')
+    : SPELLS.filter(s => s.level === 0 && choice.from.includes(s.id))
+}
+
+/** O truque gravado na escolha da raça que ela não aceita, ou null (vale, ou nada gravado). */
+export function findInvalidRaceCantrip(choice: CantripChoice, value: string | undefined): InvalidCantrip | null {
+  if (!value || getRaceCantripOptions(choice).some(s => s.id === value)) return null
+  return { value, list: choice.from === 'wizard-list' ? cantripListLabel('wizard') : 'das opções do traço' }
+}
+
+/** A escolha de truque da raça e da sub-raça da ficha (o Alto Elfo), ou null sem ela. */
+function getRaceCantripChoice(draft: CharacterDraft): CantripChoice | null {
+  const race = draft.race ? getRace(draft.race) : undefined
+  if (!race) return null
+  const subrace = draft.subrace ? getSubrace(race, draft.subrace) ?? null : null
+  return getAllChoices(race, subrace).find((c): c is CantripChoice => c.kind === 'cantrip') ?? null
+}
+
+/** O truque da raça que vale: o escolhido, quando a escolha da raça o aceita. */
+export function getValidRaceCantrip(draft: CharacterDraft): { spell: Spell; choice: CantripChoice } | null {
+  const choice = getRaceCantripChoice(draft)
+  const id = draft.raceChoices.cantrip
+  const spell = choice && id ? getRaceCantripOptions(choice).find(s => s.id === id) : undefined
+  return choice && spell ? { spell, choice } : null
+}
+
+/** O truque da raça gravado que a escolha dela não aceita (a etapa Raça não fecha), ou null. */
+export function getInvalidRaceCantrip(draft: CharacterDraft): InvalidCantrip | null {
+  const choice = getRaceCantripChoice(draft)
+  return choice ? findInvalidRaceCantrip(choice, draft.raceChoices.cantrip) : null
+}
+
+/**
+ * Os truques que a subclasse deixa escolher (`extras.cantripChoice`, a classe da lista): o Acólito
+ * da Natureza, "um truque de druida, à sua escolha" (Domínio da Natureza, pág. 69, linhas
+ * 5737-5741). Vazia para a subclasse sem a escolha.
+ */
+export function getSubclassCantripOptions(classId: string, subclassId: string | null): Spell[] {
+  const cls = getClass(classId)
+  const list = cls && subclassId ? getSubclass(cls, subclassId)?.extras?.cantripChoice : null
+  return list ? getCantrips(list) : []
+}
+
+/**
+ * O truque gravado na subclasse que a lista dela não aceita, ou null: vale, nada gravado, ou a
+ * subclasse ainda não chegou no nível (a escolha só existe com ela).
+ */
+export function findInvalidSubclassCantrip(
+  cls: GameClass,
+  choices: Pick<ClassChoiceSelections, 'subclass' | 'subclassExtras'>,
+  level: number,
+): InvalidCantrip | null {
+  const value = choices.subclassExtras.cantrip
+  const list = choices.subclass ? getSubclass(cls, choices.subclass)?.extras?.cantripChoice : null
+  if (!value || !list || cls.subclassLevel > level) return null
+  return getCantrips(list).some(s => s.id === value) ? null : { value, list: cantripListLabel(list) }
+}
+
+/**
+ * Os truques de subclasse que valem, de cada classe da multiclasse: o escolhido, com a subclasse
+ * no nível e a lista dela o aceitando. A sobra de outra subclasse (trocada, ficha importada) e o
+ * truque fora da lista não viram magia.
+ */
+export function getValidSubclassCantrips(draft: CharacterDraft): { cls: GameClass; subclass: ClassSubclass; spell: Spell }[] {
+  return allClassEntries(draft).flatMap(entry => {
+    const cls = getClass(entry.classId)
+    const subclass = cls && entry.classChoices.subclass ? getSubclass(cls, entry.classChoices.subclass) : undefined
+    const id = entry.classChoices.subclassExtras.cantrip
+    if (!cls || !subclass || !id || cls.subclassLevel > entry.level) return []
+    const spell = getSubclassCantripOptions(cls.id, subclass.id).find(s => s.id === id)
+    return spell ? [{ cls, subclass, spell }] : []
+  })
+}
+
+/** Os truques de subclasse gravados que a lista não aceita, por classe (a etapa Classe não fecha). */
+export function getInvalidSubclassCantrips(draft: CharacterDraft): { classId: string; invalid: InvalidCantrip }[] {
+  return allClassEntries(draft).flatMap(entry => {
+    const cls = getClass(entry.classId)
+    const invalid = cls ? findInvalidSubclassCantrip(cls, entry.classChoices, entry.level) : null
+    return invalid ? [{ classId: entry.classId, invalid }] : []
+  })
+}
+
+/** "Raio de Fogo não é truque da lista de magias de druida: troque por um da lista". */
+export function formatInvalidCantrip(invalid: InvalidCantrip): string {
+  const spell = getSpell(invalid.value)
+  return `${spell ? spell.name : `"${invalid.value}"`} não é truque ${invalid.list}: troque por um da lista`
+}
+
 // ── Magia repetida entre fontes (decisão do usuário, 2026-10-25) ──────────────
 
 /** De onde vêm magias da ficha, para achar a mesma magia em duas (getRepeatedSpells). */
 export type SpellSource = {
-  /** Estável: 'class:wizard', 'secrets:bard:Segredos Mágicos', 'race-cantrip', 'race-innate', 'feat:iniciado-em-magia'. */
+  /** Estável: 'class:wizard', 'secrets:bard:Segredos Mágicos', 'subclass:nature-domain', 'race-cantrip', 'race-innate', 'feat:iniciado-em-magia'. */
   key: string
-  /** "Mago", "Guerreiro (Cavaleiro Arcano)", "Bardo — Segredos Mágicos", "Alto Elfo (raça)", "Iniciado em Magia (Mago)". */
+  /** "Mago", "Guerreiro (Cavaleiro Arcano)", "Bardo — Segredos Mágicos", "Clérigo (Domínio da Natureza)", "Alto Elfo (raça)", "Iniciado em Magia (Mago)". */
   label: string
   /** Classe conjuradora dona da fonte (a seção da etapa Magias); null para a raça e o talento. */
   classId: string | null
@@ -545,8 +661,8 @@ export type SpellSource = {
 /**
  * As fontes de magia da ficha: cada classe conjuradora ativa (truques, os dados pela
  * característica inclusos, e magias — getCasterEntries), os Segredos Mágicos dela por slot, o
- * truque escolhido na raça (Alto Elfo), os truques inatos da raça e os truques de talento (Iniciado
- * em Magia). Das magias inatas de 1º nível ou mais a raça dá um uso sem espaço por descanso longo
+ * truque escolhido na subclasse (Domínio da Natureza) e o escolhido na raça (Alto Elfo), só quando a
+ * escolha os aceita, os truques inatos da raça e os truques de talento (Iniciado em Magia). Das magias inatas de 1º nível ou mais a raça dá um uso sem espaço por descanso longo
  * (p. 24, 43), o que a magia da classe não repete — por isso só os truques inatos entram; pelo
  * mesmo motivo, só os truques do talento (a magia de 1º dele tem o uso por descanso longo, p. 170).
  */
@@ -584,13 +700,17 @@ export function getSpellSources(draft: CharacterDraft): SpellSource[] {
       })
     }
   }
+  // O truque de subclasse (o Acólito da Natureza): da classe dona, na seção dela da etapa Magias.
+  for (const { cls, subclass, spell } of getValidSubclassCantrips(draft)) {
+    sources.push({ key: `subclass:${subclass.id}`, label: `${cls.name} (${subclass.name})`, classId: cls.id, spellIds: [spell.id] })
+  }
   const race = draft.race ? getRace(draft.race) : undefined
   if (race) {
     const subrace = draft.subrace ? getSubrace(race, draft.subrace) ?? null : null
     const label = `${subrace?.name ?? race.name} (raça)`
-    const cantrip = draft.raceChoices.cantrip
-    if (cantrip && getAllChoices(race, subrace).some(c => c.kind === 'cantrip')) {
-      sources.push({ key: 'race-cantrip', label, classId: null, spellIds: [cantrip] })
+    const cantrip = getValidRaceCantrip(draft)
+    if (cantrip) {
+      sources.push({ key: 'race-cantrip', label, classId: null, spellIds: [cantrip.spell.id] })
     }
     const innateCantrips = getAvailableInnateSpells(race, subrace, draft.level ?? 1)
       .map(s => s.spellId)

@@ -1,14 +1,14 @@
 import type { CharacterDraft } from '../types/character'
-import type { AbilityScore, CantripChoice, InnateSpell, Race, Subrace } from '../types/race'
+import type { AbilityScore, InnateSpell, Race, Subrace } from '../types/race'
 import type { Spell } from '../types/spell'
 import { getFinalAbilityScores } from './asiUtils'
 import { getBackground, resolveBackgroundItems } from './backgroundUtils'
-import { getClass, getSubclass } from './classUtils'
+import { getClass } from './classUtils'
 import { formatInventoryItem, getActivePurchases, resolveOptionItems } from './equipmentUtils'
-import { allClassEntries } from './multiclassUtils'
-import { getAllChoices, getAvailableInnateSpells, getRace, getSubrace } from './raceUtils'
+import { getAvailableInnateSpells, getRace, getSubrace } from './raceUtils'
 import {
-  getCasterEntries, getEntrySpellcasting, getFeatSpellBlocks, getSecretSpellGroups, getSpell, type CasterEntry, type FeatSpellBlock,
+  getCasterEntries, getEntrySpellcasting, getFeatSpellBlocks, getSecretSpellGroups, getSpell, getValidRaceCantrip,
+  getValidSubclassCantrips, type CasterEntry, type FeatSpellBlock,
 } from './spellUtils'
 
 // O modelo de ficha: as listas que a Revisão, a ficha imprimível e o jogo mostram, agregadas aqui
@@ -117,7 +117,7 @@ export function getKnownSpells(
   return {
     classes: getCasterEntries(draft).map(caster => ({ caster, spells: casterSpells(caster) })),
     feats: getFeatSpellBlocks(draft, finalScores),
-    raceCantrip: race ? getRaceCantrip(draft, race, subrace)?.spell ?? null : null,
+    raceCantrip: getRaceCantrip(draft)?.spell ?? null,
     subclassCantrips: getSubclassCantrips(draft),
     innate: race ? getRaceInnateSpells(draft, race, subrace) : [],
   }
@@ -125,13 +125,12 @@ export function getKnownSpells(
 
 /**
  * O truque escolhido na raça (o Alto Elfo, pág. 24), com o atributo que o traço declara. Só o da
- * raça que dá a escolha: a sobra de uma ficha importada com outra raça não vira magia.
+ * raça que dá a escolha, e da lista dela (`getValidRaceCantrip`): a sobra de uma ficha importada
+ * com outra raça e o truque fora da lista não viram magia.
  */
-function getRaceCantrip(draft: CharacterDraft, race: Race, subrace: Subrace | null): { spell: Spell; ability: AbilityScore } | null {
-  const id = draft.raceChoices.cantrip
-  const spell = id ? getSpell(id) : undefined
-  const choice = getAllChoices(race, subrace).find((c): c is CantripChoice => c.kind === 'cantrip')
-  return spell && choice ? { spell, ability: choice.spellcastingAbility } : null
+function getRaceCantrip(draft: CharacterDraft): { spell: Spell; ability: AbilityScore } | null {
+  const valid = getValidRaceCantrip(draft)
+  return valid ? { spell: valid.spell, ability: valid.choice.spellcastingAbility } : null
 }
 
 /** As magias inatas da raça já liberadas no nível do personagem (Magia Drow, Legado Infernal, Ilusionista Nato). */
@@ -144,17 +143,13 @@ function getRaceInnateSpells(draft: CharacterDraft, race: Race, subrace: Subrace
 
 /**
  * O truque escolhido na subclasse de cada classe da multiclasse (o Domínio da Natureza). Só o da
- * subclasse que dá a escolha: a sobra de outra subclasse (trocada, ficha importada) não vira magia.
+ * subclasse que dá a escolha, e da lista dela (`getValidSubclassCantrips`): a sobra de outra
+ * subclasse (trocada, ficha importada) e o truque fora da lista não viram magia.
  */
 function getSubclassCantrips(draft: CharacterDraft): SubclassCantrip[] {
-  return allClassEntries(draft).flatMap(entry => {
-    const cls = getClass(entry.classId)
-    const subclass = cls && entry.classChoices.subclass ? getSubclass(cls, entry.classChoices.subclass) : undefined
-    const id = entry.classChoices.subclassExtras.cantrip
-    const spell = id ? getSpell(id) : undefined
-    if (!spell || !subclass?.extras?.cantripChoice) return []
-    return [{ classId: entry.classId, subclassId: subclass.id, subclassName: subclass.name, spell }]
-  })
+  return getValidSubclassCantrips(draft).map(({ cls, subclass, spell }) => ({
+    classId: cls.id, subclassId: subclass.id, subclassName: subclass.name, spell,
+  }))
 }
 
 // ── Conjurações de fora da classe e do talento (decisão de 2026-10-31) ─────────
@@ -200,7 +195,7 @@ export function getOtherSpellcastings(draft: CharacterDraft): OtherSpellcasting[
   if (race) {
     const subrace = draft.subrace ? getSubrace(race, draft.subrace) ?? null : null
     const [ability] = [
-      getRaceCantrip(draft, race, subrace)?.ability,
+      getRaceCantrip(draft)?.ability,
       ...getRaceInnateSpells(draft, race, subrace).map(s => s.innate.ability),
     ].filter((a): a is AbilityScore => a !== undefined)
     if (ability) out.push({ key: raceSpellcastingKey(race.id), kind: 'race', label: subrace?.name ?? race.name, classId: null, ability })

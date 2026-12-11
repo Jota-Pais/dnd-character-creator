@@ -251,8 +251,15 @@ describe('a Ajuda', () => {
 
   it('ligada, a Construção Rápida da classe em destaque, com a página', () => {
     const cantrips = group(wizard(), 'class:wizard:cantrips', true)
-    expect(cantrips.help).toBe('Para um Mago de 1º nível, o livro sugere Luz e Raio de Gelo (PHB p. 95). O outro é escolha sua.')
-    expect(cantrips.options.slice(0, 2).map(option => [option.name, option.badge])).toEqual([['Luz', 'Sugestão do livro'], ['Raio de Gelo', 'Sugestão do livro']])
+    // As mãos mágicas seguem o inglês (CLAUDE.md, pt-BR × inglês): o livro sugere os três truques do 1º nível.
+    expect(cantrips.help).toBe('Para um Mago de 1º nível, o livro sugere Luz, Mãos Mágicas e Raio de Gelo (PHB p. 95).')
+    expect(cantrips.options.slice(0, 3).map(option => [option.name, option.badge])).toEqual([
+      ['Luz', 'Sugestão do livro'], ['Mãos Mágicas', 'Sugestão do livro'], ['Raio de Gelo', 'Sugestão do livro'],
+    ])
+    // No 4º nível, o mago conhece um truque a mais, que a sugestão do 1º nível não cobre.
+    expect(group(wizard({ level: 4 }), 'class:wizard:cantrips', true).help).toBe(
+      'Para um Mago de 1º nível, o livro sugere Luz, Mãos Mágicas e Raio de Gelo (PHB p. 95). O outro é escolha sua.',
+    )
     expect(group(wizard(), 'class:wizard:spells', true).help).toBe(
       'Para um Mago de 1º nível, o livro sugere Armadura Arcana, Enfeitiçar Pessoa, Mãos Flamejantes, Mísseis Mágicos, Queda Suave e Sono (PHB p. 95).',
     )

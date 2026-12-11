@@ -23,10 +23,12 @@
 | Feiticeiro | 78 | 6604-6611 | Carisma | Constituição | eremita | luz, prestidigitação, raio de gelo, toque chocante | escudo arcano, mísseis mágicos |
 | Guerreiro | 84 | 7186-7194 | Força **ou** Destreza (corpo a corpo × arquearia ou armas de acuidade) | Constituição, **ou** Inteligência para o Cavaleiro Arcano | soldado | — | — |
 | Ladino | 90 | 7780-7789 | Destreza | Inteligência (Investigação, Trapaceiro Arcano) **ou** Carisma (enganação, interação social) | charlatão | — | — |
-| Mago | 95 | 8275-8286 | Inteligência | Constituição **ou** Destreza; Carisma para a Escola de Encantamento | sábio | luz, raio de gelo | grimório: armadura arcana, enfeitiçar pessoa, mãos flamejantes, mísseis mágicos, queda suave, sono |
+| Mago | 95 | 8275-8286 | Inteligência | Constituição **ou** Destreza; Carisma para a Escola de Encantamento | sábio | luz, mãos mágicas, raio de gelo | grimório: armadura arcana, enfeitiçar pessoa, mãos flamejantes, mísseis mágicos, queda suave, sono |
 | Monge | 103 | 9124-9128 | Destreza | Sabedoria | eremita | — | — |
 | Paladino | 109 | 9769-9773 | Força | Carisma | nobre | — | — |
 | Patrulheiro | 116 | 10463-10469 | Destreza | Sabedoria (alguns, no combate com duas armas, deixam a Força maior que a Destreza) | forasteiro | — | — |
+
+Os truques do mago seguem o inglês, que sugere também as mãos mágicas: o pt-BR cita só a luz e o raio de gelo, e o mago conhece três truques no 1º nível (decisão do dono de 2026-12-10; CLAUDE.md, pt-BR × inglês). O texto citado abaixo continua o do livro.
 
 A linha do paladino não traz o número da página logo depois do marcador (o extract emenda a tabela da classe); vale a regra N + 1 do marcador 108, e o marcador 107 confirma (108).
 

@@ -99,7 +99,7 @@
       { "ability": "CHA", "when": "se você planeja se unir à Escola de Encantamento", "subclass": "enchantment" }
     ],
     "background": "sage",
-    "cantrips": ["light", "ray-of-frost"],
+    "cantrips": ["light", "mage-hand", "ray-of-frost"],
     "spells": ["mage-armor", "charm-person", "burning-hands", "magic-missile", "feather-fall", "sleep"]
   },
   {

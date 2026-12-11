@@ -12,6 +12,7 @@ import racesData from '../races.json'
 import activeEffectsData from '../active-effects.json'
 import combatActionsData from '../combat-actions.json'
 import restRulesData from '../rest-rules.json'
+import quickBuildData from '../quick-build.json'
 
 /**
  * A digitalização do PHB vem de um PDF que usa Wingdings para os marcadores de lista: o extrator
@@ -199,6 +200,13 @@ describe('divergências pt-BR × inglês que seguem o inglês', () => {
     const text = long?.text.join('\n')
     expect(text).toContain('igual à metade da quantidade total de Dados de Vida do personagem (no mínimo 1).')
     expect(text).not.toMatch(/Dados de Vida do personagem\.\s/)
+  })
+  // Construção Rápida do mago (p. 95, linhas 8275-8286; decisão de 2026-12-10): o inglês sugere as
+  // mãos mágicas, a luz e o raio de gelo; o pt-BR cita só os dois últimos, e o mago conhece três
+  // truques no 1º nível. A Ajuda do criador sugere os três.
+  it('a Construção Rápida do mago sugere as mãos mágicas (o pt-BR omite)', () => {
+    const wizard = (quickBuildData as { classId: string; cantrips: string[] }[]).find(q => q.classId === 'wizard')
+    expect(wizard?.cantrips).toEqual(['light', 'mage-hand', 'ray-of-frost'])
   })
 })
 

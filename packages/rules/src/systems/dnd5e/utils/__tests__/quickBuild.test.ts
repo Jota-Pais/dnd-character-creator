@@ -130,8 +130,8 @@ describe('Construção Rápida (PHB p. 11 e cap. 3)', () => {
       bard: [getCantripsKnownCount('bard', 1), getSpellsKnownCount('bard', 1)],
       warlock: [getCantripsKnownCount('warlock', 1), getSpellsKnownCount('warlock', 1)],
       sorcerer: [getCantripsKnownCount('sorcerer', 1), getSpellsKnownCount('sorcerer', 1)],
-      // O mago conhece 3 truques no 1º nível, e o livro sugere 2: o terceiro fica com o jogador.
-      wizard: [getCantripsKnownCount('wizard', 1) - 1, getWizardSpellbookSize(1)],
+      // O pt-BR sugere 2 dos 3 truques do mago; os dados seguem o inglês, com as mãos mágicas.
+      wizard: [getCantripsKnownCount('wizard', 1), getWizardSpellbookSize(1)],
     })
   })
 

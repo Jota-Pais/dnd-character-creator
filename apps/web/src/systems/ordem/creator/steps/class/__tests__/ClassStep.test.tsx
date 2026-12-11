@@ -65,6 +65,7 @@ describe('a etapa Classe', () => {
     expect(screen.getByText('Escolhido pelo Outro Lado.')).toBeInTheDocument()
     expect(screen.getByText('NEX 20%: Aumento de atributo')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: 'Nos próximos NEX' })).toBeInTheDocument()
+    expect(screen.getByText('NEX 25%: Escolhido pelo Outro Lado (2º círculo)')).toBeInTheDocument()
     expect(screen.getByText('NEX 30%: Poder de ocultista')).toBeInTheDocument()
     expect(screen.getByText('Os rituais se escolhem na etapa Rituais.')).toBeInTheDocument()
 

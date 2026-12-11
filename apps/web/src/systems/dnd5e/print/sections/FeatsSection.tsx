@@ -1,4 +1,5 @@
 import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getCharacterFeats } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { getFeatManeuverBlock } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { REPEATED_FEAT_MANEUVER_NOTE } from '@rpg/rules/systems/dnd5e/utils/maneuverUtils'
@@ -14,17 +15,14 @@ export function FeatsSection({ sheet }: { sheet: PrintSheet }) {
   const feats = getCharacterFeats(sheet.draft)
   if (feats.length === 0) return null
   return (
-    <PrintSection title="Talentos" flow>
+    <PrintSection title="Talentos" flow columns>
       {feats.map(({ feat, origin, chosen, chosenLabel }) => {
         const maneuvers = getFeatManeuverBlock(sheet.draft, feat.id, sheet.finalScores)
         return (
-          <div key={feat.id} className="mt-1.5 first:mt-0">
-            <PrintEntry term={`${feat.name}.`} meta={origin} />
+          <PrintFeature key={feat.id} name={feat.name} meta={origin}>
             <SheetRuleText text={feat.description} />
             {chosen && (
-              <LabeledLine label={chosenLabel ?? 'Escolha'}>
-                <strong className="font-semibold">{chosen}</strong>
-              </LabeledLine>
+              <LabeledLine label={chosenLabel ?? 'Escolha'}>{chosen}</LabeledLine>
             )}
             {maneuvers && (
               <div className="mt-0.5 grid gap-0.5 pl-2">
@@ -37,7 +35,7 @@ export function FeatsSection({ sheet }: { sheet: PrintSheet }) {
                 ))}
               </div>
             )}
-          </div>
+          </PrintFeature>
         )
       })}
     </PrintSection>

@@ -1,4 +1,5 @@
-import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { allClassEntries } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { getSheetClassFeatures } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
@@ -16,25 +17,27 @@ export function ClassFeaturesSection({ sheet }: { sheet: PrintSheet }) {
     .filter(block => block.features.length > 0)
   if (blocks.length === 0) return null
   return (
-    <PrintSection title="Habilidades de Classe" flow>
+    <PrintSection title="Habilidades de Classe" flow columns>
       {blocks.map(({ entry, features }) => (
-        <div key={entry.classId} className="mt-1.5 grid gap-1 first:mt-0">
+        <div key={entry.classId} className="space-y-2">
           {sheet.isMulticlass && (
             <SheetSubheading>
               {getClass(entry.classId)?.name} {entry.level}°
             </SheetSubheading>
           )}
           {features.map((feature, i) => (
-            <PrintEntry key={`${feature.name}-${i}`} term={feature.name} meta={`(nv ${feature.level}).`}>
-              {feature.description}
-              {feature.chosen && (
-                <>
-                  {' '}
-                  <span className="text-print-muted">{feature.chosenLabel ?? 'Escolha'}:</span>{' '}
-                  <strong className="font-semibold">{feature.chosen}</strong>
-                </>
-              )}
-            </PrintEntry>
+            <PrintFeature key={`${feature.name}-${i}`} name={feature.name} meta={`nível ${feature.level}`} level={sheet.isMulticlass ? 4 : 3}>
+              <p>
+                {feature.description}
+                {feature.chosen && (
+                  <>
+                    {' '}
+                    <span className="text-print-muted">{feature.chosenLabel ?? 'Escolha'}:</span>{' '}
+                    <strong className="font-semibold">{feature.chosen}</strong>
+                  </>
+                )}
+              </p>
+            </PrintFeature>
           ))}
         </div>
       ))}

@@ -32,14 +32,15 @@ export function ResourcesSection({ sheet }: { sheet: PrintSheet }) {
 }
 
 /**
- * "Fúria — 2 usos ○ ○ (recupera em descanso longo)": as bolinhas para marcar cada uso ou, no poço
- * grande ou de PV, que se gasta aos poucos, o branco do que sobrou ("___ restantes").
+ * "Fúria — 2 usos ○ ○ (recupera em descanso longo)": o nome em negrito, as bolinhas para marcar cada
+ * uso ou, no poço grande ou de PV, que se gasta aos poucos, o branco do que sobrou ("___ restantes"),
+ * e quando volta, na tinta de apoio.
  */
 function ResourceLine({ resource }: { resource: SheetResource }) {
   const { head, body, track, tail } = resourceLineParts(resource)
   return (
     <p>
-      {head}
+      <strong className="font-semibold">{head}</strong>
       {body && ` — ${body}`}
       {track?.kind === 'circles' && (
         <>
@@ -52,7 +53,7 @@ function ResourceLine({ resource }: { resource: SheetResource }) {
           , <PrintBlank /> restantes
         </>
       )}
-      {tail && ` (${tail})`}
+      {tail && <span className="text-print-muted">{` (${tail})`}</span>}
     </p>
   )
 }

@@ -114,9 +114,9 @@ const SHEETS: SheetSpec[] = [
         'Armaduras: Armaduras Leves, Armaduras Médias, Escudos', 'Armas: Armas Simples, Armas Marciais',
         'Ferramentas: Ferramentas de Navegação, Veículos Aquáticos', 'Idiomas: Comum, Orc',
       ],
-      'Traços Raciais': ['Resistência Implacável. Quando reduzido a 0 PV mas não morto', 'Ataques Selvagens. Em um acerto crítico'],
-      'Característica de Antecedente': ['Passagem de Navio. Quando precisar'],
-      'Habilidades de Classe': ['Fúria (nv 1). No seu turno, como ação bônus', 'Defesa sem Armadura (nv 1). Sem armadura, sua CA é 10'],
+      'Traços Raciais': ['Resistência Implacável Quando reduzido a 0 PV mas não morto', 'Ataques Selvagens Em um acerto crítico'],
+      'Característica de Antecedente': ['Passagem de Navio · Marinheiro Quando precisar'],
+      'Habilidades de Classe': ['Fúria · nível 1 No seu turno, como ação bônus', 'Defesa sem Armadura · nível 1 Sem armadura, sua CA é 10'],
       'Equipamento & Inventário': [
         'Dinheiro: 60 po (riqueza 50 po + 10 po do antecedente)',
         'Pino de Amarração · Corda de Seda (15m) · Amuleto de Sorte · Roupas Comuns',
@@ -154,18 +154,19 @@ const SHEETS: SheetSpec[] = [
         'Meio-Orc (raça)', 'Resistência Implacável — 1 uso ○ (recupera em descanso longo)',
       ],
       'Proficiências & Idiomas': ['Idiomas: Comum, Orc'],
-      'Traços Raciais': ['Resistência Implacável.', 'Ataques Selvagens.'],
-      'Característica de Antecedente': ['Passagem de Navio.'],
+      'Traços Raciais': ['Resistência Implacável', 'Ataques Selvagens'],
+      'Característica de Antecedente': ['Passagem de Navio · Marinheiro'],
       'Habilidades de Classe': [
-        'Bárbaro 2°', 'Fúria (nv 1).', 'Defesa sem Armadura (nv 1).', 'Ataque Descuidado (nv 2).', 'Sentido de Perigo (nv 2).',
-        'Mago 1°', 'Conjuração (nv 1).', 'Recuperação Arcana (nv 1).',
+        'Bárbaro 2°', 'Fúria · nível 1', 'Defesa sem Armadura · nível 1', 'Ataque Descuidado · nível 2', 'Sentido de Perigo · nível 2',
+        'Mago 1°', 'Conjuração · nível 1', 'Recuperação Arcana · nível 1',
       ],
       'Equipamento & Inventário': ['Dinheiro: 60 po (riqueza 50 po + 10 po do antecedente)'],
       'Magias — descrições (9)': [
-        'Luz — truque de evocação', '1 ação · toque · V, M (um vaga-lume ou musgo fosforescente) · 1 hora', 'Descrição Você toca um objeto',
-        'Mãos Mágicas — truque de conjuração', 'Raio de Fogo — truque de evocação', 'Armadura Arcana — 1º nível de abjuração',
-        'Escudo Arcano — 1º nível de abjuração', 'Mãos Flamejantes — 1º nível de evocação', 'Em níveis superiores Se você conjurar essa magia',
-        'Mísseis Mágicos — 1º nível de evocação', 'Queda Suave — 1º nível de transmutação', 'Sono — 1º nível de encantamento',
+        'Luz Truque de evocação',
+        'Tempo de conjuração: 1 ação Alcance: Toque Componentes: V, M (um vaga-lume ou musgo fosforescente) Duração: 1 hora Você toca um objeto',
+        'Mãos Mágicas Truque de conjuração', 'Raio de Fogo Truque de evocação', 'Armadura Arcana 1º nível de abjuração',
+        'Escudo Arcano 1º nível de abjuração', 'Mãos Flamejantes 1º nível de evocação', 'Em níveis superiores. Se você conjurar essa magia',
+        'Mísseis Mágicos 1º nível de evocação', 'Queda Suave 1º nível de transmutação', 'Sono 1º nível de encantamento',
       ],
     },
   },
@@ -210,19 +211,20 @@ const SHEETS: SheetSpec[] = [
         'Sem proficiência: Cota de Malha. Desvantagem em testes, resistências e ataques de Força ou Destreza; não conjura magias.',
       ],
       'Magias Raciais': ['Mãos Mágicas (truque)'],
-      'Traços Raciais': ['Ancestral Feérico.', 'Transe.', 'Truque. Você conhece um truque', 'Escolha: Mãos Mágicas', 'Idioma Adicional.', 'Escolha: Anão'],
-      'Característica de Antecedente': ['Por Demanda Popular.'],
+      'Traços Raciais': ['Ancestral Feérico', 'Transe', 'Truque Você conhece um truque', 'Escolha: Mãos Mágicas', 'Idioma Adicional', 'Escolha: Anão'],
+      'Característica de Antecedente': ['Por Demanda Popular · Artista'],
       'Habilidades de Classe': [
-        'Conjuração (nv 1).', 'Inspiração de Bardo (nv 1).', 'Versatilidade (nv 2).', 'Incremento no Valor de Habilidade (nv 4).',
-        'Escolha: +2 CAR', 'Segredos Mágicos Adicionais (nv 6).',
+        'Conjuração · nível 1', 'Inspiração de Bardo · nível 1', 'Versatilidade · nível 2', 'Incremento no Valor de Habilidade · nível 4',
+        'Escolha: +2 CAR', 'Segredos Mágicos Adicionais · nível 6',
       ],
       'Equipamento & Inventário': [
         'Dinheiro: 40 po (riqueza 125 po − 100 po em compras + 15 po do antecedente)',
         'Cota de Malha · Rapieira · Lira · Favor de um Admirador · Roupas de Entretenimento',
       ],
       'Magias — descrições (14)': [
-        'Ilusão Menor — truque de ilusão', 'Fogo das Fadas — 1º nível de evocação · concentração', '1 ação · 18 metros · V · até 1 minuto',
-        'Bola de Fogo — 3º nível de evocação', 'Padrão Hipnótico — 3º nível de ilusão · concentração',
+        'Ilusão Menor Truque de ilusão', 'Fogo das Fadas 1º nível de evocação',
+        'Tempo de conjuração: 1 ação Alcance: 18 metros Componentes: V Duração: Concentração, até 1 minuto',
+        'Bola de Fogo 3º nível de evocação', 'Padrão Hipnótico 3º nível de ilusão',
       ],
     },
   },
@@ -269,26 +271,26 @@ const SHEETS: SheetSpec[] = [
         'Taumaturgia — truque, à vontade (CAR)', 'Repreensão Infernal — 1 uso por descanso longo, como magia de 2º nível ○ (CAR)',
         'Escuridão — 1 uso por descanso longo ○ (CAR)',
       ],
-      'Traços Raciais': ['Resistência Infernal. Você possui resistência a dano de fogo.', 'Legado Infernal.'],
-      'Característica de Antecedente': ['Pesquisador.'],
-      'Estilo de Luta': ['Guerreiro: Defesa. Enquanto vestindo armadura, ganhe +1 na CA.'],
+      'Traços Raciais': ['Resistência Infernal Você possui resistência a dano de fogo.', 'Legado Infernal'],
+      'Característica de Antecedente': ['Pesquisador · Sábio'],
+      'Estilo de Luta': ['Defesa · Guerreiro Enquanto vestindo armadura, ganhe +1 na CA.'],
       'Escolhas de Progressão': [
         'Guerreiro', 'Manobras (nv 3)', 'CD das manobras: 13 (Força) ou 12 (Destreza), à sua escolha',
-        'Aparar. Quando outra criatura', 'Ataque de Precisão.', 'Ataque Ameaçador.',
-        'Bruxo', 'Invocações Místicas (nv 2)', 'Explosão Agonizante. Quando você conjura rajada mística', 'Armadura de Sombras.',
+        'Aparar Quando outra criatura', 'Ataque de Precisão', 'Ataque Ameaçador',
+        'Bruxo', 'Invocações Místicas (nv 2)', 'Explosão Agonizante Quando você conjura rajada mística', 'Armadura de Sombras',
       ],
       'Habilidades de Classe': [
-        'Guerreiro 5°', 'Estilo de Luta (nv 1).', 'Incremento no Valor de Habilidade (nv 4).', 'Escolha: Talento: Iniciado em Magia',
-        'Ataque Extra (nv 5).', 'Bruxo 2°', 'Magia de Pacto (nv 1).', 'Invocações Místicas (nv 2).',
+        'Guerreiro 5°', 'Estilo de Luta · nível 1', 'Incremento no Valor de Habilidade · nível 4', 'Escolha: Talento: Iniciado em Magia',
+        'Ataque Extra · nível 5', 'Bruxo 2°', 'Magia de Pacto · nível 1', 'Invocações Místicas · nível 2',
       ],
-      'Talentos': ['Iniciado em Magia. Incremento nv 4 (Guerreiro)', 'Escolha uma classe: bardo, bruxo, clérigo'],
+      'Talentos': ['Iniciado em Magia · Incremento nv 4 (Guerreiro)', 'Escolha uma classe: bardo, bruxo, clérigo'],
       'Equipamento & Inventário': [
         'Dinheiro: 85 po (riqueza 175 po − 100 po em compras + 10 po do antecedente)',
         'Cota de Malha · Escudo · Espada Longa · Tinta (Frasco de 30ml)',
       ],
       'Magias — descrições (11)': [
-        'Chama Sagrada — truque de evocação', 'Orientação — truque de adivinhação · concentração', 'Taumaturgia — truque de transmutação',
-        'Curar Ferimentos — 1º nível de evocação', 'Repreensão Infernal — 1º nível de evocação', 'Escuridão — 2º nível de evocação · concentração',
+        'Chama Sagrada Truque de evocação', 'Orientação Truque de adivinhação', 'Taumaturgia Truque de transmutação',
+        'Curar Ferimentos 1º nível de evocação', 'Repreensão Infernal 1º nível de evocação', 'Escuridão 2º nível de evocação',
       ],
     },
   },
@@ -366,7 +368,7 @@ describe('a ficha impressa: as tabelas e os blocos', () => {
   it('cada magia conhecida tem o texto do livro num bloco próprio, os truques primeiro', () => {
     open(KRUSK_ARCANO)
     const spells = within(sectionOf('Magias — descrições (9)')).getAllByRole('article')
-    expect(spells.map(spell => printed(spell).split(' — ')[0])).toEqual([
+    expect(spells.map(spell => within(spell).getByRole('heading', { level: 3 }).textContent)).toEqual([
       'Luz', 'Mãos Mágicas', 'Raio de Fogo', 'Armadura Arcana', 'Escudo Arcano', 'Mãos Flamejantes', 'Mísseis Mágicos', 'Queda Suave', 'Sono',
     ])
   })
@@ -393,10 +395,11 @@ describe('a ficha impressa do Grimório: as peças de impressão', () => {
     expect(screen.getByRole('img', { name: 'Uso de Repreensão Infernal: 1' })).toBeInTheDocument()
   })
 
-  it('o texto corrido continua na folha seguinte; a seção curta não se parte', () => {
+  it('o texto corrido continua na folha seguinte, em duas colunas; a seção curta não se parte', () => {
     open(ZARIEL)
     for (const title of ['Traços Raciais', 'Escolhas de Progressão', 'Habilidades de Classe', 'Talentos', 'Magias — descrições (11)']) {
       expect(sectionOf(title), title).toHaveAttribute('data-flow')
+      expect(sectionOf(title).querySelector('[data-columns]'), title).not.toBeNull()
     }
     for (const title of ['Controle de Sessão (preencha a lápis)', 'Ataques & Conjuração', 'Recursos', 'Proficiências & Idiomas']) {
       expect(sectionOf(title), title).not.toHaveAttribute('data-flow')

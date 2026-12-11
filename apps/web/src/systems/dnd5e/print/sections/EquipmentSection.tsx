@@ -15,7 +15,7 @@ export function EquipmentSection({ sheet }: { sheet: PrintSheet }) {
   return (
     <PrintSection title="Equipamento & Inventário">
       <LabeledLine label="Dinheiro">
-        <strong className="font-semibold">{formatCoins(money.totalCopper)}</strong>
+        {formatCoins(money.totalCopper)}
         {moneySource && <span className="text-print-muted"> ({moneySource})</span>}
       </LabeledLine>
       <p className="mt-0.5">{inventory.length > 0 ? inventory.join(' · ') : '—'}</p>

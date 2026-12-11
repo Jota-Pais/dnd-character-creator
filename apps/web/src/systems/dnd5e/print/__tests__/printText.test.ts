@@ -5,9 +5,9 @@ import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { getFinalAbilityScores } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { getSheetResources } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { formatResourceLine } from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
-import { getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
+import { SPELLS, getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import {
-  describeSpellRefresh, groupSpellNamesByLevel, resourceLineParts, describeSpellKind, type ResourceLineParts,
+  describeSpellRefresh, groupSpellNamesByLevel, resourceLineParts, describeSpellKind, getSpellFacts, splitSpellText, type ResourceLineParts,
 } from '../printText'
 import { KRUSK_ARCANO, LYRA, ZARIEL } from './printDrafts'
 
@@ -81,8 +81,32 @@ describe('as magias em texto', () => {
     ])
   })
 
-  it('o nível e a escola, com o ritual e a concentração', () => {
-    expect(describeSpellKind(getSpell('fire-bolt')!)).toBe('truque de evocação')
-    expect(describeSpellKind(getSpell('detect-magic')!)).toBe('1º nível de adivinhação (ritual) · concentração')
+  it('o nível e a escola, como no livro, com o ritual', () => {
+    expect(describeSpellKind(getSpell('fire-bolt')!)).toBe('Truque de evocação')
+    expect(describeSpellKind(getSpell('detect-magic')!)).toBe('1º nível de adivinhação (ritual)')
+  })
+
+  it('os fatos com o rótulo, a primeira letra em maiúscula e a concentração na duração, sem repetir', () => {
+    expect(getSpellFacts(getSpell('detect-magic')!)).toEqual([
+      { label: 'Tempo de conjuração', value: '1 ação' },
+      { label: 'Alcance', value: 'Pessoal' },
+      { label: 'Componentes', value: 'V, S' },
+      { label: 'Duração', value: 'Concentração, até 10 minutos' },
+    ])
+    expect(getSpellFacts(getSpell('haste')!).at(-1)).toEqual({ label: 'Duração', value: 'Concentração, até 1 minuto' })
+    expect(getSpellFacts(getSpell('fire-bolt')!).at(-1)).toEqual({ label: 'Duração', value: 'Instantânea' })
+  })
+
+  it('o texto sem o título "Descrição" e com o "Em níveis superiores" à parte, sem mudar nenhuma palavra', () => {
+    const cure = splitSpellText(getSpell('cure-wounds')!.description)
+    expect(cure.body).toMatch(/^Uma criatura que você tocar/u)
+    expect(cure.higherLevels).toBe('Se você conjurar essa magia usando um espaço de magia de 2° nível ou superior, a cura aumenta em 1d8 para cada nível do espaço acima do 1°.')
+    expect(splitSpellText(getSpell('fire-bolt')!.description).higherLevels).toBeNull()
+    const words = (text: string) => text.replace(/^## (?:Descrição|Em níveis superiores)$/gmu, '').replace(/^## /gmu, '').replace(/\s/gu, '')
+    for (const spell of SPELLS) {
+      const parts = splitSpellText(spell.description)
+      expect(parts.body, spell.id).not.toMatch(/^## /mu)
+      expect(words(parts.body + (parts.higherLevels ?? '')), spell.id).toBe(words(spell.description))
+    }
   })
 })

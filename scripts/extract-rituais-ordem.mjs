@@ -20,9 +20,12 @@ const startIdx = raw.findIndex((l, i) => i > 8000 && l.trim() === 'Alterar Desti
 const endIdx = raw.findIndex((l, i) => i > startIdx && /^=====\s*PAGINA 146/.test(l.trim()))
 if (startIdx < 0 || endIdx < 0) throw new Error(`limites não encontrados: start=${startIdx} end=${endIdx}`)
 
+// A marca d'água do comprador: uma linha só de palavras com um e-mail no fim. O filtro é pela forma
+// da linha, para o nome e o e-mail não entrarem no código (o repositório é público).
+const watermarkRe = /^(?:\p{L}+ )+[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/u
 const noise = (l) => {
   const t = l.trim()
-  return t === '' || /^=====\s*PAGINA/.test(t) || /^Miguel Machado Gomes/.test(t) || /^\d{1,3}$/.test(t)
+  return t === '' || /^=====\s*PAGINA/.test(t) || watermarkRe.test(t) || /^\d{1,3}$/.test(t)
 }
 const lines = raw.slice(startIdx, endIdx).filter((l) => !noise(l)).map((l) => l.trim())
 

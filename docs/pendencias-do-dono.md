@@ -12,13 +12,14 @@ arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
 `C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
 respostas para o Claude Code.
 
-Atualizado em 2026-12-10, com as suas respostas da noite e a ficha impressa refeita.
+Atualizado em 2026-12-10, com as suas respostas da noite, a ficha impressa refeita e o pedido para
+publicar a `main`.
 
 ## Em andamento (não precisa responder)
 
 - **As regras do D&D** que você aprovou (Velocidade, o pacote em cinco classes, o martelo e a cota
-  do clérigo, as preparadas e as correções pequenas) entram na `main`. Elas só chegam à turma quando
-  você autorizar a publicação da `main`.
+  do clérigo, as preparadas e as correções pequenas) estão na `main` e no Grimório. Elas só chegam à
+  turma com a publicação da `main` (item 3).
 - **As regras do Ordem** que você aprovou (M1 a M40, a Âncora Temporal e o F29 mantido)
   entram no Grimório, porque o código delas mora no criador novo. Chegam à turma com o redesenho.
 - **Já feito no Grimório:** o título da seção um passo maior que o da subseção; as mãos mágicas na
@@ -52,3 +53,25 @@ Atualizado em 2026-12-10, com as suas respostas da noite e a ficha impressa refe
 
    *Recomendo: assim. É a única leitura em que a ficha de NEX 5% fica igual pelos dois caminhos.*
    O Mundano entra num passo próprio, depois das correções do Ordem.
+
+## 3. Publicar a `main`
+
+1. **As regras do D&D para a turma.** Estão na `main`, com teste, e no Grimório. Vão juntas:
+   - as magias preparadas pelo número do livro, com a conta;
+   - o martelo de guerra e a cota de malha do clérigo só para quem tem a proficiência;
+   - a ação a mais da Velocidade com o limite do livro: com Atacar, um ataque com arma, apenas (o
+     agarrão e o encontrão não são ataque com arma);
+   - o pacote e o equipamento inicial de cinco classes pelo inglês;
+   - o truque do Alto Elfo e o do Domínio da Natureza só da lista deles, a especialização que
+     deixou de valer marcada, e o talento de um Incremento só no nível que chega nele;
+   - correções pequenas: o texto da Ressurreição e do Sono, parágrafos de magia que saíam como
+     título, o ordinal com "º" (saía o sinal de grau), o alcance das armas com vírgula e o carrinho
+     do método riqueza.
+
+   **O que a turma vai notar:** a ficha com uma dessas escolhas fora da regra fica pendente e perde
+   o "Jogar" até ser completada. O caso mais comum deve ser o de clérigo, druida ou paladino com
+   menos magias preparadas que o livro dá. Ao abrir a ficha, a etapa diz o que falta e a conta. Só
+   o site muda: a API e o APK ficam como estão.
+
+   *Recomendo: pode publicar, fora do dia de jogo, para ninguém descobrir a pendência na hora de
+   jogar.*

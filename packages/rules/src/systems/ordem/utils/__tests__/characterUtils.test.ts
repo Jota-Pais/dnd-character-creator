@@ -7,6 +7,7 @@ import {
   getAvailableFreeSkillOptions,
   getInvalidClassSkillPicks,
   getInvalidOriginSkillPicks,
+  isOpenChoiceGroup,
   getRequiredFreeSkillCount,
   getFixedSkillOverlapWithOrigin,
   getRitualCost,
@@ -179,6 +180,31 @@ describe('getAvailableChoiceGroupOptions — regra do livro: perícia já recebi
     const draft = makeDraft({ origin: 'academic', class: 'combatant' }) // academic: science, investigation
     const options = getAvailableChoiceGroupOptions(draft, combatant, 0)
     expect(options.sort()).toEqual(['aim', 'fighting'].sort())
+  })
+
+  it('o Amnésico combatente com Luta e Pontaria: o grupo vira uma escolha livre (p. 22, M36)', () => {
+    const combatant = getOrdemClass('combatant')!
+    const draft = makeDraft({
+      origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', classChoiceGroupPicks: [null, 'fortitude'],
+    })
+    expect(isOpenChoiceGroup(draft, combatant, 0)).toBe(true)
+    expect(isOpenChoiceGroup(draft, combatant, 1)).toBe(false)
+    // Qualquer perícia que a ficha ainda não tem: sem Luta e Pontaria (a origem) e sem Fortitude (o outro grupo).
+    const options = getAvailableChoiceGroupOptions(draft, combatant, 0)
+    expect(options).toHaveLength(SKILLS.length - 3)
+    expect(options).toContain('crime')
+    expect(options).not.toContain('fighting')
+    expect(options).not.toContain('fortitude')
+    // Com só uma das duas, o grupo continua o dele.
+    expect(isOpenChoiceGroup({ ...draft, originGmSkillChoices: ['fighting', 'stealth'] }, combatant, 0)).toBe(false)
+    expect(getAvailableChoiceGroupOptions({ ...draft, originGmSkillChoices: ['fighting', 'stealth'] }, combatant, 0)).toEqual(['aim'])
+    // O outro grupo não oferece a escolhida no aberto.
+    expect(getAvailableChoiceGroupOptions({ ...draft, classChoiceGroupPicks: ['fortitude', null] }, combatant, 1)).toEqual(['reflexes'])
+    // A escolha de fora do grupo vale no aberto; a que repete a origem, não.
+    expect(getInvalidClassSkillPicks({ ...draft, classChoiceGroupPicks: ['crime', 'fortitude'] }, combatant)).toEqual([])
+    expect(getInvalidClassSkillPicks({ ...draft, classChoiceGroupPicks: ['fighting', 'fortitude'] }, combatant)).toEqual([
+      { source: 'group', index: 0, skillId: 'fighting', issue: 'origin' },
+    ])
   })
 })
 

@@ -7,7 +7,7 @@ import { getOrigin } from './originUtils'
 import { getOrdemClass, getFreeSkillChoiceCount } from './classUtils'
 import { getTrilhasByClass, getTrilha } from './trilhaUtils'
 import { getPower, getPowersByClass } from './powerUtils'
-import { getSkill, getSkillName } from './skillUtils'
+import { SKILLS, getSkill, getSkillName } from './skillUtils'
 import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
 import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
@@ -101,12 +101,31 @@ function getReservedSkills(draft: OrdemCharacterDraft, cls: OrdemClass): string[
   return dedupe([...getOriginSkills(draft), ...cls.skills.fixed])
 }
 
-/** Opções válidas pra um grupo de escolha da classe (exclui perícias já garantidas por origem/classe fixa). */
+/**
+ * O grupo de escolha da classe cujas opções a ficha já tem todas, pela origem ou pelas fixas da
+ * classe (o Amnésico combatente com Luta e Pontaria). "Se receber uma perícia que já havia recebido
+ * pela origem, escolha outra" (p. 22): o grupo vira uma escolha livre (decisão do dono de
+ * 2026-12-10, M36 da sexta auditoria).
+ */
+export function isOpenChoiceGroup(draft: OrdemCharacterDraft, cls: OrdemClass, groupIndex: number): boolean {
+  const group = cls.skills.choiceGroups[groupIndex]
+  if (!group) return false
+  const reserved = getReservedSkills(draft, cls)
+  return group.from.every(id => reserved.includes(id))
+}
+
+/**
+ * Opções válidas pra um grupo de escolha da classe: sem as perícias já garantidas por origem/classe
+ * fixa nem a escolhida noutro grupo. O grupo sem opção nenhuma vira escolha livre
+ * (`isOpenChoiceGroup`): qualquer perícia que a ficha ainda não tem.
+ */
 export function getAvailableChoiceGroupOptions(draft: OrdemCharacterDraft, cls: OrdemClass, groupIndex: number): string[] {
   const group = cls.skills.choiceGroups[groupIndex]
   if (!group) return []
   const reserved = getReservedSkills(draft, cls)
-  return group.from.filter(id => !reserved.includes(id))
+  const otherPicks = draft.classChoiceGroupPicks.slice(0, cls.skills.choiceGroups.length).filter((id, i) => i !== groupIndex && id)
+  const from = isOpenChoiceGroup(draft, cls, groupIndex) ? SKILLS.map(skill => skill.id) : group.from
+  return from.filter(id => !reserved.includes(id) && !otherPicks.includes(id))
 }
 
 /** Opções válidas pra escolha livre da classe (todas as perícias, exceto as já garantidas por origem/classe/grupos). */
@@ -142,8 +161,9 @@ export function getInvalidClassSkillPicks(draft: OrdemCharacterDraft, cls: Ordem
   cls.skills.choiceGroups.forEach((group, index) => {
     const id = groupPicks[index]
     if (!id) return
+    // O grupo aberto (M36) aceita qualquer perícia; o de sempre, só as dele.
     const issue = !getSkill(id) ? 'unknown'
-      : !group.from.includes(id) ? 'notInGroup'
+      : !group.from.includes(id) && !isOpenChoiceGroup(draft, cls, index) ? 'notInGroup'
       : repeats(id) ?? (groupPicks.slice(0, index).includes(id) ? 'group' : null)
     if (issue) out.push({ source: 'group', index, skillId: id, issue })
   })

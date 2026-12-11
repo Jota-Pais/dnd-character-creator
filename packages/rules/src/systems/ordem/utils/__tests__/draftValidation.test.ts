@@ -45,6 +45,19 @@ describe('isStepComplete — class', () => {
 })
 
 describe('isStepComplete — skills', () => {
+  it('o Amnésico combatente com Luta e Pontaria escolhe outra perícia no grupo (p. 22, M36)', () => {
+    const draft = makeDraft({
+      origin: 'amnesiac',
+      originGmSkillChoices: ['fighting', 'aim'],
+      class: 'combatant',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      classChoiceGroupPicks: ['crime', 'fortitude'],
+      classFreeSkillChoices: ['medicine', 'technology'],
+    })
+    expect(isStepComplete(draft, 'skills')).toBe(true)
+    expect(isStepComplete({ ...draft, classChoiceGroupPicks: ['fighting', 'fortitude'] }, 'skills')).toBe(false)
+    expect(isStepComplete({ ...draft, classChoiceGroupPicks: [null, 'fortitude'] }, 'skills')).toBe(false)
+  })
   it('a perícia escolhida que repete a da origem pede a troca, mesmo com a conta certa (p. 22, M8)', () => {
     const draft = makeDraft({
       origin: 'academic', // Ciências e Investigação

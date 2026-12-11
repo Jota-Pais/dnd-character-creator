@@ -88,7 +88,7 @@ export function FeatChoice({ part, browsing, moved, pendingTarget, onBrowse, onP
         </div>
       )}
       {chosen.prerequisite && <p className="text-meta text-ink-faint">{chosen.prerequisite}</p>}
-      <RuleText text={chosen.text} className="text-small text-ink-muted" headingClassName="mt-2.5 text-eyebrow text-ink-faint uppercase first:mt-0" />
+      <RuleText text={chosen.text} className="text-small text-ink-muted" />
       {chosen.fixedIncrease && <p className="text-small font-medium text-ink">{chosen.fixedIncrease}</p>}
       {chosen.increase && <AbilityPicks title="+1 do talento" picks={chosen.increase} pendingTarget={target === 'increase'} onToggle={onIncrease} />}
       {chosen.choices.map(choice => (

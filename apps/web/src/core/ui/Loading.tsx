@@ -5,7 +5,7 @@
  */
 export function Loading({ className = '' }: { className?: string }) {
   return (
-    <p className={`flex items-center justify-center text-parchment-400 text-sm font-fantasy ${className}`}>
+    <p className={`flex items-center justify-center font-sans text-small text-ink-muted ${className}`}>
       Carregando…
     </p>
   )

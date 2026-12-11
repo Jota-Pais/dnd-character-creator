@@ -17,7 +17,7 @@ export function SpellSheet({ spellId, onClose }: { spellId: string; onClose: () 
       <div className="grid gap-4 font-sans">
         <p className="text-small text-ink-muted">{describeSpellKind(spell)}</p>
         <GainList items={describeSpellRows(spell)} />
-        <RuleText text={spell.description} className="text-small text-ink-muted" headingClassName="mt-2.5 text-eyebrow text-ink-faint uppercase first:mt-0" />
+        <RuleText text={spell.description} className="text-small text-ink-muted" />
       </div>
     </Sheet>
   )

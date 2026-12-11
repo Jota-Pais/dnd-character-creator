@@ -20,13 +20,13 @@ type Props = {
   text: string
   /** Classes do bloco (cor/tamanho da fonte). O espaçamento entre parágrafos é fixo. */
   className?: string
-  /** Classes do título de seção. Varia entre a tela (dourado) e a ficha impressa (cinza). */
+  /** Classes do título de seção. O padrão é o do criador; a aba Regras e a ficha impressa passam as delas. */
   headingClassName?: string
   /** Prévia recolhida: achata em um parágrafo só, cortado em 3 linhas (cards não selecionados). */
   clamp?: boolean
 }
 
-const DEFAULT_HEADING = 'font-fantasy uppercase tracking-wider opacity-70 mt-2.5 first:mt-0'
+const DEFAULT_HEADING = 'mt-2.5 text-eyebrow uppercase text-ink-faint first:mt-0'
 
 /** Conteúdo de uma linha com o negrito inline resolvido. Herda cor e tamanho do bloco. */
 function Inline({ line }: { line: string }) {

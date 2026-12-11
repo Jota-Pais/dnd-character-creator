@@ -1,4 +1,4 @@
-import type { CharacterDraft, ClassEntry, WizardStep } from '../types/character'
+import type { CharacterDraft, ClassEntry } from '../types/character'
 import type { ClassChoiceSelections, ArmorProficiency } from '../types/class'
 import type { AbilityScore } from '../types/race'
 import type { Armor, ArmorCategory, EquipmentOption, Tool, Weapon } from '../types/equipment'
@@ -396,7 +396,7 @@ function findRepeated(draft: CharacterDraft, kind: ProficiencyKind): RepeatedPro
 /**
  * Perícias, ferramentas e idiomas escolhidos que outra fonte já dá — fixa, ou escolhida num passo
  * anterior. As etapas donas (Raça, Classe, Aprimoramentos, Antecedente) reprovam enquanto houver
- * uma delas (draftValidation), com o motivo de `formatRepeatedProficiency` (pendingReasons).
+ * uma delas (draftValidation), com a tarefa de `formatRepeatedProficiencyTask` (creatorSteps).
  */
 export function getRepeatedProficiencies(draft: CharacterDraft): RepeatedProficiency[] {
   return [...findRepeated(draft, 'skill'), ...findRepeated(draft, 'tool'), ...findRepeated(draft, 'language')]
@@ -459,16 +459,6 @@ function comesVerb(name: string): string {
 export function formatRepeatedProficiencyTask(draft: CharacterDraft, r: RepeatedProficiency): string {
   const name = repeatedName(r)
   return `Trocar ${name}, que já ${comesVerb(name)} ${r.source}, por ${repeatedInstead(r)} ${describeOwner(draft, r.owner)}`
-}
-
-/** A etapa do wizard onde mora a escolha de um dono — o talento do Humano Variante fica na Raça. */
-export function getOwnerStep(draft: CharacterDraft, owner: ProficiencyOwner): WizardStep {
-  switch (owner.kind) {
-    case 'race': return 'race'
-    case 'class': return 'class'
-    case 'feat': return owner.featId === draft.raceChoices.feat ? 'race' : 'improvements'
-    case 'background': return 'background'
-  }
 }
 
 /**
@@ -960,7 +950,7 @@ export type UnavailableEquipmentChoice = { choiceIndex: number; reason: string }
  * As escolhas do equipamento inicial feitas numa opção que não está disponível: o item "se for
  * proficiente" sem a proficiência (a ficha trocou de domínio ou de raça depois, ou veio de um
  * arquivo). A escolha não some: fica marcada, com o aviso, e a etapa Equipamento trava até o jogador
- * trocar (`isStepComplete`, com o motivo em pendingReasons). Só no método padrão: com o ouro
+ * trocar (`isStepComplete`, com a tarefa em creatorSteps). Só no método padrão: com o ouro
  * inicial, o equipamento da classe não vale.
  */
 export function getUnavailableEquipmentChoices(draft: CharacterDraft): UnavailableEquipmentChoice[] {

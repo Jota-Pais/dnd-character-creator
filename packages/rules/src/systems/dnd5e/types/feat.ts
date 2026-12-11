@@ -17,7 +17,7 @@ export type Feat = {
    * Adepto Elemental, p. 167); os outros, só uma vez (p. 167, linhas 14890-14891). A ficha guarda
    * cada talento uma vez só (`getOwnedFeats`, `featSelections` por id), então o repetido trava a
    * etapa Aprimoramentos do mesmo jeito (`getRepeatedFeatSlots`): o campo só muda o motivo
-   * (`formatRepeatedFeat`), que não diz que o livro proíbe.
+   * (`getRepeatedFeatRule`), que não diz que o livro proíbe.
    */
   repeatable?: true
   /** Efeitos que a ficha aplica sozinha (ver `sheetEffects`). Ausente = só descritivo. */

@@ -6,7 +6,7 @@ import { RITUALS } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { completeDraft, corpus, ordemDraft, ritualOfCircle } from '@rpg/rules/test/ordemFixtures'
 import { applyRitualPatch, chooseElement, chooseFavorite, chooseRitual } from '../ritualPatch'
 import { describeRitualDt, getRitualsStepView } from '../useRitualsStepView'
-import { splitRitualText, getRitualSheetView } from '../ritualText'
+import { getRitualSheetView } from '../ritualText'
 
 const occultist = (ritualChoices: (string | null)[] = [], nex = 5): OrdemCharacterDraft => ({
   ...completeDraft({ class: 'occultist', nex }),
@@ -185,7 +185,15 @@ describe('o texto do ritual e o que o toque grava', () => {
     expect(sheet.elements).toEqual(['blood'])
     expect(sheet.rows.map(row => row.label)).toEqual(expect.arrayContaining(['Execução', 'Alcance', 'Alvo ou área', 'Duração', 'Custo']))
     expect(sheet.paragraphs.some(p => p.startsWith('Discente (+2 PE)'))).toBe(true)
-    expect(splitRitualText('Efeito. Discente (+2 PE): mais. Verdadeiro (+5 PE): muito.')).toEqual(['Efeito.', 'Discente (+2 PE): mais.', 'Verdadeiro (+5 PE): muito.'])
+  })
+
+  it('os parágrafos são os da ficha impressa: as opções do efeito também ficam cada uma no seu', () => {
+    const paragraphs = getRitualSheetView(occultist(), 'perturbacao', null)!.paragraphs
+    expect(paragraphs[0]).toMatch(/^Você dá uma ordem/u)
+    expect(paragraphs.slice(1).map(p => p.slice(0, p.indexOf(':') + 1))).toEqual([
+      'Fuja:', 'Largue:', 'Pare:', 'Sente-se:', 'Venha:', 'Discente (+2 PE):', 'Verdadeiro (+5 PE):',
+    ])
+    expect(paragraphs[1]).toBe('Fuja: O alvo gasta seu turno tentando se afastar de você (usando todas as suas ações).')
   })
 
   it('trocar o ritual do espaço tira o elemento de antes; o espaço vazio de antes fica nulo', () => {

@@ -8,7 +8,7 @@ import {
   getCasterEntries,
 } from '../spellUtils'
 import { isStepComplete } from '../draftValidation'
-import { collectStepReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { EMPTY_DRAFT, type CharacterDraft, type ClassEntry } from '../../types/character'
 
 // Decisão do usuário (2026-10-25): a mesma magia em duas fontes (duas classes, Segredo Mágico
@@ -223,6 +223,6 @@ describe('magia repetida não bloqueia', () => {
     expect(getRepeatedSpells(same).length).toBe(2)
     expect(getRepeatedSpells(differ)).toEqual([])
     expect(isStepComplete(same, 'spells')).toBe(isStepComplete(differ, 'spells'))
-    expect(collectStepReasons(same, 'spells')).toEqual(collectStepReasons(differ, 'spells'))
+    expect(getAreaPending(same, 'spells')).toEqual(getAreaPending(differ, 'spells'))
   })
 })

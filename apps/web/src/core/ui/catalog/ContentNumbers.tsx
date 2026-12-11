@@ -55,7 +55,9 @@ function Dice() {
         <Button onClick={() => setCurrent(rollDemo('1d20+5', 'Atletismo', [20]))}>Um 20 natural</Button>
         <Button onClick={() => setCurrent(rollDemo('1d20+5', 'Atletismo', [1]))}>Um 1 natural</Button>
         <Button onClick={() => setCurrent(rollDemo('2d20kh1+5', 'Atletismo com vantagem'))}>Com vantagem</Button>
+        <Button onClick={() => setCurrent(rollDemo('1d20-2', 'Furtividade'))}>Rolar 1d20 −2</Button>
         <Button onClick={() => setCurrent(rollDemo('1d8+3', 'Espada longa'))}>Dano 1d8 +3</Button>
+        <Button onClick={() => setCurrent({ ...rollDemo('2d8+3', 'Espada longa, crítico'), prefix: 'Crítico: ' })}>Crítico 2d8 +3</Button>
       </div>
       <DiceResult roll={current}>
         {current?.natural != null && (

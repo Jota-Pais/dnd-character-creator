@@ -271,7 +271,7 @@ export type SecretSpellIssue =
  * Segredos Mágicos que a etapa Classe precisa trocar: magia acima do nível que a classe conjura
  * ("de um nível que você possa conjurar, como mostrado na tabela O Bardo", pp. 54-55 — vale
  * também para os Adicionais do Conhecimento) e mais truques do que a coluna Truques Conhecidos
- * comporta. A etapa Classe reprova (draftValidation) e diz o motivo (pendingReasons).
+ * comporta. A etapa Classe reprova (draftValidation) e diz o que trocar (creatorSteps).
  */
 export function getSecretSpellIssues(
   classId: string,
@@ -639,12 +639,6 @@ export function getInvalidSubclassCantrips(draft: CharacterDraft): { classId: st
   })
 }
 
-/** "Raio de Fogo não é truque da lista de magias de druida: troque por um da lista". */
-export function formatInvalidCantrip(invalid: InvalidCantrip): string {
-  const spell = getSpell(invalid.value)
-  return `${spell ? spell.name : `"${invalid.value}"`} não é truque ${invalid.list}: troque por um da lista`
-}
-
 // ── Magia repetida entre fontes (decisão do usuário, 2026-10-25) ──────────────
 
 /** De onde vêm magias da ficha, para achar a mesma magia em duas (getRepeatedSpells). */
@@ -749,7 +743,7 @@ export type RepeatedSpell = {
  * um Segredo Mágico igual a magia de outra classe, o truque da raça igual ao da classe. A regra não
  * proíbe (cada magia fica associada a uma classe, p. 166), mas não faz sentido e quase sempre é
  * engano: a ficha AVISA na etapa Magias e na Revisão, sem bloquear nem apagar (decisão do
- * usuário, 2026-10-25) — por isso não entra em isStepComplete nem em pendingReasons.
+ * usuário, 2026-10-25) — por isso não entra em isStepComplete nem nas pendências do criador (creatorSteps).
  */
 export function getRepeatedSpells(draft: CharacterDraft): RepeatedSpell[] {
   const where = new Map<string, Omit<SpellSource, 'spellIds'>[]>()
@@ -1076,7 +1070,7 @@ export function getPreparedSpellShortfall(
   return { label: casting.label, chosen, total: count.total, missing, formula: count.formula }
 }
 
-/** As de cada classe que conjura: travam a etapa Magias (draftValidation) e viram motivo (pendingReasons). */
+/** As de cada classe que conjura: travam a etapa Magias (draftValidation) e viram tarefa (creatorSteps). */
 export function getPreparedSpellShortfalls(
   casters: CasterEntry[],
   finalScores: Partial<Record<AbilityScore, number | null>>,

@@ -3,7 +3,7 @@ import { EMPTY_DRAFT, type CharacterDraft, type FeatSelections } from '../../typ
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { getCharacterFeats, getRepeatedFeatSlots } from '../asiUtils'
 import { canPlayDraft, getMissingSteps, isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { createPlayState } from '../playState'
 import { getChosenDamageTypeSpellNotes, getFeatChoiceSlots, isFeatChoiceComplete } from '../sheetEffects'
 import { getSpellGuide } from '../spellGuide'
@@ -46,9 +46,9 @@ describe('Adepto Elemental: a escolha do tipo de dano', () => {
 
   it('sem o tipo, a etapa Aprimoramentos fica pendente e diz o que falta', () => {
     expect(isStepComplete(wizard(), 'improvements')).toBe(false)
-    expect(getStepPendingReasons(wizard(), 'improvements')).toContainEqual(expect.stringContaining('talento Adepto Elemental: escolha o tipo de dano'))
+    expect(getAreaPending(wizard(), 'improvements')).toContainEqual({ step: 'abilities', text: 'Escolher o tipo de dano do talento Adepto Elemental' })
     expect(isStepComplete(wizard({ damageType: 'cold' }), 'improvements')).toBe(true)
-    expect(getStepPendingReasons(wizard({ damageType: 'cold' }), 'improvements')).toEqual([])
+    expect(getAreaPending(wizard({ damageType: 'cold' }), 'improvements')).toEqual([])
   })
 
   // "Você pode escolher esse talento diversas vezes. A cada vez que o fizer, você deve escolher um
@@ -61,9 +61,10 @@ describe('Adepto Elemental: a escolha do tipo de dano', () => {
     }
     expect(getRepeatedFeatSlots(twice)).toEqual([{ classId: 'wizard', slot: 1, featId: FEAT }])
     expect(isStepComplete(twice, 'improvements')).toBe(false)
-    expect(getStepPendingReasons(twice, 'improvements')).toEqual([
-      'Incremento do 8º nível: Adepto Elemental já está na ficha — o livro deixa repetir este talento (p. 167), mas a ficha guarda cada talento uma vez só; troque por outro',
-    ])
+    expect(getAreaPending(twice, 'improvements')).toEqual([{
+      step: 'abilities',
+      text: 'Trocar o talento Adepto Elemental no Incremento do 8º nível: ele já está na ficha, e o livro deixa repetir este talento (p. 167), mas a ficha guarda cada talento uma vez só',
+    }])
     const other: CharacterDraft = { ...twice, asiChoices: [{ kind: 'feat', featId: FEAT }, { kind: 'asi', abilities: ['INT', 'INT'] }] }
     expect(getRepeatedFeatSlots(other)).toEqual([])
     expect(isStepComplete(other, 'improvements')).toBe(true)

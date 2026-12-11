@@ -32,18 +32,6 @@ export const WIZARD_STEPS: WizardStep[] = [
   'review',
 ]
 
-export const STEP_LABELS: Record<WizardStep, string> = {
-  name: 'Nome',
-  race: 'Raça',
-  class: 'Classe',
-  spells: 'Magias',
-  abilities: 'Atributos',
-  improvements: 'Aprimoramentos',
-  background: 'Antecedente',
-  equipment: 'Equipamento',
-  review: 'Revisão',
-}
-
 export type RaceChoiceSelections = {
   abilityBonuses?: AbilityScore[]
   skills?: string[]

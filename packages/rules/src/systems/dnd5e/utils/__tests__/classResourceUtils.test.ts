@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  stepValue, evaluateQuantity, evaluateResource, describeResource, formatResourceLine,
+  stepValue, evaluateQuantity, evaluateResource, describeResource,
   groupResourcesBySource, resourceGroupsNeedLabels, resourceSourceLabel,
   type FinalScores, type ResourceSource, type SheetResource,
 } from '../classResourceUtils'
@@ -87,26 +87,32 @@ describe('evaluateResource', () => {
   })
 })
 
-describe('describeResource / formatResourceLine', () => {
+describe('describeResource', () => {
   const base = { source: classSource('bard', 'Bardo'), unit: 'uses' as const, sharedWith: [], addedFrom: [] }
 
   it('usos viram círculos para marcar a lápis', () => {
     const r: SheetResource = { ...base, id: 'bi', name: 'Inspiração de Bardo', die: 'd6', uses: 4, recharge: 'long' }
-    expect(formatResourceLine(r)).toBe('Inspiração de Bardo d6 — 4 usos ○ ○ ○ ○ (recupera em descanso longo)')
+    expect(describeResource(r)).toEqual({
+      name: 'Inspiração de Bardo', die: 'd6', quantity: '4 usos', track: { kind: 'circles', count: 4 },
+      recharge: 'recupera em descanso longo', notes: [],
+    })
   })
   it('poço de PV vira número + "___ restantes"', () => {
     const r: SheetResource = { ...base, id: 'loh', name: 'Cura pelas Mãos', uses: 20, unit: 'hp', recharge: 'long' }
-    expect(formatResourceLine(r)).toBe('Cura pelas Mãos — 20 PV, ___ restantes (recupera em descanso longo)')
+    expect(describeResource(r)).toEqual({
+      name: 'Cura pelas Mãos', quantity: '20 PV', track: { kind: 'remaining' }, recharge: 'recupera em descanso longo', notes: [],
+    })
   })
   it('poço grande de pontos também vira "___ restantes"', () => {
     const r: SheetResource = { ...base, id: 'ki', name: 'Pontos de Chi', uses: 13, unit: 'points', recharge: 'short' }
-    expect(describeResource(r).track).toEqual({ kind: 'remaining' })
-    expect(formatResourceLine(r)).toBe('Pontos de Chi — 13 pontos, ___ restantes (recupera em descanso curto ou longo)')
+    expect(describeResource(r)).toEqual({
+      name: 'Pontos de Chi', quantity: '13 pontos', track: { kind: 'remaining' },
+      recharge: 'recupera em descanso curto ou longo', notes: [],
+    })
   })
   it('recurso que é só dado não ganha círculos', () => {
     const r: SheetResource = { ...base, id: 'sa', name: 'Ataque Furtivo', die: '3d6' }
-    expect(describeResource(r).track).toBeNull()
-    expect(formatResourceLine(r)).toBe('Ataque Furtivo 3d6')
+    expect(describeResource(r)).toEqual({ name: 'Ataque Furtivo', die: '3d6', track: null, notes: [] })
   })
   it('zero usos não desenha círculo', () => {
     const r: SheetResource = { ...base, id: 'ds', name: 'Sentido Divino', uses: 0, recharge: 'long' }
@@ -225,7 +231,7 @@ describe('getSheetResources — demais classes', () => {
     expect(find(getSheetResources(draft('druid', 2), scores()), 'wild-shape')).toMatchObject({ uses: 2, recharge: 'short' })
     const ws = find(getSheetResources(draft('druid', 20), scores()), 'wild-shape')
     expect(ws?.uses).toBe('unlimited')
-    expect(formatResourceLine(ws!)).toBe('Forma Selvagem — usos ilimitados')
+    expect(describeResource(ws!)).toEqual({ name: 'Forma Selvagem', quantity: 'usos ilimitados', track: null, notes: [] })
   })
   it('bárbaro: Fúrias 2 → 6 e ilimitadas no 20º; dano +2/+3/+4', () => {
     const at = (lv: number) => getSheetResources(draft('barbarian', lv), scores())
@@ -259,7 +265,10 @@ describe('getSheetResources — demais classes', () => {
   })
   it('monge da Mão Aberta: Integridade Corporal cura 3 × nível de monge', () => {
     const wb = find(getSheetResources(withSubclass('monk', 6, 'open-hand'), scores()), 'wholeness-of-body')
-    expect(formatResourceLine(wb!)).toBe('Integridade Corporal — cura 18 PV · 1 uso ○ (recupera em descanso longo)')
+    expect(describeResource(wb!)).toEqual({
+      name: 'Integridade Corporal', amount: 'cura 18 PV', quantity: '1 uso', track: { kind: 'circles', count: 1 },
+      recharge: 'recupera em descanso longo', notes: [],
+    })
   })
 })
 
@@ -300,7 +309,9 @@ describe('getSheetResources — talentos', () => {
   it('Sortudo: 3 pontos de sorte, recuperados em descanso longo (p. 172), com a origem', () => {
     const luck = find(getSheetResources(withFeat(draft('bard', 4), 'sortudo'), scores()), 'luck-points')
     expect(luck).toMatchObject({ uses: 3, unit: 'points', recharge: 'long', source: { kind: 'feat', id: 'sortudo', name: 'Sortudo' } })
-    expect(formatResourceLine(luck!)).toBe('Pontos de Sorte — 3 pontos ○ ○ ○ (recupera em descanso longo)')
+    expect(describeResource(luck!)).toEqual({
+      name: 'Pontos de Sorte', quantity: '3 pontos', track: { kind: 'circles', count: 3 }, recharge: 'recupera em descanso longo', notes: [],
+    })
   })
   it('Adepto Marcial sem Mestre de Batalha: um dado de superioridade d6, curto ou longo (p. 167)', () => {
     const sd = find(getSheetResources(withFeat(draft('bard', 4), 'adepto-marcial'), scores()), 'superiority-dice')
@@ -311,9 +322,10 @@ describe('getSheetResources — talentos', () => {
     const sds = getSheetResources(d, scores()).filter(r => r.id === 'superiority-dice')
     expect(sds).toHaveLength(1)
     expect(sds[0]).toMatchObject({ die: 'd8', uses: 5, source: { kind: 'class', id: 'fighter' } })
-    expect(formatResourceLine(sds[0])).toBe(
-      'Dados de Superioridade d8 — 5 dados ○ ○ ○ ○ ○ (recupera em descanso curto ou longo; inclui 1 dado de Adepto Marcial (talento))',
-    )
+    expect(describeResource(sds[0])).toEqual({
+      name: 'Dados de Superioridade', die: 'd8', quantity: '5 dados', track: { kind: 'circles', count: 5 },
+      recharge: 'recupera em descanso curto ou longo', notes: ['inclui 1 dado de Adepto Marcial (talento)'],
+    })
   })
   it('Adepto Marcial soma ao Mestre de Batalha mesmo vindo de uma classe adicional', () => {
     const d = withFeat(draft('rogue', 6, { multiclass: true, additionalClasses: [extra('fighter', 3, 'battle-master')] }), 'adepto-marcial')
@@ -335,7 +347,10 @@ describe('getSheetResources — traços raciais', () => {
       die: '2d6', uses: 1, recharge: 'short', amount: { value: 12, unit: 'saveDc' },
       source: { kind: 'race', id: 'red-dragonborn', name: 'Draconato Vermelho' },
     })
-    expect(formatResourceLine(bw!)).toBe('Arma de Sopro 2d6 — CD 12 · 1 uso ○ (recupera em descanso curto ou longo)')
+    expect(describeResource(bw!)).toEqual({
+      name: 'Arma de Sopro', die: '2d6', amount: 'CD 12', quantity: '1 uso', track: { kind: 'circles', count: 1 },
+      recharge: 'recupera em descanso curto ou longo', notes: [],
+    })
   })
   it('Arma de Sopro cresce no 6º, 11º e 16º nível de personagem, e a CD acompanha a proficiência', () => {
     const bw = (lv: number) => find(getSheetResources(withRace(draft('fighter', lv), 'dragonborn', 'red-dragonborn'), scores()), 'breath-weapon')

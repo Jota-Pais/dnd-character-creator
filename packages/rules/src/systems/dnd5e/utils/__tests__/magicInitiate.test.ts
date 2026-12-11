@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { EMPTY_DRAFT, type CharacterDraft, type FeatSelections } from '../../types/character'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { getFeatChoiceSlots, getFeatSpellChoiceGaps, getSheetResources, isFeatChoiceComplete } from '../sheetEffects'
 import {
   getFeatSpellBlocks, getFeatSpellcastingAbility, getFeatSpellOptions, getFeatSpellPicks, getRepeatedSpells,
   getSpellSources, formatRepeatedSpell,
 } from '../spellUtils'
 import { getFinalAbilityScores } from '../asiUtils'
-import { formatResourceLine } from '../classResourceUtils'
+import { describeResource } from '../classResourceUtils'
 
 // Talento Iniciado em Magia (p. 170): classe → 2 truques → 1 magia de 1º nível da lista dela,
 // conjurada com o atributo daquela classe; a magia de 1º, uma vez por descanso longo.
@@ -62,16 +62,17 @@ describe('Iniciado em Magia — o slot', () => {
   it('sem classe, a etapa dona pede a classe', () => {
     const d = barbarian()
     expect(isStepComplete(d, 'improvements')).toBe(false)
-    expect(getStepPendingReasons(d, 'improvements')).toEqual([
-      expect.stringMatching(/talento Iniciado em Magia: escolha a classe de cuja lista vêm as magias$/),
+    expect(getAreaPending(d, 'improvements')).toEqual([
+      { step: 'spells', text: 'Escolher a classe das magias do talento Iniciado em Magia' },
     ])
   })
 
   it('com a classe, diz quantos truques e magias faltam', () => {
     const d = barbarian({ spellClass: 'wizard', cantrips: ['fire-bolt'] })
     expect(getFeatSpellChoiceGaps(getFeatChoiceSlots(d)[0])).toEqual({ needsClass: false, cantrips: 1, spells: 1, spellLevel: 1 })
-    expect(getStepPendingReasons(d, 'improvements')).toEqual([
-      expect.stringMatching(/talento Iniciado em Magia: escolha 1 truque e 1 magia de 1º nível$/),
+    expect(getAreaPending(d, 'improvements')).toEqual([
+      { step: 'spells', text: 'Escolher mais 1 truque do talento Iniciado em Magia' },
+      { step: 'spells', text: 'Escolher 1 magia de 1º nível do talento Iniciado em Magia' },
     ])
   })
 
@@ -79,7 +80,7 @@ describe('Iniciado em Magia — o slot', () => {
     const d = barbarian(WIZARD_PICKS)
     expect(isFeatChoiceComplete(getFeatChoiceSlots(d)[0])).toBe(true)
     expect(isStepComplete(d, 'improvements')).toBe(true)
-    expect(getStepPendingReasons(d, 'improvements')).toEqual([])
+    expect(getAreaPending(d, 'improvements')).toEqual([])
   })
 
   it('magia de outra lista ou de outro nível não preenche (Curar Ferimentos não é de mago)', () => {
@@ -96,13 +97,13 @@ describe('Iniciado em Magia — o slot', () => {
     expect(getFeatSpellChoiceGaps(getFeatChoiceSlots(d)[0])?.needsClass).toBe(true)
   })
 
-  it('pelo Humano Variante, a pendência fica na etapa Raça', () => {
+  it('pelo Humano Variante, a pendência é da área Raça, e se resolve na etapa Magias', () => {
     const d: CharacterDraft = {
       ...structuredClone(COMPLETE_DRAFT),
       race: 'human', subrace: 'variant-human',
       raceChoices: { abilityBonuses: ['STR', 'DEX'], skills: ['insight'], languages: ['elvish'], feat: FEAT },
     }
-    expect(getStepPendingReasons(d, 'race')).toEqual(['Humano (Variante), talento Iniciado em Magia: escolha a classe de cuja lista vêm as magias'])
+    expect(getAreaPending(d, 'race')).toEqual([{ step: 'spells', text: 'Escolher a classe das magias do talento Iniciado em Magia' }])
     expect(isStepComplete({ ...d, featSelections: { [FEAT]: WIZARD_PICKS } }, 'race')).toBe(true)
   })
 })
@@ -132,7 +133,10 @@ describe('Iniciado em Magia — na ficha', () => {
     const d = barbarian(WIZARD_PICKS)
     const r = getSheetResources(d, getFinalAbilityScores(d)).find(x => x.id === 'magic-initiate-spell')!
     expect(r).toMatchObject({ name: 'Sono', uses: 1, recharge: 'long', source: { kind: 'feat', id: FEAT } })
-    expect(formatResourceLine(r)).toBe('Sono — 1 uso ○ (recupera em descanso longo; conjurada pelo talento, no menor nível possível)')
+    expect(describeResource(r)).toEqual({
+      name: 'Sono', quantity: '1 uso', track: { kind: 'circles', count: 1 },
+      recharge: 'recupera em descanso longo', notes: ['conjurada pelo talento, no menor nível possível'],
+    })
   })
 
   it('sem a magia escolhida, o recurso fica com o nome genérico', () => {

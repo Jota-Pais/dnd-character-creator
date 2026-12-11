@@ -4,7 +4,7 @@ import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { getProgressionSlotsUpToLevel } from '../progressionChoiceUtils'
 import { getProgressionChoiceBlocks, getProgressionOptions, getSubclassDetails } from '../progressionOptions'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { allClassEntries, formatClassLevelLabel } from '../multiclassUtils'
 import { getSheetClassFeatures } from '../asiUtils'
 import { getEffectiveTraits, getRace, getSubrace } from '../raceUtils'
@@ -54,10 +54,10 @@ describe('Ancestral Dracônico: o slot', () => {
   it('sem o ancestral, a etapa Classe fica pendente e diz o que falta', () => {
     const d = sorcerer(1, {})
     expect(isStepComplete(d, 'class')).toBe(false)
-    expect(getStepPendingReasons(d, 'class')).toEqual(['Feiticeiro: escolha mais 1 em Ancestral Dracônico (ganho no 1º nível)'])
+    expect(getAreaPending(d, 'class')).toEqual([{ step: 'class', text: 'Escolher 1 opção em Ancestral Dracônico do Feiticeiro (ganho no 1º nível)' }])
     const done = sorcerer(1, { [SLOT]: ['red'] })
     expect(isStepComplete(done, 'class')).toBe(true)
-    expect(getStepPendingReasons(done, 'class')).toEqual([])
+    expect(getAreaPending(done, 'class')).toEqual([])
   })
 
   it('na multiclasse, o feiticeiro adicional também escolhe', () => {
@@ -69,7 +69,8 @@ describe('Ancestral Dracônico: o slot', () => {
       multiclass: true,
       additionalClasses: [sorcererEntry(1, choices)],
     })
-    expect(getStepPendingReasons(d({}), 'class')).toContain('Feiticeiro: escolha mais 1 em Ancestral Dracônico (ganho no 1º nível)')
+    expect(getAreaPending(d({}), 'class'))
+      .toContainEqual({ step: 'class', text: 'Escolher 1 opção em Ancestral Dracônico do Feiticeiro (ganho no 1º nível)' })
     expect(isStepComplete(d({ [SLOT]: ['blue'] }), 'class')).toBe(true)
     expect(formatClassLevelLabel(d({ [SLOT]: ['blue'] }))).toBe('Bárbaro 1º / Feiticeiro 1º (Linhagem Dracônica, ancestral Azul) — nível 2')
   })

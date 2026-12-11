@@ -223,26 +223,6 @@ export function describeResource(r: SheetResource): ResourceDisplay {
   }
 }
 
-/** Círculos vazios (○) pra marcar a lápis. */
-export function formatTrackCircles(count: number): string {
-  return Array(Math.max(0, count)).fill('○').join(' ')
-}
-
-/**
- * A linha do recurso na ficha imprimível, inteira:
- * "Inspiração de Bardo d6 — 4 usos ○ ○ ○ ○ (recupera em descanso longo)"
- * "Cura pelas Mãos — 20 PV, ___ restantes (recupera em descanso longo)"
- */
-export function formatResourceLine(r: SheetResource): string {
-  const d = describeResource(r)
-  const head = d.die ? `${d.name} ${d.die}` : d.name
-  let body = [d.amount, d.quantity].filter(Boolean).join(' · ')
-  if (d.track?.kind === 'circles') body += ` ${formatTrackCircles(d.track.count)}`
-  if (d.track?.kind === 'remaining') body += ', ___ restantes'
-  const tail = [d.recharge, ...d.notes].filter(Boolean).join('; ')
-  return `${head}${body ? ` — ${body}` : ''}${tail ? ` (${tail})` : ''}`
-}
-
 /**
  * Agrupa os recursos pela fonte (cada classe da multiclasse, a raça, cada talento), na ordem em
  * que aparecem — a ficha e a Revisão mostram um bloco por fonte, com o cabeçalho de

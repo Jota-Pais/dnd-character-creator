@@ -8,7 +8,7 @@ import {
 } from '../spellUtils'
 import { getFinalAbilityScores } from '../asiUtils'
 import { isStepComplete } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import {
   clericDruidPreparing,
   clericPreparing,
@@ -67,18 +67,19 @@ describe('getPreparedSpellCount: a conta do livro', () => {
 describe('a etapa Magias pede as preparadas do livro', () => {
   it('a clériga anã da colina 3 (Sabedoria 15 + 1 = 16) prepara 6: com 5, fica pendente, com quantas faltam e a conta', () => {
     expect(isStepComplete(clericPreparing(3, 5), 'spells')).toBe(false)
-    expect(getStepPendingReasons(clericPreparing(3, 5), 'spells')).toEqual([
-      'Clérigo: escolha 1 magia para preparar — modificador de Sabedoria (+3) + nível de clérigo (3) = 6',
+    expect(getAreaPending(clericPreparing(3, 5), 'spells')).toEqual([
+      { step: 'spells', text: 'Preparar mais 1 magia da classe Clérigo: modificador de Sabedoria (+3) + nível de clérigo (3) = 6' },
     ])
     expect(isStepComplete(clericPreparing(3, 6), 'spells')).toBe(true)
-    expect(getStepPendingReasons(clericPreparing(3, 6), 'spells')).toEqual([])
+    expect(getAreaPending(clericPreparing(3, 6), 'spells')).toEqual([])
   })
 
-  it('sem truques nem magias, o motivo pede os dois, com a conta das preparadas', () => {
+  it('sem truques nem magias, a etapa pede os dois, com a conta das preparadas', () => {
     const draft = clericPreparing(3, 0)
     draft.spellChoices.cantrips = []
-    expect(getStepPendingReasons(draft, 'spells')).toEqual([
-      'Clérigo: escolha 3 truques e 6 magias para preparar — modificador de Sabedoria (+3) + nível de clérigo (3) = 6',
+    expect(getAreaPending(draft, 'spells')).toEqual([
+      { step: 'spells', text: 'Escolher 3 truques da classe Clérigo' },
+      { step: 'spells', text: 'Preparar 6 magias da classe Clérigo: modificador de Sabedoria (+3) + nível de clérigo (3) = 6' },
     ])
   })
 
@@ -86,15 +87,15 @@ describe('a etapa Magias pede as preparadas do livro', () => {
     const halfOrc = (n: number) => clericPreparing(3, n, { race: 'half-orc', subrace: null })
     expect(getFinalAbilityScores(halfOrc(5)).WIS).toBe(15)
     expect(isStepComplete(halfOrc(5), 'spells')).toBe(true)
-    expect(getStepPendingReasons(halfOrc(4), 'spells')).toEqual([
-      'Clérigo: escolha 1 magia para preparar — modificador de Sabedoria (+2) + nível de clérigo (3) = 5',
+    expect(getAreaPending(halfOrc(4), 'spells')).toEqual([
+      { step: 'spells', text: 'Preparar mais 1 magia da classe Clérigo: modificador de Sabedoria (+2) + nível de clérigo (3) = 5' },
     ])
   })
 
   it('com o mínimo, uma magia basta', () => {
     const lowWis = (n: number) => clericPreparing(1, n, { race: 'half-orc', subrace: null, wis: 8 })
-    expect(getStepPendingReasons(lowWis(0), 'spells')).toEqual([
-      'Clérigo: escolha 1 magia para preparar — modificador de Sabedoria (-1) + nível de clérigo (1) = 0; o mínimo é 1',
+    expect(getAreaPending(lowWis(0), 'spells')).toEqual([
+      { step: 'spells', text: 'Preparar 1 magia da classe Clérigo: modificador de Sabedoria (-1) + nível de clérigo (1) = 0; o mínimo é 1' },
     ])
     expect(isStepComplete(lowWis(1), 'spells')).toBe(true)
   })
@@ -105,9 +106,9 @@ describe('a etapa Magias pede as preparadas do livro', () => {
       { label: 'Clérigo', chosen: 4, total: 6, missing: 2, formula: 'modificador de Sabedoria (+3) + nível de clérigo (3) = 6' },
       { label: 'Druida', chosen: 3, total: 5, missing: 2, formula: 'modificador de Sabedoria (+3) + nível de druida (2) = 5' },
     ])
-    expect(getStepPendingReasons(draft, 'spells')).toEqual([
-      'Clérigo: escolha 2 magias para preparar — modificador de Sabedoria (+3) + nível de clérigo (3) = 6',
-      'Druida: escolha 2 magias para preparar — modificador de Sabedoria (+3) + nível de druida (2) = 5',
+    expect(getAreaPending(draft, 'spells')).toEqual([
+      { step: 'spells', text: 'Preparar mais 2 magias da classe Clérigo: modificador de Sabedoria (+3) + nível de clérigo (3) = 6' },
+      { step: 'spells', text: 'Preparar mais 2 magias da classe Druida: modificador de Sabedoria (+3) + nível de druida (2) = 5' },
     ])
     expect(isStepComplete(clericDruidPreparing(6, 3), 'spells')).toBe(false)
     expect(isStepComplete(clericDruidPreparing(6, 5), 'spells')).toBe(true)
@@ -115,9 +116,10 @@ describe('a etapa Magias pede as preparadas do livro', () => {
 
   it('o paladino: nada a preparar no 1º nível; no 5º, com Carisma 14, 4 magias', () => {
     expect(isStepComplete(paladinPreparing(1, 0), 'spells')).toBe(true)
-    expect(getStepPendingReasons(paladinPreparing(5, 3), 'spells')).toEqual([
-      'Paladino: escolha 1 magia para preparar — modificador de Carisma (+2) + metade do nível de paladino, para baixo (2) = 4',
-    ])
+    expect(getAreaPending(paladinPreparing(5, 3), 'spells')).toEqual([{
+      step: 'spells',
+      text: 'Preparar mais 1 magia da classe Paladino: modificador de Carisma (+2) + metade do nível de paladino, para baixo (2) = 4',
+    }])
     expect(isStepComplete(paladinPreparing(5, 4), 'spells')).toBe(true)
   })
 
@@ -130,8 +132,8 @@ describe('a etapa Magias pede as preparadas do livro', () => {
   it('acima da conta continua sendo o aviso de excesso, sem falta', () => {
     const draft = clericPreparing(3, 7)
     expect(isStepComplete(draft, 'spells')).toBe(false)
-    expect(getStepPendingReasons(draft, 'spells')).toEqual([
-      'Clérigo: 7 magias preparadas, mas o máximo é 6 — 1 a mais. Desmarque uma na etapa Magias.',
+    expect(getAreaPending(draft, 'spells')).toEqual([
+      { step: 'spells', text: 'Desmarcar 1 magia preparada da classe Clérigo: são 7, e o máximo é 6' },
     ])
   })
 })

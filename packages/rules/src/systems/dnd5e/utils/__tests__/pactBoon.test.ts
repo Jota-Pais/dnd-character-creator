@@ -4,7 +4,7 @@ import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { getProgressionSlotsUpToLevel } from '../progressionChoiceUtils'
 import { getProgressionChoiceBlocks, getProgressionOptions, getUnmetPickRequirements } from '../progressionOptions'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { getCasterEntries, getRepeatedSpells, getSecretSpellGroups, formatSecretGroupSpellName } from '../spellUtils'
 import { allClassEntries } from '../multiclassUtils'
 
@@ -65,19 +65,20 @@ describe('etapa Classe', () => {
   it('bruxo 3 sem pacto (ficha antiga) fica pendente com motivo', () => {
     const d = warlock(3, INVOCATIONS_2)
     expect(isStepComplete(d, 'class')).toBe(false)
-    expect(getStepPendingReasons(d, 'class')).toEqual(['Bruxo: escolha mais 1 em Dádiva do Pacto (ganho no 3º nível)'])
+    expect(getAreaPending(d, 'class')).toEqual([{ step: 'class', text: 'Escolher 1 opção em Dádiva do Pacto do Bruxo (ganho no 3º nível)' }])
   })
 
   it('com o Pacto da Lâmina, completa', () => {
     const d = warlock(3, { ...INVOCATIONS_2, [PACT]: ['pact-of-the-blade'] })
     expect(isStepComplete(d, 'class')).toBe(true)
-    expect(getStepPendingReasons(d, 'class')).toEqual([])
+    expect(getAreaPending(d, 'class')).toEqual([])
   })
 
   it('Pacto do Tomo pede os três truques', () => {
     const tome = warlock(3, { ...INVOCATIONS_2, [PACT]: ['pact-of-the-tome'] })
     expect(isStepComplete(tome, 'class')).toBe(false)
-    expect(getStepPendingReasons(tome, 'class')).toEqual(['Bruxo: escolha mais 3 em Truques do Livro das Sombras (ganho no 3º nível)'])
+    expect(getAreaPending(tome, 'class'))
+      .toEqual([{ step: 'class', text: 'Escolher 3 opções em Truques do Livro das Sombras do Bruxo (ganho no 3º nível)' }])
     const done = warlock(3, { ...INVOCATIONS_2, [PACT]: ['pact-of-the-tome'], [TOME]: ['guidance', 'fire-bolt', 'sacred-flame'] })
     expect(isStepComplete(done, 'class')).toBe(true)
   })
@@ -85,8 +86,8 @@ describe('etapa Classe', () => {
   it('magia de 1º nível ou mais no Livro das Sombras (ficha importada) reprova com motivo', () => {
     const d = warlock(3, { ...INVOCATIONS_2, [PACT]: ['pact-of-the-tome'], [TOME]: ['guidance', 'fire-bolt', 'shield'] })
     expect(isStepComplete(d, 'class')).toBe(false)
-    expect(getStepPendingReasons(d, 'class')).toEqual([
-      'Bruxo: Escudo Arcano (1º) não é truque — em Truques do Livro das Sombras só entram truques; troque',
+    expect(getAreaPending(d, 'class')).toEqual([
+      { step: 'class', text: 'Trocar Escudo Arcano (1º nível) em Truques do Livro das Sombras do Bruxo: ali só entram truques' },
     ])
   })
 
@@ -124,9 +125,10 @@ describe('invocações que exigem um pacto', () => {
     ])
     const d = warlock(5, choices)
     expect(isStepComplete(d, 'class')).toBe(false)
-    expect(getStepPendingReasons(d, 'class')).toEqual([
-      'Bruxo: Lâmina Sedenta requer Pacto da Lâmina (Dádiva do Pacto, 3º nível) — troque em Invocações Místicas ou escolha Pacto da Lâmina em Dádiva do Pacto',
-    ])
+    expect(getAreaPending(d, 'class')).toEqual([{
+      step: 'class',
+      text: 'Trocar Lâmina Sedenta, que requer Pacto da Lâmina (Dádiva do Pacto, 3º nível), em Invocações Místicas do Bruxo, ou escolher Pacto da Lâmina em Dádiva do Pacto',
+    }])
     const fixed = warlock(5, { ...choices, [PACT]: ['pact-of-the-blade'] })
     expect(getUnmetPickRequirements('warlock', 'fiend', 5, fixed.classChoices.progressionChoices)).toEqual([])
     expect(isStepComplete(fixed, 'class')).toBe(true)
@@ -135,7 +137,8 @@ describe('invocações que exigem um pacto', () => {
   it('bruxo 2 com Voz do Mestre das Correntes: o pacto ainda não chegou', () => {
     const d = warlock(2, { 'warlock-invocations-2': ['voz-do-mestre-das-correntes', 'visao-diabolica'] })
     expect(isStepComplete(d, 'class')).toBe(false)
-    expect(getStepPendingReasons(d, 'class')[0]).toMatch(/^Bruxo: Voz do Mestre das Correntes requer Pacto da Corrente \(Dádiva do Pacto, 3º nível\)/)
+    expect(getAreaPending(d, 'class')[0].text)
+      .toMatch(/^Trocar Voz do Mestre das Correntes, que requer Pacto da Corrente \(Dádiva do Pacto, 3º nível\)/)
   })
 
   it('bruxo como classe da multiclasse: pacto e pré-requisito pelo nível NA classe', () => {
@@ -148,7 +151,8 @@ describe('invocações que exigem um pacto', () => {
     const [, entry] = allClassEntries(d)
     expect(getProgressionSlotsUpToLevel('warlock', 'fiend', entry.level, entry.classChoices.progressionChoices).map(s => s.id)).toContain(PACT)
     const noPact = { ...d, additionalClasses: [warlockEntry(3, INVOCATIONS_2)] }
-    expect(getStepPendingReasons(noPact, 'class')).toContain('Bruxo: escolha mais 1 em Dádiva do Pacto (ganho no 3º nível)')
+    expect(getAreaPending(noPact, 'class'))
+      .toContainEqual({ step: 'class', text: 'Escolher 1 opção em Dádiva do Pacto do Bruxo (ganho no 3º nível)' })
   })
 })
 

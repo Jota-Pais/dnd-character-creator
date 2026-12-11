@@ -7,8 +7,9 @@ import { describeCircle, getRitualSheetView } from './ritualText'
 
 /**
  * O texto inteiro do ritual, numa folha (o "Ler" da lista): o círculo e o elemento, a ficha técnica
- * do livro com o custo e a DT da ficha, e o efeito, com o Discente e o Verdadeiro em parágrafos. Ler
- * não marca nada; o foco volta ao "Ler" ao fechar.
+ * do livro com o custo e a DT da ficha, e o efeito em parágrafos, como o livro o diagrama: as opções
+ * do efeito, quando o ritual manda escolher uma, o Discente e o Verdadeiro. Ler não marca nada; o foco
+ * volta ao "Ler" ao fechar.
  */
 export function RitualSheet({ ritualId, element, onClose }: { ritualId: string; element: OrdemElement | null; onClose: () => void }) {
   const draft = useOrdemStore(state => state.draft)

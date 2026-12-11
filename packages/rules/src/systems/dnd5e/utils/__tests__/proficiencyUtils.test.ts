@@ -40,7 +40,6 @@ import {
   getRepeatedProficiencyNotes,
   getRepetitionsCausedBy,
   formatRepetitionCaused,
-  getOwnerStep,
   getBackgroundFixedOverlaps,
   getBackgroundSubstitutes,
 } from '../proficiencyUtils'
@@ -1026,13 +1025,12 @@ describe('proficiência repetida (p. 127)', () => {
 
   // Decisão de 2026-10-28: a etapa da fonte (antecedente, raça) avisa da repetição que causou na
   // escolha de outra etapa, com o caminho até lá. A pendência continua na etapa da escolha.
-  it('o antecedente sabe o que repetiu na classe, e em qual etapa trocar', () => {
+  it('o antecedente sabe o que repetiu na classe', () => {
     const sailor = fighter('sailor')
     const caused = getRepetitionsCausedBy(sailor, { kind: 'background' })
     expect(caused.map(r => r.id)).toEqual(['athletics', 'perception'])
     expect(formatRepetitionCaused(sailor, caused[0]))
       .toBe('Atletismo, que o antecedente também dá, já está entre as escolhas da classe Guerreiro — troque lá por outra perícia')
-    expect(getOwnerStep(sailor, caused[0].owner)).toBe('class')
     // Quem escolheu não "causou": a classe não avisa de si mesma.
     expect(getRepetitionsCausedBy(sailor, { kind: 'class', slot: { classId: 'fighter', part: 'base' } })).toEqual([])
   })
@@ -1045,12 +1043,6 @@ describe('proficiência repetida (p. 127)', () => {
     expect(getRepetitionsCausedBy(d, { kind: 'race' }).map(r => formatRepetitionCaused(d, r)))
       .toEqual(['Intimidação, que a raça também dá, já está entre as escolhas da classe Bárbaro — troque lá por outra perícia'])
     expect(getRepetitionsCausedBy(d, { kind: 'background' })).toEqual([])
-  })
-
-  it('talento do Humano Variante fica na etapa Raça; o de Aprimoramentos, lá', () => {
-    const d = draft({ raceChoices: { feat: 'perito' } })
-    expect(getOwnerStep(d, { kind: 'feat', featId: 'perito' })).toBe('race')
-    expect(getOwnerStep(d, { kind: 'feat', featId: 'poliglota' })).toBe('improvements')
   })
 
   // Decisão de 2026-10-28: o idioma escolhido que outra fonte passou a dar segue a mesma regra —

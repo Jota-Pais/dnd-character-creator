@@ -3,10 +3,10 @@ import { EMPTY_DRAFT, type CharacterDraft, type ClassEntry } from '../../types/c
 import type { CantripChoice } from '../../types/race'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { getKnownSpells } from '../sheetModel'
 import {
-  findInvalidRaceCantrip, formatInvalidCantrip, getCantrips, getInvalidRaceCantrip, getInvalidSubclassCantrips,
+  findInvalidRaceCantrip, getCantrips, getInvalidRaceCantrip, getInvalidSubclassCantrips,
   getRaceCantripOptions, getRepeatedSpells, getSpellSources, getSubclassCantripOptions,
 } from '../spellUtils'
 
@@ -66,19 +66,17 @@ describe('o truque da raça (Alto Elfo)', () => {
   it('o truque de outra lista, a magia que não é truque e o texto ficam apontados', () => {
     expect(findInvalidRaceCantrip(HIGH_ELF_CHOICE, 'sacred-flame')).toEqual({ value: 'sacred-flame', list: 'da lista de magias de mago' })
     expect(findInvalidRaceCantrip(HIGH_ELF_CHOICE, 'sleep')).not.toBeNull()
-    expect(formatInvalidCantrip({ value: 'sacred-flame', list: 'da lista de magias de mago' }))
-      .toBe('Chama Sagrada não é truque da lista de magias de mago: troque por um da lista')
   })
 
-  it('a etapa Raça não fecha com o truque de fora, e a pendência diz por quê', () => {
+  it('a área Raça não fecha com o truque de fora, e a pendência (na etapa Magias) diz por quê', () => {
     expect(isStepComplete(highElf('fire-bolt'), 'race')).toBe(true)
-    expect(getStepPendingReasons(highElf('fire-bolt'), 'race')).toEqual([])
+    expect(getAreaPending(highElf('fire-bolt'), 'race')).toEqual([])
 
     const wrong = highElf('sacred-flame')
     expect(getInvalidRaceCantrip(wrong)).not.toBeNull()
     expect(isStepComplete(wrong, 'race')).toBe(false)
-    expect(getStepPendingReasons(wrong, 'race'))
-      .toEqual(['Alto Elfo: Chama Sagrada não é truque da lista de magias de mago: troque por um da lista'])
+    expect(getAreaPending(wrong, 'race'))
+      .toEqual([{ step: 'spells', text: 'Trocar Chama Sagrada da raça Alto Elfo: só valem os truques da lista de magias de mago' }])
     // A escolha fica no draft: nada a apaga.
     expect(wrong.raceChoices.cantrip).toBe('sacred-flame')
   })
@@ -97,15 +95,16 @@ describe('o truque da subclasse (Domínio da Natureza)', () => {
     expect(getSubclassCantripOptions('cleric', null)).toEqual([])
   })
 
-  it('a etapa Classe não fecha com o truque de fora, na classe inicial e na adicional', () => {
+  it('a área Classe não fecha com o truque de fora, na classe inicial e na adicional', () => {
     expect(isStepComplete(natureCleric('druidcraft'), 'class')).toBe(true)
-    expect(getStepPendingReasons(natureCleric('druidcraft'), 'class')).toEqual([])
+    expect(getAreaPending(natureCleric('druidcraft'), 'class')).toEqual([])
 
     const wrong = natureCleric('fire-bolt')
     expect(getInvalidSubclassCantrips(wrong)).toEqual([{ classId: 'cleric', invalid: { value: 'fire-bolt', list: 'da lista de magias de druida' } }])
     expect(isStepComplete(wrong, 'class')).toBe(false)
-    expect(getStepPendingReasons(wrong, 'class'))
-      .toContain('Clérigo (Domínio da Natureza): Raio de Fogo não é truque da lista de magias de druida: troque por um da lista')
+    expect(getAreaPending(wrong, 'class')).toContainEqual({
+      step: 'spells', text: 'Trocar Raio de Fogo da classe Clérigo (Domínio da Natureza): só valem os truques da lista de magias de druida',
+    })
 
     expect(isStepComplete(fighterNatureCleric('druidcraft'), 'class')).toBe(true)
     expect(isStepComplete(fighterNatureCleric('fire-bolt'), 'class')).toBe(false)
@@ -114,8 +113,9 @@ describe('o truque da subclasse (Domínio da Natureza)', () => {
   it('o texto livre do campo de antes do seletor fica marcado, com o motivo', () => {
     const typed = natureCleric('Arte Druídica')
     expect(isStepComplete(typed, 'class')).toBe(false)
-    expect(getStepPendingReasons(typed, 'class'))
-      .toContain('Clérigo (Domínio da Natureza): "Arte Druídica" não é truque da lista de magias de druida: troque por um da lista')
+    expect(getAreaPending(typed, 'class')).toContainEqual({
+      step: 'spells', text: 'Trocar “Arte Druídica” da classe Clérigo (Domínio da Natureza): só valem os truques da lista de magias de druida',
+    })
     expect(typed.classChoices.subclassExtras.cantrip).toBe('Arte Druídica')
   })
 

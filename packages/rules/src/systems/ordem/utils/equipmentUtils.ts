@@ -356,20 +356,6 @@ export function fitsPatenteSlots(counts: number[], patente: OrdemPatente): boole
   return true
 }
 
-/** Simula ajustes de contagem (ex.: +1 item Cat I, ou mover um item de Cat I→II) e testa se cabe. */
-export function fitsWithAdjustedCounts(
-  draft: OrdemCharacterDraft,
-  patente: OrdemPatente,
-  adjust: Record<number, number>,
-): boolean {
-  const counts = getEffectiveCategoryCounts(draft)
-  for (const [cat, delta] of Object.entries(adjust)) {
-    const c = Number(cat)
-    if (c >= 1 && c <= 4) counts[c] += delta
-  }
-  return fitsPatenteSlots(counts, patente)
-}
-
 export type CategorySlotInfo = {
   category: number
   /** Unidades cuja categoria efetiva é esta. */
@@ -541,13 +527,6 @@ export function hasProtectionProficiency(draft: OrdemCharacterDraft, item: Ordem
   const cls = draft.class ? getOrdemClass(draft.class) : undefined
   if (cls?.armorProficiencies.includes(weight)) return true
   return weight === 'heavy' && hasClassPower(draft, 'heavy-armor-proficiency')
-}
-
-/** Proficiência com o item, seja arma ou proteção (itens gerais não exigem proficiência). */
-export function hasItemProficiency(draft: OrdemCharacterDraft, item: OrdemEquipment): boolean {
-  if (item.type === 'weapon') return hasWeaponProficiency(draft, item)
-  if (item.type === 'protection') return hasProtectionProficiency(draft, item)
-  return true
 }
 
 // ── Acessórios que concedem bônus de perícia (Utensílio / Vestimenta) ──────────

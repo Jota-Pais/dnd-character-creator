@@ -11,7 +11,6 @@ import {
   isEquipmentStepComplete,
   hasWeaponProficiency,
   hasProtectionProficiency,
-  hasItemProficiency,
   getLoadPenaltySkillBonuses,
   getLoadState,
   isOverloaded,
@@ -185,7 +184,6 @@ describe('equipmentUtils', () => {
     expect(hasWeaponProficiency(none, getEquipmentById('lanca-chamas')!)).toBe(false)
     expect(hasWeaponProficiency(makeDraft({ origin: 'laborer', workToolWeapon: 'machadinha' }), getEquipmentById('machadinha')!)).toBe(true)
     expect(hasProtectionProficiency(none, getEquipmentById('protecao-leve')!)).toBe(false)
-    expect(hasItemProficiency(none, getEquipmentById('corda')!)).toBe(true)
   })
 
   it('Ferramenta de Trabalho (origem Operário) dá proficiência só com a arma escolhida', () => {
@@ -665,10 +663,6 @@ describe('hasProtectionProficiency', () => {
     expect(hasProtectionProficiency(makeDraft({ class: 'combatant' }), escudo)).toBe(false)
     const comPoder = makeDraft({ class: 'combatant', nex: 30, powerChoices: ['heavy-armor-proficiency'] })
     expect(hasProtectionProficiency(comPoder, escudo)).toBe(true)
-  })
-
-  it('itens gerais não exigem proficiência', () => {
-    expect(hasItemProficiency(makeDraft({ class: 'occultist' }), getEquipmentById('corda')!)).toBe(true)
   })
 })
 

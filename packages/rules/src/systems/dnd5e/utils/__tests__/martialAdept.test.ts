@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { EMPTY_DRAFT, type CharacterDraft } from '../../types/character'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import {
   getFeatChoiceSlots, getFeatManeuverBlock, getFeatManeuvers, getRepeatedFeatManeuvers, isFeatChoiceComplete,
 } from '../sheetEffects'
@@ -66,19 +66,19 @@ describe('Adepto Marcial — escolha das manobras', () => {
   it('faltando manobra, a etapa dona do talento fica pendente e diz quantas', () => {
     const d = barbarian(['aparar'])
     expect(isStepComplete(d, 'improvements')).toBe(false)
-    expect(getStepPendingReasons(d, 'improvements')).toEqual([
-      expect.stringMatching(/talento Adepto Marcial: escolha mais 1 manobra$/),
+    expect(getAreaPending(d, 'improvements')).toEqual([
+      { step: 'abilities', text: 'Escolher mais 1 manobra do talento Adepto Marcial' },
     ])
   })
 
-  it('pelo Humano Variante, a pendência fica na etapa Raça', () => {
+  it('pelo Humano Variante, a pendência é da área Raça, e se resolve na etapa Atributos', () => {
     const d: CharacterDraft = {
       ...structuredClone(COMPLETE_DRAFT),
       race: 'human', subrace: 'variant-human',
       raceChoices: { abilityBonuses: ['STR', 'DEX'], skills: ['insight'], languages: ['elvish'], feat: FEAT },
     }
     expect(isStepComplete(d, 'race')).toBe(false)
-    expect(getStepPendingReasons(d, 'race')).toEqual(['Humano (Variante), talento Adepto Marcial: escolha mais 2 manobras'])
+    expect(getAreaPending(d, 'race')).toEqual([{ step: 'abilities', text: 'Escolher 2 manobras do talento Adepto Marcial' }])
   })
 })
 
@@ -94,8 +94,8 @@ describe('Adepto Marcial × Mestre de Batalha — sem repetir manobra', () => {
     expect(getRepeatedFeatManeuvers(slot)).toEqual(['aparar'])
     expect(isFeatChoiceComplete(slot)).toBe(false)
     expect(isStepComplete(d, 'improvements')).toBe(false)
-    expect(getStepPendingReasons(d, 'improvements')).toEqual([
-      expect.stringMatching(/talento Adepto Marcial: a manobra Aparar já vem do Mestre de Batalha — troque por outra$/),
+    expect(getAreaPending(d, 'improvements')).toEqual([
+      { step: 'abilities', text: 'Trocar Aparar, que já vem do Mestre de Batalha, por outra manobra do talento Adepto Marcial' },
     ])
   })
 

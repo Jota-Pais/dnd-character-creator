@@ -129,6 +129,7 @@ describe('a vista da etapa Equipamento e patente', () => {
       'modificação que não vale para o item': 'modify:faca',
       'modificação desconhecida': 'modify:faca',
       'modificações que não combinam': 'modify:protecao-leve',
+      'Kit de Perícia com Aprimorado': 'modify:kit-pericia',
       'Conjuração sem o ritual': 'curseChoice:vestimenta:conjuracao',
       'acessório sem perícia': 'accessory:utensilio:0',
       'acessório com Luta': 'accessory:utensilio:0',

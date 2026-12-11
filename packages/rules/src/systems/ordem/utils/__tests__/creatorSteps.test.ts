@@ -580,6 +580,10 @@ describe('o que falta em cada etapa', () => {
       'Tirar a modificação Mira Laser de Faca #1: ela não vale para esse item',
     ])
     expect(gear(d => { d.equipmentModifications.faca = ['turbinada'] })).toEqual(['Remover a modificação desconhecida (turbinada) de Faca #1'])
+    // M22: o Kit de Perícia não dá bônus em perícia (p. 64).
+    expect(gear(d => { d.equipmentModifications['kit-pericia'] = ['funcao-adicional'] })).toEqual([
+      'Tirar a modificação Função Adicional de Kit de Perícia: ela não vale para esse item',
+    ])
     // M21: a perícia do acessório (exceto Luta e Pontaria), o kit e o ritual guardado na arma Ritualística (p. 63 e 145).
     expect(gear(d => {
       d.accessorySkillChoices = { utensilio: ['fighting'], vestimenta: ['diplomacy', 'alquimia'] }

@@ -36,6 +36,13 @@ describe('a folha Modificar', () => {
     expect(rope.mods).toEqual([expect.objectContaining({ value: 'mira-laser', checked: true, reason: 'Não vale para esse item.' })])
   })
 
+  // M22: o Kit de Perícia não dá bônus em perícia, e o Aprimorado e a Função Adicional não aparecem nele (p. 64).
+  it('o Kit de Perícia só tem a Discreto e a Instrumental; o Aprimorado já aplicado fica, para tirar', () => {
+    expect(sheet(recruit(['kit-pericia']), 'kit-pericia').mods.map(item => item.value)).toEqual(['discreto-acessorio', 'instrumental'])
+    const old = sheet(recruit(['kit-pericia'], { patente: 'operador', equipmentModifications: { 'kit-pericia': ['aprimorado'] } }), 'kit-pericia')
+    expect(pick(old.mods, 'aprimorado')).toMatchObject({ checked: true, reason: 'Não vale para esse item.' })
+  })
+
   it('a modificação que tira o item da vaga fica apagada, com o motivo; a que passaria de IV também', () => {
     const revolver = sheet(recruit(['revolver']), 'revolver')
     expect(pick(revolver.mods, 'tatica')).toMatchObject({

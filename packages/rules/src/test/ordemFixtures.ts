@@ -442,6 +442,8 @@ export function incompleteDrafts(): Mutation[] {
     // Modificações (p. 62; Tabelas 3.5, 3.7 e 3.9; M19 da sexta auditoria).
     ['modificação que não vale para o item', mutate(geared, d => { d.equipmentModifications.faca = ['mira-laser'] })],
     ['modificação desconhecida', mutate(geared, d => { d.equipmentModifications.faca = ['turbinada'] })],
+    // O Kit de Perícia não dá bônus em perícia, e o Aprimorado não vale nele (p. 64; M22).
+    ['Kit de Perícia com Aprimorado', mutate(geared, d => { d.equipmentModifications['kit-pericia'] = ['aprimorado'] })],
     ['modificações que não combinam', mutate(geared, d => {
       d.equipmentChoices.push('protecao-leve')
       d.equipmentModifications['protecao-leve'] = ['reforcada', 'discreta-protecao']

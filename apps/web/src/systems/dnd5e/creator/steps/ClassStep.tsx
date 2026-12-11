@@ -53,7 +53,7 @@ export function ClassStep() {
   // Perícias/ferramentas já obtidas de outra fonte não podem ser re-escolhidas. A exclusão é por
   // slot: a lista da classe e os extras da subclasse são concessões distintas (ver proficiencyUtils).
   // A que chegou repetida depois (antecedente ou raça trocados, ficha antiga) NÃO é apagada: fica
-  // marcada com o aviso, e a etapa reprova até o jogador trocar (p. 125, getRepeatedProficiencies).
+  // marcada com o aviso, e a etapa reprova até o jogador trocar (p. 127, getRepeatedProficiencies).
   const proficiencies = getClassSlotProficiencies(draft, draft.class ?? '')
 
   function handleClassSelect(classId: string) {

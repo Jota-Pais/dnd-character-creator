@@ -21,7 +21,7 @@ type Props = {
   excludedTools?: string[]
   /**
    * Perícias e ferramentas escolhidas aqui que outra fonte já dá (id → aviso, de
-   * `getRepeatedProficiencyNotes`): ficam marcadas, com o aviso, para trocar (p. 125).
+   * `getRepeatedProficiencyNotes`): ficam marcadas, com o aviso, para trocar (p. 127).
    */
   repeated?: Record<string, string>
 }

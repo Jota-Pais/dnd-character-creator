@@ -52,7 +52,7 @@ export function RaceStep() {
 
   // Perícias/ferramentas já obtidas de classe ou antecedente não podem ser re-escolhidas. A que
   // chegou repetida depois (antecedente trocado, ficha antiga) NÃO é apagada: fica marcada com o
-  // aviso, e a etapa reprova até o jogador trocar (p. 125, getRepeatedProficiencies).
+  // aviso, e a etapa reprova até o jogador trocar (p. 127, getRepeatedProficiencies).
   const excludedSkills = getExcludedSkills(draft, 'race')
   const excludedTools = getExcludedTools(draft, 'race')
   const repeated = getRepeatedProficiencyNotes(draft, { kind: 'race' })

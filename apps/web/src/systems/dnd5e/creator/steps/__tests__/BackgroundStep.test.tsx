@@ -33,7 +33,7 @@ describe('BackgroundStep: ferramenta do antecedente sem proficiência', () => {
 })
 
 // A ferramenta escolhida no antecedente que outra fonte já dá (ficha antiga) não some ao abrir a
-// etapa: fica marcada, com o aviso, até o jogador trocar (p. 125).
+// etapa: fica marcada, com o aviso, até o jogador trocar (p. 127).
 describe('BackgroundStep: ferramenta repetida por outra fonte', () => {
   const entertainer: CharacterDraft = {
     ...structuredClone(EMPTY_DRAFT),
@@ -102,7 +102,7 @@ describe('BackgroundStep: repetição causada em outra etapa', () => {
   })
 })
 
-// p. 125: Meio-Orc e Soldado dão Intimidação fixa. Sem escolha a trocar, o antecedente abre a
+// p. 127: Meio-Orc e Soldado dão Intimidação fixa. Sem escolha a trocar, o antecedente abre a
 // substituta opcional (decisão de 2026-10-28).
 describe('BackgroundStep: substituta do fixo × fixo', () => {
   it('mostra de onde vem a repetida e deixa escolher outra perícia, sem pendurar a etapa', () => {

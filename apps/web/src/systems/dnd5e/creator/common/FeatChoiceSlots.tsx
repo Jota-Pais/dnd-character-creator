@@ -39,7 +39,7 @@ const ALL_TOOLS = toolsData as Tool[]
  *
  * O que o personagem já tem por outra fonte aparece marcado e travado — o livro manda escolher
  * outra coisa em vez de repetir a proficiência. A escolha que ficou repetida depois (antecedente
- * trocado, ficha antiga) segue marcada, com o aviso, para trocar (p. 125).
+ * trocado, ficha antiga) segue marcada, com o aviso, para trocar (p. 127).
  *
  * `featIds` limita quais talentos este bloco desenha, para cada etapa cuidar dos seus (a Raça
  * mostra só o do Humano Variante; Aprimoramentos, só os dos espaços de ASI).

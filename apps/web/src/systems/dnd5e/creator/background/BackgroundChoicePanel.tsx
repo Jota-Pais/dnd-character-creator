@@ -18,7 +18,7 @@ type Props = {
   onChange: (updates: Partial<BackgroundChoiceSelections>) => void
   excludedLanguages?: string[]
   excludedTools?: string[]
-  /** Ferramenta ou idioma escolhido aqui que outra fonte já dá (id → aviso): fica marcado, para trocar (p. 125). */
+  /** Ferramenta ou idioma escolhido aqui que outra fonte já dá (id → aviso): fica marcado, para trocar (p. 127). */
   repeated?: Record<string, string>
 }
 

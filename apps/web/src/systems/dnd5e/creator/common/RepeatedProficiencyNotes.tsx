@@ -1,5 +1,5 @@
 /**
- * Avisos de perícia ou ferramenta escolhida que outra fonte já dá (p. 125), embaixo do seletor que
+ * Avisos de perícia ou ferramenta escolhida que outra fonte já dá (p. 127), embaixo do seletor que
  * a escolheu. A escolha continua marcada, com o aviso, até o jogador trocar — a etapa reprova
  * enquanto isso, com o mesmo texto na pendência. Nunca se apaga em silêncio.
  *

@@ -196,7 +196,7 @@ describe('getStepPendingReasons — demais regras', () => {
   })
 
   it('perícia repetida pelo antecedente trocado depois: a etapa Classe diz o que trocar', () => {
-    // Guerreiro com Atletismo e Percepção que troca o Acólito pelo Marinheiro (p. 125).
+    // Guerreiro com Atletismo e Percepção que troca o Acólito pelo Marinheiro (p. 127).
     const fighter = draft({
       class: 'fighter',
       classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['athletics', 'perception'], fightingStyle: 'defense' },
@@ -414,7 +414,7 @@ function repeatedFeatDrafts(): CharacterDraft[] {
 }
 
 /**
- * Perícia e ferramenta repetidas entre fontes (p. 125), com e sem a repetição: na lista da classe
+ * Perícia e ferramenta repetidas entre fontes (p. 127), com e sem a repetição: na lista da classe
  * (pelo antecedente e pela raça), na subclasse, na classe da multiclasse, na raça, no antecedente e
  * no talento (pelo espaço de ASI e pelo Humano Variante). O Domínio do Conhecimento repete sem
  * pendência.

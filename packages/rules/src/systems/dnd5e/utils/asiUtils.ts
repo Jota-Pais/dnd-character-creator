@@ -307,7 +307,7 @@ export function isImprovementsStepComplete(draft: CharacterDraft): boolean {
     .filter(c => c?.kind === 'feat')
     .map(c => (c as { featId: string }).featId)
   if (!areFeatChoicesComplete(draft, featIds)) return false
-  // Perícia ou ferramenta do talento (Perito) que outra fonte já dá: troca-se por outra (p. 125).
+  // Perícia ou ferramenta do talento (Perito) que outra fonte já dá: troca-se por outra (p. 127).
   if (getFeatRepeatedProficiencies(draft, featIds).length > 0) return false
   // O mesmo talento em dois espaços (ou no racial e num Incremento): a ficha guarda um só (p. 167).
   if (getRepeatedFeatSlots(draft).length > 0) return false

@@ -53,7 +53,7 @@ describe('FeatChoiceSlots — Iniciado em Magia', () => {
   })
 })
 
-describe('FeatChoiceSlots — Perito com perícia que outra fonte já dá (p. 125)', () => {
+describe('FeatChoiceSlots — Perito com perícia que outra fonte já dá (p. 127)', () => {
   it('a perícia repetida fica marcada, com o aviso, e desmarca para trocar', () => {
     useCharacterStore.setState({
       draft: {

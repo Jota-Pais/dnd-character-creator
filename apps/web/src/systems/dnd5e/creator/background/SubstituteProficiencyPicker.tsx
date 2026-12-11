@@ -19,7 +19,7 @@ type Props = {
 }
 
 /**
- * Fixo × fixo (p. 125): "se um personagem fosse obter a mesma proficiência de duas fontes
+ * Fixo × fixo (p. 127): "se um personagem fosse obter a mesma proficiência de duas fontes
  * diferentes, ele pode escolher uma proficiência diferente do mesmo tipo". O Meio-Orc e o Soldado
  * dão Intimidação; aqui o jogador escolhe outra perícia no lugar. É opcional: a etapa não pendura.
  */

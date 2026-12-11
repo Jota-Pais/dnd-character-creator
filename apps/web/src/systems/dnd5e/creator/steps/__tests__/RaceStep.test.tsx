@@ -5,7 +5,7 @@ import { useCharacterStore } from '../../../stores/characterStore'
 import { EMPTY_DRAFT, type CharacterDraft, type RaceChoiceSelections } from '@rpg/rules/systems/dnd5e/types/character'
 
 // Mesmo padrão da etapa Classe: a perícia escolhida na raça que o antecedente trocado depois já dá
-// não some ao abrir a etapa — fica marcada, com o aviso, até o jogador trocar (p. 125).
+// não some ao abrir a etapa — fica marcada, com o aviso, até o jogador trocar (p. 127).
 
 function halfElf(background: string): CharacterDraft {
   return {

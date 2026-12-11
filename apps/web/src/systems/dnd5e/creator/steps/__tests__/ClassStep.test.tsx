@@ -5,7 +5,7 @@ import { useCharacterStore } from '../../../stores/characterStore'
 import { EMPTY_DRAFT, type CharacterDraft } from '@rpg/rules/systems/dnd5e/types/character'
 
 // Decisão de 2026-10-26: a perícia de classe que outra fonte já dá (o antecedente trocado depois)
-// não some ao abrir a etapa Classe — fica marcada, com o aviso, até o jogador trocar (p. 125).
+// não some ao abrir a etapa Classe — fica marcada, com o aviso, até o jogador trocar (p. 127).
 
 function fighter(background: string): CharacterDraft {
   return {

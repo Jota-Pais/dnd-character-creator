@@ -43,12 +43,12 @@ export function BackgroundStep() {
 
   // Idiomas/ferramentas já obtidos de raça ou classe (inclusive da subclasse) não se repetem. O
   // que ficou repetido depois (raça trocada, ficha antiga) NÃO é apagado: fica marcado com o aviso,
-  // e a etapa reprova até o jogador trocar (p. 125, getRepeatedProficiencies).
+  // e a etapa reprova até o jogador trocar (p. 127, getRepeatedProficiencies).
   const langExcluded = getExcludedLanguages(draft, 'background')
   const toolExcluded = getExcludedTools(draft, 'background')
   const repeated = getRepeatedProficiencyNotes(draft, { kind: 'background' })
   // Fixo × fixo com a raça ou a classe (Meio-Orc e Soldado com Intimidação): a substituta opcional
-  // da p. 125. O picker não oferece o que o personagem já tem, menos a que ele mesmo marcou.
+  // da p. 127. O picker não oferece o que o personagem já tem, menos a que ele mesmo marcou.
   const overlaps = getBackgroundFixedOverlaps(draft)
   const substituteSkills = draft.backgroundChoices.substituteSkills ?? []
   const substituteTools = draft.backgroundChoices.substituteTools ?? []
@@ -161,7 +161,7 @@ export function BackgroundStep() {
               {/* O que o antecedente repetiu em escolha de outra etapa (a pendência fica lá) */}
               <RepetitionsCausedNotes source={{ kind: 'background' }} />
 
-              {/* Fixo × fixo: a substituta opcional (p. 125) */}
+              {/* Fixo × fixo: a substituta opcional (p. 127) */}
               {(overlaps.skills.length > 0 || overlaps.tools.length > 0) && (
                 <div className="rounded-xl border border-parchment-900 bg-parchment-950/60 p-4 space-y-4">
                   <SectionTitle>Proficiência repetida</SectionTitle>

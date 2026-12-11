@@ -100,7 +100,7 @@ export function ClassChoicePanel({ cls, choices, accent, level, onChange, profic
 
   // Desmarcar não mexe na Especialização: ela vale para a perícia que o personagem tem de qualquer
   // fonte, e quem a tira quando a perícia some de todas é o efeito acima. Assim, trocar a perícia
-  // repetida pelo antecedente (p. 125) não apaga a Especialização que continua valendo.
+  // repetida pelo antecedente (p. 127) não apaga a Especialização que continua valendo.
   // Escolha de 1 (a perícia da multiclasse, a ferramenta do monge) é rádio; a de N para no limite
   // (toggleChoice, decisão de 2026-10-26).
   function handleSkillToggle(skillId: string) {

@@ -52,8 +52,9 @@ export interface PrintColumn {
 }
 
 /**
- * Uma tabela da ficha (os ataques, as perícias do Ordem, o inventário): o cabeçalho em versalete e
- * uma linha por item, com o filete fino entre elas. A linha não se parte entre duas folhas.
+ * Uma tabela da ficha (os ataques, as perícias do Ordem, o inventário): o cabeçalho em versalete, na
+ * tinta, sobre o filete forte, e uma linha por item, em zebra clara, com os números alinhados
+ * (`align: 'right'` na coluna). A linha não se parte entre duas folhas.
  */
 export function PrintTable({ columns, rows, className }: {
   columns: readonly PrintColumn[]
@@ -68,7 +69,7 @@ export function PrintTable({ columns, rows, className }: {
             <th
               key={i}
               scope="col"
-              className={cx('border-b border-print-line pr-2 pb-0.5 text-sheet-label font-semibold uppercase text-print-muted last:pr-0', ALIGN[column.align ?? 'left'])}
+              className={cx('border-b border-print-ink py-0.5 pr-2 text-sheet-label font-semibold uppercase text-print-ink first:pl-1 last:pr-1', ALIGN[column.align ?? 'left'])}
             >
               {column.label}
             </th>
@@ -77,9 +78,9 @@ export function PrintTable({ columns, rows, className }: {
       </thead>
       <tbody>
         {rows.map((row, r) => (
-          <tr key={r} className="break-inside-avoid border-b border-print-line last:border-b-0">
+          <tr key={r} className="break-inside-avoid border-b border-print-line/60 last:border-b-0 even:bg-print-line/20">
             {row.map((cell, c) => (
-              <td key={c} className={cx('py-0.5 pr-2 align-top tabular-nums last:pr-0', ALIGN[columns[c]?.align ?? 'left'])}>
+              <td key={c} className={cx('py-0.5 pr-2 align-top tabular-nums first:pl-1 last:pr-1', ALIGN[columns[c]?.align ?? 'left'])}>
                 {cell}
               </td>
             ))}

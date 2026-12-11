@@ -30,7 +30,7 @@ export function PrintStat({ label, value, note, fill, className }: {
 
 /**
  * Um valor com nome, sobre a linha (a Origem, a Classe, a Tendência). Sem valor, a linha fica para o
- * lápis; `lines` dá mais linhas em branco embaixo (os Traços de Personalidade).
+ * lápis; `lines` dá mais linhas em branco embaixo (sem uso nas fichas desde que a parte de personagem saiu).
  */
 export function PrintField({ label, value, lines = 0, className }: {
   label: string

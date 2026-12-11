@@ -3,6 +3,7 @@ import { lazy } from 'react'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { axeViolations } from '../../../../test/axe'
 import { PrintEntry, PrintGrid, PrintNote, PrintSection } from '../PrintBlocks'
+import { PrintFeature, PrintRuleEntry, PrintRuleParagraph } from '../PrintEntries'
 import { PrintHeader, PrintLayout } from '../PrintLayout'
 import { PrintRow, PrintTable } from '../PrintLists'
 import { PrintBlank, PrintField, PrintStat, PrintTrack } from '../PrintNumbers'
@@ -42,6 +43,20 @@ function Sample() {
         </p>
         <PrintNote>● proficiente · ◉ bônus dobrado</PrintNote>
       </PrintSection>
+      <PrintSection title="Verbetes" flow columns>
+        <PrintRuleEntry
+          title="Mãos Flamejantes"
+          subtitle="1º nível de evocação"
+          facts={[{ label: 'Tempo de Conjuração', value: '1 ação' }, { label: 'Alcance', value: 'Pessoal (cone de 4,5 metros)' }]}
+        >
+          <PrintRuleParagraph>Uma camada de chamas sai das pontas dos seus dedos.</PrintRuleParagraph>
+          <PrintRuleParagraph label="Em níveis superiores.">O dano aumenta em 1d6.</PrintRuleParagraph>
+        </PrintRuleEntry>
+        <PrintFeature name="Defesa sem Armadura" meta="nível 1">
+          <p>Sem armadura, sua CA é 10 + DES + CON.</p>
+        </PrintFeature>
+        <PrintFeature name="Ataque Extra" meta="nível 5" level={4} />
+      </PrintSection>
     </PrintLayout>
   )
 }
@@ -74,6 +89,32 @@ describe('as peças da ficha impressa', () => {
   it('o verbete mostra o 0 com o espaço antes, como qualquer texto', () => {
     render(<PrintEntry term="Pontos de prestígio:">{0}</PrintEntry>)
     expect(screen.getByText(/^Pontos de prestígio:/).closest('p')).toHaveTextContent('Pontos de prestígio: 0', { normalizeWhitespace: false })
+  })
+
+  it('o verbete de regra: o nome é o título, a linha em itálico, os fatos com o rótulo e o texto em parágrafos', () => {
+    render(<Sample />)
+    const entry = screen.getByRole('heading', { level: 3, name: 'Mãos Flamejantes' }).closest('article')!
+    expect(within(entry).getByText('1º nível de evocação')).toBeInTheDocument()
+    expect(within(entry).getAllByRole('term').map(term => term.textContent)).toEqual(['Tempo de Conjuração:', 'Alcance:'])
+    expect(within(entry).getAllByRole('definition').map(value => value.textContent)).toEqual(['1 ação', 'Pessoal (cone de 4,5 metros)'])
+    // O rótulo do parágrafo em negrito, com o espaço antes do texto.
+    expect(within(entry).getByText('Em níveis superiores.').tagName).toBe('STRONG')
+    expect(within(entry).getByText('Em níveis superiores.').parentElement).toHaveTextContent('Em níveis superiores. O dano aumenta em 1d6.', { normalizeWhitespace: false })
+  })
+
+  it('o verbete curto: o nome é o título, a origem ao lado e o texto embaixo; sob um subtítulo, h4', () => {
+    render(<Sample />)
+    const feature = screen.getByRole('heading', { level: 3, name: 'Defesa sem Armadura' }).closest('article')!
+    expect(within(feature).getByText('· nível 1')).toBeInTheDocument()
+    expect(within(feature).getByText('Sem armadura, sua CA é 10 + DES + CON.').tagName).toBe('P')
+    expect(screen.getByRole('heading', { level: 4, name: 'Ataque Extra' })).toBeInTheDocument()
+  })
+
+  it('o texto longo corre em duas colunas só na seção que pede', () => {
+    render(<Sample />)
+    const section = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
+    expect(section('Verbetes').querySelector('[data-columns]')).not.toBeNull()
+    expect(section('Recursos').querySelector('[data-columns]')).toBeNull()
   })
 
   it('a tabela tem o cabeçalho de colunas e uma linha por item', () => {

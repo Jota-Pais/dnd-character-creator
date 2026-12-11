@@ -17,6 +17,8 @@ import { getSheetAttributes } from './curseUtils'
 import { getPeLimit } from './progressionUtils'
 import { getDicePool, NO_PROFICIENCY_DICE_PENALTY, type DicePool } from './attributeUtils'
 import { getSkill } from './skillUtils'
+import { getClassAbilitySteps, getOrdemClass } from './classUtils'
+import { joinPt } from '../../../core/utils/text'
 
 /**
  * Agregador dos efeitos que a ficha EXIBE somados, atravessando as quatro famílias de habilidade
@@ -373,17 +375,26 @@ export function getEffectiveCreditLimit(draft: OrdemCharacterDraft): { level: st
 }
 
 /**
- * Notas de habilidade que resolvem um valor que a descrição não entrega calculado: o teto de
- * selos do Criar Selo (Presença) e o bônus de cura da Técnica Medicinal (Intelecto).
+ * Notas de habilidade que resolvem um valor que a descrição não entrega calculado: o degrau da
+ * habilidade de classe no NEX da ficha (Tabelas 1.3 a 1.5; M26 da sexta auditoria), o teto de selos
+ * do Criar Selo (Presença) e o bônus de cura da Técnica Medicinal (Intelecto).
  *
- * Escadas de NEX ficam DE FORA de propósito: a descrição da habilidade já lista os patamares
- * (Ataque Especial, Paramédico, Discurso Motivador), então repetir o degrau atual só imprimia a
- * mesma habilidade duas vezes na ficha. Cada nota daqui sai junto da descrição da habilidade
- * dela (ver `splitResolvedNotes`), nunca como uma linha solta.
+ * Cada nota daqui sai no fim da linha da habilidade dela (ver `splitResolvedNotes`), nunca como uma
+ * linha solta: a linha à parte com o degrau repetia a habilidade na ficha (2026-07-30). As escadas das
+ * trilhas (Paramédico, Discurso Motivador) continuam só no texto delas.
  */
 export function getResolvedAbilityNotes(draft: OrdemCharacterDraft): { source: string; note: string }[] {
   const out: { source: string; note: string }[] = []
   const attrs = getSheetAttributes(draft)
+
+  // A habilidade de classe no NEX da ficha: "no seu NEX: 3 PE, +10". O nome do degrau só aparece
+  // quando a habilidade da classe junta mais de uma (o Perito e a Engenhosidade do Especialista).
+  const cls = draft.class ? getOrdemClass(draft.class) : undefined
+  const steps = cls ? getClassAbilitySteps(cls, draft.nex) : []
+  if (cls && steps.length > 0) {
+    const values = steps.map(step => (step.name === cls.classAbility.name ? step.value : `${step.name} (${step.value})`))
+    out.push({ source: cls.classAbility.name, note: `no seu NEX: ${joinPt(values)}` })
+  }
 
   // Criar Selo: "número máximo de selos criados igual à sua Presença".
   if (hasClassPower(draft, 'create-seal')) {

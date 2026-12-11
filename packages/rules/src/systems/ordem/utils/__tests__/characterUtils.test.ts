@@ -80,9 +80,9 @@ import {
   isDodgeCondition,
   isBlockCondition,
 } from '../sheetEffects'
-import { bonusRitualElementKey } from '../ritualUtils'
+import { bonusRitualElementKey, getMaxRitualCircle } from '../ritualUtils'
 import { getCursedDerivedStats } from '../curseUtils'
-import { getOrdemClass } from '../classUtils'
+import { getClassAbilitySteps, getOrdemClass } from '../classUtils'
 import { ORIGINS, getOrigin } from '../originUtils'
 import { SKILLS } from '../skillUtils'
 import { EMPTY_DRAFT } from '../../types/character'
@@ -759,12 +759,43 @@ describe('resolveDtInText (DT de habilidades, p. 80)', () => {
   })
 })
 
+describe('Degraus da habilidade de classe (Tabelas 1.3 a 1.5; M26 da sexta auditoria)', () => {
+  const combatant = getOrdemClass('combatant')!
+  const specialist = getOrdemClass('specialist')!
+  const occultist = getOrdemClass('occultist')!
+
+  it('o maior degrau alcançado de cada habilidade, na ordem em que elas chegam', () => {
+    expect(getClassAbilitySteps(combatant, 5)).toEqual([{ nex: 5, name: 'Ataque Especial', value: '2 PE, +5' }])
+    expect(getClassAbilitySteps(combatant, 50).map(step => step.value)).toEqual(['3 PE, +10'])
+    expect(getClassAbilitySteps(combatant, 99).map(step => step.value)).toEqual(['5 PE, +20'])
+    expect(getClassAbilitySteps(specialist, 35).map(step => `${step.name} (${step.value})`)).toEqual(['Perito (3 PE, +1d8)'])
+    expect(getClassAbilitySteps(specialist, 75).map(step => `${step.name} (${step.value})`))
+      .toEqual(['Perito (4 PE, +1d10)', 'Engenhosidade (expert)'])
+    expect(getClassAbilitySteps(occultist, 55).map(step => step.value)).toEqual(['3º círculo'])
+    expect(getClassAbilitySteps(combatant, 0)).toEqual([])
+  })
+
+  it('os degraus dos dados batem com as contas do motor (Perito e círculos)', () => {
+    for (const nex of [5, 10, 25, 40, 55, 70, 85, 99]) {
+      const perito = getClassAbilitySteps(specialist, nex).find(step => step.name === 'Perito')!
+      const die = getExpertDie(nex)
+      expect(perito.value).toBe(`${die.pe} PE, +${die.die}`)
+      expect(getClassAbilitySteps(occultist, nex)[0].value).toBe(`${getMaxRitualCircle(nex)}º círculo`)
+    }
+  })
+})
+
 describe('Notas com valores resolvidos', () => {
-  it('não repete escada de NEX que já está na descrição da habilidade', () => {
-    // Ataque Especial (classe) e Paramédico (trilha) listam os patamares no próprio texto do
-    // livro — a nota resolvida só imprimia a mesma habilidade duas vezes na ficha.
-    const combatente = makeDraft({ class: 'combatant', nex: 25 })
-    expect(getResolvedAbilityNotes(combatente).map(n => n.source)).not.toContain('Ataque Especial')
+  it('a habilidade de classe ganha o degrau do NEX; a escada da trilha fica só no texto', () => {
+    // M26: a descrição lista a escada inteira, e a nota diz o degrau do NEX da ficha, no fim da linha
+    // da habilidade (splitResolvedNotes), nunca numa linha à parte.
+    const note = (draft: OrdemCharacterDraft, source: string) =>
+      getResolvedAbilityNotes(draft).find(n => n.source === source)?.note
+    expect(note(makeDraft({ class: 'combatant', nex: 25 }), 'Ataque Especial')).toBe('no seu NEX: 3 PE, +10')
+    expect(note(makeDraft({ class: 'specialist', nex: 45 }), 'Eclético, Perito e Engenhosidade'))
+      .toBe('no seu NEX: Perito (3 PE, +1d8) e Engenhosidade (veterano)')
+    expect(note(makeDraft({ class: 'occultist', nex: 85 }), 'Escolhido pelo Outro Lado')).toBe('no seu NEX: 4º círculo')
+    expect(getResolvedAbilityNotes(makeDraft({ class: null, nex: 25 }))).toEqual([])
 
     const medico = makeDraft({
       class: 'specialist', trilha: 'field-medic', nex: 65, classFreeSkillChoices: ['medicine'],

@@ -12,8 +12,8 @@ arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
 `C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
 respostas para o Claude Code.
 
-Atualizado em 2026-12-10, com as suas respostas da noite, a ficha impressa refeita e o pedido para
-publicar a `main`.
+Atualizado em 2026-12-10, com as suas respostas da noite, a ficha impressa refeita, o pedido para
+publicar a `main` e o plano da C8.
 
 ## Em andamento (não precisa responder)
 
@@ -40,6 +40,21 @@ publicar a `main`.
 
    Tudo continua em tinta preta e cinza, para sair bem em qualquer impressora. Se quiser um toque de
    cor nos títulos, é só dizer.
+
+2. **O plano da C8, a limpeza.** Vem junto com a C7, para poupar uma volta. Para você, quase nada
+   muda à vista: só o "Carregando…" e o título dentro do texto de algumas regras ainda usam a letra
+   antiga, e passam à nova. Por dentro:
+   - sai o visual antigo (as fontes Cinzel e Lora, a paleta antiga, a marca d'água e o resto do
+     tema de antes), e o app fica menor para baixar e para guardar sem internet;
+   - as travas do padrão valem para o app todo (hoje quatro pastas ficam de fora);
+   - sai o código sem uso que as etapas anotaram, e as peças da ficha impressa que ficaram locais
+     sobem ao núcleo;
+   - o CLAUDE.md, o README e os documentos de `docs/` passam a descrever o app novo.
+
+   Conferência: os quatro portões, fotos de antes e depois do que muda à vista, o tamanho do app e
+   uma folha impressa de cada sistema. Se a C7 tiver ajuste, a C8 começa depois dele.
+
+   *Recomendo: aprovar. É a etapa que deixa o app inteiro num padrão só antes da publicação.*
 
 ## 2. Regras do Ordem
 

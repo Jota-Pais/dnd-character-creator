@@ -9,6 +9,7 @@ import {
   getEffectiveCategoryCounts,
   getElementChoiceSlots,
   getEquipmentByInstance,
+  getInvalidModifications,
   getKitSlots,
   getLoadState,
   getMissingRitualComponentElements,
@@ -40,7 +41,8 @@ export interface EquipmentStepView {
    * O primeiro item que falta, na ordem das pendências do motor (`equipmentPending`): a carga acima
    * do dobro (`units`), a patente (`patente`), a unidade acima da categoria IV (`modify:<unidade>`), a
    * unidade desconhecida com maldição (`remove:<unidade>`), a maldição que não vale (`curses:<unidade>`),
-   * a escolha da maldição, a perícia do acessório, o kit e o elemento do item.
+   * a escolha da maldição, a modificação que não vale (`modify:<unidade>`, M19), a perícia do
+   * acessório, o kit e o elemento do item.
    */
   firstPending: string | null
 }
@@ -65,6 +67,8 @@ export function getFirstPending(draft: OrdemCharacterDraft): string | null {
       if (curse?.choice && !draft.equipmentCurseChoices[curseChoiceKey(uid, curse.id)]) return `curseChoice:${uid}:${curse.id}`
     }
   }
+  const mods = getInvalidModifications(draft)[0]
+  if (mods) return `modify:${mods.uid}`
   const accessory = getAccessorySkillSlots(draft).find(slot => !slot.skillId)
   if (accessory) return `accessory:${accessory.uid}:${accessory.index}`
   const kit = getKitSlots(draft).find(slot => !slot.skillId)

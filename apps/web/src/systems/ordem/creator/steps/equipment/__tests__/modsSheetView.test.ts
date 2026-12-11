@@ -25,6 +25,17 @@ describe('a folha Modificar', () => {
     expect(pick(view.mods, 'reforcada')).not.toHaveProperty('disabled', true)
   })
 
+  // M19: a ficha de fora com as duas marcadas, ou com a que não vale para o item, mostra-as para tirar.
+  it('as duas que não combinam ficam marcadas, com o motivo; a que não vale para o item também', () => {
+    const both = sheet(recruit(['protecao-leve'], { patente: 'agente-especial', equipmentModifications: { 'protecao-leve': ['reforcada', 'discreta-protecao'] } }), 'protecao-leve')
+    expect(pick(both.mods, 'reforcada')).toMatchObject({ checked: true, reason: 'Não combina com Discreta: tire uma das duas (p. 62).' })
+    expect(pick(both.mods, 'discreta-protecao')).toMatchObject({ checked: true, reason: 'Não combina com Reforçada: tire uma das duas (p. 62).' })
+    expect(pick(both.mods, 'reforcada')).not.toHaveProperty('disabled', true)
+    const rope = sheet(recruit(['corda'], { equipmentModifications: { corda: ['mira-laser'] } }), 'corda')
+    expect(rope.modifiable).toBe(true)
+    expect(rope.mods).toEqual([expect.objectContaining({ value: 'mira-laser', checked: true, reason: 'Não vale para esse item.' })])
+  })
+
   it('a modificação que tira o item da vaga fica apagada, com o motivo; a que passaria de IV também', () => {
     const revolver = sheet(recruit(['revolver']), 'revolver')
     expect(pick(revolver.mods, 'tatica')).toMatchObject({

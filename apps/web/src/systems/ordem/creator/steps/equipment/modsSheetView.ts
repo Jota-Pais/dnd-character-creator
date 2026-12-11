@@ -75,9 +75,12 @@ function modItems(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment)
   for (const mod of available) {
     const count = countApplied(applied, mod.id)
     let state: Pick<ModsSheetItem, 'disabled' | 'reason'> = {}
+    const rival = applied.map(getModification).find(other => other && (mod.excludes?.includes(other.id) || other.excludes?.includes(mod.id)))
     if (count === 0 && !canApplyModification(item, applied, mod.id)) {
-      const rival = applied.map(getModification).find(other => other && (mod.excludes?.includes(other.id) || other.excludes?.includes(mod.id)))
       state = { disabled: true, reason: rival ? `Não combina com ${rival.name}.` : 'Não vale para esse item.' }
+    } else if (count > 0 && rival) {
+      // As duas marcadas (uma ficha de fora): ficam marcadas, para tirar uma (p. 62; M19).
+      state = { reason: `Não combina com ${rival.name}: tire uma das duas (p. 62).` }
     } else if (count === 0) {
       state = checkAdd(draft, uid, toggleModification(draft, uid, mod.id))
     }
@@ -147,7 +150,7 @@ export function getModsSheetView(draft: OrdemCharacterDraft, uid: string): ModsS
     label: getInstanceLabel(draft, uid),
     category: `Categoria ${roman(getUncappedInstanceCategory(draft, uid))}`,
     breakdown: describeBreakdown(draft, uid, item),
-    modifiable: isModifiable(item),
+    modifiable: isModifiable(item) || (draft.equipmentModifications[uid] ?? []).length > 0,
     mods: modItems(draft, uid, item),
     cursable,
     curses: cursable || getItemCurses(draft, uid).length > 0 ? curseItems(draft, uid, item, blocked) : [],

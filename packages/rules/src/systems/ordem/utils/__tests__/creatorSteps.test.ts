@@ -575,6 +575,15 @@ describe('o que falta em cada etapa', () => {
       'Trocar a maldição Lancinante ou Ritualística de Faca #1: Conhecimento e Sangue são elementos opostos (p. 144)',
     ])
     expect(gear(d => { d.equipmentCurseChoices = {} })).toEqual(['Escolher o elemento da maldição Antielemento em Faca #2'])
+    // M19: a modificação que não vale fica aplicada, e a etapa pede a troca (p. 62; Tabelas 3.5, 3.7 e 3.9).
+    expect(gear(d => { d.equipmentModifications.faca = ['mira-laser'] })).toEqual([
+      'Tirar a modificação Mira Laser de Faca #1: ela não vale para esse item',
+    ])
+    expect(gear(d => { d.equipmentModifications.faca = ['turbinada'] })).toEqual(['Remover a modificação desconhecida (turbinada) de Faca #1'])
+    expect(gear(d => {
+      d.equipmentChoices.push('protecao-leve')
+      d.equipmentModifications['protecao-leve'] = ['reforcada', 'discreta-protecao']
+    })).toEqual(['Tirar a modificação Discreta ou Reforçada de Proteção Leve: as duas não combinam no mesmo item (p. 62)'])
     expect(gear(d => { d.equipmentCurses.vestimenta = ['conjuracao'] })).toEqual([
       'Escolher o ritual de 1º círculo da maldição Conjuração em Vestimenta',
     ])

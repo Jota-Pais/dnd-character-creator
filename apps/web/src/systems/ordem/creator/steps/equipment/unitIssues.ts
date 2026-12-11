@@ -9,7 +9,7 @@ import {
   getCurse,
   getItemCurses,
 } from '@rpg/rules/systems/ordem/utils/curseUtils'
-import { getModification, modAppliesTo } from '@rpg/rules/systems/ordem/utils/modificationUtils'
+import { getModification, getModificationIssues } from '@rpg/rules/systems/ordem/utils/modificationUtils'
 import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 
 /**
@@ -42,28 +42,18 @@ export function getCurseIssues(draft: OrdemCharacterDraft, uid: string, item: Or
 }
 
 /**
- * As modificações da unidade que não valem como estão: a desconhecida, a que não vale para o item e
- * as que não combinam (Reforçada e Discreta). O motor não as acusa (ele só descarta a repetida), e
- * por isso a tela avisa, sem travar a etapa.
+ * As modificações da unidade que não valem como estão (`getModificationIssues`, do motor): a
+ * desconhecida, a que não vale para o item e as que não combinam (Reforçada e Discreta, p. 62). É o
+ * que o motor transforma em pendência (M19).
  */
 export function getModIssues(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment): string[] {
-  const applied = [...new Set(draft.equipmentModifications[uid] ?? [])]
-  const issues: string[] = []
-  for (const id of applied) {
-    const mod = getModification(id)
-    if (!mod) issues.push(`A modificação desconhecida (${id}) não vale.`)
-    else if (!modAppliesTo(mod, item)) issues.push(`A modificação ${mod.name} não vale para esse item.`)
-  }
-  applied.forEach((id, i) => {
-    const mod = getModification(id)
-    for (const otherId of applied.slice(i + 1)) {
-      const other = getModification(otherId)
-      if (mod && other && (mod.excludes?.includes(otherId) || other.excludes?.includes(id))) {
-        issues.push(`${mod.name} e ${other.name} não combinam no mesmo item.`)
-      }
-    }
+  return getModificationIssues(item, draft.equipmentModifications[uid] ?? []).map(issue => {
+    const name = getModification(issue.modId)?.name ?? issue.modId
+    if (issue.issue === 'unknown') return `A modificação desconhecida (${issue.modId}) não vale: tire-a em Modificar.`
+    if (issue.issue === 'notApplicable') return `A modificação ${name} não vale para esse item: tire-a em Modificar.`
+    const other = getModification(issue.withId)?.name ?? issue.withId
+    return `${name} e ${other} não combinam no mesmo item: tire uma em Modificar (p. 62).`
   })
-  return issues
 }
 
 /** O aviso do cartão da unidade acima de IV (`getUnitsAboveCategoryCap`, no motor). */

@@ -206,7 +206,8 @@ export function getUnitView(draft: OrdemCharacterDraft, uid: string, help: boole
     mods: describeMods(draft, uid),
     curses: describeCurses(draft, uid),
     price: formatUnitCursePrice(draft, uid),
-    modifiable: isModifiable(item) || isCursable(item),
+    // A unidade com modificação aplicada abre a folha mesmo sem nenhuma que valha para ela: é lá que se tira.
+    modifiable: isModifiable(item) || isCursable(item) || (draft.equipmentModifications[uid] ?? []).length > 0,
     choices: getUnitChoices(draft, uid, item),
     powers: getUnitPowers(draft, uid, item),
     losses: describeUnitLosses(draft, uid),

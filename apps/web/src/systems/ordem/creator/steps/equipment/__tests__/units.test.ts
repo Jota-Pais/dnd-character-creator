@@ -93,7 +93,15 @@ describe('o cartão da unidade', () => {
     const opposed = getUnitView(geared({ equipmentCurses: { faca: ['lancinante', 'ritualistica'], 'faca#2': ['antielemento'] } }), 'faca', false)
     expect(opposed.warnings).toContain('Lancinante e Ritualística são de elementos opostos, Conhecimento e Sangue: tire uma em Modificar (p. 144).')
     const excluded = getUnitView(recruit(['protecao-leve'], { patente: 'agente-especial', equipmentModifications: { 'protecao-leve': ['reforcada', 'discreta-protecao'] } }), 'protecao-leve', false)
-    expect(excluded.warnings).toContain('Reforçada e Discreta não combinam no mesmo item.')
+    expect(excluded.warnings).toContain('Reforçada e Discreta não combinam no mesmo item: tire uma em Modificar (p. 62).')
+    // M19: a modificação que não vale para o item e a desconhecida; a unidade abre a folha para tirá-las.
+    const misplaced = getUnitView(recruit(['corda'], { equipmentModifications: { corda: ['mira-laser', 'turbinada'] } }), 'corda', false)
+    expect(misplaced.warnings).toEqual([
+      'A modificação Mira Laser não vale para esse item: tire-a em Modificar.',
+      'A modificação desconhecida (turbinada) não vale: tire-a em Modificar.',
+    ])
+    expect(misplaced.modifiable).toBe(true)
+    expect(getUnitView(recruit(['corda']), 'corda', false).modifiable).toBe(false)
   })
 
   it('acima de IV: o cartão mostra a categoria sem teto e avisa; a redução que a traz a IV vale (p. 53)', () => {

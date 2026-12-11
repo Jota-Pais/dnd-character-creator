@@ -29,8 +29,9 @@ import {
 } from './ritualUtils'
 import {
   CATEGORY_ROMAN, getAccessorySkillSlots, getEffectiveCategoryCounts, getElementChoiceSlots, getEquipmentByInstance,
-  getInstanceLabel, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
+  getInstanceLabel, getInvalidModifications, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
 } from './equipmentUtils'
+import { getModification } from './modificationUtils'
 import { getCategoryLimit, getPatente } from './patenteUtils'
 import {
   areOpposingElements, canApplyCurse, curseAppliesTo, curseChoiceKey, getAppliedCurseElement, getCurse,
@@ -810,6 +811,27 @@ function cursePending(draft: OrdemCharacterDraft): CreatorPending[] {
   return out
 }
 
+/**
+ * As modificações que não valem na unidade (M19 da sexta auditoria): a que o livro não tem, a que não
+ * vale para o tipo de item (Tabelas 3.5, 3.7 e 3.9) e o par que não combina (p. 62).
+ */
+function modificationPending(draft: OrdemCharacterDraft): CreatorPending[] {
+  const out: CreatorPending[] = []
+  for (const { uid, issues } of getInvalidModifications(draft)) {
+    const label = getInstanceLabel(draft, uid)
+    for (const issue of issues) {
+      const name = getModification(issue.modId)?.name ?? issue.modId
+      if (issue.issue === 'unknown') out.push(task('equipment', `Remover a modificação desconhecida (${issue.modId}) de ${label}`))
+      else if (issue.issue === 'notApplicable') out.push(task('equipment', `Tirar a modificação ${name} de ${label}: ela não vale para esse item`))
+      else {
+        const [a, b] = [name, getModification(issue.withId)?.name ?? issue.withId].sort((x, y) => x.localeCompare(y, 'pt-BR'))
+        out.push(task('equipment', `Tirar a modificação ${a} ou ${b} de ${label}: as duas não combinam no mesmo item (p. 62)`))
+      }
+    }
+  }
+  return out
+}
+
 function equipmentPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const out: CreatorPending[] = []
   const load = getLoadState(draft)
@@ -822,6 +844,7 @@ function equipmentPending(draft: OrdemCharacterDraft): CreatorPending[] {
     out.push(task('equipment', `Tirar modificações ou maldições de ${getInstanceLabel(draft, uid)}: o item fica acima da categoria IV, e o livro só deixa escolher até a IV (p. 53)`))
   }
   out.push(...cursePending(draft))
+  out.push(...modificationPending(draft))
   for (const slot of getAccessorySkillSlots(draft)) {
     if (slot.skillId) continue
     out.push(task('equipment', slot.index === 0

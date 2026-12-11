@@ -439,6 +439,13 @@ export function incompleteDrafts(): Mutation[] {
     ['maldições de elementos opostos', mutate(geared, d => { d.equipmentCurses.faca = ['lancinante', 'ritualistica'] })],
     ['maldição sem a escolha', mutate(geared, d => { d.equipmentCurseChoices = {} })],
     ['Conjuração sem o ritual', mutate(geared, d => { d.equipmentCurses.vestimenta = ['conjuracao'] })],
+    // Modificações (p. 62; Tabelas 3.5, 3.7 e 3.9; M19 da sexta auditoria).
+    ['modificação que não vale para o item', mutate(geared, d => { d.equipmentModifications.faca = ['mira-laser'] })],
+    ['modificação desconhecida', mutate(geared, d => { d.equipmentModifications.faca = ['turbinada'] })],
+    ['modificações que não combinam', mutate(geared, d => {
+      d.equipmentChoices.push('protecao-leve')
+      d.equipmentModifications['protecao-leve'] = ['reforcada', 'discreta-protecao']
+    })],
     ['acessório sem perícia', mutate(geared, d => { d.accessorySkillChoices.utensilio = [] })],
     ['Função Adicional sem a segunda perícia', mutate(geared, d => { d.accessorySkillChoices.vestimenta = ['diplomacy'] })],
     ['kit sem perícia', mutate(geared, d => { delete d.kitSkillChoices['kit-pericia'] })],

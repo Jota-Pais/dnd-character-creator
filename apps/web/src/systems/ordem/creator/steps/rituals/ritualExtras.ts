@@ -1,6 +1,5 @@
-import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import type { OrdemElement, OrdemRitual } from '@rpg/rules/systems/ordem/types/ritual'
-import { getGrantedRituals, getReachedTrilhaFeaturesWithSource, hasFavoredRitualPower } from '@rpg/rules/systems/ordem/utils/characterUtils'
+import { getGrantedRituals, getTrilhaRitualGrants, hasFavoredRitualPower } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { getGrantedRitualElement, getRitualById, getRitualSlotsCount } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { grantedSlotKey, getTrilhaGrants } from './ritualHolders'
@@ -21,7 +20,7 @@ export interface GrantView {
 
 export interface GrantsView {
   items: GrantView[]
-  /** O ritual da trilha que não aparece, e por quê. */
+  /** O ritual da trilha que a ficha já conhece por outra fonte, e o que a trilha faz no lugar. */
   notes: string[]
 }
 
@@ -39,28 +38,25 @@ export function getGrantsView(ctx: SlotContext): GrantsView | null {
       element: ritual.elements.length > 1 ? elementChoice(ctx, grantedSlotKey(ritual.id), ritual, chosen) : null,
     }
   })
-  const notes = getHiddenGrantNotes(draft)
+  const notes = getKnownGrantNotes(ctx)
   return items.length > 0 || notes.length > 0 ? { items, notes } : null
 }
 
 /**
- * O ritual da trilha que o motor esconde porque está entre as escolhas do Ocultista
- * (`getTrilhaGrantedRituals`): o espaço aberto o tem, ou uma escolha guardada que a ficha não usa mais.
+ * O ritual da trilha que a ficha já conhece por outra fonte, em qualquer elemento
+ * (`getTrilhaRitualGrants`): a característica não o ensina de novo, e a Lâmina Maldita o deixa mais
+ * barato ("Se já o conhece, seu custo é reduzido em –1 PE", p. 35).
  */
-function getHiddenGrantNotes(draft: OrdemCharacterDraft): string[] {
-  const open = draft.class === 'occultist' ? getRitualSlotsCount(draft.nex) : 0
-  const notes: string[] = []
-  for (const { feature } of getReachedTrilhaFeaturesWithSource(draft)) {
-    const ritual = feature.grantsRitual ? getRitualById(feature.grantsRitual) : undefined
-    if (!ritual) continue
-    const index = draft.ritualChoices.indexOf(ritual.id)
-    if (index === -1) continue
-    const note = index < open
-      ? `${feature.name} ensina ${ritual.name}, que já é o seu Ritual ${index + 1}.`
-      : `${feature.name} ensina ${ritual.name}, mas ele ficou de fora da ficha: um ritual de Ocultista guardado de antes o esconde.`
-    if (!notes.includes(note)) notes.push(note)
-  }
-  return notes
+function getKnownGrantNotes(ctx: SlotContext): string[] {
+  return getTrilhaRitualGrants(ctx.draft)
+    .filter(grant => grant.knownElsewhere)
+    .map(({ ritual, feature, costReduction }) => {
+      const holder = ctx.holders.find(h => h.instance === ritual.id || h.instance.startsWith(`${ritual.id}::`))
+      const known = `você já conhece ${ritual.name}${holder ? ` (${holder.label})` : ''}`
+      return costReduction > 0
+        ? `${feature.name}: ${known}, então o custo dele cai ${costReduction} PE, em vez de você o aprender de novo.`
+        : `${feature.name} ensina ${ritual.name}, mas ${known}.`
+    })
 }
 
 export interface FavoriteView {

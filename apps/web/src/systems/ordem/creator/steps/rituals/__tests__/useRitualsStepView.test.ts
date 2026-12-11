@@ -106,11 +106,26 @@ describe('getRitualsStepView', () => {
     expect(view(d).firstPending).toBe(v.bonus[0].slots[0].key)
   })
 
-  it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo reduzido e o elemento sem cobrança', () => {
+  it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo do círculo e o elemento sem cobrança', () => {
     const v = view(completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' }))
     expect(v.grants!.items).toHaveLength(1)
-    expect(v.grants!.items[0]).toMatchObject({ source: 'Lâmina Maldita (Trilha Lâmina Paranormal)', cost: '0 PE (Lâmina Maldita −1)' })
+    expect(v.grants!.items[0]).toMatchObject({ source: 'Lâmina Maldita (Trilha Lâmina Paranormal)', cost: '1 PE' })
     expect(v.grants!.items[0].element!.picks).toHaveLength(4)
+    expect(v.grants!.notes).toEqual([])
+  })
+
+  it('a Lâmina Maldita de quem já conhece o Amaldiçoar Arma vira desconto, e a etapa diz isso (M24)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    d.ritualChoices[0] = 'amaldicoar-arma'
+    d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'death' }
+    const v = view(d)
+    expect(v.grants!.items).toEqual([])
+    expect(v.grants!.notes).toEqual([
+      'Lâmina Maldita: você já conhece Amaldiçoar Arma (Ritual 1 do Ocultista), então o custo dele cai 1 PE, em vez de você o aprender de novo.',
+    ])
+    const known = slot(d, 'occultist:0')
+    expect(known.pending).toBe(false)
+    expect(known.options.find(o => o.checked)).toMatchObject({ value: 'amaldicoar-arma', cost: '0 PE (Lâmina Maldita −1)' })
   })
 
   it('com a Ajuda, o custo pela Tabela 5.2 e a DT com as parcelas, que fecham com a do motor', () => {

@@ -384,6 +384,20 @@ describe('Aprender Ritual', () => {
     expect(second.valid).toBe(false)
   })
 
+  // M16 da sexta auditoria: a repetição se confere contra o ritual de todo Aprender Ritual anterior,
+  // válido ou não. O de depois é que troca, como a etapa Rituais mostra.
+  it('o Aprender Ritual que repete o ritual de um anterior inválido também fica inválido (M16)', () => {
+    const draft = fullTranscendDraft({
+      paranormalPowerChoices: {
+        'slot-0': { powerId: 'learn-ritual', ritualId: 'aprimorar-fisico' }, // 2º círculo em NEX 15%: inválido
+        'slot-2': { powerId: 'learn-ritual', ritualId: 'aprimorar-fisico' }, // NEX 45%: o círculo vale
+      },
+    })
+    const instances = getParanormalInstances(draft)
+    expect(instances.find(i => i.key === 'slot-0')!.problems).toEqual([expect.stringContaining('círculo')])
+    expect(instances.find(i => i.key === 'slot-2')!.problems).toEqual(['Ritual já conhecido por outra fonte'])
+  })
+
   it('limite = Intelecto efetivo: excedentes invalidam em ordem', () => {
     const draft = fullTranscendDraft({
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 3, vigor: 3 },

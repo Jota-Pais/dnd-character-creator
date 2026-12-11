@@ -241,7 +241,6 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
     // o Transcender concede um poder paranormal aqui. Por isso a ausência dele NÃO deixa a
     // instância incompleta: a pendência é cobrada pelo gate daquele passo (getLearnRitualSlots).
     // Enquanto o ritual não existe, o poder não conta para elemento nenhum nos pré-requisitos.
-    let ritualKey: string | null = null
     const ritualProblems: string[] = []
     if (power.choice?.kind === 'ritual' && choice.ritualId) {
       const ritual = getRitualById(choice.ritualId)
@@ -257,10 +256,13 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
         }
         const element = isMulti ? choice.ritualElement : ritual.elements[0]
         if (element) {
-          ritualKey = ritualInstanceKey(ritual.id, element)
+          const ritualKey = ritualInstanceKey(ritual.id, element)
           if (occupiedRituals.has(ritualKey) || learnedRitualKeys.has(ritualKey)) {
             ritualProblems.push('Ritual já conhecido por outra fonte')
           }
+          // A repetição se confere contra o ritual de todo Aprender Ritual anterior, válido ou não (M16):
+          // o que vem depois é o que troca, como nas outras escolhas repetidas.
+          learnedRitualKeys.add(ritualKey)
         }
       }
     }
@@ -347,7 +349,6 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
         elementCounts[instance.element] = (elementCounts[instance.element] ?? 0) + 1
       }
       if (uniquenessKey) copiesByKey.set(uniquenessKey, (copiesByKey.get(uniquenessKey) ?? 0) + 1)
-      if (ritualKey) learnedRitualKeys.add(ritualKey)
       if (power.id === 'learn-ritual') learnRitualCount += 1
       if (power.choice?.kind === 'class-power' && choice.classPowerId) {
         grantedClassPowers.push({ powerId: choice.classPowerId, params: (choice.classPowerParams ?? []).filter(Boolean) })

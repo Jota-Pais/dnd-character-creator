@@ -11,7 +11,7 @@ import { SKILLS, getSkill, getSkillName } from './skillUtils'
 import { isAttributeId } from './attributeUtils'
 import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
-import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
+import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals, getSourceLabel } from './paranormalPowerUtils'
 import { getUnmetPrereqs, formatUnmetPrereqs, type PrereqContext } from './prereqUtils'
 import type { ClassPower } from '../types/power'
 
@@ -1023,8 +1023,9 @@ export function getTrilhaGrantedRituals(draft: OrdemCharacterDraft): GrantedRitu
 export function getGrantedRituals(draft: OrdemCharacterDraft): GrantedRitual[] {
   const learned = getParanormalLearnedRituals(draft)
     .map(({ ritual, element, source }) => ({ ritual, source, element }))
+  // O espaço bônus que repete outro ritual conhecido não ensina de novo (M16).
   const bonus = getBonusRitualSlots(draft).flatMap(slot =>
-    slot.ritual ? [{ ritual: slot.ritual, source: slot.sourceLabel, element: slot.element ?? undefined }] : [],
+    slot.ritual && !slot.repeatedBy ? [{ ritual: slot.ritual, source: slot.sourceLabel, element: slot.element ?? undefined }] : [],
   )
   return [...getTrilhaGrantedRituals(draft), ...learned, ...bonus]
 }
@@ -1042,8 +1043,46 @@ export type BonusRitualSlot = {
   ritual: OrdemRitual | null
   /** Elemento da instância: o escolhido nos multi-elemento, o único nos demais. */
   element: OrdemElement | null
-  /** Ritual escolhido — e o elemento também, quando o ritual é multi-elemento. */
+  /**
+   * Quem já conhece o ritual (com o elemento, no de mais de um) antes deste espaço: um espaço do
+   * Ocultista, um Aprender Ritual ou outro espaço bônus (M16). O espaço que repete fica guardado, sem
+   * ensinar o ritual de novo, até a troca.
+   */
+  repeatedBy: string | null
+  /** Ritual escolhido — e o elemento também, quando o ritual é multi-elemento —, sem repetir outro. */
   complete: boolean
+}
+
+/** A instância de um ritual: o id, ou o par com o elemento no de mais de um (sem o elemento, nenhuma). */
+function ritualInstanceOf(ritual: OrdemRitual, element: OrdemElement | null | undefined): string | null {
+  if (ritual.elements.length > 1) return element ? `${ritual.id}::${element}` : null
+  return ritual.id
+}
+
+/**
+ * Quem conhece cada ritual antes dos espaços bônus da trilha, na ordem da etapa Rituais: os espaços
+ * abertos do Ocultista e o ritual escolhido em cada Aprender Ritual. O ritual da trilha fica de fora:
+ * a trilha não o ensina a quem já o conhece por um espaço bônus (`getTrilhaRitualGrants`).
+ */
+function getRitualHoldersBeforeBonus(draft: OrdemCharacterDraft): Map<string, string> {
+  const held = new Map<string, string>()
+  const hold = (ritual: OrdemRitual | undefined, element: OrdemElement | null | undefined, label: string) => {
+    const instance = ritual ? ritualInstanceOf(ritual, element) : null
+    if (instance && !held.has(instance)) held.set(instance, label)
+  }
+  if (draft.class === 'occultist') {
+    draft.ritualChoices.slice(0, getRitualSlotsCount(draft.nex)).forEach((id, index) => {
+      const ritual = id ? getRitualById(id) : undefined
+      hold(ritual, ritual && ritual.elements.length > 1 ? draft.ritualElementChoices[index] : ritual?.elements[0], `Ritual ${index + 1} do Ocultista`)
+    })
+  }
+  for (const key of getActiveParanormalSources(draft)) {
+    const choice = draft.paranormalPowerChoices[key]
+    if (choice?.powerId !== 'learn-ritual' || !choice.ritualId) continue
+    const ritual = getRitualById(choice.ritualId)
+    hold(ritual, ritual && ritual.elements.length > 1 ? choice.ritualElement : ritual?.elements[0], `Aprender Ritual (${getSourceLabel(key)})`)
+  }
+  return held
 }
 
 /**
@@ -1054,6 +1093,21 @@ export type BonusRitualSlot = {
  */
 export function getBonusRitualSlots(draft: OrdemCharacterDraft): BonusRitualSlot[] {
   const slots: BonusRitualSlot[] = []
+  const held = getRitualHoldersBeforeBonus(draft)
+  // Cada ritual se conhece uma vez, e o de mais de um elemento uma vez por elemento (F32, M16): o
+  // espaço bônus que repete quem veio antes fica guardado, sem ensinar o ritual de novo. Conta o
+  // ritual marcado, mesmo fora dos círculos do espaço, como a etapa mostra.
+  const push = (slot: BonusRitualSlot) => {
+    const chosen = draft.bonusRitualChoices[slot.key]
+    const ritual = chosen ? getRitualById(chosen) : undefined
+    const element = ritual && ritual.elements.length > 1
+      ? draft.ritualElementChoices[bonusRitualElementKey(slot.key)]
+      : ritual?.elements[0]
+    const instance = ritual ? ritualInstanceOf(ritual, element) : null
+    const repeatedBy = instance ? held.get(instance) ?? null : null
+    if (instance && !repeatedBy) held.set(instance, slot.sourceLabel)
+    slots.push(repeatedBy ? { ...slot, repeatedBy, complete: false } : slot)
+  }
   for (const { feature, source, trilhaId, acquisitionNex } of getReachedTrilhaFeaturesWithSource(draft)) {
     const spec = feature.effects?.grantsRitualSlots
     if (!spec) continue
@@ -1063,14 +1117,14 @@ export function getBonusRitualSlots(draft: OrdemCharacterDraft): BonusRitualSlot
       : spec.baseCount
     const prefix = `${trilhaId}-${feature.nex}`
     for (let i = 0; i < baseCount; i++) {
-      slots.push(makeBonusSlot(draft, `${prefix}-base-${i}`, sourceLabel, feature.name, spec.baseCircles))
+      push(makeBonusSlot(draft, `${prefix}-base-${i}`, sourceLabel, feature.name, spec.baseCircles))
     }
     if (spec.perNewCircle) {
       // "Toda vez que ganha acesso a um novo círculo": só os círculos liberados APÓS a feature.
       for (const circle of RITUAL_CIRCLES) {
         const circleNex = RITUAL_CIRCLE_NEX[circle]
         if (circleNex <= acquisitionNex || circleNex > draft.nex) continue
-        slots.push(makeBonusSlot(draft, `${prefix}-circle-${circle}`, sourceLabel, feature.name, [circle]))
+        push(makeBonusSlot(draft, `${prefix}-circle-${circle}`, sourceLabel, feature.name, [circle]))
       }
     }
   }
@@ -1095,7 +1149,7 @@ function makeBonusSlot(
     : valid.elements.length > 1
       ? draft.ritualElementChoices[bonusRitualElementKey(key)] ?? null
       : valid.elements[0]
-  return { key, sourceLabel, featureName, circles, ritual: valid, element, complete: Boolean(valid && element) }
+  return { key, sourceLabel, featureName, circles, ritual: valid, element, repeatedBy: null, complete: Boolean(valid && element) }
 }
 
 /** Todos os slots de ritual bônus abertos estão preenchidos (com elemento, quando exigido)? */

@@ -1097,6 +1097,45 @@ describe('getBonusRitualSlots (Graduado: Saber Ampliado + Grimório Ritualístic
     expect(entry?.source).toBe('Saber Ampliado (Trilha Graduado)')
     expect(entry?.element).toBe('blood')
   })
+
+  // M16 da sexta auditoria: cada ritual se conhece uma vez, e o de mais de um elemento uma vez por
+  // elemento (F32). O espaço bônus que repete quem veio antes, na ordem da etapa, fica guardado, sem
+  // ensinar o ritual de novo, até a troca.
+  it('o espaço bônus que repete um ritual já conhecido fica incompleto e não ensina de novo (M16)', () => {
+    const key = 'scholar-10-base-0'
+    const fromOccultist = scholar(10, {
+      ritualChoices: ['armadura-de-sangue', null, null, null],
+      bonusRitualChoices: { [key]: 'armadura-de-sangue' },
+    })
+    expect(getBonusRitualSlots(fromOccultist)[0]).toMatchObject({ repeatedBy: 'Ritual 1 do Ocultista', complete: false })
+    expect(areBonusRitualSlotsComplete(fromOccultist)).toBe(false)
+    expect(getGrantedRituals(fromOccultist).filter(g => g.ritual.id === 'armadura-de-sangue')).toEqual([])
+
+    // O Aprender Ritual vem antes dos espaços bônus.
+    const fromLearn = scholar(15, {
+      powerChoices: ['transcend'],
+      paranormalPowerChoices: { 'slot-0': { powerId: 'learn-ritual', ritualId: 'armadura-de-sangue' } },
+      bonusRitualChoices: { [key]: 'armadura-de-sangue' },
+    })
+    expect(getBonusRitualSlots(fromLearn)[0].repeatedBy).toBe('Aprender Ritual (Transcender — poder de NEX 15%)')
+
+    // Entre dois espaços bônus, o de depois é que troca. No NEX 40%: os dois do Saber Ampliado (o
+    // 1º círculo e o 2º) e os dois do Grimório Ritualístico (Intelecto 2).
+    const twice = scholar(40, {
+      attributes: { agility: 1, strength: 1, intellect: 2, presence: 1, vigor: 1 },
+      bonusRitualChoices: { [key]: 'armadura-de-sangue', 'scholar-40-base-1': 'armadura-de-sangue' },
+    })
+    expect(getBonusRitualSlots(twice).map(slot => slot.repeatedBy)).toEqual([null, null, null, 'Saber Ampliado (Trilha Graduado)'])
+
+    // O Amaldiçoar Arma se repete só no mesmo elemento.
+    const curse = (element: 'blood' | 'death') => scholar(10, {
+      ritualChoices: ['amaldicoar-arma', null, null, null],
+      ritualElementChoices: { 0: 'blood', [bonusRitualElementKey(key)]: element },
+      bonusRitualChoices: { [key]: 'amaldicoar-arma' },
+    })
+    expect(getBonusRitualSlots(curse('blood'))[0]).toMatchObject({ repeatedBy: 'Ritual 1 do Ocultista', complete: false })
+    expect(getBonusRitualSlots(curse('death'))[0]).toMatchObject({ repeatedBy: null, complete: true })
+  })
 })
 
 describe('getTrilhaHpBonus (Casca Grossa, Tropa de Choque NEX 10%)', () => {

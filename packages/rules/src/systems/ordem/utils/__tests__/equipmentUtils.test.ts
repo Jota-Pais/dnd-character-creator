@@ -43,6 +43,8 @@ import {
   getCategorySlotAllocation,
   getMissingRitualComponentElements,
   getCatalogCategory,
+  getUncappedInstanceCategory,
+  getUnitsAboveCategoryCap,
   getEquipmentDamageResistances,
   EQUIPMENTS,
 } from '../equipmentUtils'
@@ -245,11 +247,43 @@ describe('equipmentUtils', () => {
 
   // ── Modificações (F12, Fase B) ──
 
-  it('getEffectiveCategory sobe com as modificações (teto IV)', () => {
+  it('getEffectiveCategory sobe com as modificações, sem teto (o teto vem depois das reduções, p. 53)', () => {
     const pistola = getEquipmentById('pistola')! // Cat I
     expect(getEffectiveCategory(pistola, 0)).toBe(1)
     expect(getEffectiveCategory(pistola, 2)).toBe(3)
-    expect(getEffectiveCategory(pistola, 9)).toBe(4) // teto
+    expect(getEffectiveCategory(pistola, 9)).toBe(10)
+  })
+
+  // M3 da sexta auditoria: "pode criar um item de categoria acima de IV e reduzir seu valor final
+  // para IV ou menos, para poder escolhê-lo" (p. 53).
+  describe('categoria acima de IV', () => {
+    const heavy = {
+      class: 'specialist' as const,
+      nex: 15,
+      patente: 'agente-elite' as const,
+      equipmentChoices: ['protecao-pesada'],
+      // II do item + III de modificações = V
+      equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] },
+    }
+
+    it('a redução vale sobre a categoria sem teto: V com a Mochila de Utilidades fica em IV', () => {
+      const draft = makeDraft({ ...heavy, powerChoices: ['utility-backpack'], utilityBackpackItem: 'protecao-pesada' })
+      expect(getUncappedInstanceCategory(draft, 'protecao-pesada')).toBe(4)
+      expect(getDraftInstanceCategory(draft, 'protecao-pesada')).toBe(4)
+      expect(getUnitsAboveCategoryCap(draft)).toEqual([])
+      expect(isEquipmentStepComplete(draft)).toBe(true)
+    })
+
+    it('V sem redução não pode ser escolhido: conta como IV nas vagas e trava o equipamento', () => {
+      const draft = makeDraft(heavy)
+      expect(getUncappedInstanceCategory(draft, 'protecao-pesada')).toBe(5)
+      expect(getDraftInstanceCategory(draft, 'protecao-pesada')).toBe(4)
+      expect(getUnitsAboveCategoryCap(draft)).toEqual(['protecao-pesada'])
+      expect(isEquipmentStepComplete(draft)).toBe(false)
+      // Tirando uma modificação, cabe.
+      const fixed = makeDraft({ ...heavy, equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada'] } })
+      expect(isEquipmentStepComplete(fixed)).toBe(true)
+    })
   })
 
   it('modificações aplicam variação de espaço e Defesa, e sobem a categoria efetiva', () => {

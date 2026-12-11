@@ -111,9 +111,9 @@ describe('categoria efetiva com maldições', () => {
     expect(getEffectiveCategory(revolver, 0, 2)).toBe(4)
   })
 
-  it('modificações e maldições acumulam os ajustes de categoria (teto IV)', () => {
+  it('modificações e maldições acumulam os ajustes de categoria, sem teto (p. 53)', () => {
     expect(getEffectiveCategory(revolver, 1, 1)).toBe(4) // I + 1 mod + (1ª maldição +II)
-    expect(getEffectiveCategory(revolver, 3, 2)).toBe(4) // passa do teto → IV
+    expect(getEffectiveCategory(revolver, 3, 2)).toBe(7) // I + 3 mods + (+II e +I) — passa de IV
   })
 })
 

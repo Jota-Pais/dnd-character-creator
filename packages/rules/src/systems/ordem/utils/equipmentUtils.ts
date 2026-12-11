@@ -168,12 +168,20 @@ function itemMods(draft: OrdemCharacterDraft, uid: string): string[] {
 }
 
 /**
- * Categoria efetiva de um item = base + modificações (cada uma +I) + maldições
- * (a 1ª +II, as seguintes +I — pág. 144); teto IV. Ajustes se acumulam.
+ * Categoria de um item = base + modificações (cada uma +I) + maldições (a 1ª +II, as seguintes +I —
+ * pág. 144), sem teto: os ajustes se acumulam, e o item pode passar de IV. O teto vem depois das
+ * reduções ("Categorias Acima de IV", p. 53; ver `getUnitsAboveCategoryCap`).
  */
 export function getEffectiveCategory(item: OrdemEquipment, modCount: number, curseCount = 0): number {
-  return Math.min(4, item.category + modCount + getCurseCategoryDelta(curseCount))
+  return item.category + modCount + getCurseCategoryDelta(curseCount)
 }
+
+/**
+ * A categoria mais alta que um agente pode escolher. "Um personagem com essas habilidades pode criar
+ * um item de categoria acima de IV e reduzir seu valor final para IV ou menos, para poder escolhê-lo"
+ * (p. 53).
+ */
+export const MAX_ITEM_CATEGORY = 4
 
 /** A unidade é a escolhida da Mochila de Utilidades? (−1 categoria e −1 espaço; exceto armas) */
 export function isUtilityBackpackItem(draft: OrdemCharacterDraft, uid: string): boolean {
@@ -200,8 +208,12 @@ export function isFavoriteEquipmentItem(draft: OrdemCharacterDraft, item: OrdemE
   return item.type !== 'weapon' && draft.favoriteEquipment === item.id
 }
 
-/** Categoria efetiva de uma unidade do draft, lendo modificações, maldições, Mochila de Utilidades, Ferramentas Favoritas e Arma Favorita. */
-export function getDraftInstanceCategory(draft: OrdemCharacterDraft, uid: string): number {
+/**
+ * Categoria final de uma unidade do draft, sem o teto: modificações e maldições, depois as reduções
+ * (Mochila de Utilidades, Ferramentas Favoritas e Arma Favorita), sem descer de 0. Passa de IV quando
+ * as reduções não a trazem de volta (p. 53).
+ */
+export function getUncappedInstanceCategory(draft: OrdemCharacterDraft, uid: string): number {
   const item = getEquipmentByInstance(uid)
   if (!item) return 0
   const cat = getEffectiveCategory(item, itemMods(draft, uid).length, getItemCurses(draft, uid).length)
@@ -210,6 +222,19 @@ export function getDraftInstanceCategory(draft: OrdemCharacterDraft, uid: string
     ? Math.max(0, afterBackpack - getFavoriteEquipmentReduction(draft))
     : afterBackpack
   return isFavoriteWeaponItem(draft, item) ? Math.max(0, afterFavoriteEquipment - getFavoriteWeaponReduction(draft)) : afterFavoriteEquipment
+}
+
+/**
+ * Categoria efetiva de uma unidade do draft (`getUncappedInstanceCategory`), até IV: a unidade que
+ * passa de IV conta como IV nas vagas da Patente e trava o equipamento (`getUnitsAboveCategoryCap`).
+ */
+export function getDraftInstanceCategory(draft: OrdemCharacterDraft, uid: string): number {
+  return Math.min(MAX_ITEM_CATEGORY, getUncappedInstanceCategory(draft, uid))
+}
+
+/** As unidades que passam da categoria IV mesmo com as reduções: o livro não deixa escolhê-las (p. 53). */
+export function getUnitsAboveCategoryCap(draft: OrdemCharacterDraft): string[] {
+  return draft.equipmentChoices.filter(uid => getUncappedInstanceCategory(draft, uid) > MAX_ITEM_CATEGORY)
 }
 
 /**
@@ -423,6 +448,9 @@ export function isEquipmentStepComplete(draft: OrdemCharacterDraft): boolean {
   // Categoria 0 é ilimitada, e item de categoria menor pode ocupar vaga de categoria maior (F21).
   const patente = getPatente(draft.patente)
   if (!fitsPatenteSlots(getEffectiveCategoryCounts(draft), patente)) return false
+
+  // Acima da categoria IV, só o item que as reduções trazem de volta a IV ou menos (p. 53).
+  if (getUnitsAboveCategoryCap(draft).length > 0) return false
 
   // Maldições precisam ser válidas (alvo, oposição de elementos, parâmetros escolhidos).
   if (!areCursesValid(draft)) return false

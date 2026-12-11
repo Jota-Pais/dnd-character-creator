@@ -11,12 +11,13 @@ Aplicativo web pra criar fichas de RPG de mesa em poucos minutos, mesmo sem conh
 
 ## ✨ Funcionalidades
 
-- Assistente passo a passo com validação em tempo real e navegação livre entre etapas.
-- Galeria de personagens com salvamento automático no navegador.
+- Criador passo a passo, uma decisão por etapa, com o que falta dito na hora e navegação livre entre as etapas. A Ajuda, que você liga quando quiser, sugere pelo que já foi escolhido, sempre com a conta feita com os números do livro.
+- Modo de jogo do D&D: a ficha na mesa, com o que rolar em cada jogada, os PV, os espaços de magia, as condições e os descansos.
+- Conta com e-mail e senha: as fichas ficam salvas no aparelho e aparecem em qualquer aparelho da conta.
 - Instalável no celular e funciona sem internet depois da primeira visita ([como funciona](docs/app-instalavel.md)): no iPhone, pela tela de início; no Android, como APK ([app do Android](docs/app-android.md)).
 - Exportar/importar fichas em JSON, uma a uma ou todas num arquivo só.
 - Ficha imprimível / exportável em PDF.
-- Regras digitalizadas das fontes oficiais, cobertas por mais de 1.100 testes automatizados.
+- Regras digitalizadas das fontes oficiais, cobertas por mais de 5.000 testes automatizados.
 
 ## 🛠️ Stack
 
@@ -36,7 +37,7 @@ npm run dev:api:local   # a API, com um banco de teste na memória (num terminal
 npm run dev             # o site (em outro)
 ```
 
-O app abre em `http://localhost:5173/`, na tela de criar conta. A API do modo local não precisa de banco instalado nem de internet, e esquece tudo ao ser encerrada; para usar um Postgres de verdade (Neon), veja `docs/servidor-e-sincronizacao.md`. Outros scripts, todos da raiz: `npm run build` (o site, saída em `apps/web/dist`), `npm run build:api`, `npm run test`, `npm run lint`, `npm run typecheck`.
+O app abre em `http://localhost:5173/`, na tela de entrar; na primeira vez, escolha "Criar conta". A API do modo local não precisa de banco instalado nem de internet, e esquece tudo ao ser encerrada; para usar um Postgres de verdade (Neon), veja `docs/servidor-e-sincronizacao.md`. Outros scripts, todos da raiz: `npm run build` (o site, saída em `apps/web/dist`), `npm run build:api`, `npm run test`, `npm run lint`, `npm run typecheck`.
 
 ## 📜 Notas Legais
 

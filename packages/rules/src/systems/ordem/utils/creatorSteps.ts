@@ -24,7 +24,9 @@ import {
 import {
   PARANORMAL_POWERS, getActiveParanormalSources, getLearnRitualSlots, getParanormalInstances, getSourceAcquisitionNex,
 } from './paranormalPowerUtils'
-import { ELEMENT_NAMES, getRitualById, getRitualSlotsCount, ritualNeedsElementChoice } from './ritualUtils'
+import {
+  ELEMENT_NAMES, getRitualById, getRitualSlotMaxCircle, getRitualSlotNex, getRitualSlotsCount, ritualNeedsElementChoice,
+} from './ritualUtils'
 import {
   CATEGORY_ROMAN, getAccessorySkillSlots, getEffectiveCategoryCounts, getElementChoiceSlots, getEquipmentByInstance,
   getInstanceLabel, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
@@ -663,6 +665,17 @@ function occultistRitualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
     if (!id) return
     const ritual = getRitualById(id)
     const name = ritual?.name ?? id
+    const where = `no Ritual ${index + 1} do Ocultista`
+    // O ritual que o livro não tem (M15) e o acima do círculo do espaço (p. 32, M14).
+    if (!ritual) {
+      out.push(task('rituals', `Trocar o ritual desconhecido (${id}) ${where}`))
+      return
+    }
+    const cap = getRitualSlotMaxCircle(index)
+    if (ritual.circle > cap) {
+      const why = index < 3 ? 'os rituais iniciais são de 1º círculo' : `no NEX ${getRitualSlotNex(index)}%, o Ocultista conjura até o ${cap}º círculo`
+      out.push(task('rituals', `Trocar ${name} ${where}: ${why}`))
+    }
     let key = id
     let label = name
     if (ritual && ritualNeedsElementChoice(ritual)) {

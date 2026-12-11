@@ -204,7 +204,8 @@ export function getOccultistSlots(ctx: SlotContext): RitualSlotView[] {
       reason: overCap
         ? (initial ? 'Os rituais iniciais são de 1º círculo: troque este.' : `No NEX ${nex}%, o Ocultista conjura até o ${cap}º círculo: troque este.`)
         : undefined,
-      pending: !id || (multi && !element) || repeated,
+      // O motor cobra também o ritual acima do círculo do espaço e o que o livro não tem (M14 e M15).
+      pending: !id || !ritual || overCap || (multi && !element) || repeated,
       pendingOrder: 2,
       needsChange: repeated,
     })

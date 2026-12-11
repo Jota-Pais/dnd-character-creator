@@ -376,6 +376,9 @@ export function incompleteDrafts(): Mutation[] {
     ['Ocultista com rituais pela metade', mutate(occultist55, d => { d.ritualChoices = d.ritualChoices.slice(0, 2) })],
     ['Ocultista com multi-elemento sem elemento', mutate(occultist55, d => { d.ritualChoices[0] = 'amaldicoar-arma' })],
     ['Ocultista com ritual repetido', mutate(occultist55, d => { d.ritualChoices[1] = d.ritualChoices[0] })],
+    // O ritual acima do círculo do espaço e o que o livro não tem (p. 32, M14 e M15 da sexta auditoria).
+    ['Ocultista com ritual inicial de 2º círculo', mutate(occultist55, d => { d.ritualChoices[0] = ritualOfCircle(2) })],
+    ['Ocultista com ritual desconhecido', mutate(occultist55, d => { d.ritualChoices[0] = 'alquimia' })],
     ['Ocultista com multi-elemento repetido', mutate(occultist55, d => {
       d.ritualChoices[0] = 'amaldicoar-arma'
       d.ritualChoices[1] = 'amaldicoar-arma'

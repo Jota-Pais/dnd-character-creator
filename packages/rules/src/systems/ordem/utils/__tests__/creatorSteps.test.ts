@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { WIZARD_STEPS, type OrdemCharacterDraft } from '../../types/character'
 import { isStepComplete } from '../draftValidation'
 import { getTrilha } from '../trilhaUtils'
+import { RITUALS } from '../ritualUtils'
 import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, DRAFT_AREAS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
   getCreatorStepPending, getCreatorSteps, getResumeStep, hasParanormalChoices, hasProgressionChoices, hasRitualChoices,
@@ -319,6 +320,21 @@ describe('o que falta em cada etapa', () => {
     const name = getTrilha(specialist.trilha!)!.name
     expect(getCreatorStepPending(own, 'progression')).toEqual([
       `Trocar a trilha da Versatilidade: ${name} já é a sua trilha, e ela dá o 1º poder de uma trilha diferente`,
+    ])
+  })
+
+  it('Rituais: o ritual do Ocultista acima do círculo do espaço ou fora do livro pede a troca (p. 32, M14 e M15)', () => {
+    const occultist = completeDraft({ class: 'occultist', nex: 25 })
+    // Um ritual de 2º círculo que a ficha ainda não tem (o espaço do NEX 25% já tem um).
+    const second = RITUALS.find(r => r.circle === 2 && r.elements.length === 1 && !occultist.ritualChoices.includes(r.id))!
+    expect(getCreatorStepPending(edit(occultist, d => { d.ritualChoices[0] = second.id }), 'rituals')).toEqual([
+      `Trocar ${second.name} no Ritual 1 do Ocultista: os rituais iniciais são de 1º círculo`,
+    ])
+    expect(getCreatorStepPending(edit(occultist, d => { d.ritualChoices[5] = second.id }), 'rituals')).toEqual([
+      `Trocar ${second.name} no Ritual 6 do Ocultista: no NEX 20%, o Ocultista conjura até o 1º círculo`,
+    ])
+    expect(getCreatorStepPending(edit(occultist, d => { d.ritualChoices[2] = 'alquimia' }), 'rituals')).toEqual([
+      'Trocar o ritual desconhecido (alquimia) no Ritual 3 do Ocultista',
     ])
   })
 

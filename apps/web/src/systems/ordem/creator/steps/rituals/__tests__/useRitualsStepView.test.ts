@@ -63,6 +63,9 @@ describe('getRitualsStepView', () => {
     const first = v.occultist!.slots[0]
     expect(first.options[0]).toMatchObject({ value: second, checked: true, reason: 'Os rituais iniciais são de 1º círculo: troque este.' })
     expect(first.needsChange).toBe(true)
+    // O motor cobra a troca (M14): o espaço pende.
+    expect(first.pending).toBe(true)
+    expect(v.firstPending).toBe('occultist:0')
     // O espaço do NEX 25% já vai ao 2º círculo.
     const nex25 = v.occultist!.slots.find(s => s.meta.startsWith('NEX 25%'))!
     expect(nex25.meta).toBe('NEX 25% · até o 2º círculo')

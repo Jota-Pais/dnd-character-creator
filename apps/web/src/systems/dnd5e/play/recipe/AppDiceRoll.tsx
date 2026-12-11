@@ -1,37 +1,35 @@
 import type { RollGuideEntry } from '@rpg/rules/systems/dnd5e/utils/rollGuide'
 import { Button } from '../../../../core/ui/actions/Button'
+import { DiceResult, type DiceRoll } from '../../../../core/ui/content/DiceResult'
 import { cx } from '../../../../core/ui/cx'
-import { LiveRegion } from '../../../../core/ui/layers/LiveRegion'
 import { formatRollCopyText, type GuideRoll } from './playDice'
-import { RollOutcome } from './RollOutcome'
 
 /** Uma rolagem dos dados do app feita na folha, com a fórmula (e o modo) que valia nela. */
 export type SheetRoll = GuideRoll & { crit: boolean; formula: string }
 
-/** O resultado na folha: o `RollOutcome`, com o "passou ou não" quando a ficha conhece a CD. */
-function RollResult({ result, entry, isD20, autoMiss }: {
-  result: SheetRoll
-  entry: RollGuideEntry
-  isD20: boolean
-  /** Ataque com 1 natural: erra automaticamente. */
-  autoMiss: boolean
-}) {
+/**
+ * A rolagem da folha como o `DiceResult` a mostra: o "Crítico:" antes do total e, no ataque
+ * (`autoMiss`), o 1 natural que erra automaticamente.
+ */
+function toDiceRoll(result: SheetRoll, entry: RollGuideEntry, isD20: boolean, autoMiss: boolean): DiceRoll {
   const { record, natural } = result
-  const passed = entry.dc !== undefined && record.total >= entry.dc
+  return {
+    record,
+    natural: isD20 ? natural : null,
+    copyText: formatRollCopyText({ label: record.label ?? entry.label, formula: result.formula, record }),
+    prefix: result.crit ? 'Crítico: ' : '',
+    naturalOneText: autoMiss ? '1 natural: erra automaticamente (pág. 196).' : '1 natural.',
+  }
+}
+
+/** O "passou ou não", embaixo dos dados, quando a ficha conhece a CD. */
+function DcOutcome({ total, entry }: { total: number; entry: RollGuideEntry }) {
+  if (entry.dc === undefined || entry.autoFail.length > 0) return null
+  const passed = total >= entry.dc
   return (
-    <RollOutcome
-      record={record}
-      natural={isD20 ? natural : null}
-      copyText={formatRollCopyText({ label: record.label ?? entry.label, formula: result.formula, record })}
-      prefix={result.crit ? 'Crítico: ' : ''}
-      naturalOneText={autoMiss ? '1 natural: erra automaticamente (pág. 196).' : '1 natural.'}
-    >
-      {entry.dc !== undefined && entry.autoFail.length === 0 && (
-        <p className={cx('text-small font-semibold', passed ? 'text-success' : 'text-danger')}>
-          {passed ? `Passou (CD ${entry.dc}).` : `Não passou (CD ${entry.dc}).`}
-        </p>
-      )}
-    </RollOutcome>
+    <p className={cx('text-small font-semibold', passed ? 'text-success' : 'text-danger')}>
+      {passed ? `Passou (CD ${entry.dc}).` : `Não passou (CD ${entry.dc}).`}
+    </p>
   )
 }
 
@@ -57,9 +55,9 @@ export function AppDiceRoll({ entry, result, isD20, autoMiss, critMode, failedCo
         <Button onClick={() => onRoll(critMode)}>Rolar</Button>
         {entry.crit && !critMode && <Button onClick={() => onRoll(true)}>Rolar crítico</Button>}
       </div>
-      <LiveRegion as="div" turn={result?.record.id}>
-        {result && <RollResult result={result} entry={entry} isD20={isD20} autoMiss={autoMiss} />}
-      </LiveRegion>
+      <DiceResult roll={result && toDiceRoll(result, entry, isD20, autoMiss)} data-testid="roll">
+        {result && <DcOutcome total={result.record.total} entry={entry} />}
+      </DiceResult>
       {failedConcentration && (
         <Button className="justify-self-start" onClick={onEndConcentration}>
           Falhei: encerrar

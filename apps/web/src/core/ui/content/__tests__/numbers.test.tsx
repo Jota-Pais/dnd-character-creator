@@ -164,6 +164,11 @@ const d20 = (face: number, notation = '1d20+5'): DiceRoll => ({
   copyText: `Atletismo: ${face + 5}`,
 })
 
+/** As classes de animação do nó e dos filhos: todas precisam vir com `motion-safe:`. */
+function animationClasses(root: Element): string[] {
+  return [root, ...root.querySelectorAll('*')].flatMap(el => [...el.classList].filter(c => c.includes('animate-')))
+}
+
 describe('DiceResult', () => {
   it('a região viva existe antes da primeira rolagem; o resultado entra nela, com o total e os dados', () => {
     const { container, rerender } = render(<DiceResult roll={null} />)
@@ -173,7 +178,31 @@ describe('DiceResult', () => {
     rerender(<DiceResult roll={d20(12)} />)
     expect(region).toHaveTextContent('Total 17')
     expect(region).toHaveTextContent('Dados: 12 (+5)')
+    expect(screen.getByText(/Dados:/)).toHaveClass('tabular-nums', 'lining-nums')
     expect(screen.queryByText(/natural/)).toBeNull()
+  })
+
+  it('cada rolagem entra no lugar da anterior, num nó novo: o pulo curto e o "Copiado." recomeçam', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const { container, rerender } = render(<DiceResult roll={d20(12)} />)
+    const region = container.querySelector('[aria-live="polite"]')!
+    const first = region.firstElementChild
+    expect(first).toHaveClass('motion-safe:animate-roll-in')
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar resultado' }))
+    expect(await screen.findByText('Copiado.')).toBeInTheDocument()
+
+    rerender(<DiceResult roll={d20(13)} />)
+    expect(region.firstElementChild).not.toBe(first)
+    expect(region.firstElementChild).toHaveClass('motion-safe:animate-roll-in')
+    expect(region).toHaveTextContent('Total 18')
+    expect(screen.queryByText('Copiado.')).toBeNull()
+  })
+
+  it('com data-testid, a região o leva, e o total o leva com -total no fim', () => {
+    render(<DiceResult roll={d20(12)} data-testid="roll" />)
+    expect(screen.getByTestId('roll')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByTestId('roll-total')).toHaveTextContent('17')
   })
 
   it('o 20 natural brilha, e o 1 diz a frase da jogada; as linhas da jogada vêm embaixo', () => {
@@ -189,6 +218,31 @@ describe('DiceResult', () => {
     rerender(<DiceResult roll={{ ...d20(1), naturalOneText: '1 natural: erra automaticamente (pág. 196).' }} />)
     expect(screen.getByText('6')).toHaveAttribute('data-natural', '1')
     expect(screen.getByText('1 natural: erra automaticamente (pág. 196).')).toBeInTheDocument()
+  })
+
+  it('o 20 e o 1 só se mexem com movimento, e as estrelas do 20 o leitor de tela não lê', () => {
+    const { container, rerender } = render(<DiceResult roll={d20(20)} />)
+    const sparks = screen.getByText('20 natural!').parentElement!.querySelectorAll('svg[aria-hidden="true"]')
+    expect(sparks).toHaveLength(2)
+    // Com prefers-reduced-motion, nada se mexe: toda animação é `motion-safe:`.
+    expect(animationClasses(container)).toContain('motion-safe:animate-nat20-spark')
+    expect(animationClasses(container).every(c => c.startsWith('motion-safe:'))).toBe(true)
+
+    rerender(<DiceResult roll={d20(1)} />)
+    expect(screen.getByText('1 natural.')).toBeInTheDocument()
+    expect(animationClasses(container)).toContain('motion-safe:data-[natural=1]:animate-nat1')
+    expect(animationClasses(container).every(c => c.startsWith('motion-safe:'))).toBe(true)
+  })
+
+  it('sem d20 (o dano), nenhum destaque de natural', () => {
+    render(<DiceResult roll={{ record: roll('2d6+3', { roller: sequenceRoller([6, 1]), at: 1 }), natural: null, copyText: 'x' }} />)
+    expect(screen.getByText('10')).not.toHaveAttribute('data-natural')
+    expect(screen.queryByText(/natural/)).toBeNull()
+  })
+
+  it('o crítico vem antes do total', () => {
+    render(<DiceResult roll={{ record: roll('2d8+3', { roller: sequenceRoller([5, 7]), at: 1 }), natural: null, copyText: 'x', prefix: 'Crítico: ' }} />)
+    expect(screen.getByText(/Total/)).toHaveTextContent('Crítico: Total 15')
   })
 
   it('o dado descartado da vantagem fica, riscado; o mantido não', () => {
@@ -214,6 +268,14 @@ describe('DiceResult', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copiar resultado' }))
     expect(writeText).toHaveBeenCalledWith('Atletismo: 18')
     expect(await screen.findByText('Copiado.')).toBeInTheDocument()
+  })
+
+  it('se o navegador recusar a cópia, diz que não deu', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('negado'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<DiceResult roll={d20(12)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar resultado' }))
+    expect(await screen.findByText('Não deu para copiar.')).toBeInTheDocument()
   })
 })
 
@@ -247,7 +309,9 @@ describe('os números no axe', () => {
         <Meter label="Pontos de vida" value={4} max={20} band="low" />
         <UsesTrack label="Fúria" total={3} available={1} onSpend={() => {}} onRecover={() => {}} />
         <BreakdownList items={[{ label: 'Força', value: '+3' }]} total={{ label: 'Ataque', value: '+3' }} />
-        <DiceResult roll={d20(20)} />
+        <DiceResult roll={d20(20)} data-testid="roll">
+          <p>Passou na CD 13.</p>
+        </DiceResult>
         <Card list>
           <RollLine name="Espada longa" formula="+5" sub="Toque para ver" onOpen={() => {}} />
           <RollLine name="Sabedoria" formula="1d20 +1" />

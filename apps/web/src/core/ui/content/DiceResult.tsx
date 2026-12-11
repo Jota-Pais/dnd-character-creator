@@ -48,7 +48,7 @@ function CopyResult({ text }: { text: string }) {
 
 const SPARK = 'motion-safe:animate-nat20-spark'
 
-function Outcome({ roll, children }: { roll: DiceRoll; children?: ReactNode }) {
+function Outcome({ roll, children, totalTestId }: { roll: DiceRoll; children?: ReactNode; totalTestId?: string }) {
   const { record, natural, copyText, prefix = '', naturalOneText = '1 natural.' } = roll
   const faces = record.terms.flatMap(term => term.dice)
   return (
@@ -56,6 +56,7 @@ function Outcome({ roll, children }: { roll: DiceRoll; children?: ReactNode }) {
       <p className="text-small text-ink-muted">
         {prefix}Total{' '}
         <span
+          data-testid={totalTestId}
           data-natural={natural === 20 || natural === 1 ? natural : undefined}
           className={cx(
             'inline-block font-title text-display font-semibold text-ink tabular-nums lining-nums',
@@ -66,7 +67,7 @@ function Outcome({ roll, children }: { roll: DiceRoll; children?: ReactNode }) {
           {record.total}
         </span>
       </p>
-      <p className="text-meta text-ink-faint tabular-nums">
+      <p className="text-meta text-ink-faint tabular-nums lining-nums">
         Dados:{' '}
         {faces.map((die, index) => (
           <Fragment key={index}>
@@ -97,13 +98,20 @@ function Outcome({ roll, children }: { roll: DiceRoll; children?: ReactNode }) {
  * riscada. A região viva é dele e existe antes da primeira rolagem, e cada rolagem nova entra no lugar
  * da anterior, com o pulo curto. O 20 natural brilha, e o 1 fica vermelho e treme: só no visual, nunca
  * sucesso ou falha que a jogada não diz. Com movimento reduzido, fica só a cor. `children` são as linhas
- * da jogada, embaixo dos dados ("Passou na CD 13").
+ * da jogada, embaixo dos dados ("Passou na CD 13"). A rolagem nova é um nó novo (`key` do registro), e
+ * o pulo e o "Copiado." recomeçam. Com `data-testid`, a região o leva, e o total o leva com `-total` no
+ * fim.
  */
-export function DiceResult({ roll, children, className }: { roll: DiceRoll | null; children?: ReactNode; className?: string }) {
+export function DiceResult({ roll, children, className, 'data-testid': testId }: {
+  roll: DiceRoll | null
+  children?: ReactNode
+  className?: string
+  'data-testid'?: string
+}) {
   return (
-    <div aria-live="polite" className={className}>
+    <div aria-live="polite" data-testid={testId} className={className}>
       {roll && (
-        <Outcome key={roll.record.id} roll={roll}>
+        <Outcome key={roll.record.id} roll={roll} totalTestId={testId ? `${testId}-total` : undefined}>
           {children}
         </Outcome>
       )}

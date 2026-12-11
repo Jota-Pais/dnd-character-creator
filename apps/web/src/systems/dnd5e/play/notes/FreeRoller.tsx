@@ -3,14 +3,13 @@ import { MAX_DICE } from '@rpg/rules/core/dice'
 import { Button } from '../../../../core/ui/actions/Button'
 import { ToggleButton } from '../../../../core/ui/actions/ToggleButton'
 import { Card } from '../../../../core/ui/content/Card'
+import { DiceResult } from '../../../../core/ui/content/DiceResult'
 import { NumberStepperField } from '../../../../core/ui/fields/NumberStepperField'
-import { LiveRegion } from '../../../../core/ui/layers/LiveRegion'
 import { usePlayStore } from '../../stores/playStore'
 import {
   FREE_ROLL_DICE, FREE_ROLL_MAX_MODIFIER, formatFreeRoll, formatRollCopyText, readFreeRollNumber, rollFree,
   type GuideRoll,
 } from '../recipe/playDice'
-import { RollOutcome } from '../recipe/RollOutcome'
 
 /**
  * O rolador livre (Fase 1): d4 a d100, quantidade e modificador, para a jogada que a ficha não tem
@@ -79,15 +78,14 @@ export function FreeRoller() {
         Rolar {formula}
       </Button>
       {/* A região viva existe antes da primeira rolagem: o leitor de tela anuncia cada resultado. */}
-      <LiveRegion as="div" turn={result?.record.id}>
-        {result ? (
-          <RollOutcome
-            record={result.record}
-            natural={result.natural}
-            copyText={formatRollCopyText({ label: 'Rolagem livre', formula: result.formula, record: result.record })}
-          />
-        ) : null}
-      </LiveRegion>
+      <DiceResult
+        data-testid="roll"
+        roll={result && {
+          record: result.record,
+          natural: result.natural,
+          copyText: formatRollCopyText({ label: 'Rolagem livre', formula: result.formula, record: result.record }),
+        }}
+      />
     </Card>
   )
 }

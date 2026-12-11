@@ -27,7 +27,7 @@ describe('SpellStep: atributos finais', () => {
     expect(container.textContent).toContain('Carisma (+4)')
   })
 
-  it('Clériga Anã da Colina 3 com Sab 15 (+1 = 16) prepara até 6', () => {
+  it('Clériga Anã da Colina 3 com Sab 15 (+1 = 16) prepara 6: a etapa pede o número, com a conta', () => {
     const { container } = renderWith({
       ...structuredClone(EMPTY_DRAFT),
       race: 'dwarf', subrace: 'hill-dwarf', class: 'cleric', level: 3,
@@ -35,8 +35,12 @@ describe('SpellStep: atributos finais', () => {
       spellChoices: { cantrips: [], spells: ['bless', 'cure-wounds', 'guiding-bolt', 'healing-word', 'shield-of-faith'] },
     })
     expect(container.textContent).toContain('Sabedoria (+3)')
-    expect(container.textContent).toContain('5 preparadas (máx. 6)')
+    expect(container.textContent).toContain('5/6 preparadas — modificador de Sabedoria (+3) + nível de clérigo (3) = 6')
     expect(container.textContent).not.toContain('a mais')
+    // Com uma a menos, a etapa fica pendente, com quantas faltam e a conta (p. 65).
+    expect(container.textContent).toContain(
+      'Clérigo: escolha 3 truques e 1 magia para preparar — modificador de Sabedoria (+3) + nível de clérigo (3) = 6',
+    )
   })
 
   it('preparadas acima do teto (atributo baixado depois): mantém todas e avisa', () => {
@@ -47,7 +51,7 @@ describe('SpellStep: atributos finais', () => {
       abilityScores: { STR: 10, DEX: 10, CON: 14, INT: 10, WIS: 13, CHA: 10 },
       spellChoices: { cantrips: [], spells },
     })
-    expect(container.textContent).toContain('6 preparadas (máx. 5)')
+    expect(container.textContent).toContain('6/5 preparadas — modificador de Sabedoria (+2) + nível de clérigo (3) = 5')
     expect(container.textContent).toContain('6 magias preparadas, mas o máximo é 5 — 1 a mais')
     expect(useCharacterStore.getState().draft.spellChoices.spells).toEqual(spells)
   })

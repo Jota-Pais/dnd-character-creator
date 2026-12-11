@@ -22,7 +22,7 @@ import { getBackground, isBackgroundStepComplete, sanitizeBackgroundItemSelectio
 import { isAbilitiesStepComplete } from './abilityScoreUtils'
 import {
   getCasterEntries, getFeatSpellPicks, getInvalidRaceCantrip, getInvalidSubclassCantrips, getSpell, getSecretSpellIssues,
-  getSpellStepOverflows, isSpellStepComplete,
+  getPreparedSpellShortfalls, getSpellStepOverflows, isSpellStepComplete,
 } from './spellUtils'
 import { isEquipmentStepComplete } from './equipmentUtils'
 import { isImprovementsStepComplete, getFinalAbilityScores } from './asiUtils'
@@ -440,8 +440,13 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
         const ec = getClass(entry.classId) ?? null
         if (!isSpellStepComplete(ec, entry.spellChoices, entry.level, entry.classChoices.subclass, entry.classChoices.progressionChoices)) return false
       }
-      // Escolhas além do teto (atributo baixado, ficha antiga do bardo) não concluem.
-      return getSpellStepOverflows(getCasterEntries(draft), getFinalAbilityScores(draft)).length === 0
+      // Escolhas além do teto (atributo baixado, ficha antiga do bardo) não concluem, nem as
+      // preparadas abaixo da conta do livro (mod. + nível, p. 65, 73 e 110): as duas contas são
+      // dos atributos finais.
+      const casters = getCasterEntries(draft)
+      const finalScores = getFinalAbilityScores(draft)
+      return getSpellStepOverflows(casters, finalScores).length === 0
+        && getPreparedSpellShortfalls(casters, finalScores).length === 0
     }
     case 'background':
       return isBackgroundStepComplete(background, draft.backgroundChoices)

@@ -14,6 +14,7 @@ import {
   getRequiredCantrips,
   getCantripColumn,
   getSpellColumn,
+  getPreparedSpellCount,
   describeSecretsInColumn,
   getSchoolRestrictionStatus,
   isAllowedBySchoolRestriction,
@@ -216,8 +217,11 @@ function ClassSpellSection({
     ) onChange({ spells: [...cur, id] })
   }
 
+  // O clérigo, o druida e o paladino preparam o número do livro, e a etapa o pede com a conta
+  // (p. 65, 73 e 110; decisão do dono de 2026-12-10).
+  const preparedCount = getPreparedSpellCount(casting, level, abilityScores)
   const spellsLabel =
-    sc.type === 'prepared' ? `${choices.spells.length} preparadas (máx. ${maxSpells})`
+    sc.type === 'prepared' ? `${choices.spells.length}/${maxSpells} preparadas${preparedCount ? ` — ${preparedCount.formula}` : ''}`
     : sc.type === 'hybrid' ? `${choices.spells.length}/${maxSpells} no grimório`
     : `${choices.spells.length}/${maxSpells} conhecidas${spellBudget ? ` (${spellBudget})` : ''}`
 

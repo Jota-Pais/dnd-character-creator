@@ -73,11 +73,15 @@ describe('Adepto Elemental: a escolha do tipo de dano', () => {
   // galeria e a volta ao jogo ao recarregar (canPlayDraft) esperam a escolha — a regra de toda
   // pendência (decisão de 2026-10-28), como a perícia repetida da ficha antiga.
   it('a ficha salva sem o tipo sai do jogo até a escolha (canPlayDraft)', () => {
+    // Sabedoria 15 (+2) + 4º nível de clérigo: prepara 6 (p. 65).
     const cleric = (selections?: FeatSelections): CharacterDraft => ({
       ...structuredClone(COMPLETE_DRAFT), class: 'cleric', level: 4,
       abilityScores: { STR: 14, DEX: 10, CON: 13, INT: 8, WIS: 15, CHA: 12 },
       classChoices: { ...structuredClone(EMPTY_DRAFT.classChoices), skills: ['history', 'insight'], subclass: 'light-domain' },
-      spellChoices: { cantrips: ['sacred-flame', 'guidance', 'spare-the-dying', 'thaumaturgy'], spells: ['cure-wounds', 'bless'] },
+      spellChoices: {
+        cantrips: ['sacred-flame', 'guidance', 'spare-the-dying', 'thaumaturgy'],
+        spells: ['cure-wounds', 'bless', 'guiding-bolt', 'healing-word', 'shield-of-faith', 'sanctuary'],
+      },
       asiChoices: [{ kind: 'feat', featId: FEAT }],
       featSelections: selections ? { [FEAT]: selections } : {},
     })

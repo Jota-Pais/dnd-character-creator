@@ -49,6 +49,7 @@ import {
   getSchoolRestrictionStatus,
   getWizardSpellbookSize,
   getCasterEntries,
+  getPreparedSpellShortfall,
   getSpellStepOverflows,
   findInvalidRaceCantrip,
   findInvalidSubclassCantrip,
@@ -430,7 +431,7 @@ function improvementReasons(draft: CharacterDraft): string[] {
 
 // ── Magias ──────────────────────────────────────────────────────────────────────
 
-function spellEntryReasons(entry: ClassEntry): string[] {
+function spellEntryReasons(entry: ClassEntry, finalScores: Partial<Record<AbilityScore, number | null>>): string[] {
   const cls = getClass(entry.classId) ?? null
   const subclassId = entry.classChoices.subclass
   const casting = getEntrySpellcasting(cls, subclassId)
@@ -459,9 +460,11 @@ function spellEntryReasons(entry: ClassEntry): string[] {
     if (missing > 0) asks.push(`${plural(missing, 'magia', 'magias')} para o grimório`)
   }
 
-  if (sc.type === 'prepared' && choices.spells.length < 1) asks.push('ao menos 1 magia para preparar')
+  // O número do livro, com a conta (p. 65, 73 e 110; cada classe da multiclasse à parte, p. 166).
+  const prepared = getPreparedSpellShortfall(casting, entry.level, choices, finalScores)
+  if (prepared) asks.push(`${plural(prepared.missing, 'magia', 'magias')} para preparar`)
 
-  if (asks.length > 0) out.push(`${casting.label}: escolha ${asks.join(' e ')}`)
+  if (asks.length > 0) out.push(`${casting.label}: escolha ${asks.join(' e ')}${prepared ? ` — ${prepared.formula}` : ''}`)
 
   const school = getSchoolRestrictionStatus(sc, entry.level, choices.spells)
   if (school && school.freeUsed > school.freeSlots) {
@@ -475,8 +478,9 @@ function spellEntryReasons(entry: ClassEntry): string[] {
 }
 
 function spellReasons(draft: CharacterDraft): string[] {
-  const overflows = getSpellStepOverflows(getCasterEntries(draft), getFinalAbilityScores(draft))
-  return [...allClassEntries(draft).flatMap(spellEntryReasons), ...overflows.map(o => o.text)]
+  const finalScores = getFinalAbilityScores(draft)
+  const overflows = getSpellStepOverflows(getCasterEntries(draft), finalScores)
+  return [...allClassEntries(draft).flatMap(entry => spellEntryReasons(entry, finalScores)), ...overflows.map(o => o.text)]
 }
 
 // ── Antecedente ─────────────────────────────────────────────────────────────────

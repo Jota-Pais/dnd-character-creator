@@ -4,7 +4,7 @@ import type { CastingTimeKind, RitualRule, SpellbookStatus } from '../types/spel
 import type { AbilityScore, CantripChoice } from '../types/race'
 import type { CharacterDraft, ClassEntry, FeatSelections } from '../types/character'
 import type { FeatureChoices } from '../types/effects'
-import { calculateModifier, getProficiencyBonus } from './abilityScoreUtils'
+import { ABILITY_LABELS, calculateModifier, formatModifier, getProficiencyBonus } from './abilityScoreUtils'
 import { isActiveCaster, getClass, getSubclass, getSpellcastingSource } from './classUtils'
 import { allClassEntries, getCasterProgression, getCombinedCasterLevel } from './multiclassUtils'
 import { getKnownColumnSecretIds, getProgressionSlotsUpToLevel, getProgressionSpellIds, isSpellChoiceSlot } from './progressionChoiceUtils'
@@ -989,18 +989,102 @@ export function castingTimeKind(spell: Pick<Spell, 'castingTime'>): CastingTimeK
   return 'longer'
 }
 
+/** As parcelas da conta das preparadas: o modificador e o nível na classe (a metade, no paladino). */
+function preparedSpellParts(
+  spellcasting: ClassSpellcasting,
+  abilityScores: Partial<Record<AbilityScore, number | null>>,
+  level: number,
+): { modifier: number; levelPart: number; halfLevel: boolean; sum: number; total: number } {
+  const modifier = calculateModifier(abilityScores[spellcasting.ability] ?? 10)
+  // Paladino: "metade do seu nível de paladino, arredondado para baixo" (p. 110).
+  const halfLevel = spellcasting.preparedFormula?.includes('metade') ?? false
+  const levelPart = halfLevel ? Math.floor(level / 2) : level
+  const sum = modifier + levelPart
+  return { modifier, levelPart, halfLevel, sum, total: Math.max(1, sum) }
+}
+
 export function getMaxPreparedSpells(
   spellcasting: ClassSpellcasting,
   abilityScores: Partial<Record<AbilityScore, number | null>>,
   level = 1,
 ): number {
-  const score = abilityScores[spellcasting.ability] ?? 10
-  const modifier = calculateModifier(score)
-  if (spellcasting.preparedFormula?.includes('metade')) {
-    // Paladin: floor(level/2) + modifier
-    return Math.max(1, Math.floor(level / 2) + modifier)
-  }
-  return Math.max(1, modifier + level)
+  return preparedSpellParts(spellcasting, abilityScores, level).total
+}
+
+/** Quantas magias a classe prepara, com a conta (getPreparedSpellCount). */
+export type PreparedSpellCount = {
+  /** O modificador + o nível na classe (a metade, para baixo, no paladino); no mínimo 1. */
+  total: number
+  /**
+   * "modificador de Sabedoria (+3) + nível de clérigo (3) = 6"; no paladino, "+ metade do nível de
+   * paladino, para baixo (2)"; abaixo de 1, "… = 0; o mínimo é 1".
+   */
+  formula: string
+}
+
+/**
+ * Quantas magias a classe prepara, com a conta do livro: "seu modificador de Sabedoria + seu nível
+ * de clérigo (mínimo de uma magia)" (clérigo, p. 65; druida, p. 73; o mago, do grimório, p. 96) e
+ * "modificador de Carisma + metade do seu nível de paladino, arredondado para baixo (mínimo de uma
+ * magia)" (p. 110). Na multiclasse, cada classe à parte, pelo nível nela (p. 166). Os atributos são
+ * os finais (getFinalAbilityScores). Null para quem não prepara (as conhecidas da tabela).
+ */
+export function getPreparedSpellCount(
+  casting: EntrySpellcasting,
+  classLevel: number,
+  abilityScores: Partial<Record<AbilityScore, number | null>>,
+): PreparedSpellCount | null {
+  const sc = casting.spellcasting
+  if (!sc.preparedFormula) return null
+  const { modifier, levelPart, halfLevel, sum, total } = preparedSpellParts(sc, abilityScores, classLevel)
+  // Quem prepara é a classe, e o rótulo da conjuração de classe é o nome dela ("Clérigo").
+  const className = casting.label.toLowerCase()
+  const levelTerm = halfLevel ? `metade do nível de ${className}, para baixo` : `nível de ${className}`
+  const formula = `modificador de ${ABILITY_LABELS[sc.ability].long} (${formatModifier(modifier)}) + ${levelTerm} (${levelPart}) = ${sum}`
+  return { total, formula: sum < 1 ? `${formula}; o mínimo é 1` : formula }
+}
+
+/** A classe que prepara com menos magias preparadas que a conta do livro (getPreparedSpellShortfall). */
+export type PreparedSpellShortfall = {
+  /** O rótulo da conjuração ("Clérigo"). */
+  label: string
+  chosen: number
+  total: number
+  missing: number
+  /** A conta (PreparedSpellCount.formula). */
+  formula: string
+}
+
+/**
+ * Faltam magias preparadas? Decisão do dono de 2026-12-10: a etapa Magias pede o número do livro
+ * (getPreparedSpellCount), e a ficha com menos fica pendente, com o motivo dizendo quantas faltam e
+ * a conta. Só o clérigo, o druida e o paladino escolhem as preparadas na etapa; o mago escolhe o
+ * grimório e prepara dele na mesa (p. 96). Null quando não falta.
+ */
+export function getPreparedSpellShortfall(
+  casting: EntrySpellcasting,
+  classLevel: number,
+  choices: SpellChoices,
+  finalScores: Partial<Record<AbilityScore, number | null>>,
+): PreparedSpellShortfall | null {
+  if (casting.spellcasting.type !== 'prepared') return null
+  const count = getPreparedSpellCount(casting, classLevel, finalScores)
+  if (!count) return null
+  const chosen = choices.spells.length
+  const missing = count.total - chosen
+  if (missing <= 0) return null
+  return { label: casting.label, chosen, total: count.total, missing, formula: count.formula }
+}
+
+/** As de cada classe que conjura: travam a etapa Magias (draftValidation) e viram motivo (pendingReasons). */
+export function getPreparedSpellShortfalls(
+  casters: CasterEntry[],
+  finalScores: Partial<Record<AbilityScore, number | null>>,
+): PreparedSpellShortfall[] {
+  return casters.flatMap(caster => {
+    const shortfall = getPreparedSpellShortfall(caster.casting, caster.entry.level, caster.entry.spellChoices, finalScores)
+    return shortfall ? [shortfall] : []
+  })
 }
 
 /**
@@ -1262,8 +1346,9 @@ export function isSpellStepComplete(
     if (choices.spells.length < needed) return false
   }
 
-  // Conjuradores preparados: PHB exige preparar ao menos 1 magia (mín. da fórmula).
-  // O teto (mod + nível) é imposto na seleção; aqui garantimos que não finalize com 0.
+  // Conjuradores preparados: o piso de 1 magia vale com qualquer atributo (o "mínimo de uma magia").
+  // O número do livro (mod. + nível) sai dos atributos finais, que esta função não recebe: quem o
+  // cobra é getPreparedSpellShortfalls, na etapa (draftValidation) e na pendência.
   if (sc.type === 'prepared') {
     if (choices.spells.length < 1) return false
   }

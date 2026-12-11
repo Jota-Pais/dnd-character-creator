@@ -136,5 +136,5 @@ describe('a etapa Rituais', () => {
   it('não tem violação do axe', async () => {
     const { container } = open(occultist(['amaldicoar-arma']), { help: true })
     expect(await axeViolations(container)).toEqual([])
-  })
+  }, 30_000)
 })

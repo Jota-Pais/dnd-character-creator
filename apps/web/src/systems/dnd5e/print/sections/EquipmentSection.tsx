@@ -1,8 +1,7 @@
-import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
 import { getBackground } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import { getStartingMoney, describeStartingMoneySource, formatCoins } from '@rpg/rules/systems/dnd5e/utils/equipmentUtils'
 import { getStartingInventory } from '@rpg/rules/systems/dnd5e/utils/sheetModel'
-import { LabeledLine } from '../sheetParts'
 import type { PrintSheet } from '../printSheet'
 
 /** O dinheiro, com de onde ele vem, e o inventário inicial (o da classe ou as compras, e o do antecedente). */
@@ -14,10 +13,10 @@ export function EquipmentSection({ sheet }: { sheet: PrintSheet }) {
   const inventory = getStartingInventory(draft).map(item => item.label)
   return (
     <PrintSection title="Equipamento & Inventário">
-      <LabeledLine label="Dinheiro">
+      <PrintEntry term="Dinheiro:">
         {formatCoins(money.totalCopper)}
         {moneySource && <span className="text-print-muted"> ({moneySource})</span>}
-      </LabeledLine>
+      </PrintEntry>
       <p className="mt-0.5">{inventory.length > 0 ? inventory.join(' · ') : '—'}</p>
     </PrintSection>
   )

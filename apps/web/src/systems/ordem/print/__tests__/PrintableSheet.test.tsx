@@ -104,13 +104,14 @@ describe('a ficha impressa do Ordem (a Ficha de Agente)', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('a página 1 reserva uma folha: os atributos, as perícias e os ataques ficam nela; as habilidades começam na seguinte', () => {
+  it('a página 1 reserva uma folha: o cabeçalho, os atributos, as perícias e os ataques ficam nela; as habilidades começam na seguinte', () => {
     renderSheet(SPECIALIST)
+    expect(screen.getByRole('heading', { level: 1 }).closest('[data-first-page]')).not.toBeNull()
     for (const title of ['Atributos', 'Perícias', 'Ataques', 'Explosivos']) {
-      expect(section(title).closest('.page-break'), title).not.toBeNull()
+      expect(section(title).closest('[data-first-page]'), title).not.toBeNull()
     }
     for (const title of ['Habilidades / Poderes', 'Resistências', 'Inventário']) {
-      expect(section(title).closest('.page-break'), title).toBeNull()
+      expect(section(title).closest('[data-first-page]'), title).toBeNull()
     }
   })
 

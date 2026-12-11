@@ -45,8 +45,35 @@ export function PrintGrid({ cols, className, children }: { cols: keyof typeof CO
 }
 
 /**
+ * O título de um bloco dentro da seção, um degrau abaixo do dela: a classe na multiclasse, a origem
+ * dos recursos, o talento das magias. Não fica sozinho no pé da folha.
+ */
+export function PrintSubheading({ children }: { children: ReactNode }) {
+  return <h3 className="mt-1 break-after-avoid font-sans text-sheet-body font-semibold text-print-ink first:mt-0">{children}</h3>
+}
+
+/**
+ * A legenda de um grupo de linhas ("Manobras (nv 3)"), em versalete miúdo na tinta de apoio, como o
+ * rótulo do número em caixa. É legenda, não cabeçalho: pode vir logo abaixo do título da seção, sem
+ * um título de bloco no meio.
+ */
+export function PrintLabel({ children }: { children: ReactNode }) {
+  return <p className="mt-1 text-sheet-label font-semibold uppercase text-print-muted first:mt-0">{children}</p>
+}
+
+/**
+ * O aviso que não trava a ficha (a magia repetida, a escolha a mais, a armadura sem proficiência),
+ * com o filete à esquerda, como a `Note` da tela, na tinta da página e sem ícone: a ficha vai para a
+ * mesa, e o aviso vai junto. Não se parte entre duas folhas.
+ */
+export function PrintAlert({ className, children }: { className?: string; children: ReactNode }) {
+  return <p className={cx('my-1 break-inside-avoid border-l-2 border-print-ink py-0.5 pl-2', className)}>{children}</p>
+}
+
+/**
  * Um verbete de texto corrido: o nome em negrito, a meta ao lado e o texto na mesma linha ("Fúria
- * (nv 1). No seu turno…").
+ * (nv 1). No seu turno…"). É também o "rótulo: valor", com os dois-pontos no nome ("Idiomas: Comum,
+ * Orc"; "1 reação: …").
  */
 export function PrintEntry({ term, meta, className, children }: {
   term: ReactNode

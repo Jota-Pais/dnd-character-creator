@@ -1,4 +1,4 @@
-import { PrintGrid, PrintNote } from '../../../../core/ui/print/PrintBlocks'
+import { PrintEntry, PrintGrid, PrintNote } from '../../../../core/ui/print/PrintBlocks'
 import { PrintStat } from '../../../../core/ui/print/PrintNumbers'
 import { getRace, getSubrace, getEffectiveDarkvision } from '@rpg/rules/systems/dnd5e/utils/raceUtils'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
@@ -10,7 +10,6 @@ import {
   getInitiativeBonusTotal, getSheetSpeed, describeSpeedBonuses, getConditionalAcBonuses, getSheetArmorClass,
   getDamageDefenses, describeDamageDefenses,
 } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import { LabeledLine } from '../sheetParts'
 import type { PrintSheet } from '../printSheet'
 
 /**
@@ -51,7 +50,7 @@ export function CombatBlock({ sheet }: { sheet: PrintSheet }) {
           {armorClass.stealthDisadvantage && ' · armadura impõe desvantagem em Furtividade'}
         </PrintNote>
         {speedLines.length > 0 && <PrintNote>{speedLines.join(' · ')}</PrintNote>}
-        {defenseLines.length > 0 && <LabeledLine label="Defesas">{defenseLines.join(' · ')}</LabeledLine>}
+        {defenseLines.length > 0 && <PrintEntry term="Defesas:">{defenseLines.join(' · ')}</PrintEntry>}
         {conditionalAc.length > 0 && (
           <p>{conditionalAc.map(bonus => `+${bonus.value} de CA ${bonus.condition} (${bonus.source})`).join(' · ')}</p>
         )}

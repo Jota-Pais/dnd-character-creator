@@ -1,10 +1,9 @@
-import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintLabel, PrintSection, PrintSubheading } from '../../../../core/ui/print/PrintBlocks'
 import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { allClassEntries } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { formatUnmetPick, getProgressionChoiceBlocks } from '@rpg/rules/systems/dnd5e/utils/progressionOptions'
 import { getClassManeuverSaveDc, isManeuverSlot } from '@rpg/rules/systems/dnd5e/utils/maneuverUtils'
-import { SheetLabel, SheetSubheading } from '../sheetParts'
 import type { PrintSheet } from '../printSheet'
 
 /**
@@ -22,13 +21,13 @@ export function ProgressionSection({ sheet }: { sheet: PrintSheet }) {
         const firstManeuverSlot = slots.find(({ slot }) => isManeuverSlot(slot))?.slot
         return (
           <div key={entry.classId} className="space-y-2">
-            {sheet.isMulticlass && <SheetSubheading>{getClass(entry.classId)?.name}</SheetSubheading>}
+            {sheet.isMulticlass && <PrintSubheading>{getClass(entry.classId)?.name}</PrintSubheading>}
             {slots.map(({ slot, picks }) => (
               <div key={slot.id} className="space-y-1.5">
-                <SheetLabel>
+                <PrintLabel>
                   {slot.label}
                   {slot.cumulative ? ` (nv ${slot.level})` : ''}
-                </SheetLabel>
+                </PrintLabel>
                 {maneuverDc && slot === firstManeuverSlot && <p className="font-semibold">{maneuverDc}</p>}
                 {picks.map(pick => (
                   <PrintFeature key={pick.id} name={pick.name} level={sheet.isMulticlass ? 4 : 3}>

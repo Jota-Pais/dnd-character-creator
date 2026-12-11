@@ -1,9 +1,8 @@
-import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintSection, PrintSubheading } from '../../../../core/ui/print/PrintBlocks'
 import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { allClassEntries } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { getSheetClassFeatures } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
-import { SheetSubheading } from '../sheetParts'
 import type { PrintSheet } from '../printSheet'
 
 /**
@@ -21,9 +20,9 @@ export function ClassFeaturesSection({ sheet }: { sheet: PrintSheet }) {
       {blocks.map(({ entry, features }) => (
         <div key={entry.classId} className="space-y-2">
           {sheet.isMulticlass && (
-            <SheetSubheading>
+            <PrintSubheading>
               {getClass(entry.classId)?.name} {entry.level}º
-            </SheetSubheading>
+            </PrintSubheading>
           )}
           {features.map((feature, i) => (
             <PrintFeature key={`${feature.name}-${i}`} name={feature.name} meta={`nível ${feature.level}`} level={sheet.isMulticlass ? 4 : 3}>

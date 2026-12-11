@@ -19,18 +19,17 @@ import { usePrintableSheetView } from './usePrintableSheetView'
  *    os ataques;
  * 2. as habilidades e os poderes, as resistências, os rituais com a DT e o inventário.
  *
- * A página 1 reserva uma folha inteira (o `.page-break` do index.css): a 2 começa na folha seguinte,
- * e, se a 1 transbordar (muitos ataques), continua logo depois, sem uma folha quase em branco. Por
- * isso o cabeçalho mora dentro da página 1, e não no `header` do `PrintLayout`, que ficaria fora da
- * folha reservada e empurraria a página 2 para baixo do topo da folha seguinte.
+ * A página 1 reserva uma folha inteira, com o cabeçalho dentro (o `firstPage` do `PrintLayout`): a 2
+ * começa na folha seguinte, e, se a 1 transbordar (muitos ataques), continua logo depois, sem uma
+ * folha quase em branco.
  */
 export function PrintableSheet() {
   const view = usePrintableSheetView()
   if (!view) return null
   const { draft } = view
   return (
-    <PrintLayout header={null}>
-      <div className="page-break">
+    <PrintLayout
+      header={
         <PrintHeader
           name={
             draft.name.trim() || (
@@ -49,7 +48,9 @@ export function PrintableSheet() {
             </>
           }
         />
-        <div className="mt-4 grid gap-3">
+      }
+      firstPage={
+        <>
           <PrintGrid cols={2} className="items-start gap-x-4">
             <div className="grid gap-3">
               <AttributesSection attributes={view.attributes} />
@@ -59,8 +60,9 @@ export function PrintableSheet() {
           </PrintGrid>
           <AttacksSection draft={draft} />
           <ExplosivesSection draft={draft} />
-        </div>
-      </div>
+        </>
+      }
+    >
       <AbilitiesSection view={view} />
       <ResistancesSection resistances={view.resistances} />
       <RitualsSection view={view} />

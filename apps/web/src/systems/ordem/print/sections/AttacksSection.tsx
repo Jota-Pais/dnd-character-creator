@@ -5,7 +5,7 @@ import { getSheetWeaponAttacks, type OrdemWeaponAttack } from '@rpg/rules/system
 import { getExtraDamageDiceNotes } from '@rpg/rules/systems/ordem/utils/sheetEffects'
 import { PrintEntry, PrintNote, PrintSection } from '../../../../core/ui/print/PrintBlocks'
 import { PrintTable, type PrintColumn } from '../../../../core/ui/print/PrintLists'
-import { blankRows, formatBonus } from '../printRows'
+import { formatBonus } from '../printRows'
 
 const COLUMNS: readonly PrintColumn[] = [{ label: 'Arma' }, { label: 'Teste' }, { label: 'Dano' }, { label: 'Crítico' }, { label: 'Alcance' }]
 
@@ -48,12 +48,8 @@ export function AttacksSection({ draft }: { draft: OrdemCharacterDraft }) {
           ))}
         </div>
       )}
-      {/* A entrelinha justa das perícias: as duas tabelas da página 1 com o mesmo passo. */}
-      <PrintTable
-        className="leading-tight"
-        columns={COLUMNS}
-        rows={[...attacks.map(attackRow), ...blankRows(MIN_ROWS - attacks.length, COLUMNS.length)]}
-      />
+      {/* A tabela densa, como a das perícias: as duas tabelas da página 1 com o mesmo passo. */}
+      <PrintTable dense columns={COLUMNS} rows={attacks.map(attackRow)} minRows={MIN_ROWS} />
       {attacks
         .filter(attack => attack.notes.length > 0)
         .map((attack, i) => (

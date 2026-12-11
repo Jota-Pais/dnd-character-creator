@@ -14,7 +14,7 @@ import {
 } from './progressionUtils'
 import {
   EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
-  getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidOriginSkillPicks, getMismatchedPowerElements, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
+  getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, hasExpertAbility, isTrilhaChoiceValid,
 } from './characterUtils'
 import {
@@ -320,7 +320,13 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const picks = draft.classChoiceGroupPicks
   const invalid = getInvalidClassSkillPicks(draft, cls)
   cls.skills.choiceGroups.forEach((group, i) => {
-    if (!picks[i]) out.push(task('skills', `Escolher ${joinOr(group.from.map(getSkillName))} ${of}`))
+    const names = group.from.map(getSkillName)
+    // O grupo que a ficha já tem inteiro vira escolha livre (p. 22, M36 da sexta auditoria).
+    if (!picks[i]) {
+      out.push(task('skills', isOpenChoiceGroup(draft, cls, i)
+        ? `Escolher outra perícia no lugar de ${joinOr(names)} ${of}: você já tem ${joinAnd(names)}`
+        : `Escolher ${joinOr(names)} ${of}`))
+    }
     const repeated = invalid.find(pick => pick.source === 'group' && pick.index === i)
     if (repeated) out.push(invalidClassPickTask(draft, cls, repeated))
   })

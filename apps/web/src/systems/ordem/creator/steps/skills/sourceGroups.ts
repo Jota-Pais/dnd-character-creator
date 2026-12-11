@@ -7,7 +7,7 @@ import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
   getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getInvalidClassSkillPicks, getInvalidOriginSkillPicks,
   getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGrade, getSkillGradeCount, getTrainedSkills,
-  hasExpertAbility, type InvalidClassSkillPick,
+  hasExpertAbility, isOpenChoiceGroup, type InvalidClassSkillPick,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
@@ -88,7 +88,11 @@ export function originGroups(draft: OrdemCharacterDraft, origin: Origin): GroupI
   }]
 }
 
-/** Uma escolha por grupo da classe ("Luta ou Pontaria"), sem o que a origem ou as fixas já dão. */
+/**
+ * Uma escolha por grupo da classe ("Luta ou Pontaria"), sem o que a origem, as fixas ou o outro grupo
+ * já dão. O grupo que a ficha já tem inteiro (o Amnésico com Luta e Pontaria) vira escolha livre:
+ * "escolha outra" (p. 22; decisão do dono de 2026-12-10).
+ */
 export function classChoiceGroups(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass): GroupInput[] {
   const picks = draft.classChoiceGroupPicks
   const invalidPicks = getInvalidClassSkillPicks(draft, cls)
@@ -99,17 +103,22 @@ export function classChoiceGroups(draft: OrdemCharacterDraft, origin: Origin | u
     // A marcada que repete outra fonte ou não vale (p. 22), que o motor cobra.
     const invalid = invalidPicks.find(item => item.source === 'group' && item.index === index)
     const reasons: Record<string, string> = invalid ? { [invalid.skillId]: classPickReason(draft, origin, cls, invalid) } : {}
+    const open = isOpenChoiceGroup(draft, cls, index)
+    // O que não aparece: no grupo aberto, toda perícia que a ficha já tem; no outro, as opções dele.
+    const notShown = (open ? SKILL_IDS : group.from).filter(id => !available.includes(id) && id !== pick)
     return {
       key: `group:${index}`,
       title: `${names} (${cls.name})`,
       label: names,
-      description: `A classe ${cls.name} treina uma destas perícias: escolha 1.`,
+      description: open
+        ? `A classe ${cls.name} treina ${names}, e você já tem ${group.from.length === 2 ? 'as duas' : 'todas'}: escolha 1 outra perícia.`
+        : `A classe ${cls.name} treina uma destas perícias: escolha 1.`,
       // A ficha guarda uma perícia por grupo, como o motor confere.
       total: 1,
       chosen: pick ? [pick] : [],
       available,
       reasons,
-      hidden: hiddenGiven(draft, origin, cls, group.from.filter(id => !available.includes(id) && id !== pick)),
+      hidden: hiddenGiven(draft, origin, cls, notShown),
       pending: !pick || invalid !== undefined,
       sortNex: 0,
       patch: next => (next[0] ? { to: 'group', index, skill: next[0] } : { to: 'groupPicks', picks: replaceAt(picks, index, null) }),

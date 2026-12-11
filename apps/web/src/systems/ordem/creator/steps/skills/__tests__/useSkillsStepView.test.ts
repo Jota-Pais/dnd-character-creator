@@ -134,6 +134,31 @@ describe('a vista da etapa Perícias', () => {
     expect(groupOf(view, 'group:1').hidden).toBe('Reflexos não aparece: já vem da origem Lutador.')
   })
 
+  it('o Amnésico com Luta e Pontaria: o grupo da classe vira escolha livre (p. 22, M36)', () => {
+    const draft = completeDraft({ origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', nex: 5 })
+    const view = getSkillsStepView({ ...draft, classChoiceGroupPicks: [null, 'fortitude'] }, false)
+    const group = groupOf(view, 'group:0')
+    expect(group.title).toBe('Luta ou Pontaria (Combatente)')
+    expect(group.description).toBe('A classe Combatente treina Luta ou Pontaria, e você já tem as duas: escolha 1 outra perícia.')
+    expect(group.kind).toBe('radio')
+    expect(names(group)).toContain('Crime')
+    expect(names(group)).not.toContain('Luta')
+    expect(names(group)).not.toContain('Fortitude')
+    expect(group.hidden).toBe(
+      'Luta e Pontaria não aparecem: já vêm da origem Amnésico. Fortitude não aparece: já vem da escolha Fortitude ou Reflexos.',
+    )
+    expect(group.pending).toBe(true)
+    expect(view.firstPending).toBe('group:0')
+    expect(patchDraft(draft, group.patch(['crime'])).classChoiceGroupPicks[0]).toBe('crime')
+
+    const done = getSkillsStepView({ ...draft, classChoiceGroupPicks: ['crime', 'fortitude'] }, false)
+    expect(groupOf(done, 'group:0').pending).toBe(false)
+    expect(groupOf(done, 'group:0').summary).toBe('Crime')
+    // O outro grupo não oferece a escolhida no aberto.
+    const other = groupOf(getSkillsStepView({ ...draft, classChoiceGroupPicks: ['fortitude', null] }, false), 'group:1')
+    expect(names(other)).toEqual(['Reflexos'])
+  })
+
   it('a livre marcada duas vezes ou desconhecida e a do Amnésico repetida pendem, com o motivo (M8)', () => {
     const view = getSkillsStepView({ ...combatant5(), classFreeSkillChoices: ['arts', 'arts', 'alquimia'] }, false)
     const free = groupOf(view, 'free')

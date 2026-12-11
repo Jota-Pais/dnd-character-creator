@@ -155,6 +155,8 @@ export function completeDrafts(): OrdemCharacterDraft[] {
     completeDraft({ origin: 'repentant-cultist', class: 'occultist', nex: 5 }),
     completeDraft({ origin: 'repentant-cultist', class: 'combatant', nex: 50 }),
     completeDraft({ origin: 'brawler', class: 'combatant', nex: 15 }),
+    // O Amnésico com Luta e Pontaria: o grupo "Luta ou Pontaria" vira escolha livre (p. 22, M36).
+    completeDraft({ origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', nex: 5 }),
     // Os poderes com escolha: o Treinamento em Perícia, o Especialista em Elemento e o Transcender.
     completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training', 'skill-training'] }),
     completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist'] }),
@@ -232,6 +234,7 @@ export function incompleteDrafts(): Mutation[] {
   const specialist50 = completeDraft({ class: 'specialist', nex: 50 })
   const occultist55 = completeDraft({ class: 'occultist', nex: 55 })
   const amnesiac = completeDraft({ origin: 'amnesiac', class: 'combatant', nex: 5 })
+  const openGroup = completeDraft({ origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', nex: 5 })
   const training = completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training'] })
   const elementSpec = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['element-specialist'] })
   const elementMaster = completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] })
@@ -278,6 +281,9 @@ export function incompleteDrafts(): Mutation[] {
     ['perícia livre que a classe já dá', mutate(completeDraft({ class: 'occultist', nex: 5 }), d => { d.classFreeSkillChoices[0] = 'occultism' })],
     ['perícia livre marcada duas vezes', mutate(combatant5, d => { d.classFreeSkillChoices[1] = d.classFreeSkillChoices[0] })],
     ['perícia livre desconhecida', mutate(combatant5, d => { d.classFreeSkillChoices[0] = 'alquimia' })],
+    // O Amnésico com Luta e Pontaria: o grupo vira escolha livre (p. 22, M36 da sexta auditoria).
+    ['grupo aberto sem escolha', mutate(openGroup, d => { d.classChoiceGroupPicks[0] = null })],
+    ['grupo aberto com a perícia da origem', mutate(openGroup, d => { d.classChoiceGroupPicks[0] = 'fighting' })],
     ['Perito vazio', mutate(specialist5, d => { d.expertSkillChoices = [] })],
     ['Perito com uma', mutate(specialist5, d => { d.expertSkillChoices = d.expertSkillChoices.slice(0, 1) })],
     ['Perito com Luta', mutate(specialist5, d => { d.expertSkillChoices = [d.expertSkillChoices[0], 'fighting'] })],

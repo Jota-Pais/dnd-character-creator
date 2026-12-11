@@ -201,6 +201,15 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(completeDraft({ class: 'occultist', nex: 5 }), d => { d.classFreeSkillChoices[0] = 'occultism' }), 'skills')).toEqual([
       'Trocar Ocultismo nas perícias livres da classe Ocultista: ela já é fixa da classe',
     ])
+    // O Amnésico com Luta e Pontaria: o grupo vira uma escolha livre (p. 22, M36).
+    const open = completeDraft({ origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', nex: 5 })
+    expect(getCreatorStepPending(open, 'skills')).toEqual([])
+    expect(getCreatorStepPending(edit(open, d => { d.classChoiceGroupPicks[0] = null }), 'skills')).toEqual([
+      'Escolher outra perícia no lugar de Luta ou Pontaria da classe Combatente: você já tem Luta e Pontaria',
+    ])
+    expect(getCreatorStepPending(edit(open, d => { d.classChoiceGroupPicks[0] = 'fighting' }), 'skills')).toEqual([
+      'Trocar Luta na escolha Luta ou Pontaria da classe Combatente: já vem da origem Amnésico',
+    ])
     // O Intelecto aumentado também dá perícia livre (p. 15): a conta usa o do NEX da ficha.
     const raised = completeDraft({ class: 'combatant', nex: 80 })
     expect(raised.attributeIncreaseChoices[2]).toBe('intellect')

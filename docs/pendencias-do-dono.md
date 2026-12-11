@@ -12,27 +12,35 @@ arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
 `C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
 respostas para o Claude Code.
 
-Atualizado em 2026-12-10, com as suas respostas da noite.
+Atualizado em 2026-12-10, com as suas respostas da noite e a ficha impressa refeita.
 
 ## Em andamento (não precisa responder)
 
-- **A ficha impressa (C7), refeita.** Você pediu:
-  - só a parte técnica: sai o "Personagem (preencha a lápis)";
-  - um visual com hierarquia, como no livro, nas fichas dos dois sistemas: a magia e o ritual com o
-    nome como título e cada característica com rótulo, as seções que se acham de relance, sem mudar a
-    estrutura;
-  - as descrições das magias continuam começando numa folha nova.
-
-  Os PDFs novos voltam para você conferir. É o portão para a C8.
 - **As regras do D&D** que você aprovou (Velocidade, o pacote em cinco classes, o martelo e a cota
   do clérigo, as preparadas e as correções pequenas) entram na `main`. Elas só chegam à turma quando
   você autorizar a publicação da `main`.
 - **As regras do Ordem** que você aprovou (M1 a M40, a Âncora Temporal e o F29 mantido)
   entram no Grimório, porque o código delas mora no criador novo. Chegam à turma com o redesenho.
-- **Já feito no Grimório:** o título da subseção um pouco menor; as mãos mágicas na Ajuda do mago,
-  com o caso na lista pt-BR × inglês; e as suas decisões de tela no DESIGN.md.
+- **Já feito no Grimório:** o título da seção um passo maior que o da subseção; as mãos mágicas na
+  Ajuda do mago, com o caso na lista pt-BR × inglês; as suas decisões de tela no DESIGN.md; e a
+  duração das magias sem "Concentração, Concentração" na tela.
 
-## 1. Regras do Ordem
+## 1. A ficha impressa (C7), refeita
+
+1. **Conferir os PDFs novos**, na pasta `grimorio-c6-notas\impressao-ajuste` (as imagens também
+   estão na página). É o portão para a C8. O que mudou, sem mudar a estrutura:
+   - saiu o "Personagem (preencha a lápis)";
+   - as magias e os rituais viraram verbetes, como no livro: o nome em destaque, uma linha em
+     itálico, cada característica com rótulo e o texto em parágrafos, com "Em níveis superiores",
+     "Discente" e "Verdadeiro" à parte;
+   - o texto longo vai em duas colunas, os títulos de seção usam a fonte dos títulos, em versalete,
+     e as tabelas ganharam cabeçalho e linhas alternadas;
+   - o Agente Ocultista passou de 4 para 5 folhas, com os 25 rituais.
+
+   Tudo continua em tinta preta e cinza, para sair bem em qualquer impressora. Se quiser um toque de
+   cor nos títulos, é só dizer.
+
+## 2. Regras do Ordem
 
 1. **O NEX 0% com o Mundano, junto com o F29.** Você manteve o F29 (o NEX 5% com um degrau a mais
    de PV, PE e SAN) e escolheu a regra opcional do livro para o NEX 0% (o Mundano, p. 171-172). As

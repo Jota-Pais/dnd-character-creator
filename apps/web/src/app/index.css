@@ -110,11 +110,12 @@
   --text-eyebrow--line-height: 1.4;
   --text-eyebrow--letter-spacing: 0.08em;
   --text-eyebrow--font-weight: 600;
-  /* O título da subseção (um Section dentro de outro): um pouco menor que o da seção. */
-  --text-eyebrow-sub: 0.6875rem;
-  --text-eyebrow-sub--line-height: 1.4;
-  --text-eyebrow-sub--letter-spacing: 0.08em;
-  --text-eyebrow-sub--font-weight: 600;
+  /* O título de seção do jogo (um Section fora de outro): um passo acima do eyebrow, que fica com o
+     da subseção. O mesmo tamanho do meta: a escala não ganha tamanho novo. */
+  --text-section: 0.8125rem;
+  --text-section--line-height: 1.4;
+  --text-section--letter-spacing: 0.08em;
+  --text-section--font-weight: 600;
   --text-tab: 0.75rem;
   --text-tab--line-height: 1.25;
 

@@ -27,8 +27,9 @@ export interface SectionProps {
  * Com `id` ou `headingRef`, o título sai do Tab (`tabIndex={-1}`) e pode receber o foco pelo código,
  * com o anel de foco do tema, sem `outline-none`.
  *
- * Dentro de outro `Section`, o bloco é uma subseção, e o título fica um pouco menor
- * (`eyebrow-sub`, com `data-nested`), qualquer que seja o nível do cabeçalho.
+ * O título da seção é o `section` (13 px). Dentro de outro `Section`, o bloco é uma subseção, e o
+ * título fica um pouco menor, no `eyebrow` (12 px, com `data-nested`), qualquer que seja o nível
+ * do cabeçalho.
  */
 export function Section({ title, id, headingRef, action, level = 2, children, className }: SectionProps) {
   const Heading = `h${level}` as const
@@ -40,7 +41,7 @@ export function Section({ title, id, headingRef, action, level = 2, children, cl
           ref={headingRef}
           tabIndex={id || headingRef ? -1 : undefined}
           data-nested={nested ? '' : undefined}
-          className={cx('font-sans uppercase text-ink-faint', nested ? 'text-eyebrow-sub' : 'text-eyebrow')}
+          className={cx('font-sans uppercase text-ink-faint', nested ? 'text-eyebrow' : 'text-section')}
         >
           {title}
         </Heading>

@@ -360,8 +360,8 @@ São duas famílias, servidas pelo próprio site (fontsource, woff2, só o latim
 | `button` | Inter | 15 / 1,25 | 500; 600 no principal | botões |
 | `small` | Inter | 14 / 1,5 | 400, `ink-muted` | a linha da opção, nota, aviso, "Falta: …" |
 | `meta` | Inter | 13 / 1,4 | 400, `ink-faint`; 600 no contador | "4 de 9", a sublinha da jogada |
-| `eyebrow` | Inter | 12 / 1,4, maiúsculas, espaçamento de 0,08em | 600, `ink-faint` | o rótulo acima do título ("FICHA PRONTA") e o título de seção |
-| `eyebrow-sub` | Inter | 11 / 1,4, maiúsculas, espaçamento de 0,08em | 600, `ink-faint` | o título da subseção, um `Section` dentro de outro ("TRUQUES" dentro do Mago) |
+| `section` | Inter | 13 / 1,4, maiúsculas, espaçamento de 0,08em | 600, `ink-faint` | o título de seção do jogo (`Section`: "CONDIÇÕES", "MAGO") |
+| `eyebrow` | Inter | 12 / 1,4, maiúsculas, espaçamento de 0,08em | 600, `ink-faint` | o rótulo acima do título ("FICHA PRONTA"), o bloco da etapa do criador (`StepSection`) e a subseção do jogo, um `Section` dentro de outro ("TRUQUES" dentro do Mago) |
 | `tab` | Inter | 12 / 1,25 | 500 | o rótulo da aba e do bloco de número, o selo |
 
 No app, cada papel é `--text-<papel>` no `@theme`, com a entrelinha em `--text-<papel>--line-height`. As famílias são `--font-title` e `--font-sans`.
@@ -542,7 +542,7 @@ O estado sai em ARIA (`aria-checked`, `aria-pressed`, `aria-selected`, `aria-dis
 | Componente | Protótipo | Regra |
 |---|---|---|
 | `Card` | `.card` | Fundo `surface`, borda `line`, 14 px de espaço interno |
-| `Section` | `.group`, o `eyebrow` | O bloco de uma aba: o título em `eyebrow` (um cabeçalho de verdade, `h2` nas abas do jogo), o controle da seção ao lado ("Novo turno") e o conteúdo embaixo. Com `id` (o destino de um chip) ou `headingRef` (o controle da seção que some), o título recebe o foco pelo código, fora do Tab e com o anel do tema. Dentro de outro `Section`, o bloco é uma subseção, com o título em `eyebrow-sub` (decisão do dono de 2026-12-10, para a hierarquia aparecer); a folha recomeça a contagem, porque os blocos dela são as seções da folha |
+| `Section` | `.group`, o `eyebrow` | O bloco de uma aba: o título em `section` (um cabeçalho de verdade, `h2` nas abas do jogo), o controle da seção ao lado ("Novo turno") e o conteúdo embaixo. Com `id` (o destino de um chip) ou `headingRef` (o controle da seção que some), o título recebe o foco pelo código, fora do Tab e com o anel do tema. Dentro de outro `Section`, o bloco é uma subseção, com o título um passo menor, no `eyebrow` (decisão do dono de 2026-12-10, para a hierarquia aparecer). A folha recomeça a contagem, porque os blocos dela são as seções da folha. No criador, os blocos não se aninham, e o `StepSection` fica no `eyebrow` |
 | `GainList` | `.gain` | "Você ganha": rótulo e valor num `<dl>`, sem caixa nem marcador |
 | `FeatureList` | `.feats` | As características; as dos próximos níveis vêm em `ink-muted` |
 | `Callout` | `.callout`, `.help-banner` | A faixa de estado, com o título em negrito: a pendência em `warning`, a Ajuda em `accent` |

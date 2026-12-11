@@ -144,8 +144,10 @@ describe('a etapa Rituais', () => {
     expect(marked[0]).toHaveTextContent('escolha 1')
   })
 
+  // O axe sobre a etapa inteira, com a Ajuda, leva perto de 2 s sozinho, e passou dos 5 s do padrão com a
+  // suíte toda rodando junto.
   it('não tem violação do axe', async () => {
     const { container } = open(occultist(['amaldicoar-arma']), { help: true })
     expect(await axeViolations(container)).toEqual([])
-  })
+  }, 30_000)
 })

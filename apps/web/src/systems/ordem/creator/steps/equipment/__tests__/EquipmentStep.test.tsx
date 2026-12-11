@@ -270,6 +270,8 @@ describe('a etapa Equipamento e patente', () => {
     })
   })
 
+  // O axe sobre a etapa inteira, quatro vezes, leva uns 3 s sozinho, e passa dos 5 s do padrão com a suíte
+  // toda rodando junto: o segundo teste começava com o axe do primeiro ainda rodando.
   it('não tem violação do axe: a etapa com a Ajuda, o catálogo, a folha Modificar e a pergunta antes de remover', async () => {
     const { container } = open(geared(), { help: true })
     expect(await axeViolations(container)).toEqual([])
@@ -281,7 +283,7 @@ describe('a etapa Equipamento e patente', () => {
     await userEvent.click(within(screen.getByRole('dialog', { name: 'Modificar Faca #1' })).getByRole('button', { name: 'Fechar' }))
     await userEvent.click(screen.getByRole('button', { name: 'Remover Vestimenta' }))
     expect(await axeViolations(container)).toEqual([])
-  })
+  }, 30_000)
 
   it('não tem violação do axe com o que falta à vista: a patente estourada e a carga acima do dobro', async () => {
     const { container } = open(caseDraft('itens demais para a patente'))
@@ -289,5 +291,5 @@ describe('a etapa Equipamento e patente', () => {
     cleanup()
     const tooMuch = open(caseDraft('carga acima do dobro'))
     expect(await axeViolations(tooMuch.container)).toEqual([])
-  })
+  }, 30_000)
 })

@@ -88,7 +88,16 @@ export function formatBonus(value: number): string {
 export function formatMeters(feet: number): string {
   // Arredonda pra 1 casa antes de testar o inteiro: 40 × 0,3 dá 12.000000000000002.
   const meters = Math.round(feet * 3) / 10
-  return Number.isInteger(meters) ? `${meters} m` : `${meters.toFixed(1).replace('.', ',')} m`
+  return `${formatMeterValue(meters)} m`
+}
+
+/**
+ * O número de metros com a vírgula do português e sem o "m": 6, 1,5, 4,5. É a escrita do
+ * `formatMeters`, para o que os dados já guardam em metros — o alcance das armas, "1,5/4,5 m"
+ * (`formatWeaponProperty`).
+ */
+export function formatMeterValue(meters: number): string {
+  return Number.isInteger(meters) ? String(meters) : meters.toFixed(1).replace('.', ',')
 }
 
 export function formatSpeed(feet: number): string {

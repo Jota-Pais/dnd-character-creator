@@ -3,6 +3,7 @@ import type { DamageTypeId } from '../types/damage'
 import type { AttackScope, LoadingOverride, WeaponAttackEffect } from '../types/effects'
 import type { ArmorClassParams } from './armorClassUtils'
 import { DAMAGE_TYPES, getDamageTypeName } from './damageTypes'
+import { formatMeterValue } from './abilityScoreUtils'
 
 /**
  * Os tipos de dano em português, em minúsculas, como vêm depois do dado ("1d8 perfurante").
@@ -29,6 +30,14 @@ export function formatWeaponDamage(weapon: Weapon): string {
   return `${formatDamageRoll(weapon.damage)}${type}`
 }
 
+/**
+ * O alcance normal e o longo, em metros como os dados guardam, com a vírgula do `formatMeters`:
+ * "1,5/4,5 m" (a rede), "6/18 m".
+ */
+function formatRange(normal: number, long: number): string {
+  return `${formatMeterValue(normal)}/${formatMeterValue(long)} m`
+}
+
 /** Rótulo em português de uma propriedade de arma (com os detalhes: alcance, dado versátil...). */
 export function formatWeaponProperty(p: WeaponProperty): string {
   switch (p.kind) {
@@ -40,9 +49,9 @@ export function formatWeaponProperty(p: WeaponProperty): string {
     case 'special': return 'especial'
     case 'two-handed': return 'duas mãos'
     case 'versatile': return `versátil (${formatDamageRoll(p.alternateDamage)})`
-    case 'thrown': return `arremesso (${p.normalRange}/${p.longRange} m)`
-    case 'ammunition': return `munição (${p.normalRange}/${p.longRange} m)`
-    case 'range': return `alcance (${p.normalRange}/${p.longRange} m)`
+    case 'thrown': return `arremesso (${formatRange(p.normalRange, p.longRange)})`
+    case 'ammunition': return `munição (${formatRange(p.normalRange, p.longRange)})`
+    case 'range': return `alcance (${formatRange(p.normalRange, p.longRange)})`
   }
 }
 

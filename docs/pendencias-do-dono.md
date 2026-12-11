@@ -7,7 +7,24 @@ Cada item traz a minha recomendação. Para seguir a recomendação, basta respo
 alguma coisa só onde discordar. O que for respondido sai daqui e vai para onde mora: o CLAUDE.md, o
 DESIGN.md ou os dados, cada um no seu commit.
 
-Atualizado em 2026-12-09.
+A mesma lista está numa página onde você responde com um toque e vê as imagens a aprovar. É o
+arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
+`C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
+respostas para o Claude Code. Pendência nova entra nos dois lugares.
+
+Atualizado em 2026-12-10.
+
+## A ficha impressa (C7)
+
+1. **Conferir os PDFs.** É o portão para a C8: nada cortado no pé das folhas e nenhuma folha a mais.
+   Os PDFs estão em
+   `C:\Users\jotap\.claude\projects\C--Users-jotap-Projetos-pessoais-dnd-character-creator\grimorio-c6-notas\`,
+   nas pastas `impressao-depois` e `impressao-antes`. As folhas, antes → depois: Krusk 3 → 2, Krusk
+   Arcano 5 → 5, Agente Ocultista 4 → 4 e Agente Combatente 2 → 2.
+2. **As descrições das magias em folha nova.** Na ficha do D&D, elas começam sempre numa folha nova,
+   como na ficha de antes (`break-before-page` em `SpellDescriptionsSection.tsx`). No Krusk Arcano,
+   isso deixa a folha 3 com poucas linhas. *Recomendo: manter, porque quem não quer as descrições na
+   mesa imprime só as primeiras folhas.*
 
 ## 1. Telas do Grimório: o jogo do D&D (C6)
 
@@ -63,10 +80,23 @@ Atualizado em 2026-12-09.
 
 ## 3. Regras do Ordem (entram pela `main`)
 
-1. **M34 a M41**, em `docs/ordem-auditoria-regras.md` (sexta rodada, "Para o dono decidir"). Cada
-   um já traz a leitura recomendada; responder "ok" aceita todas. A de mais peso é a **M41**: o NEX
-   0% e o NEX 5%. Pelo livro (p. 23), o agente de NEX 5% tem os valores iniciais da classe; com o
-   F29, ele ganha um degrau a mais de PV, PE e SAN.
+1. **M34 a M41**, em `docs/ordem-auditoria-regras.md` (sexta rodada, "Para o dono decidir").
+   Responder "ok" aceita todas as recomendações. Da M34 à M36, a recomendação é a leitura que a
+   auditoria já traz. As outras:
+   - **M37** (Lâmina Maldita com o Amaldiçoar Arma de outro elemento). *Recomendo: ganha o desconto,
+     porque conhecer em qualquer elemento já é "já o conhece".* O livro não trata do caso.
+   - **M38** (as perícias da Expansão de Conhecimento). *Recomendo: vão para a etapa Perícias.* É de
+     tela e entra no branch.
+   - **M39** (a Proteção Elemental e o Medo). *Recomendo: o Medo fica de fora.* O livro não traz
+     dano de Medo, então a resistência não faria nada.
+   - **M40** (a explicação do atributo 0). *Recomendo: fica na Ajuda.*
+   - **M41**, a de mais peso, em duas partes:
+     - **O NEX 5%.** Pelo livro (p. 23), o agente de NEX 5% tem os valores iniciais da classe: o
+       ocultista com Vigor 1 tem 13 PV, pelos dois caminhos (o normal e a regra opcional do NEX 0%).
+       Com o F29, ele ganha um degrau a mais de PV, PE e SAN e chega a 16. *Recomendo: seguir o
+       livro.*
+     - **O NEX 0%.** *Recomendo: a regra opcional do livro, com a classe Mundano (p. 171-172), num
+       passo próprio na `main`; até lá, fica como está.* Se o F29 ficar, o NEX 0% fica como está.
 2. **M1 a M33**, na mesma rodada ("Problemas encontrados"): são correções para a `main` e só esperam
    o seu ok.
 3. **A Âncora Temporal** (p. 124): no `rituals.json`, a descrição termina com "DESCRIÇÃO DOS

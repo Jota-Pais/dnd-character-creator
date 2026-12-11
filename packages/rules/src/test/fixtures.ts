@@ -3,7 +3,7 @@ import type { CharacterDraft } from '../systems/dnd5e/types/character'
 // Ficha completa sem escolhas pendentes além das perícias de classe:
 // meio-orc (sem sub-raça/choices) + bárbaro (só 2 perícias) + marinheiro (sem choices).
 // As perícias do bárbaro ficam fora das que o meio-orc (Intimidação) e o marinheiro (Atletismo,
-// Percepção) já dão: repetidas, a etapa Classe reprova (p. 125).
+// Percepção) já dão: repetidas, a etapa Classe reprova (p. 127).
 export const COMPLETE_DRAFT: CharacterDraft = {
   name: 'Krusk',
   level: 1,

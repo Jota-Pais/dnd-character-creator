@@ -1416,16 +1416,63 @@ const TURN_SLOT_OF: Partial<Record<ActionTiming, TurnSlot>> = {
   action: 'action', bonusAction: 'bonusAction', reaction: 'reaction',
 }
 
-/** A ação a mais de cada turno que um efeito ligado dá (a Velocidade, pág. 289): para quais ações, e de quem. */
-type ExtraTurnAction = { actions: string[]; source: string; page: number }
+/**
+ * A ação a mais de cada turno que um efeito ligado dá (a Velocidade, pág. 289): para quais ações, com
+ * Atacar quantos ataques com arma, e de quem.
+ */
+type ExtraTurnAction = { actions: string[]; weaponAttacks?: number; source: string; page: number }
+
+/** A ação de Atacar (pág. 192), a que o limite de ataques com arma da ação a mais alcança. */
+const ATTACK_ACTION_ID = 'attack'
 
 function getExtraTurnAction(state: PlayState, sheet: PlaySheet): ExtraTurnAction | null {
   for (const t of getPlayToggles(state, sheet)) {
     for (const { effect } of t.effects) {
-      if (effect.kind === 'extraTurnAction') return { actions: effect.actions, source: t.source, page: t.page }
+      if (effect.kind === 'extraTurnAction') {
+        return { actions: effect.actions, weaponAttacks: effect.weaponAttacks, source: t.source, page: t.page }
+      }
     }
   }
   return null
+}
+
+/** "um ataque com arma, apenas" (Velocidade, pág. 289). */
+function describeWeaponAttacks(count: number): string {
+  return count === 1 ? 'um ataque com arma, apenas' : `${count} ataques com arma, apenas`
+}
+
+/**
+ * O que a ação a mais aceita, como o livro diz: "Atacar (um ataque com arma, apenas), Disparada,
+ * Desengajar, Esconder ou Usar um Objeto" (pág. 289). Os nomes são os das ações da ficha.
+ */
+function describeExtraTurnActionUses(extra: ExtraTurnAction, sheet: PlaySheet): string {
+  return joinPt(extra.actions.map(id => {
+    const name = sheet.actions.find(a => a.id === id)?.name ?? id
+    return id === ATTACK_ACTION_ID && extra.weaponAttacks ? `${name} (${describeWeaponAttacks(extra.weaponAttacks)})` : name
+  }), 'ou')
+}
+
+/**
+ * A ação a mais de cada turno que um efeito ligado dá, enquanto não usada neste turno (a Velocidade),
+ * com o que ela aceita: a linha do checklist do turno, ao lado do "+1" da casa da ação. Nula sem ela,
+ * ou com ela já usada.
+ */
+export function describeTurnExtraAction(state: PlayState, sheet: PlaySheet): string | null {
+  const extra = getExtraTurnAction(state, sheet)
+  if (!extra || state.turn.extraTurnActionUsed) return null
+  return `A ação a mais de ${extra.source} só serve para ${describeExtraTurnActionUses(extra, sheet)} (pág. ${extra.page}).`
+}
+
+/**
+ * A ação a mais que cobre a segunda ação do turno é, com certeza, a de Atacar: a de agora é Atacar e
+ * nenhuma outra que ela aceita veio antes, ou a de agora não cabe nela e só Atacar, feita antes, cabe.
+ * Com outra que cabe no par (Atacar e Disparada), a da Velocidade pode ser a Disparada, e Atacar
+ * fica com os ataques de sempre.
+ */
+function extraActionIsAttack(current: string | undefined, doneBefore: string[], fits: (id: string) => boolean): boolean {
+  const others = doneBefore.filter(id => id !== ATTACK_ACTION_ID && fits(id))
+  if (current !== undefined && fits(current)) return current === ATTACK_ACTION_ID && others.length === 0
+  return doneBefore.includes(ATTACK_ACTION_ID) && others.length === 0
 }
 
 /**
@@ -1442,7 +1489,8 @@ export function getTurnExtraActions(state: PlayState, sheet: PlaySheet): number 
  * avisa — o app não sabe se a mesa já passou ao turno seguinte sem o Novo turno, e o checklist nunca
  * impede de jogar —, e a ação que vem depois de outra (a outra mão, depois de Atacar) também só
  * avisa sem ela. A ação a mais do Surto de Ação cobre a segunda ação, sem aviso; a de cada turno da
- * Velocidade também, quando ela ou a ação já feita no turno é uma das que essa ação a mais aceita.
+ * Velocidade também, quando ela ou a ação já feita no turno é uma das que essa ação a mais aceita —
+ * e, quando ela só pode ser a de Atacar, o aviso lembra que com ela vai um ataque com arma, apenas.
  *
  * Quem marca é uma ação da ficha ou a magia conjurada pelo grimório (`castSpell`): a de 1 ação vem
  * como Conjurar uma Magia, com o nome dela; a de ação bônus e a de reação, sem id, não entram em
@@ -1467,12 +1515,14 @@ function spendTurn(turn: TurnState, action: TurnUse, sheet: PlaySheet, extraTurn
     const fits = (id: string) => extraTurn?.actions.includes(id) ?? false
     const doneBefore = turn.used.filter(id => sheet.actions.find(a => a.id === id)?.timing === 'action')
     if (extraTurn && !next.extraTurnActionUsed && ((action.id !== undefined && fits(action.id)) || doneBefore.some(fits))) {
+      if (extraTurn.weaponAttacks && extraActionIsAttack(action.id, doneBefore, fits)) {
+        notices.push(note('info', `A ação a mais de ${extraTurn.source} fica com Atacar: com ela, ${describeWeaponAttacks(extraTurn.weaponAttacks)} (pág. ${extraTurn.page}).`))
+      }
       return { ...next, extraTurnActionUsed: true }
     }
-    const names = joinPt((extraTurn?.actions ?? []).map(id => sheet.actions.find(a => a.id === id)?.name ?? id))
     const why = !extraTurn ? ''
       : next.extraTurnActionUsed ? `, e também a ação a mais de ${extraTurn.source}`
-        : `, e a ação a mais de ${extraTurn.source} só serve para ${names} (pág. ${extraTurn.page})`
+        : `, e a ação a mais de ${extraTurn.source} só serve para ${describeExtraTurnActionUses(extraTurn, sheet)} (pág. ${extraTurn.page})`
     notices.push(note('warning', `${action.name}: você já usou a ação deste turno (pág. 191)${why}. Se já é outro turno, toque em Novo turno.`))
   } else if (slot === 'bonusAction' && next.bonusAction) {
     notices.push(note('warning', `${action.name}: você já usou a ação bônus deste turno, e só há uma por turno (pág. 191).`))

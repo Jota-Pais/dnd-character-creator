@@ -3,6 +3,7 @@ import { CLASSES } from '../../utils/classUtils'
 import { stripInlineBold } from '../../utils/ruleText'
 import { getSheetAttacks } from '../../utils/attackUtils'
 import { EMPTY_DRAFT, type CharacterDraft } from '../../types/character'
+import type { EquipmentChoiceItem } from '../../types/equipment'
 import weaponsData from '../weapons.json'
 import spellsData from '../spells.json'
 import spellMechanicsData from '../spell-mechanics.json'
@@ -13,6 +14,7 @@ import activeEffectsData from '../active-effects.json'
 import combatActionsData from '../combat-actions.json'
 import restRulesData from '../rest-rules.json'
 import quickBuildData from '../quick-build.json'
+import equipmentPacksData from '../equipment-packs.json'
 
 /**
  * A digitalização do PHB vem de um PDF que usa Wingdings para os marcadores de lista: o extrator
@@ -208,6 +210,55 @@ describe('divergências pt-BR × inglês que seguem o inglês', () => {
     const wizard = (quickBuildData as { classId: string; cantrips: string[] }[]).find(q => q.classId === 'wizard')
     expect(wizard?.cantrips).toEqual(['light', 'mage-hand', 'ray-of-frost'])
   })
+  // O pacote do equipamento inicial (decisão do dono de 2026-12-10). O Pacote de Aventureiro do pt-BR
+  // (12 po, pág. 153, linhas 13778-13781: pé de cabra, martelo, pítons) é o "dungeoneer's pack", e o
+  // Pacote de Explorador (10 po, linhas 13789-13792: saco de dormir, kit de refeição), o "explorer's
+  // pack". Nas cinco classes, o pt-BR diz o outro:
+  // - Bárbaro (pág. 48, linha 3642): "Um pacote de aventureiro"; inglês: "An explorer's pack";
+  // - Bruxo (pág. 58, linhas 4505-4506): "de estudioso ou (b) um pacote de explorador"; inglês: "a
+  //   scholar's pack or (b) a dungeoneer's pack";
+  // - Clérigo (pág. 64, linhas 5240-5241): "de sacerdote ou (b) um pacote de aventureiro"; inglês: "a
+  //   priest's pack or (b) an explorer's pack";
+  // - Druida (pág. 73, linhas 6051-6054): "Armadura de couro, um pacote de aventureiro e um foco
+  //   druídico", e uma escolha "(a) um pacote de estudioso ou (b) um pacote de explorador" que o
+  //   inglês não tem; inglês: "Leather armor, an explorer's pack, and a druidic focus", um pacote só;
+  // - Paladino (pág. 110, linhas 9793-9794): "de sacerdote ou (b) um pacote de aventureiro"; inglês:
+  //   "a priest's pack or (b) an explorer's pack".
+  it('os pacotes do equipamento inicial do bárbaro, bruxo, clérigo, druida e paladino (o pt-BR troca o de aventureiro e o de explorador)', () => {
+    const packs = (items: readonly EquipmentChoiceItem[]) =>
+      items.flatMap(item => (item.kind === 'specific' && item.itemType === 'pack' ? [item.id] : []))
+    const startingPacks = (classId: string) => {
+      const equipment = CLASSES.find(c => c.id === classId)?.startingEquipment
+      return {
+        fixed: packs(equipment?.fixed ?? []),
+        choices: (equipment?.choices ?? []).map(choice => choice.options.flatMap(packs)).filter(ids => ids.length > 0),
+      }
+    }
+    const pack = (id: string) => (equipmentPacksData as { id: string; name: string; cost: number }[]).find(p => p.id === id)
+    expect(pack('dungeoneers-pack')).toMatchObject({ name: 'Pacote de Aventureiro', cost: 1200 })
+    expect(pack('explorers-pack')).toMatchObject({ name: 'Pacote de Explorador', cost: 1000 })
+    expect(startingPacks('barbarian')).toEqual({ fixed: ['explorers-pack'], choices: [] })
+    expect(startingPacks('warlock')).toEqual({ fixed: [], choices: [['scholars-pack', 'dungeoneers-pack']] })
+    expect(startingPacks('cleric')).toEqual({ fixed: [], choices: [['priests-pack', 'explorers-pack']] })
+    expect(startingPacks('druid')).toEqual({ fixed: ['explorers-pack'], choices: [] })
+    expect(startingPacks('paladin')).toEqual({ fixed: [], choices: [['priests-pack', 'explorers-pack']] })
+  })
+  // Mais três trocas do equipamento inicial, que os dados já seguiam em inglês (pela decisão do dono
+  // sobre os pacotes, 2026-12-10):
+  // - Guerreiro (pág. 85, linha 7218): "(b) gibão de peles, arco longo e 20 flechas"; inglês: "(b)
+  //   leather armor, longbow, and 20 arrows" (o gibão de peles é a armadura média de outra CA);
+  // - Ladino (pág. 91, linha 7815): "(a) uma rapieira ou (b) uma espada longa"; inglês: "(a) a rapier
+  //   or (b) a shortsword" (o ladino não é proficiente com a espada longa, linha 7803);
+  // - Feiticeiro (pág. 78, linhas 6629-6636): o pt-BR omite "Two daggers".
+  it('o equipamento inicial do guerreiro, do ladino e do feiticeiro segue o inglês', () => {
+    const equipment = (classId: string) => CLASSES.find(c => c.id === classId)?.startingEquipment
+    const ids = (items: readonly EquipmentChoiceItem[]) =>
+      items.flatMap(item => (item.kind === 'specific' ? [`${item.id}×${item.quantity}`] : []))
+    const options = (classId: string, choice: number) => (equipment(classId)?.choices[choice]?.options ?? []).map(ids)
+    expect(options('fighter', 0)).toEqual([['chain-mail×1'], ['leather×1', 'longbow×1', 'arrows×1']])
+    expect(options('rogue', 0)).toEqual([['rapier×1'], ['shortsword×1']])
+    expect(ids(equipment('sorcerer')?.fixed ?? [])).toEqual(['dagger×2'])
+  })
 })
 
 describe('características de classe que seguem o inglês', () => {
@@ -270,6 +321,42 @@ describe('características de classe que seguem o inglês', () => {
 })
 
 /**
+ * Texto que a digitalização perdeu. A Ressurreição (pág. 278-279, linhas 26997-27029 do extrato)
+ * parava em "as penalidades são reduzidas em 1, até", com uma frase em inglês emendada que não é do
+ * livro (a resposta de um assistente), e sem o último parágrafo. Corrigida em docs/magias, de onde o
+ * spells.json sai pelo parse-spells.
+ */
+describe('texto digitalizado das magias', () => {
+  const lines = Object.entries(DATA).flatMap(([path, mod]) => collectLines(path.replace('../', ''), mod.default))
+
+  it('a Ressurreição termina como no livro, com o último parágrafo', () => {
+    const text = (spellsData as { id: string; description: string }[]).find(s => s.id === 'resurrection')?.description ?? ''
+    expect(text).toContain('A cada vez que o alvo terminar um descanso longo, as penalidades são reduzidas em 1, até desaparecerem.')
+    expect(text).toContain('Conjurar essa magia para trazer de volta a vida uma criatura que tenha morrido a um ano ou mais tempo é extremamente desgastante para você.')
+    expect(text.trimEnd()).toMatch(/Até você terminar um descanso longo, você não pode conjurar magias novamente e terá desvantagem em todas as jogadas de ataque, testes de habilidade e testes de resistência\.$/)
+  })
+
+  it('nenhum texto dos dados traz a frase em inglês de um assistente', () => {
+    const found = lines.filter(l => /Normally I can help|I don't seem to have access|try again or ask me/.test(l.line))
+    expect(found.map(l => `${l.file} (${l.key}): ${l.line.slice(0, 100)}`)).toEqual([])
+  })
+
+  // Os títulos do texto de uma magia são só as duas seções: o RuleText desenha toda linha com
+  // "## " como título, em maiúsculas. A digitalização tinha marcado assim 30 parágrafos do livro
+  // (o Chicote de Espinhos, o Curar Ferimentos, a Ressurreição…), e o getHigherLevelsText tirava o
+  // "## " de cada um. As tabelas do Controlar o Clima têm título "### ", que não é seção.
+  it('o texto das magias só tem os títulos "## Descrição" e "## Em níveis superiores"', () => {
+    const SECTIONS = new Set(['## Descrição', '## Em níveis superiores'])
+    const found = (spellsData as { id: string; description: string }[]).flatMap(spell =>
+      spell.description.split('\n')
+        .filter(line => line.startsWith('## ') && !SECTIONS.has(line))
+        .map(line => `${spell.id}: ${line.slice(0, 80)}`),
+    )
+    expect(found).toEqual([])
+  })
+})
+
+/**
  * Erros de ortografia e concordância que vieram do livro ou da digitalização e foram corrigidos
  * (decisão do usuário, 2026-10-26: não mudam regra). A digitalização em docs/ foi corrigida junto
  * quando os dados saem dela (spells.json ← docs/magias), mas copiar o trecho do extract de novo os
@@ -289,6 +376,8 @@ describe('ortografia corrigida não volta', () => {
     /A magia aparece no livro e não conta/, /tenha aprendido elas/, /encontrar tais magias, você pode adicioná-la/,
     // Descanso (p. 188): a crase do "iguais à essa jogada" e a que faltava no "igual a metade".
     /iguais à essa/, /igual a metade/,
+    // Sono (pág. 283): "Essa magia põem" — o sujeito é a magia.
+    /\bmagia põem\b/,
   ]
   const lines = Object.entries(DATA).flatMap(([path, mod]) => collectLines(path.replace('../', ''), mod.default))
 

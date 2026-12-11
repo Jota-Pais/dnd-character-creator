@@ -231,9 +231,10 @@ describe('getCharacterFeats', () => {
         asiChoices: [{ kind: 'asi', abilities: ['STR', 'STR'] }, { kind: 'feat', featId: 'resiliente', abilities: ['CON'] }], hpRolls: [],
       }],
     })
-    // mago 2 não alcançou ASI: o espaço sobrando sai sem nível, mas não some
+    // Mago 2 não alcançou Incremento: o talento do espaço adiante (o mago baixou de nível ao
+    // entrar o guerreiro) fica no draft e volta com o nível, mas não está na ficha, como em
+    // getOwnedFeats.
     expect(getCharacterFeats(d).map(f => [f.feat.id, f.origin])).toEqual([
-      ['alerta', 'Incremento (Mago)'],
       ['resiliente', 'Incremento nv 6 (Guerreiro)'],
     ])
   })

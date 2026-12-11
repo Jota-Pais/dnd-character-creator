@@ -6,7 +6,7 @@ import { collectStepReasons, getStepPendingReasons, getPendingSteps, formatPendi
 import {
   draft, entry, monkDruidDraft, peritoDruidDraft, paladin2, corpus, expertiseCases, ALERT, VARIANT_HUMAN_ALERT,
   repeatedProficiencyDrafts, martialAdeptDrafts, magicInitiateDrafts, draconicAncestorDrafts,
-  totemWarriorDrafts, pactBoonDrafts, bardSecretsDrafts,
+  totemWarriorDrafts, pactBoonDrafts, bardSecretsDrafts, chosenCantripDrafts,
 } from './draftCorpus'
 
 describe('getStepPendingReasons — casos das fichas antigas', () => {
@@ -153,7 +153,7 @@ describe('getStepPendingReasons — demais regras', () => {
   })
 
   it('perícia repetida pelo antecedente trocado depois: a etapa Classe diz o que trocar', () => {
-    // Guerreiro com Atletismo e Percepção que troca o Acólito pelo Marinheiro (p. 125).
+    // Guerreiro com Atletismo e Percepção que troca o Acólito pelo Marinheiro (p. 127).
     const fighter = draft({
       class: 'fighter',
       classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['athletics', 'perception'], fightingStyle: 'defense' },
@@ -314,6 +314,17 @@ describe('getStepPendingReasons — demais regras', () => {
 })
 
 // ── Cobertura: os motivos espelham isStepComplete ────────────────────────────────
+
+describe('motivos × isStepComplete — truque da raça e da subclasse', () => {
+  const drafts = chosenCantripDrafts()
+
+  it('o leque tem as etapas Raça e Classe aprovadas e reprovadas', () => {
+    for (const step of ['race', 'class'] as const) {
+      expect(drafts.some(d => isStepComplete(d, step)), step).toBe(true)
+      expect(drafts.some(d => !isStepComplete(d, step)), step).toBe(true)
+    }
+  })
+})
 
 describe('motivos × isStepComplete — perícia e ferramenta repetidas', () => {
   const drafts = repeatedProficiencyDrafts()

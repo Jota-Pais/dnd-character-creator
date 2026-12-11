@@ -1,6 +1,7 @@
+import { useId } from 'react'
 import type { TurnSlot } from '@rpg/rules/systems/dnd5e/types/playState'
 import { formatMeters } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import { getTurnExtraActions, getTurnMovement, markTurn, newTurn } from '@rpg/rules/systems/dnd5e/utils/playState'
+import { describeTurnExtraAction, getTurnExtraActions, getTurnMovement, markTurn, newTurn } from '@rpg/rules/systems/dnd5e/utils/playState'
 import { LinkButton } from '../../../../core/ui/actions/LinkButton'
 import { SlotToggle } from '../../../../core/ui/actions/SlotToggle'
 import { Section } from '../../../../core/ui/content/Section'
@@ -20,7 +21,10 @@ const SLOTS: { slot: TurnSlot; label: string; name: string }[] = [
  * resta do deslocamento do turno: a Disparada somada, o levantar-se descontado, `getTurnMovement`) e
  * a reação —, e o Novo turno. O "Usar" das ações marca a casa sozinho, e o toque na casa corrige
  * (`markTurn`); nada aqui impede de jogar. O Novo turno (`newTurn`) zera as casas e encerra o que
- * dura até o início do seu turno — o aviso do pé da tela diz o que mudou, com o "Desfazer".
+ * dura até o início do seu turno — o aviso do pé da tela diz o que mudou, com o "Desfazer". A ação a
+ * mais da Velocidade só serve para algumas ações, e com Atacar dá um ataque com arma, apenas (pág.
+ * 289): enquanto não usada, a linha embaixo das casas diz isso (`describeTurnExtraAction`) e descreve a
+ * casa da ação.
  *
  * Nenhum controle some com o próprio toque: o foco fica nele.
  */
@@ -28,6 +32,8 @@ export function TurnChecklist({ state, sheet, run }: PlayTabProps) {
   const { turn } = state
   const movement = formatMeters(getTurnMovement(state, sheet))
   const extraActions = getTurnExtraActions(state, sheet)
+  const extraActionNote = describeTurnExtraAction(state, sheet)
+  const noteId = useId()
   // A linha de baixo da casa: o que resta do deslocamento no movimento e a ação a mais (o Surto de
   // Ação, a de cada turno da Velocidade) na da ação. Usada, a casa se risca.
   const value = (slot: TurnSlot): string | undefined => {
@@ -54,10 +60,16 @@ export function TurnChecklist({ state, sheet, run }: PlayTabProps) {
             pressed={turn[slot]}
             onPressedChange={() => run(st => markTurn(st, slot, !st.turn[slot]))}
             aria-label={`${name}: ${spoken(slot)}`}
+            aria-describedby={slot === 'action' && extraActionNote ? noteId : undefined}
             data-testid={`turn-${slot}`}
           />
         ))}
       </div>
+      {extraActionNote && (
+        <p id={noteId} className="text-meta text-ink-muted">
+          {extraActionNote}
+        </p>
+      )}
     </Section>
   )
 }

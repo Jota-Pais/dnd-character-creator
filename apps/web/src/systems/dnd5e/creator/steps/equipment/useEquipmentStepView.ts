@@ -101,7 +101,7 @@ export function getEquipmentStepView(draft: CharacterDraft, help: boolean): Equi
   const scores = help ? helpScoresOf(draft) : null
   const classChoices = method === 'standard' ? getClassChoiceViews(draft, cls.startingEquipment, scores) : []
   const wealth = method === 'wealth' ? getWealthView(draft.equipment, cls.startingEquipment) : null
-  const pendingClass = classChoices.find(choice => !done(choice.counter))?.key
+  const pendingClass = classChoices.find(choice => !done(choice.counter) || choice.needsChange)?.key
   const pendingMethod = method === 'standard' && !saved && !pendingClass ? 'method' : undefined
   const pendingGold = wealth && wealth.gold === null ? 'gold' : undefined
   const pendingBackground = backgroundChoices.find(choice => choice.chosen === null)?.key

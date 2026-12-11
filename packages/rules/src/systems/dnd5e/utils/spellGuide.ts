@@ -82,10 +82,6 @@ const PLURAL: Record<SpellInstances['noun'], string> = { feixe: 'feixes', raio: 
 
 const nounFor = (noun: SpellInstances['noun'], count: number) => (count === 1 ? noun : PLURAL[noun])
 
-/** "ácido, frio ou fogo": a lista da escolha. */
-const joinOr = (items: readonly string[]) =>
-  (items.length > 1 ? `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}` : items.join(''))
-
 // ── Ids ──────────────────────────────────────────────────────────────────────
 
 /**
@@ -168,7 +164,7 @@ function bonusScope(bonus: SheetSpellDamageBonus): string | null {
   if (damageType) return `${getDamageLabel(damageType)} do seu ancestral`
   if (!schools && !spellClass && !cantripsOnly) return null
   const className = spellClass ? getClass(spellClass)?.name.toLowerCase() : undefined
-  return [cantripsOnly ? 'truques' : 'magias', ...(schools ? [`de ${joinOr(schools)}`] : []), ...(className ? [`de ${className}`] : [])].join(' ')
+  return [cantripsOnly ? 'truques' : 'magias', ...(schools ? [`de ${joinPt(schools, 'ou')}`] : []), ...(className ? [`de ${className}`] : [])].join(' ')
 }
 
 /**
@@ -353,7 +349,7 @@ function buildSpellGuide(draft: CharacterDraft, spell: Spell, mech: SpellMechani
       : damageParts.length > 1 && typeName ? `${spell.name} — dano ${typeName}` : `${spell.name} — dano`
     const partNotes = [
       ...(save ? [save.text, ...(save.note ? [save.note] : [])] : []),
-      ...(typeof part.type === 'string' ? [] : [`Tipo à escolha: ${joinOr(part.type.choose.map(getDamageTypeName))}.`]),
+      ...(typeof part.type === 'string' ? [] : [`Tipo à escolha: ${joinPt(part.type.choose.map(getDamageTypeName), 'ou')}.`]),
       ...(part.when ? [`Só ${part.when}.`] : []),
       ...(bonus.missingModifier ? [MISSING_MODIFIER] : []),
       ...bonusNotes(part),

@@ -48,6 +48,10 @@ import {
   getWizardSpellbookSize,
   getCasterEntries,
   getSpellStepOverflows,
+  findInvalidRaceCantrip,
+  findInvalidSubclassCantrip,
+  getPreparedSpellShortfall,
+  type InvalidCantrip,
   type SecretSpellIssue,
   type SpellChoiceOverflow,
 } from './spellUtils'
@@ -62,7 +66,8 @@ import {
 } from './multiclassUtils'
 import {
   formatRepeatedProficiencyTask, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
-  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise, type StaleExpertise,
+  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise, getUnavailableEquipmentChoices,
+  type StaleExpertise,
 } from './proficiencyUtils'
 
 /**
@@ -262,9 +267,16 @@ function racePending(draft: CharacterDraft): CreatorPending[] {
       case 'tool':
         count('proficiencies', choice.count, choices.tools?.length ?? 0, 'ferramenta', 'ferramentas')
         break
-      case 'cantrip':
-        if (!choices.cantrip) out.push(task('spells', `Escolher o truque ${of}`))
+      case 'cantrip': {
+        if (!choices.cantrip) {
+          out.push(task('spells', `Escolher o truque ${of}`))
+          break
+        }
+        // O truque gravado tem de ser da lista que o traço dá (o Alto Elfo: de mago, pág. 24).
+        const invalid = findInvalidRaceCantrip(choice, choices.cantrip)
+        if (invalid) out.push(task('spells', invalidCantripTask(invalid, of)))
         break
+      }
       case 'feat': {
         if (!choices.feat) {
           out.push(task('abilities', `Escolher o talento ${of}`))
@@ -282,6 +294,16 @@ function racePending(draft: CharacterDraft): CreatorPending[] {
   for (const r of getRaceRepeatedProficiencies(draft)) out.push(task('proficiencies', formatRepeatedProficiencyTask(draft, r)))
   if (choices.feat) out.push(...featChoicesPending(draft, [choices.feat]))
   return out
+}
+
+/**
+ * "Trocar Raio de Fogo da classe Clérigo (Domínio da Natureza): só valem os truques da lista de magias
+ * de druida": o truque gravado fora da lista que a escolha dá (findInvalidRaceCantrip,
+ * findInvalidSubclassCantrip). O texto que não é magia (o campo livre de antes do seletor) vai entre aspas.
+ */
+function invalidCantripTask(invalid: InvalidCantrip, of: string): string {
+  const name = getSpell(invalid.value)?.name ?? `“${invalid.value}”`
+  return `Trocar ${name} ${of}: só valem os truques ${invalid.list}`
 }
 
 // ── Classe ──────────────────────────────────────────────────────────────────────
@@ -370,6 +392,9 @@ function classEntryPending(cls: GameClass, choices: ClassChoiceSelections, level
         out.push(task('proficiencies', `Escolher ${howMany(extras.toolChoice.count - toolsChosen, toolsChosen, one, many)} ${ofSubclass}`))
       }
       if (extras.cantripChoice && !picked.cantrip) out.push(task('spells', `Escolher o truque ${ofSubclass}`))
+      // E da lista da subclasse (o Acólito da Natureza: de druida, pág. 69).
+      const invalidCantrip = findInvalidSubclassCantrip(cls, choices, level)
+      if (invalidCantrip) out.push(task('spells', invalidCantripTask(invalidCantrip, ofSubclass)))
     }
   }
 
@@ -594,7 +619,7 @@ function overflowTask(o: SpellChoiceOverflow): string {
   return `Desmarcar ${plural(o.excess, one, many)} da classe ${o.label}: são ${o.chosen}${secrets}, e o máximo é ${o.max}`
 }
 
-function spellEntryPending(entry: ClassEntry): CreatorPending[] {
+function spellEntryPending(entry: ClassEntry, finalScores: ReturnType<typeof getFinalAbilityScores>): CreatorPending[] {
   const cls = getClass(entry.classId) ?? null
   const subclassId = entry.classChoices.subclass
   const casting = getEntrySpellcasting(cls, subclassId)
@@ -626,7 +651,14 @@ function spellEntryPending(entry: ClassEntry): CreatorPending[] {
     if (missing > 0) out.push(task('spells', `Escolher ${howMany(missing, choices.spells.length, 'magia', 'magias')} para o grimório ${of}`))
   }
 
-  if (sc.type === 'prepared' && choices.spells.length < 1) out.push(task('spells', `Preparar ao menos 1 magia ${of}`))
+  // As preparadas: o número do livro, com a conta (o modificador + o nível na classe, a metade no
+  // paladino; p. 65, 73 e 110; cada classe da multiclasse à parte, p. 166). Decisão do dono de 2026-12-10.
+  const prepared = getPreparedSpellShortfall(casting, entry.level, choices, finalScores)
+  if (prepared) {
+    out.push(task('spells', `Preparar ${howMany(prepared.missing, prepared.chosen, 'magia', 'magias')} ${of}: ${prepared.formula}`))
+  } else if (sc.type === 'prepared' && choices.spells.length < 1) {
+    out.push(task('spells', `Preparar ao menos 1 magia ${of}`))
+  }
 
   const school = getSchoolRestrictionStatus(sc, entry.level, choices.spells)
   if (school && school.freeUsed > school.freeSlots) {
@@ -638,9 +670,10 @@ function spellEntryPending(entry: ClassEntry): CreatorPending[] {
 }
 
 function spellsPending(draft: CharacterDraft): CreatorPending[] {
-  const overflows = getSpellStepOverflows(getCasterEntries(draft), getFinalAbilityScores(draft))
+  const finalScores = getFinalAbilityScores(draft)
+  const overflows = getSpellStepOverflows(getCasterEntries(draft), finalScores)
   return [
-    ...allClassEntries(draft).flatMap(spellEntryPending),
+    ...allClassEntries(draft).flatMap(entry => spellEntryPending(entry, finalScores)),
     ...overflows.map(o => task('spells', overflowTask(o))),
   ]
 }
@@ -719,7 +752,13 @@ function equipmentPending(draft: CharacterDraft): CreatorPending[] {
   // As escolhas feitas e sem método (o arquivo que tem as escolhas, mas não o método): a etapa só
   // fecha com ele, como no `isEquipmentStepComplete`, e o toque no marcado o grava.
   if (choices.length === 0 && !equipment.method) return [task('equipment', 'Escolher entre o equipamento da classe e o ouro inicial')]
-  return choices
+  // A opção "se for proficiente" escolhida sem a proficiência (o martelo de guerra e a cota de malha do
+  // clérigo, p. 64): fica marcada, e a etapa pede a troca. Só no método padrão (getUnavailableEquipmentChoices).
+  const unavailable = getUnavailableEquipmentChoices(draft).map(({ choiceIndex, reason }) => {
+    const option = cls.startingEquipment.choices[choiceIndex].options[equipment.classResolutions[choiceIndex].optionIndex]
+    return task('equipment', `Trocar ${quoted(option)}: ${reason}`)
+  })
+  return [...choices, ...unavailable]
 }
 
 // ── Revisão (pré-requisito de multiclasse) ───────────────────────────────────────

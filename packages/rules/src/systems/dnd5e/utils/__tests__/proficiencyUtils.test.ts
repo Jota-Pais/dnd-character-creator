@@ -923,10 +923,10 @@ describe('getSavingThrowProficiencies / getSavingThrowChecks', () => {
   })
 })
 
-// p. 125: quem ganharia a mesma proficiência de duas fontes escolhe outra. Os seletores escondem o
+// p. 127: quem ganharia a mesma proficiência de duas fontes escolhe outra. Os seletores escondem o
 // que já se tem, mas a outra fonte pode chegar depois (antecedente ou raça trocados, ficha antiga):
 // a escolha fica no draft e vira pendência da etapa dona dela.
-describe('proficiência repetida (p. 125)', () => {
+describe('proficiência repetida (p. 127)', () => {
   const fighter = (background: string): CharacterDraft => draft({
     race: 'human',
     class: 'fighter',
@@ -1117,10 +1117,10 @@ describe('proficiência repetida (p. 125)', () => {
   })
 })
 
-// p. 125: "se um personagem fosse obter a mesma proficiência de duas fontes diferentes, ele pode
+// p. 127: "se um personagem fosse obter a mesma proficiência de duas fontes diferentes, ele pode
 // escolher uma proficiência diferente do mesmo tipo". Fixo × fixo não tem escolha a trocar: o
 // antecedente abre uma substituta opcional (decisão de 2026-10-28).
-describe('fixo × fixo: a substituta do antecedente (p. 125)', () => {
+describe('fixo × fixo: a substituta do antecedente (p. 127)', () => {
   const halfOrcSoldier = (over: Partial<CharacterDraft> = {}): CharacterDraft => draft({
     race: 'half-orc', class: 'barbarian', background: 'soldier',
     classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['animal-handling', 'survival'] },

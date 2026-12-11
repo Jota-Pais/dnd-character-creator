@@ -24,7 +24,7 @@ const reasons = (item: SpellGroup) => item.options.filter(option => option.check
 /** O mago alto elfo de 1º nível: os truques e o grimório da classe, e o truque da raça. */
 const wizard = (patch: Partial<CharacterDraft> = {}) =>
   draftOf({ class: 'wizard', race: 'elf', subrace: 'high-elf', abilityScores: scores(), ...patch })
-/** O clérigo de 1º nível com Sabedoria 16: prepara até 4 (+3 + 1). */
+/** O clérigo de 1º nível com Sabedoria 16: prepara 4 (+3 + 1). */
 const cleric = (patch: Partial<CharacterDraft> = {}) => draftOf({ class: 'cleric', abilityScores: scores({ WIS: 16 }), ...patch })
 /** O ladino de 3º nível, Trapaceiro Arcano: mãos mágicas de graça, e as magias de encantamento ou ilusão. */
 const trickster = (spells: string[] = [], cantrips: string[] = []) => draftOf({
@@ -85,17 +85,37 @@ describe('o estado de cada grupo é o que o motor cobra', () => {
     expect(group(full, 'class:wizard:cantrips').limitReason).toBe('O máximo é 3: desmarque 1 antes de marcar outro.')
   })
 
-  it('as preparadas pedem só a primeira, ficam abertas e travam acima do máximo', () => {
+  it('as preparadas pedem o número do livro, com a conta, e travam acima dele (decisão de 2026-12-10)', () => {
     const prepared = (spells: string[]) => group(cleric({ spellChoices: { cantrips: [], spells } }), 'class:cleric:spells')
-    expect(prepared([]).open).toBe(true)
-    expect(state(prepared([]))).toEqual([0, 1, true])
-    expect(state(prepared(['bless']))).toEqual([1, 1, false])
+    expect(state(prepared([]))).toEqual([0, 4, true])
+    expect(state(prepared(['bless']))).toEqual([1, 4, true])
     expect(prepared(['bless']).limit).toBe(4)
-    expect(state(prepared(['bless', 'cure-wounds', 'detect-magic', 'healing-word']))).toEqual([1, 1, false])
+    expect(state(prepared(['bless', 'cure-wounds', 'detect-magic', 'healing-word']))).toEqual([4, 4, false])
     expect(state(prepared(['bless', 'cure-wounds', 'detect-magic', 'healing-word', 'guiding-bolt']))).toEqual([5, 4, true])
     expect(prepared([]).description).toBe(
-      'Você prepara até 4 magias de 1º nível (mod. de Sabedoria + nível de clérigo, no mínimo 1). A lista muda quando você termina um descanso longo.',
+      'Você prepara 4 magias de 1º nível: modificador de Sabedoria (+3) + nível de clérigo (1) = 4. A lista muda quando você termina um descanso longo.',
     )
+    // O paladino prepara a metade do nível, para baixo (p. 110); abaixo de 1, o mínimo é 1.
+    const paladin = group(draftOf({ class: 'paladin', level: 2, abilityScores: scores({ CHA: 8 }) }), 'class:paladin:spells')
+    expect(state(paladin)).toEqual([0, 1, true])
+    expect(paladin.description).toBe(
+      'Você prepara 1 magia de 1º nível: modificador de Carisma (-1) + metade do nível de paladino, para baixo (1) = 0; o mínimo é 1. A lista muda quando você termina um descanso longo.',
+    )
+  })
+
+  it('o truque da raça e o da subclasse fora da lista: marcados, com o motivo, e a seção pede a troca', () => {
+    const race = group(wizard({ raceChoices: { cantrip: 'sacred-flame' } }), 'race:cantrip')
+    expect(state(race)).toEqual([1, 1, true])
+    expect(race.needsChange).toBe(true)
+    expect(reasons(race)).toEqual([['Chama Sagrada', 'Não é truque de mago: escolha um da lista.']])
+    expect(group(wizard({ raceChoices: { cantrip: 'prestidigitation' } }), 'race:cantrip').needsChange).toBe(false)
+    const nature = (cantrip: string) => group(
+      cleric({ classChoices: classChoices({ subclass: 'nature-domain', subclassExtras: { cantrip } }) }),
+      'class:cleric:subclass-cantrip',
+    )
+    expect(nature('fire-bolt').needsChange).toBe(true)
+    expect(reasons(nature('fire-bolt'))).toEqual([['Raio de Fogo', 'Não é truque de druida: escolha um da lista.']])
+    expect(nature('druidcraft').needsChange).toBe(false)
   })
 
   it('o truque dado pela característica conta na coluna e fica fora da lista', () => {
@@ -282,9 +302,12 @@ describe('o que a etapa marca como pendente é o que o motor cobra', () => {
     ['mago com truque a mais', wizard({ spellChoices: { cantrips: ['light', 'fire-bolt', 'ray-of-frost', 'mage-hand'], spells: ['sleep', 'shield', 'magic-missile', 'mage-armor', 'burning-hands', 'feather-fall'] }, raceChoices: { cantrip: 'light' } })],
     ['clérigo sem preparar', cleric({ spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: [] } })],
     ['clérigo com uma preparada', cleric({ spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless'] } })],
+    ['clérigo com as preparadas do livro', cleric({ spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless', 'cure-wounds', 'detect-magic', 'healing-word'] } })],
+    ['mago com o truque da raça fora da lista', wizard({ spellChoices: { cantrips: ['light', 'fire-bolt', 'ray-of-frost'], spells: ['sleep', 'shield', 'magic-missile', 'mage-armor', 'burning-hands', 'feather-fall'] }, raceChoices: { cantrip: 'sacred-flame' } })],
     ['clérigo acima do máximo', cleric({ spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless', 'cure-wounds', 'detect-magic', 'healing-word', 'guiding-bolt'] } })],
     ['clérigo da natureza sem o truque', cleric({ classChoices: classChoices({ subclass: 'nature-domain' }), spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless'] } })],
-    ['clérigo da natureza completo', cleric({ classChoices: classChoices({ subclass: 'nature-domain', subclassExtras: { cantrip: 'druidcraft' } }), spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless'] } })],
+    ['clérigo da natureza completo', cleric({ classChoices: classChoices({ subclass: 'nature-domain', subclassExtras: { cantrip: 'druidcraft' } }), spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless', 'cure-wounds', 'detect-magic', 'healing-word'] } })],
+    ['clérigo da natureza com o truque fora da lista', cleric({ classChoices: classChoices({ subclass: 'nature-domain', subclassExtras: { cantrip: 'fire-bolt' } }), spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: ['bless', 'cure-wounds', 'detect-magic', 'healing-word'] } })],
     ['trapaceiro completo', trickster(['charm-person', 'sleep', 'magic-missile'], ['fire-bolt', 'light'])],
     ['trapaceiro fora da escola', trickster(['charm-person', 'magic-missile', 'shield'], ['fire-bolt', 'light'])],
     ['trapaceiro com truque a mais', trickster(['charm-person', 'sleep', 'disguise-self'], ['fire-bolt', 'light', 'ray-of-frost'])],

@@ -5,6 +5,7 @@ import {
   formatBonus,
   formatSpeed,
   formatMeters,
+  formatMeterValue,
   getPointBuyCost,
   getTotalPointsSpent,
   getRemainingPoints,
@@ -278,5 +279,13 @@ describe('formatMeters', () => {
     expect(formatMeters(45)).toBe('13,5 m')
     expect(formatMeters(25)).toBe('7,5 m')
     expect(formatMeters(15)).toBe('4,5 m')
+  })
+})
+
+describe('formatMeterValue', () => {
+  it('o número de metros com a vírgula do formatMeters, sem o "m"', () => {
+    expect(formatMeterValue(6)).toBe('6')
+    expect(formatMeterValue(1.5)).toBe('1,5')
+    expect(formatMeterValue(7.5)).toBe('7,5')
   })
 })

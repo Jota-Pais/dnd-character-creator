@@ -1,7 +1,7 @@
 import type { CharacterDraft, ClassEntry, WizardStep } from '../types/character'
 import type { ClassChoiceSelections, ArmorProficiency } from '../types/class'
 import type { AbilityScore } from '../types/race'
-import type { Armor, ArmorCategory, Tool, Weapon } from '../types/equipment'
+import type { Armor, ArmorCategory, EquipmentOption, Tool, Weapon } from '../types/equipment'
 import {
   getRace, getSubrace, getRaceGrantedSkills, getRaceGrantedTools,
   getEffectiveGrantedProficiencies, getLanguageName, isExoticLanguage,
@@ -93,7 +93,7 @@ export type ProficiencyOwner =
   | { kind: 'background' }
 
 /**
- * Idioma não é proficiência no sentido da p. 125 (não há "escolha outro do mesmo tipo" para o fixo
+ * Idioma não é proficiência no sentido da p. 127 (não há "escolha outro do mesmo tipo" para o fixo
  * repetido), mas o idioma ESCOLHIDO que outra fonte já dá segue a mesma regra da ficha: fica
  * marcado, com o aviso, até o jogador trocar (decisão do usuário, 2026-10-28).
  */
@@ -103,7 +103,7 @@ export type ProficiencyKind = 'skill' | 'tool' | 'language'
 type ProficiencyGrant = {
   id: string
   owner: ProficiencyOwner
-  /** Escolhida num seletor — é a que se troca quando repete (p. 125). A fixa vem com a fonte. */
+  /** Escolhida num seletor — é a que se troca quando repete (p. 127). A fixa vem com a fonte. */
   chosen: boolean
   /**
    * Escolha que pode repetir o que o personagem já tem: as perícias do Domínio do Conhecimento
@@ -175,7 +175,7 @@ function backgroundGrants(draft: CharacterDraft, kind: ProficiencyKind): Profici
 }
 
 /**
- * Fixo × fixo (p. 125): a perícia ou ferramenta fixa do antecedente que a raça ou a classe também
+ * Fixo × fixo (p. 127): a perícia ou ferramenta fixa do antecedente que a raça ou a classe também
  * dá fixa — o Meio-Orc e o Soldado com Intimidação, o druida e o Eremita com o Kit de Herbalismo.
  * Não há escolha a trocar (nada pendura), mas o livro deixa escolher outra do mesmo tipo no lugar:
  * cada uma abre uma substituta no antecedente. `source` é a outra fonte, pronta para a frase.
@@ -286,7 +286,7 @@ export function getExcludedToolsForClassSlot(draft: CharacterDraft, slot: ClassS
 // ── Proficiência repetida ──────────────────────────────────────────────────────
 
 /**
- * Uma perícia ou ferramenta escolhida que outra fonte já dá. O livro manda escolher outra (p. 125);
+ * Uma perícia ou ferramenta escolhida que outra fonte já dá. O livro manda escolher outra (p. 127);
  * os seletores já escondem o que se tem, mas a outra fonte pode chegar depois (o antecedente
  * trocado, a raça trocada) ou vir de ficha antiga. A ficha não apaga a escolha: avisa e segura a
  * etapa dona dela até trocar.
@@ -789,7 +789,7 @@ export type ClassSlotProficiencies = {
   excludedExpertise: string[]
   /**
    * Perícias e ferramentas escolhidas em cada slot que outra fonte já dá (id → aviso): ficam
-   * marcadas, com o aviso, para o jogador trocar — a etapa reprova até lá (p. 125).
+   * marcadas, com o aviso, para o jogador trocar — a etapa reprova até lá (p. 127).
    */
   repeatedBase: Record<string, string>
   repeatedSubclass: Record<string, string>
@@ -919,6 +919,60 @@ export function hasArmorProficiency(draft: CharacterDraft, armor: Armor): boolea
 export function hasWeaponProficiency(draft: CharacterDraft, weapon: Weapon): boolean {
   const profs = getWeaponProficiencies(draft)
   return profs.includes(weapon.category) || profs.includes(weapon.id)
+}
+
+/** A opção do equipamento inicial está disponível para a ficha, ou o motivo de não estar. */
+export type EquipmentOptionAvailability = { available: true } | { available: false; reason: string }
+
+/**
+ * A opção do equipamento inicial está disponível para a ficha? O livro dá alguns itens só "se for
+ * proficiente" (`ifProficient`: o martelo de guerra e a cota de malha do clérigo, p. 64), e a
+ * proficiência é a do motor: a classe, o domínio (Guerra e Tempestade dão armas marciais e
+ * armaduras pesadas; Vida e Natureza, armaduras pesadas), a raça (o anão e o martelo de guerra), o
+ * talento (`hasWeaponProficiency`, `hasArmorProficiency`). Sem ela, a opção fica travada, com o
+ * motivo; a já escolhida fica marcada, e a etapa Equipamento trava (`getUnavailableEquipmentChoices`).
+ */
+export function getEquipmentOptionAvailability(draft: CharacterDraft, option: EquipmentOption): EquipmentOptionAvailability {
+  const reasons = option.flatMap(item => {
+    if (item.kind !== 'specific' || !item.ifProficient) return []
+    const book = `("se for proficiente", p. ${item.ifProficient.page})`
+    const weapon = getWeaponById(item.id)
+    if (weapon) {
+      return hasWeaponProficiency(draft, weapon)
+        ? []
+        : [`${weapon.name} pede proficiência com ${WEAPON_CATEGORY_LABELS[weapon.category].toLowerCase()} ou com essa arma ${book}`]
+    }
+    const armor = getArmor(item.id)
+    if (armor) {
+      return hasArmorProficiency(draft, armor)
+        ? []
+        : [`${armor.name} pede proficiência com ${ARMOR_PROFICIENCY_LABELS[ARMOR_CATEGORY_TO_PROFICIENCY[armor.category]].toLowerCase()} ${book}`]
+    }
+    return []
+  })
+  return reasons.length === 0 ? { available: true } : { available: false, reason: reasons.join('; ') }
+}
+
+/** Uma escolha do equipamento inicial feita numa opção indisponível: a escolha (pela ordem) e o motivo. */
+export type UnavailableEquipmentChoice = { choiceIndex: number; reason: string }
+
+/**
+ * As escolhas do equipamento inicial feitas numa opção que não está disponível: o item "se for
+ * proficiente" sem a proficiência (a ficha trocou de domínio ou de raça depois, ou veio de um
+ * arquivo). A escolha não some: fica marcada, com o aviso, e a etapa Equipamento trava até o jogador
+ * trocar (`isStepComplete`, com o motivo em pendingReasons). Só no método padrão: com o ouro
+ * inicial, o equipamento da classe não vale.
+ */
+export function getUnavailableEquipmentChoices(draft: CharacterDraft): UnavailableEquipmentChoice[] {
+  if (draft.equipment.method !== 'standard') return []
+  const cls = draft.class ? getClass(draft.class) : undefined
+  if (!cls) return []
+  return cls.startingEquipment.choices.flatMap((choice, choiceIndex) => {
+    const option = choice.options[draft.equipment.classResolutions[choiceIndex]?.optionIndex ?? -1]
+    if (!option) return []
+    const availability = getEquipmentOptionAvailability(draft, option)
+    return availability.available ? [] : [{ choiceIndex, reason: availability.reason }]
+  })
 }
 
 /**

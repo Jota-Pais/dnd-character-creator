@@ -18,7 +18,7 @@ export type BackgroundChoiceSelections = {
   tools?: string[]
   /**
    * A perícia ou ferramenta escolhida no lugar da fixa do antecedente que outra fonte também dá
-   * fixa (p. 125: Meio-Orc e Soldado com Intimidação). Opcional; só valem as que ainda têm a
+   * fixa (p. 127: Meio-Orc e Soldado com Intimidação). Opcional; só valem as que ainda têm a
    * repetição que as abriu (`getBackgroundSubstitutes`), as outras ficam guardadas sem efeito.
    */
   substituteSkills?: string[]

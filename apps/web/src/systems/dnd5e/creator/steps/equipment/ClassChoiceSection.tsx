@@ -36,13 +36,21 @@ function Lines({ lines }: { lines: readonly Line[] }) {
 const tone = (texts: readonly string[], kind: Line['tone']): Line[] => texts.map(text => ({ text, tone: kind }))
 
 function optionItems(options: readonly OptionView[]): ChoiceItem<string>[] {
-  return options.map(option => ({
-    value: option.value,
-    name: option.name,
-    line: option.details.length > 0 ? <Lines lines={tone(option.details, 'detail')} /> : undefined,
-    extra: option.help.length > 0 ? <Lines lines={tone(option.help, 'help')} /> : undefined,
-    checked: option.checked,
-  }))
+  return options.map(option => {
+    // O item "se for proficiente" sem a proficiência (p. 64): a opção escolhida fica marcada, com o aviso,
+    // até a troca; a outra fica travada, com o motivo.
+    const stale = option.unavailable !== undefined && option.checked
+    const extra = [...tone(option.help, 'help'), ...tone(stale ? [`${option.unavailable} — escolha outra opção`] : [], 'warning')]
+    return {
+      value: option.value,
+      name: option.name,
+      line: option.details.length > 0 ? <Lines lines={tone(option.details, 'detail')} /> : undefined,
+      extra: extra.length > 0 ? <Lines lines={extra} /> : undefined,
+      checked: option.checked,
+      disabled: option.unavailable !== undefined && !option.checked,
+      reason: option.checked ? undefined : option.unavailable,
+    }
+  })
 }
 
 function pickerItems(picker: PickerView): ChoiceItem<string>[] {
@@ -87,6 +95,7 @@ export function ClassChoiceSection({ choice, pendingTarget, onOption, onPick }: 
       title={choice.title}
       headingLevel={4}
       counter={choice.counter}
+      needsChange={choice.needsChange}
       summary={choice.summary}
       pendingTarget={pendingTarget}
       pendingInside

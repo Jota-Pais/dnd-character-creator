@@ -225,6 +225,23 @@ describe('PV por rolagem (rollHpForLevel)', () => {
   })
 })
 
+describe('carrinho do método riqueza (addPurchasedItem)', () => {
+  it('somar um item que já está no carrinho cria um registro novo e não muda o draft anterior', () => {
+    useCharacterStore.getState().addPurchasedItem('torch')
+    const before = useCharacterStore.getState().draft
+    const firstItem = before.equipment.purchasedItems[0]
+
+    useCharacterStore.getState().addPurchasedItem('torch')
+    const after = useCharacterStore.getState().draft
+
+    expect(after.equipment.purchasedItems).toEqual([{ itemId: 'torch', quantity: 2, source: 'purchased' }])
+    expect(after.equipment.purchasedItems[0]).not.toBe(firstItem)
+    // O draft de antes continua com 1: ninguém mexeu no objeto dele.
+    expect(firstItem.quantity).toBe(1)
+    expect(before.equipment.purchasedItems).toEqual([{ itemId: 'torch', quantity: 1, source: 'purchased' }])
+  })
+})
+
 describe('modo de jogo', () => {
   function savedKrusk(): string {
     useCharacterStore.getState().importDraft(structuredClone(COMPLETE_DRAFT))

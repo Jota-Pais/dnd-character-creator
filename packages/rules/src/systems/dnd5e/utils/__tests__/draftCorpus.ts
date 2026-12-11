@@ -11,6 +11,8 @@ import { CLASSES } from '../classUtils'
 import { RACES } from '../raceUtils'
 import { BACKGROUNDS } from '../backgroundUtils'
 import { getSpellsByClass } from '../spellUtils'
+import { ifProficientDrafts } from './equipmentCases'
+import { preparedSpellDrafts } from './preparedCases'
 
 export function draft(over: Partial<CharacterDraft>): CharacterDraft {
   return { ...structuredClone(COMPLETE_DRAFT), ...over }
@@ -114,8 +116,36 @@ export function corpus(): CharacterDraft[] {
     }),
   )
   out.push(...bardSecretsDrafts(), ...pactBoonDrafts(), ...draconicAncestorDrafts(), ...totemWarriorDrafts(), ...martialAdeptDrafts(), ...magicInitiateDrafts())
-  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...expertiseDrafts())
+  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...chosenCantripDrafts(), ...expertiseDrafts(), ...ifProficientDrafts(), ...preparedSpellDrafts())
   return out
+}
+
+/**
+ * O truque escolhido na raça (o Alto Elfo, da lista de mago) e na subclasse (o Acólito da
+ * Natureza, de druida): sem, da lista, de outra lista, magia que não é truque e o texto livre do
+ * campo de antes do seletor — na classe inicial e na adicional.
+ */
+export function chosenCantripDrafts(): CharacterDraft[] {
+  const highElf = (cantrip?: string) => draft({
+    race: 'elf', subrace: 'high-elf',
+    raceChoices: { languages: ['dwarvish'], ...(cantrip ? { cantrip } : {}) },
+  })
+  const nature = (cantrip?: string) => ({
+    ...structuredClone(EMPTY_DRAFT.classChoices),
+    subclass: 'nature-domain',
+    subclassExtras: { skills: ['nature'], ...(cantrip ? { cantrip } : {}) },
+  })
+  const cantrips = [undefined, 'druidcraft', 'fire-bolt', 'cure-wounds', 'Arte Druídica']
+  return [
+    ...[undefined, 'fire-bolt', 'sacred-flame', 'sleep'].map(highElf),
+    ...cantrips.map(c => draft({ class: 'cleric', classChoices: { ...nature(c), skills: ['insight', 'medicine'] } })),
+    ...cantrips.map(c => draft({
+      class: 'fighter', level: 3,
+      classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['acrobatics', 'history'], fightingStyle: 'defense' },
+      additionalClasses: [entry({ classId: 'cleric', classChoices: nature(c) })],
+      multiclass: true,
+    })),
+  ]
 }
 
 export const ALERT = { kind: 'feat' as const, featId: 'alerta' }

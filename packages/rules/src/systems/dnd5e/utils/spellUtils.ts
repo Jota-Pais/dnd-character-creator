@@ -1,11 +1,11 @@
 import type { Spell, SpellClass, SpellChoices, SpellSchool } from '../types/spell'
-import type { GameClass, ClassSpellcasting } from '../types/class'
+import type { GameClass, ClassChoiceSelections, ClassSpellcasting, ClassSubclass } from '../types/class'
 import type { CastingTimeKind, RitualRule, SpellbookStatus } from '../types/spellbook'
-import type { AbilityScore } from '../types/race'
+import type { AbilityScore, CantripChoice } from '../types/race'
 import type { CharacterDraft, ClassEntry, FeatSelections } from '../types/character'
 import type { FeatureChoices } from '../types/effects'
-import { calculateModifier, getProficiencyBonus } from './abilityScoreUtils'
-import { isActiveCaster, getClass, getSpellcastingSource } from './classUtils'
+import { ABILITY_LABELS, calculateModifier, formatModifier, getProficiencyBonus } from './abilityScoreUtils'
+import { isActiveCaster, getClass, getSubclass, getSpellcastingSource } from './classUtils'
 import { allClassEntries, getCasterProgression, getCombinedCasterLevel } from './multiclassUtils'
 import { getKnownColumnSecretIds, getProgressionSlotsUpToLevel, getProgressionSpellIds, isSpellChoiceSlot } from './progressionChoiceUtils'
 import { getRace, getSubrace, getAllChoices, getAvailableInnateSpells } from './raceUtils'
@@ -529,13 +529,129 @@ export function getFeatChosenSpell(choice: FeatSpellChoice, selections: FeatSele
   return id ? getSpell(id) : undefined
 }
 
+// ── O truque escolhido na raça e na subclasse ──────────────────────────────────
+
+/**
+ * Um truque gravado que a escolha não aceita: fora da lista dela (ficha importada, raça ou
+ * subclasse trocada para outra com outra lista), magia que não é truque, ou o texto livre do campo
+ * de antes do seletor do Domínio da Natureza. A escolha fica no draft, marcada no seletor com o
+ * aviso, e a etapa dona não fecha até a troca: nunca some em silêncio.
+ */
+export type InvalidCantrip = {
+  /** O valor gravado: o id da magia ou o texto. */
+  value: string
+  /** De onde o truque tem de sair: "da lista de magias de mago". */
+  list: string
+}
+
+/** "da lista de magias de mago", "da lista de magias de druida". */
+function cantripListLabel(classId: string): string {
+  return `da lista de magias de ${getClass(classId)?.name.toLowerCase() ?? classId}`
+}
+
+/**
+ * Os truques que a escolha de truque da raça aceita: os da lista de magias de mago (o Alto Elfo,
+ * "um truque, à sua escolha, da lista de truques do mago", pág. 24, linhas 1882-1884) ou os que o
+ * traço lista. Fonte única do seletor da etapa Raça, da validação e da ficha.
+ */
+export function getRaceCantripOptions(choice: CantripChoice): Spell[] {
+  return choice.from === 'wizard-list'
+    ? getCantrips('wizard')
+    : SPELLS.filter(s => s.level === 0 && choice.from.includes(s.id))
+}
+
+/** O truque gravado na escolha da raça que ela não aceita, ou null (vale, ou nada gravado). */
+export function findInvalidRaceCantrip(choice: CantripChoice, value: string | undefined): InvalidCantrip | null {
+  if (!value || getRaceCantripOptions(choice).some(s => s.id === value)) return null
+  return { value, list: choice.from === 'wizard-list' ? cantripListLabel('wizard') : 'das opções do traço' }
+}
+
+/** A escolha de truque da raça e da sub-raça da ficha (o Alto Elfo), ou null sem ela. */
+function getRaceCantripChoice(draft: CharacterDraft): CantripChoice | null {
+  const race = draft.race ? getRace(draft.race) : undefined
+  if (!race) return null
+  const subrace = draft.subrace ? getSubrace(race, draft.subrace) ?? null : null
+  return getAllChoices(race, subrace).find((c): c is CantripChoice => c.kind === 'cantrip') ?? null
+}
+
+/** O truque da raça que vale: o escolhido, quando a escolha da raça o aceita. */
+export function getValidRaceCantrip(draft: CharacterDraft): { spell: Spell; choice: CantripChoice } | null {
+  const choice = getRaceCantripChoice(draft)
+  const id = draft.raceChoices.cantrip
+  const spell = choice && id ? getRaceCantripOptions(choice).find(s => s.id === id) : undefined
+  return choice && spell ? { spell, choice } : null
+}
+
+/** O truque da raça gravado que a escolha dela não aceita (a etapa Raça não fecha), ou null. */
+export function getInvalidRaceCantrip(draft: CharacterDraft): InvalidCantrip | null {
+  const choice = getRaceCantripChoice(draft)
+  return choice ? findInvalidRaceCantrip(choice, draft.raceChoices.cantrip) : null
+}
+
+/**
+ * Os truques que a subclasse deixa escolher (`extras.cantripChoice`, a classe da lista): o Acólito
+ * da Natureza, "um truque de druida, à sua escolha" (Domínio da Natureza, pág. 69, linhas
+ * 5737-5741). Vazia para a subclasse sem a escolha.
+ */
+export function getSubclassCantripOptions(classId: string, subclassId: string | null): Spell[] {
+  const cls = getClass(classId)
+  const list = cls && subclassId ? getSubclass(cls, subclassId)?.extras?.cantripChoice : null
+  return list ? getCantrips(list) : []
+}
+
+/**
+ * O truque gravado na subclasse que a lista dela não aceita, ou null: vale, nada gravado, ou a
+ * subclasse ainda não chegou no nível (a escolha só existe com ela).
+ */
+export function findInvalidSubclassCantrip(
+  cls: GameClass,
+  choices: Pick<ClassChoiceSelections, 'subclass' | 'subclassExtras'>,
+  level: number,
+): InvalidCantrip | null {
+  const value = choices.subclassExtras.cantrip
+  const list = choices.subclass ? getSubclass(cls, choices.subclass)?.extras?.cantripChoice : null
+  if (!value || !list || cls.subclassLevel > level) return null
+  return getCantrips(list).some(s => s.id === value) ? null : { value, list: cantripListLabel(list) }
+}
+
+/**
+ * Os truques de subclasse que valem, de cada classe da multiclasse: o escolhido, com a subclasse
+ * no nível e a lista dela o aceitando. A sobra de outra subclasse (trocada, ficha importada) e o
+ * truque fora da lista não viram magia.
+ */
+export function getValidSubclassCantrips(draft: CharacterDraft): { cls: GameClass; subclass: ClassSubclass; spell: Spell }[] {
+  return allClassEntries(draft).flatMap(entry => {
+    const cls = getClass(entry.classId)
+    const subclass = cls && entry.classChoices.subclass ? getSubclass(cls, entry.classChoices.subclass) : undefined
+    const id = entry.classChoices.subclassExtras.cantrip
+    if (!cls || !subclass || !id || cls.subclassLevel > entry.level) return []
+    const spell = getSubclassCantripOptions(cls.id, subclass.id).find(s => s.id === id)
+    return spell ? [{ cls, subclass, spell }] : []
+  })
+}
+
+/** Os truques de subclasse gravados que a lista não aceita, por classe (a etapa Classe não fecha). */
+export function getInvalidSubclassCantrips(draft: CharacterDraft): { classId: string; invalid: InvalidCantrip }[] {
+  return allClassEntries(draft).flatMap(entry => {
+    const cls = getClass(entry.classId)
+    const invalid = cls ? findInvalidSubclassCantrip(cls, entry.classChoices, entry.level) : null
+    return invalid ? [{ classId: entry.classId, invalid }] : []
+  })
+}
+
+/** "Raio de Fogo não é truque da lista de magias de druida: troque por um da lista". */
+export function formatInvalidCantrip(invalid: InvalidCantrip): string {
+  const spell = getSpell(invalid.value)
+  return `${spell ? spell.name : `"${invalid.value}"`} não é truque ${invalid.list}: troque por um da lista`
+}
+
 // ── Magia repetida entre fontes (decisão do usuário, 2026-10-25) ──────────────
 
 /** De onde vêm magias da ficha, para achar a mesma magia em duas (getRepeatedSpells). */
 export type SpellSource = {
-  /** Estável: 'class:wizard', 'secrets:bard:Segredos Mágicos', 'race-cantrip', 'race-innate', 'feat:iniciado-em-magia'. */
+  /** Estável: 'class:wizard', 'secrets:bard:Segredos Mágicos', 'subclass:nature-domain', 'race-cantrip', 'race-innate', 'feat:iniciado-em-magia'. */
   key: string
-  /** "Mago", "Guerreiro (Cavaleiro Arcano)", "Bardo — Segredos Mágicos", "Alto Elfo (raça)", "Iniciado em Magia (Mago)". */
+  /** "Mago", "Guerreiro (Cavaleiro Arcano)", "Bardo — Segredos Mágicos", "Clérigo (Domínio da Natureza)", "Alto Elfo (raça)", "Iniciado em Magia (Mago)". */
   label: string
   /** Classe conjuradora dona da fonte (a seção da etapa Magias); null para a raça e o talento. */
   classId: string | null
@@ -545,8 +661,8 @@ export type SpellSource = {
 /**
  * As fontes de magia da ficha: cada classe conjuradora ativa (truques, os dados pela
  * característica inclusos, e magias — getCasterEntries), os Segredos Mágicos dela por slot, o
- * truque escolhido na raça (Alto Elfo), os truques inatos da raça e os truques de talento (Iniciado
- * em Magia). Das magias inatas de 1º nível ou mais a raça dá um uso sem espaço por descanso longo
+ * truque escolhido na subclasse (Domínio da Natureza) e o escolhido na raça (Alto Elfo), só quando a
+ * escolha os aceita, os truques inatos da raça e os truques de talento (Iniciado em Magia). Das magias inatas de 1º nível ou mais a raça dá um uso sem espaço por descanso longo
  * (p. 24, 43), o que a magia da classe não repete — por isso só os truques inatos entram; pelo
  * mesmo motivo, só os truques do talento (a magia de 1º dele tem o uso por descanso longo, p. 170).
  */
@@ -584,13 +700,17 @@ export function getSpellSources(draft: CharacterDraft): SpellSource[] {
       })
     }
   }
+  // O truque de subclasse (o Acólito da Natureza): da classe dona, na seção dela da etapa Magias.
+  for (const { cls, subclass, spell } of getValidSubclassCantrips(draft)) {
+    sources.push({ key: `subclass:${subclass.id}`, label: `${cls.name} (${subclass.name})`, classId: cls.id, spellIds: [spell.id] })
+  }
   const race = draft.race ? getRace(draft.race) : undefined
   if (race) {
     const subrace = draft.subrace ? getSubrace(race, draft.subrace) ?? null : null
     const label = `${subrace?.name ?? race.name} (raça)`
-    const cantrip = draft.raceChoices.cantrip
-    if (cantrip && getAllChoices(race, subrace).some(c => c.kind === 'cantrip')) {
-      sources.push({ key: 'race-cantrip', label, classId: null, spellIds: [cantrip] })
+    const cantrip = getValidRaceCantrip(draft)
+    if (cantrip) {
+      sources.push({ key: 'race-cantrip', label, classId: null, spellIds: [cantrip.spell.id] })
     }
     const innateCantrips = getAvailableInnateSpells(race, subrace, draft.level ?? 1)
       .map(s => s.spellId)
@@ -840,9 +960,9 @@ export function describeCastingAids(spellcasting: ClassSpellcasting): CastingAid
 export function getHigherLevelsText(spell: Pick<Spell, 'description'>): string | null {
   const heading = /^##\s*Em níveis superiores\s*$/im.exec(spell.description)
   if (!heading) return null
-  // A digitalização deixou alguns parágrafos da seção com o "## " do título: sai junto.
+  // A seção é a última do texto, e parágrafo nunca leva o "## " do título (bookText.test.ts).
   const text = spell.description.slice(heading.index + heading[0].length)
-    .split('\n').map(line => line.replace(/^#+\s*/, '').trim()).filter(Boolean).join(' ')
+    .split('\n').map(line => line.trim()).filter(Boolean).join(' ')
   return text || null
 }
 
@@ -869,18 +989,102 @@ export function castingTimeKind(spell: Pick<Spell, 'castingTime'>): CastingTimeK
   return 'longer'
 }
 
+/** As parcelas da conta das preparadas: o modificador e o nível na classe (a metade, no paladino). */
+function preparedSpellParts(
+  spellcasting: ClassSpellcasting,
+  abilityScores: Partial<Record<AbilityScore, number | null>>,
+  level: number,
+): { modifier: number; levelPart: number; halfLevel: boolean; sum: number; total: number } {
+  const modifier = calculateModifier(abilityScores[spellcasting.ability] ?? 10)
+  // Paladino: "metade do seu nível de paladino, arredondado para baixo" (p. 110).
+  const halfLevel = spellcasting.preparedFormula?.includes('metade') ?? false
+  const levelPart = halfLevel ? Math.floor(level / 2) : level
+  const sum = modifier + levelPart
+  return { modifier, levelPart, halfLevel, sum, total: Math.max(1, sum) }
+}
+
 export function getMaxPreparedSpells(
   spellcasting: ClassSpellcasting,
   abilityScores: Partial<Record<AbilityScore, number | null>>,
   level = 1,
 ): number {
-  const score = abilityScores[spellcasting.ability] ?? 10
-  const modifier = calculateModifier(score)
-  if (spellcasting.preparedFormula?.includes('metade')) {
-    // Paladin: floor(level/2) + modifier
-    return Math.max(1, Math.floor(level / 2) + modifier)
-  }
-  return Math.max(1, modifier + level)
+  return preparedSpellParts(spellcasting, abilityScores, level).total
+}
+
+/** Quantas magias a classe prepara, com a conta (getPreparedSpellCount). */
+export type PreparedSpellCount = {
+  /** O modificador + o nível na classe (a metade, para baixo, no paladino); no mínimo 1. */
+  total: number
+  /**
+   * "modificador de Sabedoria (+3) + nível de clérigo (3) = 6"; no paladino, "+ metade do nível de
+   * paladino, para baixo (2)"; abaixo de 1, "… = 0; o mínimo é 1".
+   */
+  formula: string
+}
+
+/**
+ * Quantas magias a classe prepara, com a conta do livro: "seu modificador de Sabedoria + seu nível
+ * de clérigo (mínimo de uma magia)" (clérigo, p. 65; druida, p. 73; o mago, do grimório, p. 96) e
+ * "modificador de Carisma + metade do seu nível de paladino, arredondado para baixo (mínimo de uma
+ * magia)" (p. 110). Na multiclasse, cada classe à parte, pelo nível nela (p. 166). Os atributos são
+ * os finais (getFinalAbilityScores). Null para quem não prepara (as conhecidas da tabela).
+ */
+export function getPreparedSpellCount(
+  casting: EntrySpellcasting,
+  classLevel: number,
+  abilityScores: Partial<Record<AbilityScore, number | null>>,
+): PreparedSpellCount | null {
+  const sc = casting.spellcasting
+  if (!sc.preparedFormula) return null
+  const { modifier, levelPart, halfLevel, sum, total } = preparedSpellParts(sc, abilityScores, classLevel)
+  // Quem prepara é a classe, e o rótulo da conjuração de classe é o nome dela ("Clérigo").
+  const className = casting.label.toLowerCase()
+  const levelTerm = halfLevel ? `metade do nível de ${className}, para baixo` : `nível de ${className}`
+  const formula = `modificador de ${ABILITY_LABELS[sc.ability].long} (${formatModifier(modifier)}) + ${levelTerm} (${levelPart}) = ${sum}`
+  return { total, formula: sum < 1 ? `${formula}; o mínimo é 1` : formula }
+}
+
+/** A classe que prepara com menos magias preparadas que a conta do livro (getPreparedSpellShortfall). */
+export type PreparedSpellShortfall = {
+  /** O rótulo da conjuração ("Clérigo"). */
+  label: string
+  chosen: number
+  total: number
+  missing: number
+  /** A conta (PreparedSpellCount.formula). */
+  formula: string
+}
+
+/**
+ * Faltam magias preparadas? Decisão do dono de 2026-12-10: a etapa Magias pede o número do livro
+ * (getPreparedSpellCount), e a ficha com menos fica pendente, com o motivo dizendo quantas faltam e
+ * a conta. Só o clérigo, o druida e o paladino escolhem as preparadas na etapa; o mago escolhe o
+ * grimório e prepara dele na mesa (p. 96). Null quando não falta.
+ */
+export function getPreparedSpellShortfall(
+  casting: EntrySpellcasting,
+  classLevel: number,
+  choices: SpellChoices,
+  finalScores: Partial<Record<AbilityScore, number | null>>,
+): PreparedSpellShortfall | null {
+  if (casting.spellcasting.type !== 'prepared') return null
+  const count = getPreparedSpellCount(casting, classLevel, finalScores)
+  if (!count) return null
+  const chosen = choices.spells.length
+  const missing = count.total - chosen
+  if (missing <= 0) return null
+  return { label: casting.label, chosen, total: count.total, missing, formula: count.formula }
+}
+
+/** As de cada classe que conjura: travam a etapa Magias (draftValidation) e viram motivo (pendingReasons). */
+export function getPreparedSpellShortfalls(
+  casters: CasterEntry[],
+  finalScores: Partial<Record<AbilityScore, number | null>>,
+): PreparedSpellShortfall[] {
+  return casters.flatMap(caster => {
+    const shortfall = getPreparedSpellShortfall(caster.casting, caster.entry.level, caster.entry.spellChoices, finalScores)
+    return shortfall ? [shortfall] : []
+  })
 }
 
 /**
@@ -1145,8 +1349,9 @@ export function isSpellStepComplete(
     if (choices.spells.length < needed) return false
   }
 
-  // Conjuradores preparados: PHB exige preparar ao menos 1 magia (mín. da fórmula).
-  // O teto (mod + nível) é imposto na seleção; aqui garantimos que não finalize com 0.
+  // Conjuradores preparados: o piso de 1 magia vale com qualquer atributo (o "mínimo de uma magia").
+  // O número do livro (mod. + nível) sai dos atributos finais, que esta função não recebe: quem o
+  // cobra é getPreparedSpellShortfalls, na etapa (draftValidation) e na pendência.
   if (sc.type === 'prepared') {
     if (choices.spells.length < 1) return false
   }

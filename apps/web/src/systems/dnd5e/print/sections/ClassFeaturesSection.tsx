@@ -22,7 +22,7 @@ export function ClassFeaturesSection({ sheet }: { sheet: PrintSheet }) {
         <div key={entry.classId} className="space-y-2">
           {sheet.isMulticlass && (
             <SheetSubheading>
-              {getClass(entry.classId)?.name} {entry.level}°
+              {getClass(entry.classId)?.name} {entry.level}º
             </SheetSubheading>
           )}
           {features.map((feature, i) => (

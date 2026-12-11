@@ -1,9 +1,7 @@
-import { useId } from 'react'
 import { BookOpen } from 'lucide-react'
 import { IconButton } from '../../../../../core/ui/actions/IconButton'
 import { ChoiceGroup, type ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
-import { describeChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
 import { Badge } from '../../../../../core/ui/content/Badge'
 import { Callout } from '../../../../../core/ui/content/Callout'
 import { SearchPicker, type SearchTexts } from '../../../../../core/ui/creator/SearchPicker'
@@ -98,7 +96,6 @@ export interface SpellChoiceProps extends SpellOptionsProps {
  * escolhido. A que falta começa aberta, e completá-la a fecha, com o foco no botão dela.
  */
 export function SpellChoice({ group, pendingTarget, onToggle, onRead }: SpellChoiceProps) {
-  if (group.open) return <OpenSpellChoice group={group} pendingTarget={pendingTarget} onToggle={onToggle} onRead={onRead} />
   return (
     <CollapsibleChoice
       title={group.title}
@@ -111,28 +108,5 @@ export function SpellChoice({ group, pendingTarget, onToggle, onRead }: SpellCho
     >
       <SpellOptions group={group} onToggle={onToggle} onRead={onRead} />
     </CollapsibleChoice>
-  )
-}
-
-/**
- * As magias preparadas: a seção fica aberta, porque a primeira já basta à ficha (o mínimo é 1) e a
- * seção que fechasse nela esconderia as outras que a pessoa pode preparar. O estado fica ao lado do
- * título, como no grupo que abre e fecha.
- */
-function OpenSpellChoice({ group, pendingTarget, onToggle, onRead }: SpellChoiceProps) {
-  const id = useId()
-  const status = describeChoiceCounter(group.counter, group.needsChange)
-  return (
-    <section aria-labelledby={id} data-pending-target={pendingTarget ? '' : undefined} className="grid gap-2.5 border-t border-line pt-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h4 id={id} className="font-sans text-body font-semibold text-ink">
-          {group.title}
-        </h4>
-        <span data-state={status.state} className="ml-auto text-meta font-semibold whitespace-nowrap text-warning tabular-nums data-[state=done]:text-success">
-          {status.text}
-        </span>
-      </div>
-      <SpellOptions group={group} onToggle={onToggle} onRead={onRead} />
-    </section>
   )
 }

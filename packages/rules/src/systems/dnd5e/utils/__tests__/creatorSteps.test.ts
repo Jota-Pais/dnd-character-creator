@@ -7,6 +7,8 @@ import {
   getCreatorStepPending, getCreatorSteps, getResumeStep, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
 } from '../creatorSteps'
 import { ALERT, VARIANT_HUMAN_ALERT, corpus, draft, entry, expertiseCases, monkDruidDraft, paladin2 } from './draftCorpus'
+import { clericDruidPreparing, clericPreparing, paladinPreparing } from './preparedCases'
+import { clericWithEquipment } from './equipmentCases'
 
 /**
  * Os verbos com que uma tarefa pode começar. A tela mostra a tarefa assim na lista do que falta, e
@@ -254,8 +256,48 @@ describe('o que falta em cada etapa', () => {
     const cleric = draft({ class: 'cleric', classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['insight', 'medicine'], subclass: 'life-domain' } })
     expect(getCreatorStepPending(cleric, 'spells')).toEqual([
       'Escolher 3 truques da classe Clérigo',
-      'Preparar ao menos 1 magia da classe Clérigo',
+      'Preparar 1 magia da classe Clérigo: modificador de Sabedoria (+0) + nível de clérigo (1) = 1',
     ])
+  })
+
+  it('as preparadas: o número do livro, com a conta, cada classe da multiclasse à parte (decisão de 2026-12-10)', () => {
+    // O exemplo do livro (p. 65): clérigo 3 com Sabedoria 16 prepara 6.
+    expect(getCreatorStepPending(clericPreparing(3, 5), 'spells')).toEqual([
+      'Preparar mais 1 magia da classe Clérigo: modificador de Sabedoria (+3) + nível de clérigo (3) = 6',
+    ])
+    expect(getCreatorStepPending(clericPreparing(3, 6), 'spells')).toEqual([])
+    // Clérigo 3 / druida 2: o clérigo prepara 6 e o druida 5, cada um pelo nível nele (p. 166).
+    expect(getCreatorStepPending(clericDruidPreparing(6, 3), 'spells')).toEqual([
+      'Preparar mais 2 magias da classe Druida: modificador de Sabedoria (+3) + nível de druida (2) = 5',
+    ])
+    // O paladino prepara a metade do nível, para baixo (p. 110): o 5º com Carisma 14 prepara 4.
+    expect(getCreatorStepPending(paladinPreparing(5, 3), 'spells')).toEqual([
+      'Preparar mais 1 magia da classe Paladino: modificador de Carisma (+2) + metade do nível de paladino, para baixo (2) = 4',
+    ])
+  })
+
+  it('o truque da raça e o da subclasse fora da lista: a escolha fica, e a etapa Magias pede a troca', () => {
+    const highElf = draft({ race: 'elf', subrace: 'high-elf', raceChoices: { languages: ['dwarvish'], cantrip: 'sacred-flame' } })
+    expect(getCreatorStepPending(highElf, 'spells')).toEqual([
+      'Trocar Chama Sagrada da raça Alto Elfo: só valem os truques da lista de magias de mago',
+    ])
+    const nature = (cantrip: string) => draft({
+      class: 'cleric',
+      classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['insight', 'medicine'], subclass: 'nature-domain', subclassExtras: { skills: ['nature'], cantrip } },
+      spellChoices: { cantrips: ['guidance', 'light', 'thaumaturgy'], spells: ['bless'] },
+    })
+    expect(getCreatorStepPending(nature('fire-bolt'), 'spells')).toEqual([
+      'Trocar Raio de Fogo da classe Clérigo (Domínio da Natureza): só valem os truques da lista de magias de druida',
+    ])
+    expect(getCreatorStepPending(nature('druidcraft'), 'spells')).toEqual([])
+  })
+
+  it('o equipamento "se for proficiente" sem a proficiência: a escolha fica, e a etapa pede a troca (p. 64)', () => {
+    const life = clericWithEquipment({ subclass: 'life-domain', weapon: 1 })
+    expect(getCreatorStepPending(life, 'equipment')).toEqual([
+      'Trocar “Martelo de Guerra”: Martelo de Guerra pede proficiência com armas marciais ou com essa arma ("se for proficiente", p. 64)',
+    ])
+    expect(getCreatorStepPending(clericWithEquipment({ subclass: 'war-domain', weapon: 1 }), 'equipment')).toEqual([])
   })
 
   it('atributos, aprimoramentos e equipamento', () => {

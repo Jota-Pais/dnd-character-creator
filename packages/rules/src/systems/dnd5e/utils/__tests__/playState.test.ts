@@ -8,7 +8,7 @@ import { buildPlaySheet } from '../playSheet'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
 import {
   activateToggle, addCondition, adjustMaxHp, applyDamage, doffArmor, doffShield, donArmor, donShield, getPlayToggles, getWornArmor, resetWornArmor, castSpell, getSpellCastOptions, getTurnSpells, type SpellCast, applyDamageDroppingToOneHp, applyHealing, clearRollHistory, clearTempHp, completeLongRest, completeShortRest,
-  createPlayState, deactivateToggle, describeHpMaxImmunity, emptyTurn, endConcentration, getBaseMaxHp, getCastingBlockers, getTurnActions, getTurnExtraActions, getTurnMovement, getCurrentHp, getEffectiveMaxHp, getHitDiceAvailable,
+  createPlayState, deactivateToggle, describeHpMaxImmunity, describeTurnExtraAction, emptyTurn, endConcentration, getBaseMaxHp, getCastingBlockers, getTurnActions, getTurnExtraActions, getTurnMovement, getCurrentHp, getEffectiveMaxHp, getHitDiceAvailable,
   getLongRestHitDiceRecoverable, getPactSlotsAvailable, getPlayEffects, getPlayConditionState, getPlayDamageDefenses, getPlaySpeed,
   getResourceAvailable, getShortRestSlotRecovery, performAction, getSpellSlotsAvailable, grantTempHp, previewLongRest, previewShortRest, reconcileLoadedPlayState,
   markTurn, newTurn, reconcilePlayState,
@@ -2528,20 +2528,31 @@ describe('o turno: as ações em combate', () => {
     const wizard = buildPlaySheet(draftOf('wizard', 5))
     const hasted = activateToggle(state(), wizard, 'spell:haste', { now: 1 }).state
     expect(getTurnExtraActions(hasted, wizard)).toBe(1)
+    expect(describeTurnExtraAction(state(), wizard)).toBeNull()
+    expect(describeTurnExtraAction(hasted, wizard)).toBe(
+      'A ação a mais de Velocidade só serve para Atacar (um ataque com arma, apenas), Disparada, Desengajar, Esconder ou Usar um Objeto (pág. 289).')
     const attacked = use(hasted, wizard, 'attack').state
     const dashed = use(attacked, wizard, 'dash')
     expect(dashed.notices).toEqual([])
     expect(dashed.state.turn).toMatchObject({ action: true, extraTurnActionUsed: true })
     expect(getTurnExtraActions(dashed.state, wizard)).toBe(0)
+    expect(describeTurnExtraAction(dashed.state, wizard)).toBeNull()
     // A terceira já não tem ação a mais.
     expect(use(dashed.state, wizard, 'hide').notices).toEqual([{
       kind: 'warning', text: 'Esconder: você já usou a ação deste turno (pág. 191), e também a ação a mais de Velocidade. Se já é outro turno, toque em Novo turno.',
     }])
-    // Conjurar e depois Atacar: a de Atacar é a da Velocidade. Conjurar duas vezes, não.
-    expect(use(use(hasted, wizard, 'cast-a-spell').state, wizard, 'attack').notices).toEqual([])
+    // Conjurar e depois Atacar: a de Atacar é a da Velocidade, e com ela vai um ataque com arma, apenas.
+    // Conjurar duas vezes, não.
+    const onlyOneAttack = { kind: 'info', text: 'A ação a mais de Velocidade fica com Atacar: com ela, um ataque com arma, apenas (pág. 289).' }
+    expect(use(use(hasted, wizard, 'cast-a-spell').state, wizard, 'attack').notices).toEqual([onlyOneAttack])
+    expect(use(use(hasted, wizard, 'attack').state, wizard, 'cast-a-spell').notices).toEqual([onlyOneAttack])
     expect(use(use(hasted, wizard, 'cast-a-spell').state, wizard, 'cast-a-spell').notices).toEqual([{
-      kind: 'warning', text: 'Conjurar uma Magia: você já usou a ação deste turno (pág. 191), e a ação a mais de Velocidade só serve para Atacar, Disparada, Desengajar, Esconder e Usar um Objeto (pág. 289). Se já é outro turno, toque em Novo turno.',
+      kind: 'warning', text: 'Conjurar uma Magia: você já usou a ação deste turno (pág. 191), e a ação a mais de Velocidade só serve para Atacar (um ataque com arma, apenas), Disparada, Desengajar, Esconder ou Usar um Objeto (pág. 289). Se já é outro turno, toque em Novo turno.',
     }])
+    // Atacar duas vezes: uma delas é a da Velocidade. Com a Disparada no par, a da Velocidade pode
+    // ser a Disparada, e Atacar fica com os ataques de sempre (o Ataque Extra).
+    expect(use(use(hasted, wizard, 'attack').state, wizard, 'attack').notices).toEqual([onlyOneAttack])
+    expect(use(use(hasted, wizard, 'dash').state, wizard, 'attack').notices).toEqual([])
     // O Novo turno a devolve.
     expect(getTurnExtraActions(newTurn(dashed.state, wizard).state, wizard)).toBe(1)
   })

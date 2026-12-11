@@ -14,6 +14,8 @@ export interface SlotToggleProps {
    * "Movimento: 9 m, com Disparada"). Sem ele, o nome é o rótulo com a linha de baixo.
    */
   'aria-label'?: string
+  /** O que explica a casa, por id (o limite da ação a mais, na casa da ação). */
+  'aria-describedby'?: string
   'data-testid'?: string
   /** Só de lugar (a coluna da grade). */
   className?: string
@@ -25,12 +27,22 @@ export interface SlotToggleProps {
  * protótipo; o rótulo não muda. A linha de baixo diz o que resta da casa. O toque não leva o foco a
  * lugar nenhum.
  */
-export function SlotToggle({ label, value, pressed, onPressedChange, 'aria-label': ariaLabel, 'data-testid': testId, className }: SlotToggleProps) {
+export function SlotToggle({
+  label,
+  value,
+  pressed,
+  onPressedChange,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+  'data-testid': testId,
+  className,
+}: SlotToggleProps) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
       aria-label={ariaLabel}
+      aria-describedby={describedBy}
       data-testid={testId}
       onClick={() => onPressedChange(!pressed)}
       className={cx(

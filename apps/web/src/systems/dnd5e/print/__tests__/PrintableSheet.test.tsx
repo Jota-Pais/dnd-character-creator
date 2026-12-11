@@ -157,8 +157,8 @@ const SHEETS: SheetSpec[] = [
       'Traços Raciais': ['Resistência Implacável', 'Ataques Selvagens'],
       'Característica de Antecedente': ['Passagem de Navio · Marinheiro'],
       'Habilidades de Classe': [
-        'Bárbaro 2°', 'Fúria · nível 1', 'Defesa sem Armadura · nível 1', 'Ataque Descuidado · nível 2', 'Sentido de Perigo · nível 2',
-        'Mago 1°', 'Conjuração · nível 1', 'Recuperação Arcana · nível 1',
+        'Bárbaro 2º', 'Fúria · nível 1', 'Defesa sem Armadura · nível 1', 'Ataque Descuidado · nível 2', 'Sentido de Perigo · nível 2',
+        'Mago 1º', 'Conjuração · nível 1', 'Recuperação Arcana · nível 1',
       ],
       'Equipamento & Inventário': ['Dinheiro: 60 po (riqueza 50 po + 10 po do antecedente)'],
       'Magias — descrições (9)': [
@@ -280,8 +280,8 @@ const SHEETS: SheetSpec[] = [
         'Bruxo', 'Invocações Místicas (nv 2)', 'Explosão Agonizante Quando você conjura rajada mística', 'Armadura de Sombras',
       ],
       'Habilidades de Classe': [
-        'Guerreiro 5°', 'Estilo de Luta · nível 1', 'Incremento no Valor de Habilidade · nível 4', 'Escolha: Talento: Iniciado em Magia',
-        'Ataque Extra · nível 5', 'Bruxo 2°', 'Magia de Pacto · nível 1', 'Invocações Místicas · nível 2',
+        'Guerreiro 5º', 'Estilo de Luta · nível 1', 'Incremento no Valor de Habilidade · nível 4', 'Escolha: Talento: Iniciado em Magia',
+        'Ataque Extra · nível 5', 'Bruxo 2º', 'Magia de Pacto · nível 1', 'Invocações Místicas · nível 2',
       ],
       'Talentos': ['Iniciado em Magia · Incremento nv 4 (Guerreiro)', 'Escolha uma classe: bardo, bruxo, clérigo'],
       'Equipamento & Inventário': [

@@ -228,17 +228,27 @@ describe('catálogo de efeitos de magia e de ação', () => {
 
   // "ganha uma ação adicional em cada um dos turnos dele. A ação pode ser usada apenas para realizar
   // as ações de Ataque (um ataque com arma, apenas), Disparada, Desengajar, Esconder ou Usar um
-  // Objeto" (linhas 28213-28217).
-  it('a ação a mais da Velocidade aponta para as ações em combate que o aviso dela nomeia', () => {
+  // Objeto" (pág. 289, linhas 28213-28217). As ações e o limite de Atacar moram nos dados
+  // (`actions`, `weaponAttacks`), lidos do texto da magia; o aviso diz o mesmo, na ordem do livro.
+  it('a ação a mais da Velocidade: as ações e o "um ataque com arma, apenas" do livro', () => {
     const haste = ACTIVE_EFFECT_CATALOG.find(t => t.id === 'spell:haste')
     const extra = haste?.effects?.find(e => e.kind === 'extraTurnAction')
     const notice = haste?.effects?.find(e => e.kind === 'notice')
-    expect(extra && 'actions' in extra ? extra.actions : []).toEqual(['attack', 'dash', 'disengage', 'hide', 'use-an-object'])
-    for (const id of extra && 'actions' in extra ? extra.actions : []) {
-      const action = COMBAT_ACTIONS.find(a => a.id === id)
-      expect(action, id).toBeDefined()
-      expect(notice && 'text' in notice ? notice.text : '', id).toContain(action?.name ?? id)
+    const description = (spellsData as { id: string; description: string }[]).find(s => s.id === 'haste')?.description ?? ''
+    const clause = /apenas para realizar as ações de (.+?)\.(?:\n|$)/.exec(description)?.[1] ?? ''
+    expect(clause).toBe('Ataque (um ataque com arma, apenas), Disparada, Desengajar, Esconder ou Usar um Objeto')
+    // O livro diz "ações de Ataque"; a ação da ficha é Atacar (pág. 192).
+    const BOOK_ACTIONS: Record<string, string> = {
+      Ataque: 'attack', Disparada: 'dash', Desengajar: 'disengage', Esconder: 'hide', 'Usar um Objeto': 'use-an-object',
     }
+    const limit = /\(([^)]+)\)/.exec(clause)?.[1]
+    const names = clause.replace(/ \([^)]+\)/, '').split(/, | ou /)
+    expect(limit).toBe('um ataque com arma, apenas')
+    expect(extra).toEqual({ kind: 'extraTurnAction', actions: names.map(n => BOOK_ACTIONS[n]), weaponAttacks: 1, scope: 'gameState' })
+    const sheetNames = names.map(n => COMBAT_ACTIONS.find(a => a.id === BOOK_ACTIONS[n])?.name ?? n)
+    expect(sheetNames).toEqual(['Atacar', 'Disparada', 'Desengajar', 'Esconder', 'Usar um Objeto'])
+    expect(notice && 'text' in notice ? notice.text : '').toContain(
+      `só para ${sheetNames[0]} (${limit}), ${sheetNames.slice(1, -1).join(', ')} ou ${sheetNames.at(-1)}.`)
   })
 
   // "tem vantagem em testes de resistência contra venenos por 1 hora" (linhas 13686-13689): a

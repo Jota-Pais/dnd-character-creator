@@ -40,6 +40,15 @@ describe('weaponFormat', () => {
     expect(formatWeaponProperty({ kind: 'thrown', normalRange: 6, longRange: 18 })).toBe('arremesso (6/18 m)')
   })
 
+  // O alcance com casa decimal sai com a vírgula do formatMeters, como o livro: a rede "(1,5/4,5)",
+  // a zarabatana "(7,5/30)" (p. 151). Antes saía "1.5/4.5 m".
+  it('formatWeaponProperty escreve o alcance quebrado com vírgula', () => {
+    expect(formatWeaponProperty({ kind: 'thrown', normalRange: 1.5, longRange: 4.5 })).toBe('arremesso (1,5/4,5 m)')
+    expect(formatWeaponProperty({ kind: 'ammunition', normalRange: 7.5, longRange: 30 })).toBe('munição (7,5/30 m)')
+    expect(formatWeaponProperty({ kind: 'range', normalRange: 1.5, longRange: 4.5 })).toBe('alcance (1,5/4,5 m)')
+    expect(formatWeaponSummary(getWeaponById('net')!)).toBe('— · especial, arremesso (1,5/4,5 m)')
+  })
+
   it('formatWeaponDamage inclui o tipo de dano em português', () => {
     const rapier = getWeaponById('rapier')!
     expect(formatWeaponDamage(rapier)).toBe('1d8 perfurante')

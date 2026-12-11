@@ -69,6 +69,7 @@ const speedLines = (d: CharacterDraft) => describeSpeedBonuses(d, getFinalAbilit
 describe('getOwnedFeats', () => {
   it('junta o talento do Humano Variante com os dos espaços de ASI', () => {
     const d = draft({
+      class: 'fighter', level: 4,
       raceChoices: { feat: 'alerta' },
       asiChoices: [{ kind: 'feat', featId: 'mobilidade' }],
     })

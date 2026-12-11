@@ -4,6 +4,7 @@ import type { CharacterDraft, ClassEntry, AsiChoice } from '../types/character'
 import { getClass, getSubclass, getAverageHpPerLevel, getHpAtLevel1 } from './classUtils'
 import { ABILITY_LABELS } from './abilityScoreUtils'
 import { getSubclassDetails } from './progressionOptions'
+import { getAsiSlotCount } from './asiLevels'
 
 /** Mínimo de atributo para qualquer pré-requisito de multiclasse (PHB pág. 166 — sempre 13). */
 export const MULTICLASS_MIN_SCORE = 13
@@ -160,9 +161,17 @@ export function formatClassLevelLabel(draft: CharacterDraft): string | null {
   return entries.length > 1 ? `${label} — nível ${draft.level}` : label
 }
 
-/** Todas as escolhas de ASI/talento do personagem (primária + adicionais), para os atributos finais. */
-export function getAllAsiChoices(draft: CharacterDraft): AsiChoice[] {
-  return [...draft.asiChoices, ...draft.additionalClasses.flatMap(c => c.asiChoices)]
+/**
+ * As escolhas de ASI/talento que valem na ficha: as dos espaços que o nível alcançou, em cada
+ * classe (a primária e as adicionais, cada uma no nível que tem NELA). A escolha de um espaço
+ * adiante — ficha importada, ou o nível da classe inicial que baixou ao entrar uma classe adicional
+ * — fica no draft, mas não conta: nem o atributo, nem o talento (os atributos finais, os talentos
+ * possuídos, a resistência do Resiliente).
+ */
+export function getReachedAsiChoices(draft: CharacterDraft): AsiChoice[] {
+  return allClassEntries(draft).flatMap(entry =>
+    (entry.asiChoices ?? []).slice(0, getAsiSlotCount(entry.classId, entry.level)),
+  )
 }
 
 /**

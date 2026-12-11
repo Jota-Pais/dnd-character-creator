@@ -236,8 +236,11 @@ describe('ActionsTab — as magias de ação bônus e de reação do grimório (
   })
 
   it('a mesma magia em duas conjurações: o nome do Conjurar diz qual (o Escudo Arcano do mago e do Iniciado em Magia)', () => {
+    // O 5º nível: clérigo 4 e mago 1. O talento está no Incremento do 4º nível do clérigo, e só vale
+    // com o nível da classe que o alcança.
     openActions({
       ...caster,
+      level: 5,
       asiChoices: [{ kind: 'feat', featId: 'iniciado-em-magia' }],
       featSelections: { 'iniciado-em-magia': { spellClass: 'wizard', cantrips: ['light', 'mage-hand'], spells: ['shield'] } },
     })

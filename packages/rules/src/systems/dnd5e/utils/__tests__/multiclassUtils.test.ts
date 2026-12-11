@@ -14,12 +14,14 @@ import {
   getTotalHpAverage,
   getTotalHpRolled,
   getHitDicePool,
-  getAllAsiChoices,
+  getReachedAsiChoices,
   getCombinedCasterLevel,
   formatClassLevelLabel,
 } from '../multiclassUtils'
 import { getArmorProficiencies as getAllArmorProficiencies, getWeaponProficiencies as getAllWeaponProficiencies } from '../proficiencyUtils'
-import { getFinalAbilityScores, isImprovementsStepComplete } from '../asiUtils'
+import { getCharacterFeats, getFinalAbilityScores, isImprovementsStepComplete } from '../asiUtils'
+import { getOwnedFeats } from '../ownedFeats'
+import { getFeatSavingThrows } from '../sheetEffects'
 import { isStepComplete } from '../draftValidation'
 import { getCombinedSpellSlots, getPactSlots } from '../spellUtils'
 
@@ -218,13 +220,50 @@ describe('multiclassUtils — proficiências agregadas', () => {
 })
 
 describe('multiclassUtils — ASI agregado e nível de conjurador combinado', () => {
-  it('getAllAsiChoices junta primária + adicionais', () => {
+  it('getReachedAsiChoices junta primária + adicionais', () => {
     const d = makeDraft({
       class: 'fighter', level: 8, asiChoices: [{ kind: 'asi', abilities: ['STR', 'STR'] }],
-      additionalClasses: [entry({ classId: 'wizard', level: 4, asiChoices: [{ kind: 'feat', featId: 'alert' }] })],
+      additionalClasses: [entry({ classId: 'wizard', level: 4, asiChoices: [{ kind: 'feat', featId: 'alerta' }] })],
     })
-    expect(getAllAsiChoices(d)).toHaveLength(2)
-    expect(getAllAsiChoices(d)[1]).toEqual({ kind: 'feat', featId: 'alert' })
+    expect(getReachedAsiChoices(d)).toHaveLength(2)
+    expect(getReachedAsiChoices(d)[1]).toEqual({ kind: 'feat', featId: 'alerta' })
+  })
+
+  // A escolha de um espaço que o nível ainda não alcançou (ficha importada; o guerreiro que baixou
+  // de nível ao entrar o mago) fica no draft, mas não vale: nem o atributo, nem o talento.
+  it('getReachedAsiChoices corta cada classe nos espaços que o nível dela alcançou', () => {
+    const d = makeDraft({
+      class: 'fighter', level: 8,
+      asiChoices: [{ kind: 'asi', abilities: ['STR', 'STR'] }, { kind: 'feat', featId: 'alerta' }],
+      additionalClasses: [entry({ classId: 'wizard', level: 4, asiChoices: [{ kind: 'asi', abilities: ['INT', 'INT'] }] })],
+    })
+    // Guerreiro 4 (um espaço, o do 4º) + mago 4 (um espaço): o talento do 2º espaço do guerreiro fica de fora.
+    expect(getReachedAsiChoices(d)).toEqual([
+      { kind: 'asi', abilities: ['STR', 'STR'] },
+      { kind: 'asi', abilities: ['INT', 'INT'] },
+    ])
+  })
+
+  it('talento de espaço não alcançado não entra na ficha: atributo, talentos e a resistência do Resiliente', () => {
+    const imported = (level: number) => makeDraft({
+      class: 'fighter', level,
+      abilityScores: { STR: 15, DEX: 12, CON: 14, INT: 10, WIS: 10, CHA: 8 },
+      asiChoices: [{ kind: 'feat', featId: 'resiliente', abilities: ['CON'] }, { kind: 'asi', abilities: ['STR', 'STR'] }],
+    })
+    // Guerreiro 3: nenhum espaço ainda (o 1º é no 4º nível).
+    const third = imported(3)
+    expect(getReachedAsiChoices(third)).toEqual([])
+    expect(getOwnedFeats(third)).toEqual([])
+    expect(getCharacterFeats(third)).toEqual([])
+    expect(getFeatSavingThrows(third)).toEqual([])
+    expect(getFinalAbilityScores(third)).toMatchObject({ STR: 15, CON: 14 })
+
+    // Guerreiro 4: o 1º espaço (o Resiliente) vale; o 2º, do 6º nível, ainda não.
+    const fourth = imported(4)
+    expect(getOwnedFeats(fourth).map(f => f.id)).toEqual(['resiliente'])
+    expect(getCharacterFeats(fourth).map(f => [f.feat.id, f.origin])).toEqual([['resiliente', 'Incremento nv 4']])
+    expect(getFeatSavingThrows(fourth)).toEqual(['CON'])
+    expect(getFinalAbilityScores(fourth)).toMatchObject({ STR: 15, CON: 15 })
   })
 
   it('nível de conjurador combinado: full×1 + half⌊÷2⌋ + third⌊÷3⌋; pact e none = 0', () => {

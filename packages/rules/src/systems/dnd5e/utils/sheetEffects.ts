@@ -30,7 +30,7 @@ import { formatManeuverSaveDc, getClassManeuvers, getManeuver, getManeuverSaveDc
 import { getFeatChosenSpell, getFeatSpellPicks, getSpellSources } from './spellUtils'
 import { formatArmorSummary, type SourcedAttackEffect } from './weaponFormat'
 import {
-  allClassEntries, getAllAsiChoices, getTotalHpAverage, getTotalHpRolled,
+  allClassEntries, getReachedAsiChoices, getTotalHpAverage, getTotalHpRolled,
 } from './multiclassUtils'
 
 /**
@@ -569,7 +569,7 @@ export function getHpPerLevelBonus(draft: CharacterDraft, level: number): number
  * racial, no nível de PERSONAGEM (na multiclasse, a soma de todas as classes), e os de feature de
  * classe, no nível de cada classe. Mora aqui, e não
  * em `multiclassUtils`, porque só este módulo enxerga talentos e traços — e `multiclassUtils`
- * não pode importá-lo (é ele quem fornece `getAllAsiChoices`).
+ * não pode importá-lo (é ele quem fornece `getReachedAsiChoices`).
  */
 /**
  * A característica que impede reduzir o PV máximo (`hpMaxCannotBeReduced`: Acostumado à
@@ -1397,7 +1397,7 @@ export function getFeatSavingThrows(draft: CharacterDraft): AbilityScore[] {
     if (getFeat(featId)?.effects?.choices?.savingThrowFromAbilityChoice) out.push(ability)
   }
   add(draft.raceChoices.feat, draft.raceChoices.featAbility)
-  for (const choice of getAllAsiChoices(draft)) {
+  for (const choice of getReachedAsiChoices(draft)) {
     if (choice.kind === 'feat') add(choice.featId, choice.abilities?.[0])
   }
   return [...new Set(out)]

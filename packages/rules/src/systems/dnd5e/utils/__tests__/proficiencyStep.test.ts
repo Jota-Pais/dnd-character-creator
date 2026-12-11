@@ -3,6 +3,7 @@ import { EMPTY_DRAFT } from '../../types/character'
 import { formatStaleExpertise, getExpertiseDoubledElsewhere, getStaleExpertise, listProficiencyGrants } from '../proficiencyUtils'
 import { describeExpertiseLimit, getClass, getClassToolsOutOfList, getExpertiseFeatureName } from '../classUtils'
 import { getToolChoiceOptions, getToolsByCategory } from '../backgroundUtils'
+import { isStepComplete } from '../draftValidation'
 import { draft, expertiseCases } from './draftCorpus'
 
 /** O que a etapa Perícias e idiomas do criador lê do motor. */
@@ -60,6 +61,9 @@ describe('a Especialização que deixou de valer', () => {
     const [stale] = getStaleExpertise(cases.rogueNotProficient)
     expect(stale).toEqual({ classId: 'rogue', id: 'arcana', name: 'Arcanismo', reason: 'not-proficient' })
     expect(formatStaleExpertise(stale)).toBe('Sem proficiência em Arcanismo — troque por outra')
+    expect(getStaleExpertise(cases.bardNotProficient)).toEqual([
+      { classId: 'bard', id: 'persuasion', name: 'Persuasão', reason: 'not-proficient' },
+    ])
   })
 
   it('já dobrada: o Domínio do Conhecimento vale contra toda classe, e a classe anterior contra a de depois (p. 175)', () => {
@@ -103,6 +107,16 @@ describe('a Especialização que deixou de valer', () => {
     expect(getExpertiseDoubledElsewhere(cases.bardRogue, 'rogue').map(d => d.by)).toEqual(['Bardo', 'Bardo'])
     expect(getExpertiseDoubledElsewhere(cases.bardRogue, 'bard').map(d => d.by)).toEqual(['Ladino', 'Ladino'])
     expect(getExpertiseDoubledElsewhere(cases.rogue, 'rogue')).toEqual([])
+  })
+
+  it('a área Classe trava com a escolha que sobra ou deixou de valer, sem apagá-la', () => {
+    expect(isStepComplete(cases.rogue, 'class')).toBe(true)
+    expect(isStepComplete(cases.rogue6, 'class')).toBe(true)
+    expect(isStepComplete(cases.bard, 'class')).toBe(true)
+    for (const name of ['rogueNotProficient', 'rogueExcess', 'rogueTwice', 'rogueNotEligible', 'bardTooEarly', 'bardThievesTools', 'bardNotProficient', 'clericRogueDoubled', 'bardRogueDoubled', 'barbarianWithExpertise'] as const) {
+      expect(isStepComplete(cases[name], 'class'), name).toBe(false)
+    }
+    expect(cases.rogueNotProficient.classChoices.expertiseItems).toEqual(['stealth', 'arcana'])
   })
 })
 

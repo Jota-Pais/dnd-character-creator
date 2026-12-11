@@ -7,6 +7,7 @@ import {
   getCantripColumn,
   getCantrips,
   getMaxSpellLevel,
+  getPreparedSpellCount,
   getRequiredCantrips,
   getSchoolRestrictionStatus,
   getSecretSpellGroups,
@@ -110,12 +111,16 @@ function cantripGroup(context: SpellContext, caster: CasterEntry, save: (choices
   }
 }
 
-/** O que a coluna de magias pede, pelo tipo de conjuração: conhecidas, preparadas ou o grimório do mago. */
-function describeSpellColumn(caster: CasterEntry, column: KnownColumn, maxLevel: number): string {
+/**
+ * O que a coluna de magias pede, pelo tipo de conjuração: conhecidas, preparadas (o número do livro,
+ * com a conta: p. 65, 73 e 110; decisão do dono de 2026-12-10) ou o grimório do mago.
+ */
+function describeSpellColumn(caster: CasterEntry, column: KnownColumn, maxLevel: number, scores: SpellContext['scores']): string {
   const sc = caster.casting.spellcasting
   const range = levelRange(maxLevel)
   if (sc.type === 'prepared') {
-    return `Você prepara até ${countLabel(column.total, 'magia', 'magias')} ${range} (${sc.preparedFormula ?? 'pela fórmula da classe'}, no mínimo 1). A lista muda quando você termina um descanso longo.`
+    const count = getPreparedSpellCount(caster.casting, caster.entry.level, scores)
+    return `Você prepara ${countLabel(column.total, 'magia', 'magias')} ${range}${count ? `: ${count.formula}` : ''}. A lista muda quando você termina um descanso longo.`
   }
   if (sc.type === 'hybrid') {
     if (caster.entry.level <= 1) return 'O grimório começa com 6 magias de 1º nível (PHB p. 96).'
@@ -134,14 +139,8 @@ function spellGroup(context: SpellContext, caster: CasterEntry, save: (choices: 
   const maxLevel = getMaxSpellLevel(entry.classId, entry.level, entry.classChoices.subclass)
   const list = spellsUpTo(casting.spellList, maxLevel)
   const prepared = sc.type === 'prepared'
-  // As preparadas: o motor pede só a primeira e trava acima do máximo; entre as duas, está feito.
-  const state = prepared
-    ? {
-        counter: picked.length > column.total ? { chosen: picked.length, total: column.total } : { chosen: Math.min(picked.length, 1), total: 1 },
-        limit: column.total,
-        secretsOver: false,
-      }
-    : columnState(column, 0, picked.length)
+  // As preparadas pedem o número do livro, como as conhecidas pedem o da tabela (decisão de 2026-12-10).
+  const state = columnState(column, 0, picked.length)
   const school = getSchoolRestrictionStatus(sc, entry.level, picked)
   const outside = school ? `Fora de ${joinPt(school.schools)}` : ''
   const schoolNote = school
@@ -154,7 +153,7 @@ function spellGroup(context: SpellContext, caster: CasterEntry, save: (choices: 
       key: `class:${entry.classId}:spells`,
       title: noun,
       label: `${noun} de ${casting.label}`,
-      description: `${describeSpellColumn(caster, column, maxLevel)}${schoolNote}`,
+      description: `${describeSpellColumn(caster, column, maxLevel, context.scores)}${schoolNote}`,
       help: help?.text,
       options: listOptions({
         list,
@@ -174,7 +173,6 @@ function spellGroup(context: SpellContext, caster: CasterEntry, save: (choices: 
       limit: state.limit,
       noun: 'magia',
       needsChange: !!school && school.freeUsed > school.freeSlots,
-      open: prepared,
       patch: next => save({ spells: next }),
     }),
     ...(state.secretsOver ? { limitReason: SECRETS_FULL } : {}),

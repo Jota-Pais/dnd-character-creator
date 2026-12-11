@@ -51,7 +51,11 @@ import {
   getSchoolRestrictionStatus,
   getWizardSpellbookSize,
   getCasterEntries,
+  getPreparedSpellShortfall,
   getSpellStepOverflows,
+  findInvalidRaceCantrip,
+  findInvalidSubclassCantrip,
+  formatInvalidCantrip,
 } from './spellUtils'
 import { describeEquipmentOption, isChoiceResolved } from './equipmentUtils'
 import {
@@ -64,7 +68,7 @@ import {
 } from './multiclassUtils'
 import {
   formatRepeatedProficiency, formatStaleExpertise, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
-  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise,
+  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise, getUnavailableEquipmentChoices,
 } from './proficiencyUtils'
 import { isStepComplete, getMissingSteps } from './draftValidation'
 
@@ -168,9 +172,15 @@ function raceReasons(draft: CharacterDraft): string[] {
         if (missing > 0) out.push(`${name}: escolha mais ${plural(missing, 'ferramenta', 'ferramentas')}`)
         break
       }
-      case 'cantrip':
-        if (!choices.cantrip) out.push(`${name}: escolha o truque racial`)
+      case 'cantrip': {
+        if (!choices.cantrip) {
+          out.push(`${name}: escolha o truque racial`)
+          break
+        }
+        const invalid = findInvalidRaceCantrip(choice, choices.cantrip)
+        if (invalid) out.push(`${name}: ${formatInvalidCantrip(invalid)}`)
         break
+      }
       case 'feat': {
         if (!choices.feat) {
           out.push(`${name}: escolha o talento racial`)
@@ -252,6 +262,8 @@ function classEntryReasons(cls: GameClass, choices: ClassChoiceSelections, level
         out.push(`${where}: escolha mais ${plural(toolMissing, one, many)}`)
       }
       if (extras.cantripChoice && !choices.subclassExtras.cantrip) out.push(`${where}: escolha o truque`)
+      const invalidCantrip = findInvalidSubclassCantrip(cls, choices, level)
+      if (invalidCantrip) out.push(`${where}: ${formatInvalidCantrip(invalidCantrip)}`)
     }
   }
 
@@ -426,7 +438,7 @@ function improvementReasons(draft: CharacterDraft): string[] {
 
 // ── Magias ──────────────────────────────────────────────────────────────────────
 
-function spellEntryReasons(entry: ClassEntry): string[] {
+function spellEntryReasons(entry: ClassEntry, finalScores: Partial<Record<AbilityScore, number | null>>): string[] {
   const cls = getClass(entry.classId) ?? null
   const subclassId = entry.classChoices.subclass
   const casting = getEntrySpellcasting(cls, subclassId)
@@ -455,9 +467,11 @@ function spellEntryReasons(entry: ClassEntry): string[] {
     if (missing > 0) asks.push(`${plural(missing, 'magia', 'magias')} para o grimório`)
   }
 
-  if (sc.type === 'prepared' && choices.spells.length < 1) asks.push('ao menos 1 magia para preparar')
+  // O número do livro, com a conta (p. 65, 73 e 110; cada classe da multiclasse à parte, p. 166).
+  const prepared = getPreparedSpellShortfall(casting, entry.level, choices, finalScores)
+  if (prepared) asks.push(`${plural(prepared.missing, 'magia', 'magias')} para preparar`)
 
-  if (asks.length > 0) out.push(`${casting.label}: escolha ${asks.join(' e ')}`)
+  if (asks.length > 0) out.push(`${casting.label}: escolha ${asks.join(' e ')}${prepared ? ` — ${prepared.formula}` : ''}`)
 
   const school = getSchoolRestrictionStatus(sc, entry.level, choices.spells)
   if (school && school.freeUsed > school.freeSlots) {
@@ -471,8 +485,9 @@ function spellEntryReasons(entry: ClassEntry): string[] {
 }
 
 function spellReasons(draft: CharacterDraft): string[] {
-  const overflows = getSpellStepOverflows(getCasterEntries(draft), getFinalAbilityScores(draft))
-  return [...allClassEntries(draft).flatMap(spellEntryReasons), ...overflows.map(o => o.text)]
+  const finalScores = getFinalAbilityScores(draft)
+  const overflows = getSpellStepOverflows(getCasterEntries(draft), finalScores)
+  return [...allClassEntries(draft).flatMap(entry => spellEntryReasons(entry, finalScores)), ...overflows.map(o => o.text)]
 }
 
 // ── Antecedente ─────────────────────────────────────────────────────────────────
@@ -514,7 +529,7 @@ function equipmentReasons(draft: CharacterDraft): string[] {
   if (equipment.method === 'wealth') return equipment.rolledGold === null ? ['Role o ouro inicial'] : []
   const cls = draft.class ? getClass(draft.class) : undefined
   if (!cls) return ['Escolha uma classe — o equipamento inicial vem dela']
-  return cls.startingEquipment.choices.flatMap((choice, idx) => {
+  const unresolved = cls.startingEquipment.choices.flatMap((choice, idx) => {
     const resolution = equipment.classResolutions[idx]
     if (isChoiceResolved(choice, resolution)) return []
     const option = resolution && resolution.optionIndex >= 0 ? choice.options[resolution.optionIndex] : undefined
@@ -523,6 +538,9 @@ function equipmentReasons(draft: CharacterDraft): string[] {
     }
     return [`Equipamento inicial: complete "${describeEquipmentOption(option)}"`]
   })
+  // A opção "se for proficiente" escolhida sem a proficiência (p. 64): fica marcada até a troca.
+  const unavailable = getUnavailableEquipmentChoices(draft).map(u => `Equipamento inicial: ${u.reason} — escolha outra opção`)
+  return [...unresolved, ...unavailable]
 }
 
 // ── Revisão (pré-requisito de multiclasse) ───────────────────────────────────────

@@ -7,12 +7,14 @@ import { describeInnateSpellUsage, getAllChoices, getRace, getSubrace, requiresS
 import { getFeatChoiceSlots, type FeatChoiceSlot } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { getKnownSpells, getOtherSpellcastings } from '@rpg/rules/systems/dnd5e/utils/sheetModel'
 import {
-  SPELLS,
-  getCantrips,
+  findInvalidRaceCantrip,
+  findInvalidSubclassCantrip,
   getFeatSpellcastingAbility,
   getFeatSpellOptions,
   getFeatSpellPicks,
+  getRaceCantripOptions,
   getRepeatedSpellNotes,
+  getSubclassCantripOptions,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { describeChoiceChange } from '../../../../../core/ui/creator/changeQuestion'
 import {
@@ -38,15 +40,18 @@ import {
 const byName = (a: Spell, b: Spell) => a.name.localeCompare(b.name, 'pt-BR')
 const NO_SUGGESTION = 'O livro não sugere um truque aqui: a escolha é sua.'
 
-/** A escolha de um truque só, guardada num campo de texto: o motor pede só que ela exista. */
+/**
+ * A escolha de um truque só, guardada num campo de texto. O motor pede que ela exista e que seja da
+ * lista que a escolha dá: a de fora fica marcada, e a seção pede a troca (`needsChange`).
+ */
 function singleCantrip(picked: string | undefined) {
   const chosen = picked ? [picked] : []
   return { chosen, counter: { chosen: chosen.length, total: 1 }, limit: 1 }
 }
 
-/** O truque à escolha da raça (o Alto Elfo, PHB p. 24). */
+/** O truque à escolha da raça (o Alto Elfo, PHB p. 24), só da lista que o traço dá. */
 function raceCantripGroup(context: SpellContext, choice: CantripChoice, name: string): SpellGroup {
-  const list = (choice.from === 'wizard-list' ? getCantrips('wizard') : SPELLS.filter(spell => spell.level === 0 && choice.from.includes(spell.id))).sort(byName)
+  const list = [...getRaceCantripOptions(choice)].sort(byName)
   const from = choice.from === 'wizard-list' ? 'da lista de truques do mago' : `entre ${spellNames(choice.from)}`
   const state = singleCantrip(context.draft.raceChoices.cantrip)
   return makeGroup({
@@ -62,6 +67,7 @@ function raceCantripGroup(context: SpellContext, choice: CantripChoice, name: st
       outOfList: `Não é ${choice.from === 'wizard-list' ? 'truque de mago' : 'um dos truques da raça'}: escolha um da lista.`,
     }),
     ...state,
+    needsChange: findInvalidRaceCantrip(choice, context.draft.raceChoices.cantrip) !== null,
     noun: 'truque',
     patch: next => ({ to: 'race', choices: { cantrip: next[0] } }),
   })
@@ -126,8 +132,13 @@ export function subclassCantripGroup(context: SpellContext, entry: ClassEntry): 
     label: `Truque de ${listName} (${subclass.name})`,
     description: `Um truque de ${listName}, à sua escolha${ability ? `, que você conjura com ${ABILITY_LABELS[ability].long}` : ''}.`,
     help: context.help ? NO_SUGGESTION : null,
-    options: listOptions({ list: getCantrips(listId).sort(byName), chosen: state.chosen, outOfList: `Não é truque de ${listName}: escolha um da lista.` }),
+    options: listOptions({
+      list: [...getSubclassCantripOptions(cls.id, subclassId)].sort(byName),
+      chosen: state.chosen,
+      outOfList: `Não é truque de ${listName}: escolha um da lista.`,
+    }),
     ...state,
+    needsChange: findInvalidSubclassCantrip(cls, entry.classChoices, entry.level) !== null,
     noun: 'truque',
     patch: next => ({ to: 'subclass', primary, classId: entry.classId, extras: { ...entry.classChoices.subclassExtras, cantrip: next[0] } }),
   })

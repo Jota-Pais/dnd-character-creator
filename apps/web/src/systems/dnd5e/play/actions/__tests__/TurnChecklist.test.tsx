@@ -70,11 +70,19 @@ describe('TurnChecklist — as quatro casas e o Novo turno', () => {
     openActions()
     act(() => { usePlayStore.getState().run((st, sh) => activateToggle(st, sh, 'spell:haste', { now: 1 })) })
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: livre, mais 1 ação neste turno')
+    // O que a ação a mais aceita, com o limite de Atacar (pág. 289), embaixo das casas e na descrição
+    // da casa da ação.
+    const limit = 'A ação a mais de Velocidade só serve para Atacar (um ataque com arma, apenas), Disparada, Desengajar, Esconder ou Usar um Objeto (pág. 289).'
+    expect(checklist().closest('section')).toHaveTextContent(limit)
+    expect(box(/^Ação:/)).toHaveAccessibleDescription(limit)
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Atacar' }))
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada, mais 1 ação neste turno')
     fireEvent.click(screen.getByRole('button', { name: 'Usar: Disparada' }))
     expect(screen.queryByRole('status')).not.toHaveTextContent('já usou')
     expect(box(/^Ação:/)).toHaveAccessibleName('Ação: usada')
+    // Usada a ação a mais, a linha sai.
+    expect(checklist().closest('section')).not.toHaveTextContent('só serve para')
+    expect(box(/^Ação:/)).not.toHaveAttribute('aria-describedby')
   })
 
   it('Novo turno limpa as casas e anuncia no aviso do pé; o Escudo da Fé fica, o Esquivar acaba', () => {

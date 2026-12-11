@@ -78,20 +78,30 @@ describe('a etapa Magias', () => {
     expect(screen.getByRole('button', { name: 'Truque Prestidigitação feito' })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('as preparadas ficam abertas: a primeira basta, e as outras cabem até o máximo', async () => {
+  it('as preparadas pedem o número do livro, com a conta, e a seção fecha com elas completas', async () => {
     open(draftOf({ class: 'cleric', abilityScores: scores({ WIS: 16 }), spellChoices: { cantrips: ['guidance', 'light', 'sacred-flame'], spells: [] } }))
-    const prepared = screen.getByRole('heading', { level: 4, name: 'Magias preparadas' })
-    expect(prepared.nextElementSibling).toHaveTextContent('escolha 1')
+    expect(section('Magias preparadas')).toHaveAccessibleName('Magias preparadas escolha 4')
     const options = group('Magias preparadas de Clérigo')
-    for (const name of ['Bênção', 'Curar Ferimentos', 'Detectar Magia', 'Palavra Curativa']) {
+    expect(options).toHaveAccessibleDescription(/^Você prepara 4 magias de 1º nível: modificador de Sabedoria \(\+3\) \+ nível de clérigo \(1\) = 4\./)
+    for (const name of ['Bênção', 'Curar Ferimentos', 'Detectar Magia']) {
       await userEvent.click(within(options).getByRole('checkbox', { name }))
     }
+    expect(section('Magias preparadas')).toHaveAccessibleName('Magias preparadas Bênção, Curar Ferimentos e Detectar Magia escolha 1')
+    await userEvent.click(within(options).getByRole('checkbox', { name: 'Palavra Curativa' }))
     expect(draft().spellChoices.spells).toEqual(['bless', 'cure-wounds', 'detect-magic', 'healing-word'])
-    expect(prepared.nextElementSibling).toHaveTextContent('feito')
-    const more = within(options).getByRole('checkbox', { name: 'Santuário' })
-    expect(more).toHaveAttribute('aria-disabled', 'true')
-    expect(more).toHaveAccessibleDescription(/Já são 4: desmarque uma para trocar\.$/)
-    expect(within(options).getByRole('checkbox', { name: 'Palavra Curativa' })).toHaveFocus()
+    expect(section('Magias preparadas')).toHaveAttribute('aria-expanded', 'false')
+    expect(section('Magias preparadas')).toHaveAccessibleName('Magias preparadas Bênção, Curar Ferimentos, Detectar Magia e Palavra Curativa feito')
+    expect(section('Magias preparadas')).toHaveFocus()
+  })
+
+  it('o truque da raça fora da lista fica marcado, com o motivo, e o toque num da lista o troca', async () => {
+    open(wizard({ raceChoices: { cantrip: 'sacred-flame' } }))
+    expect(screen.getByRole('button', { name: 'Truque Chama Sagrada trocar' })).toHaveAttribute('aria-expanded', 'true')
+    const stray = within(radios('Truque de Alto Elfo')).getByRole('radio', { name: 'Chama Sagrada' })
+    expect(stray).toHaveAttribute('aria-checked', 'true')
+    expect(stray).toHaveAccessibleDescription(/Não é truque de mago: escolha um da lista\.$/)
+    await userEvent.click(within(radios('Truque de Alto Elfo')).getByRole('radio', { name: 'Prestidigitação' }))
+    expect(draft().raceChoices.cantrip).toBe('prestidigitation')
   })
 
   it('o truque do Domínio da Natureza grava nas escolhas da subclasse, sem mexer nas outras', async () => {

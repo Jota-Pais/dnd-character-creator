@@ -20,7 +20,10 @@ import { getRace, getSubrace, isRaceStepComplete } from './raceUtils'
 import { getClass, getSubclass, getSpellcastingSource, isClassStepComplete } from './classUtils'
 import { getBackground, isBackgroundStepComplete, sanitizeBackgroundItemSelections } from './backgroundUtils'
 import { isAbilitiesStepComplete } from './abilityScoreUtils'
-import { getCasterEntries, getFeatSpellPicks, getSpell, getSecretSpellIssues, getSpellStepOverflows, isSpellStepComplete } from './spellUtils'
+import {
+  getCasterEntries, getFeatSpellPicks, getInvalidRaceCantrip, getInvalidSubclassCantrips, getSpell, getSecretSpellIssues,
+  getPreparedSpellShortfalls, getSpellStepOverflows, isSpellStepComplete,
+} from './spellUtils'
 import { isEquipmentStepComplete } from './equipmentUtils'
 import { isImprovementsStepComplete, getFinalAbilityScores } from './asiUtils'
 import { areFeatChoicesComplete, hasRepeatedFightingStyle } from './sheetEffects'
@@ -30,7 +33,7 @@ import { isDamageTypeId } from './damageTypes'
 import { getManeuver } from './maneuverUtils'
 import {
   getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies, getFeatRepeatedProficiencies,
-  getRaceRepeatedProficiencies, getStaleExpertise,
+  getRaceRepeatedProficiencies, getStaleExpertise, getUnavailableEquipmentChoices,
 } from './proficiencyUtils'
 import {
   getPrimaryLevel,
@@ -86,7 +89,9 @@ function sanitizeRaceChoices(raw: unknown): RaceChoiceSelections {
   if (languages.length > 0) choices.languages = languages
   const tools = toStringArray(raw.tools)
   if (tools.length > 0) choices.tools = tools
-  if (typeof raw.cantrip === 'string') choices.cantrip = raw.cantrip
+  // Só o id de uma magia dos dados: o que não é magia nenhuma sai, como nas magias escolhidas. A
+  // magia fora da lista da raça fica, para a etapa Raça a apontar (getInvalidRaceCantrip).
+  if (typeof raw.cantrip === 'string' && getSpell(raw.cantrip)) choices.cantrip = raw.cantrip
   if (typeof raw.feat === 'string') choices.feat = raw.feat
   if (typeof raw.featAbility === 'string' && (ABILITY_KEYS as string[]).includes(raw.featAbility)) {
     choices.featAbility = raw.featAbility as AbilityScore
@@ -149,7 +154,9 @@ function sanitizeClassChoices(raw: unknown, cls: GameClass | null): ClassChoiceS
   if (extraLanguages.length > 0) subclassExtras.languages = extraLanguages
   const extraTools = toStringArray(extrasRaw.tools)
   if (extraTools.length > 0) subclassExtras.tools = extraTools
-  if (typeof extrasRaw.cantrip === 'string') subclassExtras.cantrip = extrasRaw.cantrip
+  // Idem o truque da subclasse: sai o que não é magia (o texto livre do campo de antes do seletor),
+  // e a magia fora da lista fica, para a etapa Classe a apontar (getInvalidSubclassCantrips).
+  if (typeof extrasRaw.cantrip === 'string' && getSpell(extrasRaw.cantrip)) subclassExtras.cantrip = extrasRaw.cantrip
 
   const subclassId = typeof raw.subclass === 'string' ? raw.subclass : null
 
@@ -392,7 +399,9 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
       return draft.name.trim().length > 0
     case 'race': {
       if (!isRaceStepComplete(race, subrace, draft.raceChoices)) return false
-      // Perícia ou ferramenta escolhida que outra fonte já dá: troca-se por outra (p. 125).
+      // O truque gravado tem de ser da lista da raça (o Alto Elfo: de mago). Fica marcado até a troca.
+      if (getInvalidRaceCantrip(draft)) return false
+      // Perícia ou ferramenta escolhida que outra fonte já dá: troca-se por outra (p. 127).
       if (getRaceRepeatedProficiencies(draft).length > 0) return false
       // O talento do Humano Variante pode abrir escolhas próprias (Perito, Poliglota...).
       const racialFeat = draft.raceChoices.feat
@@ -411,11 +420,13 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
         if (hasSecretSpellIssues(entry.classId, entry.classChoices, entry.level)) return false
       }
       // Perícia ou ferramenta escolhida numa classe que outra fonte já dá — o antecedente ou a
-      // raça trocados depois, ficha antiga: troca-se por outra (p. 125). A escolha fica no draft.
+      // raça trocados depois, ficha antiga: troca-se por outra (p. 127). A escolha fica no draft.
       if (getClassRepeatedProficiencies(draft).length > 0) return false
       // A Especialização que deixou de valer (sem a proficiência, já dobrada por outra fonte) fica
       // marcada até o jogador trocar: o bônus só se multiplica uma vez (p. 175).
       if (getStaleExpertise(draft).length > 0) return false
+      // O truque da subclasse tem de ser da lista dela (o Acólito da Natureza: de druida).
+      if (getInvalidSubclassCantrips(draft).length > 0) return false
       // O mesmo Estilo de Luta não vale duas vezes, nem vindo de classes diferentes (p. 85).
       return !hasRepeatedFightingStyle(draft)
     }
@@ -429,14 +440,21 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
         const ec = getClass(entry.classId) ?? null
         if (!isSpellStepComplete(ec, entry.spellChoices, entry.level, entry.classChoices.subclass, entry.classChoices.progressionChoices)) return false
       }
-      // Escolhas além do teto (atributo baixado, ficha antiga do bardo) não concluem.
-      return getSpellStepOverflows(getCasterEntries(draft), getFinalAbilityScores(draft)).length === 0
+      // Escolhas além do teto (atributo baixado, ficha antiga do bardo) não concluem, nem as
+      // preparadas abaixo da conta do livro (mod. + nível, p. 65, 73 e 110): as duas contas são
+      // dos atributos finais.
+      const casters = getCasterEntries(draft)
+      const finalScores = getFinalAbilityScores(draft)
+      return getSpellStepOverflows(casters, finalScores).length === 0
+        && getPreparedSpellShortfalls(casters, finalScores).length === 0
     }
     case 'background':
       return isBackgroundStepComplete(background, draft.backgroundChoices)
         && getBackgroundRepeatedProficiencies(draft).length === 0
     case 'equipment':
+      // A opção "se for proficiente" sem a proficiência (p. 64) fica escolhida, mas a etapa trava.
       return isEquipmentStepComplete(draft.equipment, cls?.startingEquipment)
+        && getUnavailableEquipmentChoices(draft).length === 0
     case 'review':
       // Bloqueio de pré-requisitos de multiclasse (fiel ao PHB), sobre os atributos finais —
       // avaliado aqui porque só na Revisão todos os insumos (base + racial + ASI) existem.

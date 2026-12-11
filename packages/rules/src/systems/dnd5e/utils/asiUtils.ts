@@ -9,35 +9,11 @@ import { getDamageTypeName } from './damageTypes'
 import { areFeatChoicesComplete } from './sheetEffects'
 import { getFeatRepeatedProficiencies } from './proficiencyUtils'
 import { getClass, getSubclass, getClassFeaturesUpToLevel } from './classUtils'
-import { allClassEntries, getAllAsiChoices } from './multiclassUtils'
+import { allClassEntries, getReachedAsiChoices } from './multiclassUtils'
 import { describeFeaturePick } from './progressionOptions'
+import { getAsiSlotCount, getReachedAsiLevels } from './asiLevels'
 
-/**
- * Níveis em que cada classe ganha um Incremento no Valor de Habilidade (ASI),
- * conforme o PHB 2014. Todas ganham nos níveis 4/8/12/16/19; guerreiro ganha
- * dois extras (6 e 14) e ladino um extra (10).
- */
-const BASE_ASI_LEVELS = [4, 8, 12, 16, 19]
-const EXTRA_ASI_LEVELS: Record<string, number[]> = {
-  fighter: [6, 14],
-  rogue: [10],
-}
-
-export function getAsiLevels(classId: string | null | undefined): number[] {
-  if (!classId) return []
-  const extra = EXTRA_ASI_LEVELS[classId] ?? []
-  return [...BASE_ASI_LEVELS, ...extra].sort((a, b) => a - b)
-}
-
-/** Quantos espaços de ASI o personagem já ganhou no nível informado. */
-export function getAsiSlotCount(classId: string | null | undefined, level: number): number {
-  return getAsiLevels(classId).filter(l => l <= level).length
-}
-
-/** Os níveis de ASI que o personagem já alcançou (para rotular cada espaço). */
-export function getReachedAsiLevels(classId: string | null | undefined, level: number): number[] {
-  return getAsiLevels(classId).filter(l => l <= level)
-}
+export { getAsiLevels, getAsiSlotCount, getReachedAsiLevels } from './asiLevels'
 
 /**
  * Soma dos aumentos de atributo por atributo: +1 por entrada de um ASI e +1 pelo
@@ -174,10 +150,11 @@ export function getCharacterFeats(draft: CharacterDraft): CharacterFeat[] {
   for (const entry of entries) {
     const reached = getReachedAsiLevels(entry.classId, entry.level)
     const className = entries.length > 1 ? getClass(entry.classId)?.name : undefined
-    entry.asiChoices.forEach((c, i) => {
+    // Só os espaços que o nível alcançou: o talento de um espaço adiante (ficha importada, nível
+    // baixado pela multiclasse) fica no draft, sem valer na ficha (`getReachedAsiChoices`).
+    entry.asiChoices.slice(0, reached.length).forEach((c, i) => {
       if (c?.kind !== 'feat' || !c.featId) return
-      const level = reached[i]
-      add(c.featId, `Incremento${level ? ` nv ${level}` : ''}${className ? ` (${className})` : ''}`)
+      add(c.featId, `Incremento nv ${reached[i]}${className ? ` (${className})` : ''}`)
     })
   }
   return result
@@ -254,8 +231,8 @@ export function getRacialBonuses(draft: CharacterDraft): Record<AbilityScore, nu
  */
 export function getFinalAbilityScores(draft: CharacterDraft): Record<AbilityScore, number> {
   const racial = getRacialBonuses(draft)
-  // ASI de TODAS as classes (primária + adicionais) — para multiclasse; single-class é idêntico.
-  const asi = getAsiBonuses(getAllAsiChoices(draft))
+  // ASI de TODAS as classes (primária + adicionais), só dos espaços que o nível de cada uma alcançou.
+  const asi = getAsiBonuses(getReachedAsiChoices(draft))
   const final = {} as Record<AbilityScore, number>
   for (const ab of ALL_ABILITY_SCORES) {
     const baseWithRacial = (draft.abilityScores[ab] ?? 10) + racial[ab]
@@ -310,7 +287,7 @@ export function isImprovementsStepComplete(draft: CharacterDraft): boolean {
     .filter(c => c?.kind === 'feat')
     .map(c => (c as { featId: string }).featId)
   if (!areFeatChoicesComplete(draft, featIds)) return false
-  // Perícia ou ferramenta do talento (Perito) que outra fonte já dá: troca-se por outra (p. 125).
+  // Perícia ou ferramenta do talento (Perito) que outra fonte já dá: troca-se por outra (p. 127).
   if (getFeatRepeatedProficiencies(draft, featIds).length > 0) return false
   // O mesmo talento em dois espaços (ou no racial e num Incremento): a ficha guarda um só (p. 167).
   if (getRepeatedFeatSlots(draft).length > 0) return false

@@ -8,7 +8,8 @@ import {
   getPackById, getToolById, getToolsForCategory, getWeaponById, getWeaponsForFilter, resolveOptionItems,
 } from '@rpg/rules/systems/dnd5e/utils/equipmentUtils'
 import {
-  describeToolWithoutProficiency, getAllGrantedTools, hasArmorProficiency, hasInstrumentSpellcastingFocus, hasWeaponProficiency,
+  describeToolWithoutProficiency, getAllGrantedTools, getEquipmentOptionAvailability, hasArmorProficiency,
+  hasInstrumentSpellcastingFocus, hasWeaponProficiency,
 } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { formatSheetArmorSummary } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { formatWeaponSummary, hasProperty } from '@rpg/rules/systems/dnd5e/utils/weaponFormat'
@@ -35,6 +36,11 @@ export interface OptionView {
   /** A conta da Ajuda: a CA, quando a escolha mexe nela, e o ataque de cada arma. Vazia sem a Ajuda. */
   help: string[]
   checked: boolean
+  /**
+   * O item "se for proficiente" sem a proficiência (o martelo de guerra do clérigo, p. 64): o motivo.
+   * A opção fica travada; a já escolhida fica marcada, com o aviso, até a troca.
+   */
+  unavailable?: string
 }
 
 /** Um item da lista do que se escolhe dentro da opção. */
@@ -84,6 +90,8 @@ export interface ClassChoiceView {
   picker: PickerView | null
   /** O que falta primeiro: a opção ou o que vem dentro dela. */
   missing: 'option' | 'pick' | null
+  /** A opção marcada não está disponível ("se for proficiente", sem a proficiência): a seção pede a troca. */
+  needsChange: boolean
 }
 
 /** O que a etapa precisa saber da ficha para descrever cada item, de uma vez. */
@@ -164,12 +172,14 @@ function optionView(context: ChoiceContext, choice: EquipmentChoice, index: numb
       if (attack) help.push(attack)
     }
   }
+  const availability = getEquipmentOptionAvailability(context.draft, option)
   return {
     value: String(optionIndex),
     name: describeEquipmentOption(option),
     details: describeItems(context, option),
     help,
     checked,
+    unavailable: availability.available ? undefined : availability.reason,
   }
 }
 
@@ -248,16 +258,19 @@ function classChoiceView(context: ChoiceContext, choice: EquipmentChoice, index:
   const picked = Math.min(pickedIds.length, required)
   const counter = single ? { chosen: picked, total: required } : { chosen: option ? 1 + picked : 0, total: 1 + required }
   const complete = option !== undefined && picked >= required
+  const options = single ? null : choice.options.map((_, i) => optionView(context, choice, index, i, resolution))
+  const needsChange = options?.some(o => o.checked && o.unavailable !== undefined) ?? false
   return {
     key: `class:${index}`,
     index,
     title: `Escolha ${index + 1} de ${total}`,
     counter,
     summary: option && (complete || !single) ? describeChosen(option, pickedIds) : undefined,
-    options: single ? null : choice.options.map((_, i) => optionView(context, choice, index, i, resolution)),
+    options,
     optionIndex,
     picker: option && filter ? pickerView(context, filter, index, optionIndex, pickedIds) : null,
-    missing: !option ? 'option' : complete ? null : 'pick',
+    missing: !option || needsChange ? 'option' : complete ? null : 'pick',
+    needsChange,
   }
 }
 

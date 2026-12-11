@@ -608,15 +608,14 @@ export const useCharacterStore = create<CharacterStore>((set, get) => ({
       },
     })),
 
+  // Registro novo para o item que já está no carrinho: somar no objeto do estado mudaria o draft
+  // anterior também (o que o salvamento automático e quem guardou o estado leem).
   addPurchasedItem: (itemId) =>
     editDraft(state => {
-      const items = [...state.draft.equipment.purchasedItems]
-      const existing = items.find(i => i.itemId === itemId)
-      if (existing) {
-        existing.quantity += 1
-      } else {
-        items.push({ itemId, quantity: 1, source: 'purchased' })
-      }
+      const current = state.draft.equipment.purchasedItems
+      const items = current.some(i => i.itemId === itemId)
+        ? current.map(i => (i.itemId === itemId ? { ...i, quantity: i.quantity + 1 } : i))
+        : [...current, { itemId, quantity: 1, source: 'purchased' as const }]
       return { draft: { ...state.draft, equipment: { ...state.draft.equipment, purchasedItems: items } } }
     }),
 

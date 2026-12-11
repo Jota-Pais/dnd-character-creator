@@ -67,11 +67,6 @@ export interface SpellGroup {
   limitReason: string | undefined
   /** O escolhido, embaixo do título da seção fechada. */
   summary: string | undefined
-  /**
-   * A seção fica aberta: nas preparadas, a primeira já completa a escolha para o motor, e a seção
-   * que fechasse nela esconderia as outras que a pessoa ainda pode preparar.
-   */
-  open: boolean
   /** A lista longa leva a busca. */
   search: boolean
   patch: (next: string[]) => SpellPatch
@@ -192,7 +187,6 @@ export interface GroupInput {
   limit: number
   noun: Noun
   needsChange?: boolean
-  open?: boolean
   patch: (next: string[]) => SpellPatch
   ask?: (next: string) => ChangeQuestion | null
 }
@@ -219,7 +213,6 @@ export function makeGroup(input: GroupInput): SpellGroup {
     swaps,
     limitReason: kind === 'checkbox' ? describeLimit(input.limit, chosen.length, input.noun) : undefined,
     summary: checkedNames.length > 0 ? joinPt(checkedNames) : undefined,
-    open: input.open ?? false,
     search: input.options.length >= SEARCH_FROM,
     patch: input.patch,
     ask: input.ask,

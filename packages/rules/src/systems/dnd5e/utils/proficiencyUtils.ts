@@ -1,7 +1,7 @@
 import type { CharacterDraft, ClassEntry, WizardStep } from '../types/character'
 import type { ClassChoiceSelections, ArmorProficiency } from '../types/class'
 import type { AbilityScore } from '../types/race'
-import type { Armor, ArmorCategory, Tool, Weapon } from '../types/equipment'
+import type { Armor, ArmorCategory, EquipmentOption, Tool, Weapon } from '../types/equipment'
 import {
   getRace, getSubrace, getRaceGrantedSkills, getRaceGrantedTools,
   getEffectiveGrantedProficiencies, getLanguageName, isExoticLanguage,
@@ -874,6 +874,60 @@ export function hasArmorProficiency(draft: CharacterDraft, armor: Armor): boolea
 export function hasWeaponProficiency(draft: CharacterDraft, weapon: Weapon): boolean {
   const profs = getWeaponProficiencies(draft)
   return profs.includes(weapon.category) || profs.includes(weapon.id)
+}
+
+/** A opção do equipamento inicial está disponível para a ficha, ou o motivo de não estar. */
+export type EquipmentOptionAvailability = { available: true } | { available: false; reason: string }
+
+/**
+ * A opção do equipamento inicial está disponível para a ficha? O livro dá alguns itens só "se for
+ * proficiente" (`ifProficient`: o martelo de guerra e a cota de malha do clérigo, p. 64), e a
+ * proficiência é a do motor: a classe, o domínio (Guerra e Tempestade dão armas marciais e
+ * armaduras pesadas; Vida e Natureza, armaduras pesadas), a raça (o anão e o martelo de guerra), o
+ * talento (`hasWeaponProficiency`, `hasArmorProficiency`). Sem ela, a opção fica travada, com o
+ * motivo; a já escolhida fica marcada, e a etapa Equipamento trava (`getUnavailableEquipmentChoices`).
+ */
+export function getEquipmentOptionAvailability(draft: CharacterDraft, option: EquipmentOption): EquipmentOptionAvailability {
+  const reasons = option.flatMap(item => {
+    if (item.kind !== 'specific' || !item.ifProficient) return []
+    const book = `("se for proficiente", p. ${item.ifProficient.page})`
+    const weapon = getWeaponById(item.id)
+    if (weapon) {
+      return hasWeaponProficiency(draft, weapon)
+        ? []
+        : [`${weapon.name} pede proficiência com ${WEAPON_CATEGORY_LABELS[weapon.category].toLowerCase()} ou com essa arma ${book}`]
+    }
+    const armor = getArmor(item.id)
+    if (armor) {
+      return hasArmorProficiency(draft, armor)
+        ? []
+        : [`${armor.name} pede proficiência com ${ARMOR_PROFICIENCY_LABELS[ARMOR_CATEGORY_TO_PROFICIENCY[armor.category]].toLowerCase()} ${book}`]
+    }
+    return []
+  })
+  return reasons.length === 0 ? { available: true } : { available: false, reason: reasons.join('; ') }
+}
+
+/** Uma escolha do equipamento inicial feita numa opção indisponível: a escolha (pela ordem) e o motivo. */
+export type UnavailableEquipmentChoice = { choiceIndex: number; reason: string }
+
+/**
+ * As escolhas do equipamento inicial feitas numa opção que não está disponível: o item "se for
+ * proficiente" sem a proficiência (a ficha trocou de domínio ou de raça depois, ou veio de um
+ * arquivo). A escolha não some: fica marcada, com o aviso, e a etapa Equipamento trava até o jogador
+ * trocar (`isStepComplete`, com o motivo em pendingReasons). Só no método padrão: com o ouro
+ * inicial, o equipamento da classe não vale.
+ */
+export function getUnavailableEquipmentChoices(draft: CharacterDraft): UnavailableEquipmentChoice[] {
+  if (draft.equipment.method !== 'standard') return []
+  const cls = draft.class ? getClass(draft.class) : undefined
+  if (!cls) return []
+  return cls.startingEquipment.choices.flatMap((choice, choiceIndex) => {
+    const option = choice.options[draft.equipment.classResolutions[choiceIndex]?.optionIndex ?? -1]
+    if (!option) return []
+    const availability = getEquipmentOptionAvailability(draft, option)
+    return availability.available ? [] : [{ choiceIndex, reason: availability.reason }]
+  })
 }
 
 /**

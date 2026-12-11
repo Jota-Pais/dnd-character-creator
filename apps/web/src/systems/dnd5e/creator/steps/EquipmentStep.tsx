@@ -6,7 +6,7 @@ import {
   getItemName, getShopCatalog, getPurchasesTotalCopper,
   formatCurrency, type ShopCategory,
 } from '@rpg/rules/systems/dnd5e/utils/equipmentUtils'
-import { getAllGrantedTools, hasInstrumentSpellcastingFocus } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import { getAllGrantedTools, getEquipmentOptionAvailability, hasInstrumentSpellcastingFocus } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import type { FixedItem, InventoryItem } from '@rpg/rules/systems/dnd5e/types/equipment'
 import type { Background, BackgroundChoiceSelections } from '@rpg/rules/systems/dnd5e/types/background'
 import { EquipmentMethodSelector } from '../equipment/EquipmentMethodSelector'
@@ -124,6 +124,7 @@ export function EquipmentStep() {
                   onResolve={res => resolveEquipmentChoice(idx, res)}
                   proficientToolIds={proficientToolIds}
                   instrumentFocus={instrumentFocus}
+                  optionAvailability={choice.options.map(option => getEquipmentOptionAvailability(draft, option))}
                 />
               ))}
             </div>

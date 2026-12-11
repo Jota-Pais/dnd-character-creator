@@ -65,7 +65,7 @@ import {
 } from './multiclassUtils'
 import {
   formatRepeatedProficiency, formatStaleExpertise, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
-  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise,
+  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise, getUnavailableEquipmentChoices,
 } from './proficiencyUtils'
 import { isStepComplete, getMissingSteps } from './draftValidation'
 
@@ -518,7 +518,7 @@ function equipmentReasons(draft: CharacterDraft): string[] {
   if (equipment.method === 'wealth') return equipment.rolledGold === null ? ['Role o ouro inicial'] : []
   const cls = draft.class ? getClass(draft.class) : undefined
   if (!cls) return ['Escolha uma classe — o equipamento inicial vem dela']
-  return cls.startingEquipment.choices.flatMap((choice, idx) => {
+  const unresolved = cls.startingEquipment.choices.flatMap((choice, idx) => {
     const resolution = equipment.classResolutions[idx]
     if (isChoiceResolved(choice, resolution)) return []
     const option = resolution && resolution.optionIndex >= 0 ? choice.options[resolution.optionIndex] : undefined
@@ -527,6 +527,9 @@ function equipmentReasons(draft: CharacterDraft): string[] {
     }
     return [`Equipamento inicial: complete "${describeEquipmentOption(option)}"`]
   })
+  // A opção "se for proficiente" escolhida sem a proficiência (p. 64): fica marcada até a troca.
+  const unavailable = getUnavailableEquipmentChoices(draft).map(u => `Equipamento inicial: ${u.reason} — escolha outra opção`)
+  return [...unresolved, ...unavailable]
 }
 
 // ── Revisão (pré-requisito de multiclasse) ───────────────────────────────────────

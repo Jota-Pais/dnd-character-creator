@@ -8,6 +8,7 @@ import { RACES } from '../raceUtils'
 import { BACKGROUNDS } from '../backgroundUtils'
 import { getSpellsByClass } from '../spellUtils'
 import { expertiseCases, expertiseDrafts } from './expertiseCases'
+import { ifProficientDrafts } from './equipmentCases'
 
 function draft(over: Partial<CharacterDraft>): CharacterDraft {
   return { ...structuredClone(COMPLETE_DRAFT), ...over }
@@ -408,7 +409,7 @@ function corpus(): CharacterDraft[] {
     }),
   )
   out.push(...bardSecretsDrafts(), ...pactBoonDrafts(), ...draconicAncestorDrafts(), ...totemWarriorDrafts(), ...martialAdeptDrafts(), ...magicInitiateDrafts())
-  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...chosenCantripDrafts(), ...expertiseDrafts())
+  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...chosenCantripDrafts(), ...expertiseDrafts(), ...ifProficientDrafts())
   return out
 }
 

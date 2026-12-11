@@ -33,7 +33,7 @@ import { isDamageTypeId } from './damageTypes'
 import { getManeuver } from './maneuverUtils'
 import {
   getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies, getFeatRepeatedProficiencies,
-  getRaceRepeatedProficiencies, getStaleExpertise,
+  getRaceRepeatedProficiencies, getStaleExpertise, getUnavailableEquipmentChoices,
 } from './proficiencyUtils'
 import {
   getPrimaryLevel,
@@ -447,7 +447,9 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
       return isBackgroundStepComplete(background, draft.backgroundChoices)
         && getBackgroundRepeatedProficiencies(draft).length === 0
     case 'equipment':
+      // A opção "se for proficiente" sem a proficiência (p. 64) fica escolhida, mas a etapa trava.
       return isEquipmentStepComplete(draft.equipment, cls?.startingEquipment)
+        && getUnavailableEquipmentChoices(draft).length === 0
     case 'review':
       // Bloqueio de pré-requisitos de multiclasse (fiel ao PHB), sobre os atributos finais —
       // avaliado aqui porque só na Revisão todos os insumos (base + racial + ASI) existem.

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, fireEvent } from '@testing-library/react'
 import { EquipmentChoiceCard } from '../EquipmentChoiceCard'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 
@@ -45,5 +45,45 @@ describe('EquipmentChoiceCard — instrumentos do bardo', () => {
     ])
     expect(grid.slice(3).some(b => b.textContent?.includes('proficiente'))).toBe(false)
     expect(onResolve).not.toHaveBeenCalled()
+  })
+})
+
+// Escolha A do clérigo: "(a) uma maça ou (b) um martelo de guerra (se for proficiente)" (p. 64).
+const clericWeapon = getClass('cleric')!.startingEquipment.choices[0]
+const REASON = 'Martelo de Guerra pede proficiência com armas marciais ou com essa arma ("se for proficiente", p. 64)'
+const withoutWarhammer = [{ available: true }, { available: false, reason: REASON }] as const
+
+describe('EquipmentChoiceCard — o martelo de guerra do clérigo, "se for proficiente"', () => {
+  it('sem a proficiência, a opção fica travada, com o motivo à vista', () => {
+    const onResolve = vi.fn()
+    const { getAllByRole, getByText } = render(
+      <EquipmentChoiceCard
+        choiceIndex={0} choice={clericWeapon} resolution={undefined} onResolve={onResolve}
+        optionAvailability={[...withoutWarhammer]}
+      />,
+    )
+    const [mace, warhammer] = getAllByRole('button')
+    expect(mace).toBeEnabled()
+    expect(warhammer).toBeDisabled()
+    expect(getByText(`🔒 ${REASON}`)).toBeInTheDocument()
+    fireEvent.click(warhammer)
+    expect(onResolve).not.toHaveBeenCalled()
+  })
+
+  it('já escolhida sem a proficiência, fica marcada, com o aviso e sem o ✓; a maça troca', () => {
+    const onResolve = vi.fn()
+    const { getAllByRole, container } = render(
+      <EquipmentChoiceCard
+        choiceIndex={0} choice={clericWeapon} resolution={{ optionIndex: 1, pickedIds: [] }} onResolve={onResolve}
+        optionAvailability={[...withoutWarhammer]}
+      />,
+    )
+    const [mace, warhammer] = getAllByRole('button')
+    expect(warhammer).toBeEnabled()
+    expect(warhammer).toHaveTextContent('⚠ Martelo de Guerra')
+    expect(warhammer).toHaveTextContent(`${REASON} — escolha outra opção`)
+    expect(container.textContent).not.toContain('✓')
+    fireEvent.click(mace)
+    expect(onResolve).toHaveBeenCalledWith({ optionIndex: 0, pickedIds: [] })
   })
 })

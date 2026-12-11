@@ -139,9 +139,17 @@ export type WeaponFilter = {
   weaponType?: WeaponType
 }
 
+/**
+ * O item que o livro só dá "se for proficiente" (o martelo de guerra e a cota de malha do clérigo,
+ * p. 64; `page`, a página do equipamento da classe): a opção que o traz só está disponível com a
+ * proficiência nele (`getEquipmentOptionAvailability`, proficiencyUtils). Só arma e armadura: os
+ * únicos itens do livro com a condição.
+ */
+export type IfProficient = { page: number }
+
 // Unidade atômica de uma opção de equipamento, resolvível pela UI
 export type EquipmentChoiceItem =
-  | { kind: 'specific'; id: string; itemType: ItemType; quantity: number }
+  | { kind: 'specific'; id: string; itemType: ItemType; quantity: number; ifProficient?: IfProficient }
   | { kind: 'weapon-filter'; filter: WeaponFilter; picks: number }
   | { kind: 'tool-filter'; category: ToolCategory; picks: number }
   | { kind: 'focus-group'; group: 'arcane' | 'druidic' | 'holy'; picks: number }

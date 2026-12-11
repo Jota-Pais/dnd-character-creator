@@ -338,14 +338,14 @@
         {
           "options": [
             [{ "kind": "specific", "id": "mace", "itemType": "weapon", "quantity": 1 }],
-            [{ "kind": "specific", "id": "warhammer", "itemType": "weapon", "quantity": 1 }]
+            [{ "kind": "specific", "id": "warhammer", "itemType": "weapon", "quantity": 1, "ifProficient": { "page": 64 } }]
           ]
         },
         {
           "options": [
             [{ "kind": "specific", "id": "scale-mail", "itemType": "armor", "quantity": 1 }],
             [{ "kind": "specific", "id": "leather", "itemType": "armor", "quantity": 1 }],
-            [{ "kind": "specific", "id": "chain-mail", "itemType": "armor", "quantity": 1 }]
+            [{ "kind": "specific", "id": "chain-mail", "itemType": "armor", "quantity": 1, "ifProficient": { "page": 64 } }]
           ]
         },
         {

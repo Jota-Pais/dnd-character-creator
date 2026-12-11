@@ -7,8 +7,11 @@ import {
   getWeaponsForFilter, getToolsForCategory, getFocusGroupItems,
   getWeaponById, getArmorById, getPackById, formatPackContents, getToolById,
 } from '@rpg/rules/systems/dnd5e/utils/equipmentUtils'
-import { describeToolWithoutProficiency } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import { describeToolWithoutProficiency, type EquipmentOptionAvailability } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { formatWeaponSummary, formatArmorSummary } from '@rpg/rules/systems/dnd5e/utils/weaponFormat'
+import { REPEATED_OPTION_STYLE } from '../common/repeatedChipStyle'
+
+const AVAILABLE: EquipmentOptionAvailability = { available: true }
 
 /** O que o personagem já domina, pra guiar a escolha de ferramenta/instrumento sem decidir por ele. */
 type ToolGuidance = {
@@ -52,14 +55,18 @@ type Props = {
   /** Ferramentas/instrumentos que o personagem já domina (getAllGrantedTools). */
   proficientToolIds?: string[]
   instrumentFocus?: boolean
+  /**
+   * A disponibilidade de cada opção (getEquipmentOptionAvailability): a do item "se for proficiente"
+   * sem a proficiência (p. 64) fica travada, com o motivo; a já escolhida fica marcada, com o aviso.
+   */
+  optionAvailability?: EquipmentOptionAvailability[]
 }
 
 export function EquipmentChoiceCard({
-  choiceIndex, choice, resolution, onResolve, proficientToolIds = [], instrumentFocus = false,
+  choiceIndex, choice, resolution, onResolve, proficientToolIds = [], instrumentFocus = false, optionAvailability = [],
 }: Props) {
   const guidance: ToolGuidance = { proficientToolIds, instrumentFocus }
   const label = String.fromCharCode(65 + choiceIndex)
-  const resolved = isChoiceResolved(choice, resolution)
   const hasMultipleOptions = choice.options.length > 1
 
   // For single-option choices, treat optionIndex as 0 even before the store is updated
@@ -68,6 +75,8 @@ export function EquipmentChoiceCard({
   const selectedOption = effectiveOptionIndex >= 0
     ? choice.options[effectiveOptionIndex]
     : null
+  // A opção escolhida que deixou de estar disponível não conta como resolvida: a etapa trava com ela.
+  const resolved = isChoiceResolved(choice, resolution) && (optionAvailability[effectiveOptionIndex] ?? AVAILABLE).available
 
   const filterItem = selectedOption?.find(
     (item): item is FilterItem =>
@@ -109,29 +118,43 @@ export function EquipmentChoiceCard({
           {choice.options.map((option, optIdx) => {
             const isSelected = effectiveResolution.optionIndex === optIdx
             const details = optionItemDetails(option, guidance)
+            const availability = optionAvailability[optIdx] ?? AVAILABLE
+            // Indisponível (o item "se for proficiente" sem a proficiência, p. 64): travada, com o
+            // motivo à vista. A já escolhida (domínio ou raça trocados depois, ficha de arquivo) fica
+            // marcada, em vermelho e com o aviso, até o jogador escolher outra: nada a apaga.
+            const locked = !availability.available && !isSelected
+            const stale = !availability.available && isSelected
             return (
               <button
                 key={optIdx}
                 onClick={() => selectOption(optIdx)}
+                disabled={locked}
                 className="text-left px-3 py-2 rounded-lg border text-sm transition-all"
                 style={{
                   borderColor: isSelected ? '#c0961a' : '#2a1e0f',
                   backgroundColor: isSelected ? '#c0961a15' : 'transparent',
-                  color: isSelected ? '#d4b06a' : '#6a5540',
+                  color: isSelected ? '#d4b06a' : locked ? '#4a3520' : '#6a5540',
+                  cursor: locked ? 'not-allowed' : 'pointer',
+                  ...(stale ? REPEATED_OPTION_STYLE : {}),
                 }}
               >
                 <span
                   className="font-bold font-fantasy mr-2"
-                  style={{ color: isSelected ? '#c0961a' : '#4a3520' }}
+                  style={stale ? undefined : { color: isSelected ? '#c0961a' : '#4a3520' }}
                 >
                   {optIdx + 1}.
                 </span>
-                {describeEquipmentOption(option)}
+                {stale ? '⚠ ' : ''}{describeEquipmentOption(option)}
                 {details.map(d => (
                   <span key={d.name} className="block text-[11px] opacity-75 mt-0.5 ml-5">
                     {d.name}: {d.detail}
                   </span>
                 ))}
+                {!availability.available && (
+                  <span className={`block text-[11px] mt-0.5 ml-5 ${stale ? 'font-semibold' : 'text-parchment-400'}`}>
+                    {stale ? `${availability.reason} — escolha outra opção` : `🔒 ${availability.reason}`}
+                  </span>
+                )}
               </button>
             )
           })}

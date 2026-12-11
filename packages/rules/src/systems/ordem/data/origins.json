@@ -76,7 +76,7 @@
     "name": "Engenheiro",
     "description": "Engenheiro profissional ou inventor de garagem. Provavelmente criou algum dispositivo paranormal que chamou a atenção da Ordem.",
     "skillProficiencies": ["profession", "technology"],
-    "power": { "name": "Ferramentas Favoritas", "description": "Um item a sua escolha (exceto armas) conta como uma categoria abaixo (ex.: um item de categoria II conta como categoria I para você)." },
+    "power": { "name": "Ferramentas Favoritas", "description": "Um item a sua escolha (exceto armas) conta como uma categoria abaixo (ex.: um item de categoria II conta como categoria I para você).", "effects": { "favoriteEquipmentReduction": 1 } },
     "rollRange": [20, 20]
   },
   {

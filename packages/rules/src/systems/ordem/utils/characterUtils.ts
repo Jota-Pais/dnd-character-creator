@@ -847,10 +847,11 @@ export function getFavoriteWeaponReduction(draft: OrdemCharacterDraft): number {
 
 /**
  * Redução de categoria das Ferramentas Favoritas (origem Engenheiro): I fixo, sem escalar —
- * ao contrário da Arma Favorita, é um poder de origem, ativo desde a criação da ficha.
+ * ao contrário da Arma Favorita, é um poder de origem, ativo desde a criação da ficha. Vem do efeito
+ * declarado no poder (`favoriteEquipmentReduction`, origins.json; M27 da sexta auditoria).
  */
 export function getFavoriteEquipmentReduction(draft: OrdemCharacterDraft): number {
-  return draft.origin === 'engineer' ? 1 : 0
+  return getOriginEffects(draft).favoriteEquipmentReduction ?? 0
 }
 
 /**

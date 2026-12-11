@@ -83,6 +83,7 @@ import {
 import { bonusRitualElementKey } from '../ritualUtils'
 import { getCursedDerivedStats } from '../curseUtils'
 import { getOrdemClass } from '../classUtils'
+import { ORIGINS, getOrigin } from '../originUtils'
 import { SKILLS } from '../skillUtils'
 import { EMPTY_DRAFT } from '../../types/character'
 import type { OrdemCharacterDraft } from '../../types/character'
@@ -450,6 +451,12 @@ describe('getFavoriteEquipmentReduction (origem Engenheiro — Ferramentas Favor
   it('outra origem não reduz nada', () => {
     expect(getFavoriteEquipmentReduction(makeDraft({ origin: 'drifter', nex: 99 }))).toBe(0)
     expect(getFavoriteEquipmentReduction(makeDraft({ origin: null, nex: 99 }))).toBe(0)
+  })
+
+  // M27 da sexta auditoria: o poder declara o efeito nos dados, como as outras origens.
+  it('vem do efeito declarado no poder da origem', () => {
+    expect(getOrigin('engineer')!.power.effects).toEqual({ favoriteEquipmentReduction: 1 })
+    expect(ORIGINS.filter(origin => origin.power.effects?.favoriteEquipmentReduction).map(origin => origin.id)).toEqual(['engineer'])
   })
 })
 

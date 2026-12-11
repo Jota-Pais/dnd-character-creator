@@ -109,6 +109,8 @@ function describeNotes(origin: Origin): string[] {
   // A regra do projeto (2026-07-17, `halvesStartingSanity`): só a Sanidade do NEX 0% cai pela metade.
   if (effects.halvesStartingSanity) notes.push('A ficha corta pela metade só a Sanidade inicial da classe; a de cada novo NEX vem inteira.')
   if (effects.workToolBonus) notes.push(`Você escolhe a arma de ${origin.power.name} na etapa ${CREATOR_STEP_LABELS.equipment}.`)
+  // M27: o efeito declarado diz onde se escolhe o item (o "Adicionar com Ferramentas Favoritas" do catálogo).
+  if (effects.favoriteEquipmentReduction) notes.push(`Você escolhe o item de ${origin.power.name} na etapa ${CREATOR_STEP_LABELS.equipment}.`)
   return notes
 }
 

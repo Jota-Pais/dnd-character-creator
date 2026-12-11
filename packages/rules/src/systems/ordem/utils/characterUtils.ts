@@ -185,7 +185,7 @@ export function getInvalidClassSkillPicks(draft: OrdemCharacterDraft, cls: Ordem
  * ritual ficam de fora, como o livro manda (Sagacidade, p. 147; Aprimorar Mente, p. 125).
  */
 export function getRequiredFreeSkillCount(draft: OrdemCharacterDraft, cls: OrdemClass): number {
-  // "Se receber uma perícia que já havia recebido pela origem, escolha outra" (pág. 25):
+  // "Se receber uma perícia que já havia recebido pela origem, escolha outra" (p. 22):
   // perícia repetida não acumula — cada FIXA da classe que colide com a origem vira +1 escolha livre.
   const overlap = getFixedSkillOverlapWithOrigin(draft, cls).length
   return getFreeSkillChoiceCount(cls, getEffectiveAttributes(draft).intellect) + overlap

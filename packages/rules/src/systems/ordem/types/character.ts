@@ -162,7 +162,7 @@ export type OrdemCharacterDraft = {
    */
   paranormalPowerChoices: Partial<Record<ParanormalSourceKey, ParanormalPowerChoice>>
   /**
-   * Elemento de conexão escolhido ao atingir NEX 50% (Afinidade Elemental, p. 116). Inerte
+   * Elemento de conexão escolhido ao atingir NEX 50% (Afinidade Elemental, p. 114). Inerte
    * abaixo de NEX 50%. A afinidade só ATIVA na primeira vez que o agente transcende a partir
    * de NEX 50% (ver `getAffinityState`).
    */

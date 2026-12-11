@@ -323,7 +323,7 @@ describe('getRequiredFreeSkillCount', () => {
     expect(getRequiredFreeSkillCount(draft, occultist)).toBe(6)
   })
 
-  // F20: "Se receber uma perícia que já havia recebido pela origem, escolha outra" (pág. 25).
+  // F20: "Se receber uma perícia que já havia recebido pela origem, escolha outra" (p. 22).
   it('perícia FIXA da classe repetida da origem vira +1 escolha livre (Vítima dá Vontade; Ocultista tem Vontade fixa)', () => {
     const occultist = getOrdemClass('occultist')!
     const draft = makeDraft({

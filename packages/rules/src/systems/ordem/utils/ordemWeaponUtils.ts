@@ -49,7 +49,7 @@ export type OrdemWeaponAttack = {
 
 /**
  * Só corpo a corpo usa **Luta**; arremesso, disparo e fogo são ataques à distância e usam
- * **Pontaria** (p. 56). Não confundir com quem soma Força no dano — ver `addsStrengthToDamage`.
+ * **Pontaria** (p. 54). Não confundir com quem soma Força no dano — ver `addsStrengthToDamage`.
  */
 export function isMelee(weapon: OrdemWeapon): boolean {
   return weapon.weaponCategory === 'corpo_a_corpo'
@@ -58,7 +58,7 @@ export function isMelee(weapon: OrdemWeapon): boolean {
 /**
  * Soma o valor de Força nas rolagens de dano? Vale para corpo a corpo **e arremesso** ("Quando você
  * ataca com uma arma de arremesso, soma seu valor de Força às rolagens de dano"); disparo e fogo
- * não somam atributo nenhum (p. 56).
+ * não somam atributo nenhum (p. 54).
  */
 export function addsStrengthToDamage(weapon: OrdemWeapon): boolean {
   if (weapon.addsStrengthDamage) return true // exceção do Arco Composto (p. 58)
@@ -175,7 +175,7 @@ export function getOrdemWeaponAttack(
     ? 'agility'
     : ATTACK_SKILLS[skillId].attribute
   // Penalidades em DADOS que valem para o teste de ataque, somadas antes de resolver o pool:
-  // arma sem proficiência (–ØØ no ataque, p. 56) e proteção sem proficiência (–ØØ em testes de
+  // arma sem proficiência (–ØØ no ataque, p. 54) e proteção sem proficiência (–ØØ em testes de
   // Força/Agilidade, p. 62 — não atinge o ataque por Ocultismo, que é Intelecto).
   const dicePenaltyNotes: string[] = []
   let dicePenalty = 0
@@ -212,7 +212,7 @@ export function getOrdemWeaponAttack(
     (usesLongBullets(weapon) && hasTrilhaFeature(draft, 'elite-marksman', 10) ? attrs.intellect : 0) +
     (weapon.weaponCategory === 'corpo_a_corpo' ? (originEffects.meleeDamageBonus ?? 0) : 0) +
     (weapon.weaponCategory === 'fogo' ? (originEffects.firearmDamageBonus ?? 0) : 0)
-  // Força entra no dano de corpo a corpo E de arremesso (p. 56) — mas o TESTE do arremesso é
+  // Força entra no dano de corpo a corpo E de arremesso (p. 54) — mas o TESTE do arremesso é
   // Pontaria. Numa arma ágil, o atributo do dano é o mesmo do ataque (`attackAttribute`).
   const strengthLikeDamage = addsStrengthToDamage(weapon)
     ? attrs[canUseAgility ? attackAttribute : 'strength']
@@ -408,7 +408,7 @@ export function getSheetWeaponAttacks(draft: OrdemCharacterDraft): OrdemWeaponAt
 
 /**
  * A arma corpo a corpo pode ser arremessada? O livro lista Faca, Lança e Machadinha como corpo a
- * corpo COM alcance — arremessá-las é um ataque à distância, então o teste vira Pontaria (p. 56).
+ * corpo COM alcance — arremessá-las é um ataque à distância, então o teste vira Pontaria (p. 54).
  * O dano continua somando Força, porque armas de arremesso somam Força (ao contrário de
  * disparo/fogo).
  */

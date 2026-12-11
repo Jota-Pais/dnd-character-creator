@@ -114,7 +114,7 @@ describe('equipmentUtils', () => {
     expect(isEquipmentStepComplete(draft)).toBe(false)
   })
 
-  it('passar da capacidade NÃO bloqueia: fica sobrecarregado (p. 55)', () => {
+  it('passar da capacidade NÃO bloqueia: fica sobrecarregado (p. 53)', () => {
     const draft = makeDraft({
       class: 'combatant',
       attributes: { ...EMPTY_ATTRIBUTES, strength: 0 }, // capacidade 2, teto 4
@@ -615,7 +615,7 @@ describe('componentes ritualísticos (F22) — aviso de rituais sem componentes'
     expect(getMissingRitualComponentElements(draft)).toEqual(['blood'])
   })
 
-  it('afinidade ATIVA dispensa componentes do próprio elemento (p. 116)', () => {
+  it('afinidade ATIVA dispensa componentes do próprio elemento (p. 114)', () => {
     const base = {
       class: 'occultist' as const,
       nex: 60,

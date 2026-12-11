@@ -90,7 +90,7 @@ export function getTotalCarryCapacity(draft: OrdemCharacterDraft): number {
 }
 
 /**
- * Estado de carga (p. 55): dentro do limite, sobrecarregado, ou impossível.
+ * Estado de carga (p. 53): dentro do limite, sobrecarregado, ou impossível.
  *
  * "Se ultrapassar esse limite, fica sobrecarregado; você sofre –5 em Defesa e testes de perícia
  * afetadas por carga, e seu deslocamento é reduzido em –3m. Você não pode ultrapassar o dobro
@@ -107,7 +107,7 @@ export type LoadState = {
   impossible: boolean
 }
 
-/** Penalidades da sobrecarga (p. 55). */
+/** Penalidades da sobrecarga (p. 53). */
 export const OVERLOAD_DEFENSE_PENALTY = 5
 export const OVERLOAD_SKILL_PENALTY = 5
 export const OVERLOAD_SPEED_PENALTY_METERS = 3
@@ -269,7 +269,7 @@ export function getModifiedSpaces(draft: OrdemCharacterDraft): number {
 
 /**
  * Contribuição do EQUIPAMENTO para a Defesa: proteções com suas modificações (Reforçada +2) e
- * poderes (Tanque de Guerra), menos a penalidade de sobrecarga (−5, p. 55) — que também é
+ * poderes (Tanque de Guerra), menos a penalidade de sobrecarga (−5, p. 53) — que também é
  * consequência do que se carrega, e por isso mora aqui em vez de em `getCursedDerivedStats`
  * (evita um ciclo entre `curseUtils` e este módulo).
  */
@@ -822,7 +822,7 @@ export function getLoadPenaltySkillBonuses(draft: OrdemCharacterDraft): { skillI
   if (draft.equipmentChoices.some(uid => instanceItemId(uid) === 'protecao-pesada')) {
     out.push(...loadSkills.map(s => ({ skillId: s.id, value: -5, source: 'Proteção Pesada' })))
   }
-  // Sobrecarga: −5 nas mesmas perícias (p. 55). Acumula com a da Proteção Pesada — são fontes
+  // Sobrecarga: −5 nas mesmas perícias (p. 53). Acumula com a da Proteção Pesada — são fontes
   // diferentes, e o livro não as declara excludentes.
   if (isOverloaded(draft)) {
     out.push(...loadSkills.map(s => ({ skillId: s.id, value: -OVERLOAD_SKILL_PENALTY, source: 'Sobrecarregado' })))

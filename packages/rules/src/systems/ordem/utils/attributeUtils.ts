@@ -34,7 +34,7 @@ export const ATTRIBUTE_ABBREV: Record<AttributeId, string> = {
 /** Quantos d20 se rola e se vale o melhor ou o pior resultado. */
 export type DicePool = { dice: number; mode: 'best' | 'worst' }
 
-/** Penalidade em dados por usar item sem proficiência (–ØØ, p. 56 e 62). */
+/** Penalidade em dados por usar item sem proficiência (–ØØ, p. 54 e 62). */
 export const NO_PROFICIENCY_DICE_PENALTY = 2
 
 /**

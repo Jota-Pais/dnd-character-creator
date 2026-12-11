@@ -8,7 +8,7 @@ import type { ParanormalElement } from '../types/ritual'
 import equipmentsJson from '../data/equipments.json'
 import { getOrdemClass } from './classUtils'
 import { getPatente, getCategoryLimit } from './patenteUtils'
-import { getModification, getEffectiveModIds, countApplied } from './modificationUtils'
+import { getModification, getEffectiveModIds, countApplied, getModificationIssues, type ModificationIssue } from './modificationUtils'
 import {
   getCurse, getCurseCategoryDelta, getItemCurses, getSheetAttributes, canApplyCurse, curseChoiceKey,
   getCursesBlockedByPatente,
@@ -439,6 +439,16 @@ export function areCursesValid(draft: OrdemCharacterDraft): boolean {
   return true
 }
 
+/** As modificações que não valem em cada unidade escolhida (`getModificationIssues`; M19 da sexta auditoria). */
+export function getInvalidModifications(draft: OrdemCharacterDraft): { uid: string; item: OrdemEquipment; issues: ModificationIssue[] }[] {
+  return draft.equipmentChoices.flatMap(uid => {
+    const item = getEquipmentByInstance(uid)
+    if (!item) return []
+    const issues = getModificationIssues(item, draft.equipmentModifications[uid] ?? [])
+    return issues.length > 0 ? [{ uid, item, issues }] : []
+  })
+}
+
 export function isEquipmentStepComplete(draft: OrdemCharacterDraft): boolean {
   // Passar da capacidade de carga é PERMITIDO (fica sobrecarregado, com penalidades); o livro só
   // proíbe passar do DOBRO. Ver `getLoadState` e o aviso no passo de Equipamento.
@@ -454,6 +464,9 @@ export function isEquipmentStepComplete(draft: OrdemCharacterDraft): boolean {
 
   // Maldições precisam ser válidas (alvo, oposição de elementos, parâmetros escolhidos).
   if (!areCursesValid(draft)) return false
+
+  // As modificações também: a que não vale para o item e as que não combinam (M19).
+  if (getInvalidModifications(draft).length > 0) return false
 
   // Acessórios precisam ter a perícia definida ("definida ao adquirir") — sem ela, o bônus não
   // existe na ficha. Bônus repetido entre itens NÃO invalida: só não acumula (ver o aviso na UI).

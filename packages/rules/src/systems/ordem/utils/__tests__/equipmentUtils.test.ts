@@ -46,6 +46,7 @@ import {
   getUncappedInstanceCategory,
   getUnitsAboveCategoryCap,
   getEquipmentDamageResistances,
+  getInvalidModifications,
   EQUIPMENTS,
 } from '../equipmentUtils'
 import { getPatente } from '../patenteUtils'
@@ -80,6 +81,26 @@ describe('equipmentUtils', () => {
 
   it('loadout vazio é válido', () => {
     expect(isEquipmentStepComplete(makeDraft({ class: 'combatant' }))).toBe(true)
+  })
+
+  // M19 da sexta auditoria: a modificação que não vale fica aplicada, e a etapa pede a troca.
+  it('a modificação que não vale para o item e o par que não combina reprovam a etapa (p. 62)', () => {
+    // Agente Especial: a proteção leve com duas modificações é de categoria III, e a patente tem a vaga.
+    const leve = (mods: string[]) => makeDraft({
+      class: 'combatant', patente: 'agente-especial', equipmentChoices: ['protecao-leve'], equipmentModifications: { 'protecao-leve': mods },
+    })
+    expect(isEquipmentStepComplete(leve(['reforcada']))).toBe(true)
+    expect(isEquipmentStepComplete(leve(['reforcada', 'antibombas']))).toBe(false)
+    expect(isEquipmentStepComplete(leve(['reforcada', 'discreta-protecao']))).toBe(false)
+    expect(getInvalidModifications(leve(['reforcada', 'discreta-protecao']))[0].issues).toEqual([
+      { modId: 'reforcada', issue: 'conflict', withId: 'discreta-protecao' },
+    ])
+    expect(isEquipmentStepComplete(leve(['blindada']))).toBe(false)
+    expect(getInvalidModifications(leve(['blindada']))).toEqual([
+      { uid: 'protecao-leve', item: expect.objectContaining({ id: 'protecao-leve' }), issues: [{ modId: 'blindada', issue: 'notApplicable' }] },
+    ])
+    // A modificação de um item que saiu da ficha dorme.
+    expect(isEquipmentStepComplete(makeDraft({ class: 'combatant', equipmentModifications: { faca: ['mira-laser'] } }))).toBe(true)
   })
 
   it('bloqueia mais de 2 itens de Categoria I', () => {

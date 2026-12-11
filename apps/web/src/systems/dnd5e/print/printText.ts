@@ -51,8 +51,7 @@ export function groupSpellNamesByLevel(spells: readonly Spell[]): { level: numbe
 /**
  * A linha de um recurso em pedaços, para as bolinhas e o branco do lápis virarem desenho: "Inspiração
  * de Bardo d6" (`head`), "4 usos" (`body`), como marcar (`track`) e "recupera em descanso longo"
- * (`tail`). Juntos, com " — " antes do corpo e o fim entre parênteses, dizem o mesmo que o
- * `formatResourceLine` do motor.
+ * (`tail`), todos tirados do `describeResource` do motor.
  */
 export interface ResourceLineParts {
   head: string

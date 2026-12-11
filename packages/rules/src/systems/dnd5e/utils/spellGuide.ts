@@ -14,7 +14,7 @@ import { getCantripSaveHalfDamage, getChosenDamageTypeSpellNotes, getSpellDamage
 import { getPlaySpellbook } from './spellbook'
 import { getSpellMechanics, scaledDiceCount, scaledFlat, type SpellCastContext } from './spellMechanics'
 import { getCombinedSpellSlots, getPactSlots, getSpell } from './spellUtils'
-import { joinPt } from './textUtils'
+import { joinOr, joinPt } from './textUtils'
 
 /**
  * O guia de uma magia (Fase 2, onda `magias-base`): a receita de leitura que as abas Magia e Regras
@@ -81,10 +81,6 @@ export type SpellGuide = {
 const PLURAL: Record<SpellInstances['noun'], string> = { feixe: 'feixes', raio: 'raios', dardo: 'dardos', alvo: 'alvos' }
 
 const nounFor = (noun: SpellInstances['noun'], count: number) => (count === 1 ? noun : PLURAL[noun])
-
-/** "ácido, frio ou fogo": a lista da escolha. */
-const joinOr = (items: readonly string[]) =>
-  (items.length > 1 ? `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}` : items.join(''))
 
 // ── Ids ──────────────────────────────────────────────────────────────────────
 

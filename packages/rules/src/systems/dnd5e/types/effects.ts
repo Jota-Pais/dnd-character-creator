@@ -411,11 +411,13 @@ export type SpeedMultiplierEffect = { kind: 'speedMultiplier'; factor: 2; scope:
 
 /**
  * Uma ação a mais em cada um dos seus turnos, só para estas ações (`ActionDeclaration.id`): a
- * Velocidade (p. 289), para Atacar, Disparada, Desengajar, Esconder ou Usar um Objeto. O "Usar" da
- * segunda ação do turno a gasta sem aviso (`TurnState.extraTurnActionUsed`), e o checklist mostra o
- * "+1". O texto para o jogador, com o "um ataque com arma, apenas", é o `notice` ao lado.
+ * Velocidade (p. 289), para Atacar, Disparada, Desengajar, Esconder ou Usar um Objeto. Com Atacar,
+ * `weaponAttacks` é quantos ataques com arma ela dá, também com o Ataque Extra ("um ataque com arma,
+ * apenas": 1). O "Usar" da segunda ação do turno a gasta sem aviso (`TurnState.extraTurnActionUsed`),
+ * e o checklist mostra o "+1" com o que ela aceita (`describeTurnExtraAction`). O texto da seção
+ * Efeitos ativos e dos Lembretes é o `notice` ao lado, preso em teste ao livro e a estes campos.
  */
-export type ExtraTurnActionEffect = { kind: 'extraTurnAction'; actions: string[]; scope: 'gameState' }
+export type ExtraTurnActionEffect = { kind: 'extraTurnAction'; actions: string[]; weaponAttacks?: number; scope: 'gameState' }
 
 /**
  * Dano extra nos ataques do escopo enquanto ligado (Auxílio Divino: 1d4 radiante "nos seus ataques

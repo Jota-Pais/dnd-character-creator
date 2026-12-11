@@ -11,6 +11,11 @@ export function joinPt(items: readonly string[]): string {
   return items.length > 1 ? `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}` : items.join('')
 }
 
+/** "Atacar, Disparada ou Esconder": a lista de uma escolha. */
+export function joinOr(items: readonly string[]): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}` : items.join('')
+}
+
 /** O número com a palavra concordando: "1 Dado de Vida", "3 Dados de Vida". */
 export function countLabel(n: number, singular: string, plural: string): string {
   return `${n} ${pluralize(n, singular, plural)}`

@@ -1,10 +1,12 @@
 import type { TurnSlot } from '@rpg/rules/systems/dnd5e/types/playState'
 import { formatMeters } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import { getTurnExtraActions, getTurnMovement, markTurn, newTurn } from '@rpg/rules/systems/dnd5e/utils/playState'
+import { describeTurnExtraAction, getTurnExtraActions, getTurnMovement, markTurn, newTurn } from '@rpg/rules/systems/dnd5e/utils/playState'
 import type { PlayTabProps } from './usePlayView'
 
 /** O título do checklist: dá nome ao grupo das quatro casas. */
 const TITLE_ID = 'turn-checklist-title'
+/** A linha do que a ação a mais de cada turno aceita (a Velocidade): descreve a casa da ação. */
+const EXTRA_ACTION_NOTE_ID = 'turn-checklist-extra-action'
 
 /** As casas na ordem do turno, com o rótulo curto (cabe em 360 px) e o nome inteiro, o do leitor de tela. */
 const SLOTS: { slot: TurnSlot; label: string; name: string }[] = [
@@ -19,7 +21,9 @@ const SLOTS: { slot: TurnSlot; label: string; name: string }[] = [
  * bônus, o movimento (com o que resta do deslocamento do turno — a Disparada somada, o levantar-se
  * descontado: `getTurnMovement`) e a reação, mais o Novo turno. O "Usar" das ações marca a casa sozinho, e o toque na casa corrige
  * (`markTurn`); nada aqui impede de jogar. O Novo turno (`newTurn`) zera as casas e encerra o que
- * dura até o início do seu turno — o aviso do pé da tela diz o que mudou, com o "Desfazer".
+ * dura até o início do seu turno — o aviso do pé da tela diz o que mudou, com o "Desfazer". A ação a
+ * mais da Velocidade só serve para algumas ações, e com Atacar dá um ataque com arma, apenas (pág.
+ * 289): enquanto não usada, a linha embaixo das casas diz isso (`describeTurnExtraAction`).
  *
  * Nenhum controle some com o próprio toque: o foco fica nele.
  */
@@ -27,6 +31,7 @@ export function TurnChecklist({ state, sheet, run }: PlayTabProps) {
   const { turn } = state
   const movement = formatMeters(getTurnMovement(state, sheet))
   const extraActions = getTurnExtraActions(state, sheet)
+  const extraActionNote = describeTurnExtraAction(state, sheet)
   // A segunda linha da casa: o que resta do deslocamento do turno no movimento; nas outras, livre ou
   // usada, e a ação a mais (o Surto de Ação, a de cada turno da Velocidade) na da ação. O nome
   // acessível diz o mesmo por extenso.
@@ -64,6 +69,7 @@ export function TurnChecklist({ state, sheet, run }: PlayTabProps) {
               key={slot}
               aria-pressed={used}
               aria-label={`${name}: ${spoken(slot)}`}
+              aria-describedby={slot === 'action' && extraActionNote ? EXTRA_ACTION_NOTE_ID : undefined}
               onClick={() => run(st => markTurn(st, slot, !st.turn[slot]))}
               data-testid={`turn-${slot}`}
               className={[
@@ -82,6 +88,11 @@ export function TurnChecklist({ state, sheet, run }: PlayTabProps) {
           )
         })}
       </div>
+      {extraActionNote && (
+        <p id={EXTRA_ACTION_NOTE_ID} className="mt-1.5 px-1 text-[11px] leading-snug text-parchment-400">
+          {extraActionNote}
+        </p>
+      )}
     </section>
   )
 }

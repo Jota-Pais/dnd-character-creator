@@ -401,6 +401,15 @@ export function areClassPowerChoicesValid(draft: OrdemCharacterDraft, cls: Ordem
   return true
 }
 
+/**
+ * Quantas perícias cada Grau de Treinamento sobe: "um número de perícias treinadas igual a 1 + Int"
+ * (p. 26; 5 + Int no especialista, 3 + Int no ocultista). O Intelecto é o de agora, o do NEX da ficha
+ * com todos os aumentos alcançados, no grau do NEX 35% e no do 70% (decisão do dono de 2026-12-10, M35).
+ */
+export function getSkillGradeCount(draft: OrdemCharacterDraft, cls: OrdemClass): number {
+  return cls.skillGradeCount + getEffectiveAttributes(draft).intellect
+}
+
 /** Perícias elegíveis pra um slot de Grau de Treinamento: qualquer perícia treinada que ainda não virou expert. */
 export function getEligibleSkillGradeOptions(draft: OrdemCharacterDraft): string[] {
   return getTrainedSkills(draft).filter(id => getSkillGrade(draft, id) !== 'expert')

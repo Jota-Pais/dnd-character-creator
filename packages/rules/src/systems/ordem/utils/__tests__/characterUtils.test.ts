@@ -15,6 +15,7 @@ import {
   arePowerParamsComplete,
   getEffectiveAttributes,
   getEffectiveAttributesAtNex,
+  getSkillGradeCount,
   getSkillGrade,
   getAvailablePowerOptions,
   getClassPowerOptions,
@@ -1022,6 +1023,20 @@ describe('getEffectiveAttributes', () => {
     })
     // NEX 50% = 10 degraus desde o 0%. Presença efetiva 3: PE = 4+3 + 10×(4+3).
     expect(deriveStats(occultist, getEffectiveAttributes(increased), 50).pe).toBe(4 + 3 + 10 * (4 + 3))
+  })
+})
+
+describe('getSkillGradeCount (Grau de Treinamento, p. 26)', () => {
+  // M35 da sexta auditoria: o Intelecto de agora, com todos os aumentos alcançados (decisão do dono de 2026-12-10).
+  it('conta a base da classe e o Intelecto do NEX da ficha, com os aumentos', () => {
+    const attributes = { agility: 1, strength: 1, intellect: 2, presence: 2, vigor: 2 }
+    const combatant = getOrdemClass('combatant')!
+    expect(getSkillGradeCount(makeDraft({ nex: 35, attributes }), combatant)).toBe(3)
+    const raised = makeDraft({ nex: 80, attributes, attributeIncreaseChoices: ['vigor', 'vigor', 'intellect'] })
+    expect(getSkillGradeCount(raised, combatant)).toBe(4)
+    expect(getSkillGradeCount(raised, getOrdemClass('specialist')!)).toBe(8)
+    // O aumento de um NEX acima do da ficha ainda não vale.
+    expect(getSkillGradeCount({ ...raised, nex: 70 }, combatant)).toBe(3)
   })
 })
 

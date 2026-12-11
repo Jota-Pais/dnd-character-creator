@@ -14,6 +14,7 @@ import {
   getRequiredPowerSlots,
   getRequiredAttributeIncreaseSlots,
   getRequiredSkillGradeSlots,
+  getSkillGradeCount,
   arePowerParamsComplete,
   areClassPowerChoicesValid,
   isTrilhaChoiceValid,
@@ -77,7 +78,7 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
 
       const requiredGradeSlots = getRequiredSkillGradeSlots(draft.nex)
       const gradeSlotsFilled = draft.skillGradeChoices.slice(0, requiredGradeSlots)
-        .filter(slot => Array.isArray(slot) && slot.length === cls.skillGradeCount + draft.attributes.intellect).length
+        .filter(slot => Array.isArray(slot) && slot.length === getSkillGradeCount(draft, cls)).length
       if (gradeSlotsFilled !== requiredGradeSlots) return false
 
       if (hasVersatility(draft.nex) && !draft.versatilityChoice) return false

@@ -80,7 +80,6 @@ interface SheetSpec {
   sections: Record<string, readonly string[]>
 }
 
-const ROLEPLAY = ['Tendência', 'Traços de Personalidade', 'Ideal', 'Vínculo', 'Defeito']
 const SAVE_RULE = '● proficiente · ◉ bônus de proficiência dobrado'
 
 const SHEETS: SheetSpec[] = [
@@ -117,7 +116,6 @@ const SHEETS: SheetSpec[] = [
       ],
       'Traços Raciais': ['Resistência Implacável. Quando reduzido a 0 PV mas não morto', 'Ataques Selvagens. Em um acerto crítico'],
       'Característica de Antecedente': ['Passagem de Navio. Quando precisar'],
-      'Personagem (preencha a lápis)': ROLEPLAY,
       'Habilidades de Classe': ['Fúria (nv 1). No seu turno, como ação bônus', 'Defesa sem Armadura (nv 1). Sem armadura, sua CA é 10'],
       'Equipamento & Inventário': [
         'Dinheiro: 60 po (riqueza 50 po + 10 po do antecedente)',
@@ -158,7 +156,6 @@ const SHEETS: SheetSpec[] = [
       'Proficiências & Idiomas': ['Idiomas: Comum, Orc'],
       'Traços Raciais': ['Resistência Implacável.', 'Ataques Selvagens.'],
       'Característica de Antecedente': ['Passagem de Navio.'],
-      'Personagem (preencha a lápis)': ROLEPLAY,
       'Habilidades de Classe': [
         'Bárbaro 2°', 'Fúria (nv 1).', 'Defesa sem Armadura (nv 1).', 'Ataque Descuidado (nv 2).', 'Sentido de Perigo (nv 2).',
         'Mago 1°', 'Conjuração (nv 1).', 'Recuperação Arcana (nv 1).',
@@ -215,7 +212,6 @@ const SHEETS: SheetSpec[] = [
       'Magias Raciais': ['Mãos Mágicas (truque)'],
       'Traços Raciais': ['Ancestral Feérico.', 'Transe.', 'Truque. Você conhece um truque', 'Escolha: Mãos Mágicas', 'Idioma Adicional.', 'Escolha: Anão'],
       'Característica de Antecedente': ['Por Demanda Popular.'],
-      'Personagem (preencha a lápis)': [...ROLEPLAY, 'Rotinas de artista', '(escolha de uma a três ou role 1d10) 1. Acrobata · 2. Ator'],
       'Habilidades de Classe': [
         'Conjuração (nv 1).', 'Inspiração de Bardo (nv 1).', 'Versatilidade (nv 2).', 'Incremento no Valor de Habilidade (nv 4).',
         'Escolha: +2 CAR', 'Segredos Mágicos Adicionais (nv 6).',
@@ -275,7 +271,6 @@ const SHEETS: SheetSpec[] = [
       ],
       'Traços Raciais': ['Resistência Infernal. Você possui resistência a dano de fogo.', 'Legado Infernal.'],
       'Característica de Antecedente': ['Pesquisador.'],
-      'Personagem (preencha a lápis)': [...ROLEPLAY, 'Especialidade', '(escolha ou role 1d8) 1. Acadêmico desacreditado · 2. Alquimista'],
       'Estilo de Luta': ['Guerreiro: Defesa. Enquanto vestindo armadura, ganhe +1 na CA.'],
       'Escolhas de Progressão': [
         'Guerreiro', 'Manobras (nv 3)', 'CD das manobras: 13 (Força) ou 12 (Destreza), à sua escolha',
@@ -313,7 +308,6 @@ const SHEETS: SheetSpec[] = [
       'Ataques & Conjuração': ['Golpe desarmado +2 1 concussão Força —'],
       'Proficiências & Idiomas': ['Idiomas: —'],
       'Traços Raciais': [],
-      'Personagem (preencha a lápis)': ROLEPLAY,
       'Equipamento & Inventário': ['Dinheiro: 0 po —'],
     },
   },

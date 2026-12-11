@@ -5,6 +5,7 @@ import { getAttribute } from './attributeUtils'
 import { getSkillName } from './skillUtils'
 import { getPower } from './powerUtils'
 import { ELEMENT_NAMES } from './ritualUtils'
+import { countLabel } from '../../../core/utils/text'
 
 /**
  * Contexto de validação de UMA instância de poder (de classe ou paranormal). As convenções de
@@ -71,8 +72,10 @@ export function formatUnmetPrereq(prereq: OrdemPowerPrereq, ctx: PrereqContext):
         ? `Requer ${name} no mesmo elemento (o seu é de ${ELEMENT_NAMES[owned] ?? owned})`
         : `Requer ${name} no mesmo elemento`
     }
-    case 'elementCount':
-      return `Requer ${ELEMENT_NAMES[prereq.element]} ${prereq.count} (você tem ${ctx.elementCounts[prereq.element] ?? 0} poder(es) de ${ELEMENT_NAMES[prereq.element]} antes deste)`
+    case 'elementCount': {
+      const owned = countLabel(ctx.elementCounts[prereq.element] ?? 0, 'poder', 'poderes')
+      return `Requer ${ELEMENT_NAMES[prereq.element]} ${prereq.count} (você tem ${owned} de ${ELEMENT_NAMES[prereq.element]} antes deste)`
+    }
   }
 }
 

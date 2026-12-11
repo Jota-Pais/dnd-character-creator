@@ -84,6 +84,11 @@ describe('formatUnmetPrereq — mensagens pt-BR', () => {
     const owned = makeCtx({ hasClassPower: id => id === 'element-specialist', getClassPowerElement: () => 'blood', chosenElement: 'death' })
     expect(formatUnmetPrereq({ kind: 'classPower', powerId: 'element-specialist', sameElementParam: true }, owned))
       .toBe('Requer Especialista em Elemento no mesmo elemento (o seu é de Sangue)')
-    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'death', count: 2 }, ctx)).toBe('Requer Morte 2 (você tem 1 poder(es) de Morte antes deste)')
+    // M31: a palavra concorda com o número, sem o "(es)".
+    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'death', count: 2 }, ctx)).toBe('Requer Morte 2 (você tem 1 poder de Morte antes deste)')
+    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'death', count: 3 }, { ...ctx, elementCounts: { death: 2 } }))
+      .toBe('Requer Morte 3 (você tem 2 poderes de Morte antes deste)')
+    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'blood', count: 1 }, { ...ctx, elementCounts: {} }))
+      .toBe('Requer Sangue 1 (você tem 0 poderes de Sangue antes deste)')
   })
 })

@@ -1,7 +1,7 @@
 import type { OrdemCharacterDraft, ParanormalSourceKey, WizardStep } from '../types/character'
 import { WIZARD_STEPS } from '../types/character'
 import type { OrdemClass } from '../types/class'
-import type { InvalidClassSkillPick } from './characterUtils'
+import type { InvalidClassSkillPick, SkillGradeStep } from './characterUtils'
 import type { OrdemRitualCircle } from '../types/ritual'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
@@ -15,7 +15,8 @@ import {
 import {
   EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
   getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
-  getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, hasExpertAbility, isTrilhaChoiceValid,
+  getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, hasExpertAbility, isTrilhaChoiceValid,
+  SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
 } from './characterUtils'
 import {
   PARANORMAL_POWERS, getActiveParanormalSources, getLearnRitualSlots, getParanormalInstances, getSourceAcquisitionNex,
@@ -371,14 +372,37 @@ function paramTasks(step: CreatorStep, powerId: string, chosen: number, where: s
   return []
 }
 
+/** O porquê da perícia que não sobe de grau (`getSkillGradeSteps`), depois de dois-pontos. */
+const GRADE_PICK_WHY: Record<Exclude<SkillGradeStep['invalid'][number]['issue'], 'unknown'>, string> = {
+  repeated: 'ela está marcada duas vezes',
+  untrained: 'ela não é uma perícia treinada',
+  expert: 'ela já é expert',
+  needsNex35: `ela já é treinada, e o poder só a sobe para veterana a partir do NEX ${SKILL_TRAINING_VETERAN_NEX}%`,
+  needsNex70: `ela já é veterana, e o poder só a sobe para expert a partir do NEX ${SKILL_TRAINING_EXPERT_NEX}%`,
+}
+
+/**
+ * "Trocar Pilotagem no Grau de Treinamento do NEX 35%: ela não é uma perícia treinada": as perícias de
+ * uma escolha de grau que não sobem (M9, M10 e M34 da sexta auditoria). `where`: onde fica a escolha.
+ */
+function gradePickTasks(step: SkillGradeStep | undefined, where: string): CreatorPending[] {
+  return (step?.invalid ?? []).map(pick => task('skills', pick.issue === 'unknown'
+    ? `Trocar a perícia desconhecida (${pick.skillId}) ${where}`
+    : `Trocar ${getSkillName(pick.skillId)} ${where}: ${GRADE_PICK_WHY[pick.issue]}`))
+}
+
 function paramPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const mismatched = getMismatchedPowerElements(draft)
+  const gradeSteps = getSkillGradeSteps(draft)
   // Só os poderes do NEX da ficha: o de um espaço acima dele fica guardado, sem pendência (`getPowerParamSlots`).
   return getPowerParamSlots(draft).flatMap(({ key, powerId }) => {
     const chosen = (draft.powerParams[key] ?? []).filter(Boolean).length
     // As perícias se escolhem em Perícias (decisão do dono de 2026-12-06); o elemento, na Trilha.
     const step = POWER_PARAM_SPECS[powerId].kind === 'skills' ? 'skills' : 'progression'
     const tasks = paramTasks(step, powerId, chosen, powerPlace(key))
+    // A perícia que o Treinamento em Perícia não sobe no NEX do espaço dele (p. 26, M34).
+    const training = gradeSteps.find(item => item.kind === 'training' && item.key === key)
+    tasks.push(...gradePickTasks(training, `no ${getPower(powerId)?.name ?? powerId} ${powerPlace(key)}`))
     // O Mestre em Elemento noutro elemento que o do Especialista ("no elemento escolhido", p. 34).
     const tie = mismatched.find(item => item.key === key)
     if (tie) {
@@ -456,6 +480,7 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
   }
 
   const gradeCount = getSkillGradeCount(draft, cls)
+  const gradeSteps = getSkillGradeSteps(draft)
   getReachedSkillGradeSlots(draft.nex).forEach((nex, i) => {
     const slot = draft.skillGradeChoices[i]
     const where = `do Grau de Treinamento do NEX ${nex}%`
@@ -466,6 +491,8 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
     } else if (slot.length > gradeCount) {
       out.push(task('skills', `Desmarcar ${plural(slot.length - gradeCount, 'perícia', 'perícias')} ${where}: ${countIs(gradeCount)} (${describeSkillGradeCount(draft, cls)})`))
     }
+    const step = gradeSteps.find(item => item.kind === 'grade' && item.key === String(i))
+    out.push(...gradePickTasks(step, `no Grau de Treinamento do NEX ${nex}%`))
   })
 
   out.push(...paramPending(draft))

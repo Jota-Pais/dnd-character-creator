@@ -201,8 +201,15 @@ describe('a vista da etapa Perícias', () => {
     const empty = getSkillsStepView({ ...combatant35(), skillGradeChoices: [] }, false)
     expect(groupOf(empty, 'grade:0').counter).toEqual({ chosen: 0, total: 3 })
     expect(empty.firstPending).toBe('grade:0')
+    // A marcada que o grau não sobe fica, com o motivo, e pende (p. 26, M9).
     const untrained = groupOf(getSkillsStepView({ ...combatant35(), skillGradeChoices: [['science', 'investigation', 'piloting']] }, false), 'grade:0')
     expect(option(untrained, 'piloting')?.reason).toBe('Pilotagem não é uma perícia treinada: troque por outra.')
+    expect(untrained.pending).toBe(true)
+    const twice = groupOf(getSkillsStepView({ ...combatant35(), skillGradeChoices: [['science', 'science', 'fighting']] }, false), 'grade:0')
+    expect(option(twice, 'science')?.reason).toBe('Ciências está marcada duas vezes: troque por outra.')
+    // No NEX 70%, a que o grau do 35% fez veterana sobe para expert; a expert não aparece mais.
+    const at70 = completeDraft({ class: 'combatant', nex: 70 })
+    expect(names(groupOf(getSkillsStepView(at70, false), 'grade:1'))).toContain('Ciências')
   })
 
   it('o Treinamento em Perícia de cada espaço, na ordem do NEX', () => {
@@ -213,16 +220,24 @@ describe('a vista da etapa Perícias', () => {
     expect(first.description).toMatch(/^Escolha duas perícias\. Você se torna treinado nelas\./)
     expect(first.counter).toEqual({ chosen: 2, total: 2 })
     expect(first.summary).toBe('Furtividade e Iniciativa')
-    // No NEX 30%, a treinada ainda não sobe de grau pelo poder: só a destreinada aparece.
+    // O poder do NEX 15% só treina a destreinada: a treinada sobe só no espaço do NEX 35% em diante (M34).
     expect(names(first)).not.toContain('Ciências')
-    expect(first.hidden).toBe('Só aparecem as perícias que o poder pode treinar ou subir de grau no NEX 30%.')
+    expect(first.hidden).toBe('Só aparecem as perícias que o poder pode treinar ou subir de grau no NEX 15%.')
     expect(first.patch(['stealth'])).toEqual({ to: 'power', key: 'slot-0', skills: ['stealth'] })
-
-    // No NEX 35%, a treinada já sobe de grau pelo poder (Ciências, da origem); a que o Grau de
-    // Treinamento fez veterana só no NEX 70%.
     const at35 = completeDraft({ class: 'specialist', nex: 35 }, { powers: ['skill-training'] })
-    expect(names(groupOf(getSkillsStepView({ ...at35, skillGradeChoices: [] }, false), 'power:slot-0'))).toContain('Ciências')
-    expect(names(groupOf(getSkillsStepView({ ...at35, skillGradeChoices: [['science']] }, false), 'power:slot-0'))).not.toContain('Ciências')
+    expect(names(groupOf(getSkillsStepView({ ...at35, skillGradeChoices: [] }, false), 'power:slot-0'))).not.toContain('Ciências')
+    // A marcada que o poder não sobe fica, com o motivo, e pende.
+    const early = groupOf(getSkillsStepView({ ...at35, powerParams: { 'slot-0': ['stealth', 'science'] } }, false), 'power:slot-0')
+    expect(option(early, 'science')).toMatchObject({
+      checked: true, reason: 'Ciências já é treinada, e este poder só a sobe a partir do NEX 35%: troque por outra.',
+    })
+    expect(early.pending).toBe(true)
+
+    // No espaço do NEX 45%, a treinada sobe (Ciências, da origem); a que o Grau de Treinamento do
+    // NEX 35% fez veterana, só num espaço do NEX 70% em diante.
+    const at45 = completeDraft({ class: 'specialist', nex: 45 }, { powers: [undefined, undefined, 'skill-training'] })
+    expect(names(groupOf(getSkillsStepView({ ...at45, skillGradeChoices: [[]] }, false), 'power:slot-2'))).toContain('Ciências')
+    expect(names(groupOf(getSkillsStepView({ ...at45, skillGradeChoices: [['science']] }, false), 'power:slot-2'))).not.toContain('Ciências')
     // A ordem da tela é a do NEX; o "Resolver agora" segue a das pendências do motor (os graus antes).
     const both = getSkillsStepView({ ...at35, skillGradeChoices: [], powerParams: { ...at35.powerParams, 'slot-0': [] } }, false)
     expect(keys(both)).toEqual(['free', 'expert', 'power:slot-0', 'grade:0'])

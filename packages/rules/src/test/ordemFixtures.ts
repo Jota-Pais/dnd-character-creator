@@ -82,7 +82,7 @@ export function completeDraft(overrides: Partial<OrdemCharacterDraft>, fill: Fil
   const gradeCount = getSkillGradeCount(d, cls)
   for (let i = 0; i < getRequiredSkillGradeSlots(d.nex); i++) {
     if (Array.isArray(d.skillGradeChoices[i])) continue
-    d.skillGradeChoices[i] = getEligibleSkillGradeOptions(d).slice(0, gradeCount)
+    d.skillGradeChoices[i] = getEligibleSkillGradeOptions(d, i).slice(0, gradeCount)
   }
 
   if (d.nex >= 50 && !d.affinityElement) d.affinityElement = 'blood'
@@ -236,6 +236,8 @@ export function incompleteDrafts(): Mutation[] {
   const amnesiac = completeDraft({ origin: 'amnesiac', class: 'combatant', nex: 5 })
   const openGroup = completeDraft({ origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', nex: 5 })
   const training = completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training'] })
+  const trainingAt45 = completeDraft({ class: 'specialist', nex: 45 }, { powers: [undefined, undefined, 'skill-training'] })
+  const trainingAt75 = completeDraft({ class: 'specialist', nex: 75 }, { powers: [undefined, undefined, undefined, undefined, 'skill-training'] })
   const elementSpec = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['element-specialist'] })
   const elementMaster = completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] })
   const learn = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
@@ -309,6 +311,12 @@ export function incompleteDrafts(): Mutation[] {
     ['Treinamento sem perícias', mutate(training, d => { d.powerParams['slot-0'] = [] })],
     ['Treinamento com uma perícia', mutate(training, d => { d.powerParams['slot-0'] = d.powerParams['slot-0'].slice(0, 1) })],
     ['Treinamento com três perícias', mutate(training, d => { d.powerParams['slot-0'] = [...d.powerParams['slot-0'], 'piloting'] })],
+    // A perícia que a escolha de grau não sobe (p. 26; M9, M10 e M34 da sexta auditoria).
+    ['grau com perícia destreinada', mutate(combatant35, d => { d.skillGradeChoices[0][2] = 'piloting' })],
+    ['grau com perícia repetida', mutate(combatant35, d => { d.skillGradeChoices[0][2] = d.skillGradeChoices[0][0] })],
+    ['Treinamento do NEX 15% com perícia já treinada', mutate(training, d => { d.powerParams['slot-0'][1] = 'science' })],
+    ['Treinamento do NEX 45% com perícia já veterana', mutate(trainingAt45, d => { d.powerParams['slot-2'][1] = 'science' })],
+    ['Treinamento do NEX 75% com perícia já expert', mutate(trainingAt75, d => { d.powerParams['slot-4'][1] = 'science' })],
     ['Especialista em Elemento sem elemento', mutate(elementSpec, d => { d.powerParams['slot-0'] = [] })],
     // "Especialista em Elemento no elemento escolhido" (p. 34): o Mestre num elemento que o Especialista não tem.
     ['Mestre em Elemento com outro elemento', mutate(elementMaster, d => { d.powerParams['slot-2'] = ['death'] })],

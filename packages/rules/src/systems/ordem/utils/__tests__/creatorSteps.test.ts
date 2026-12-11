@@ -242,8 +242,15 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices = [d.skillGradeChoices[0].slice(0, 1)] }), 'skills')).toEqual([
       'Escolher mais 2 perícias do Grau de Treinamento do NEX 35%',
     ])
-    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0].push('piloting') }), 'skills')).toEqual([
+    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0].push('fortitude') }), 'skills')).toEqual([
       'Desmarcar 1 perícia do Grau de Treinamento do NEX 35%: são 3 (1 da classe e 2 do Intelecto)',
+    ])
+    // A perícia que o grau não sobe fica marcada, com a troca (p. 26, M9).
+    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0][2] = 'piloting' }), 'skills')).toEqual([
+      'Trocar Pilotagem no Grau de Treinamento do NEX 35%: ela não é uma perícia treinada',
+    ])
+    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0][2] = d.skillGradeChoices[0][0] }), 'skills')).toEqual([
+      'Trocar Ciências no Grau de Treinamento do NEX 35%: ela está marcada duas vezes',
     ])
     // O Intelecto de agora, com o aumento do NEX 80% (decisão do dono de 2026-12-10), vale nos dois graus.
     const raised = completeDraft({ class: 'combatant', nex: 80 })
@@ -258,6 +265,15 @@ describe('o que falta em cada etapa', () => {
     ])
     expect(getCreatorStepPending(edit(training, d => { d.powerParams['slot-0'].push('piloting') }), 'skills')).toEqual([
       'Desmarcar 1 perícia do Treinamento em Perícia (NEX 15%): ele dá 2',
+    ])
+    // O Treinamento em Perícia conta pelo NEX do espaço (p. 26, M10 e M34), mesmo numa ficha de NEX maior.
+    const at45 = completeDraft({ class: 'specialist', nex: 45 }, { powers: ['skill-training', undefined, 'skill-training'] })
+    expect(getCreatorStepPending(edit(at45, d => { d.powerParams['slot-0'][1] = 'science' }), 'skills')).toEqual([
+      'Trocar Ciências no Treinamento em Perícia (NEX 15%): ela já é treinada, e o poder só a sobe para veterana a partir do NEX 35%',
+    ])
+    expect(at45.skillGradeChoices[0]).toContain('science')
+    expect(getCreatorStepPending(edit(at45, d => { d.powerParams['slot-2'][1] = 'science' }), 'skills')).toEqual([
+      'Trocar Ciências no Treinamento em Perícia (NEX 45%): ela já é veterana, e o poder só a sobe para expert a partir do NEX 70%',
     ])
     const versatility = edit(completeDraft({ class: 'specialist', nex: 50 }), d => {
       d.versatilityChoice = { kind: 'power', powerId: 'skill-training' }

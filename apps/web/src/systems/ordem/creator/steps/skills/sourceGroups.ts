@@ -4,10 +4,10 @@ import type { OrdemClass } from '@rpg/rules/systems/ordem/types/class'
 import type { Origin } from '@rpg/rules/systems/ordem/types/origin'
 import { GM_SKILL_COUNT, describeFreeSkillCount, describeSkillGradeCount } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import {
-  EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
-  getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getInvalidClassSkillPicks, getInvalidOriginSkillPicks,
-  getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGrade, getSkillGradeCount, getTrainedSkills,
-  hasExpertAbility, isOpenChoiceGroup, type InvalidClassSkillPick,
+  EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
+  getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions, getExpertDie, getExpertSkillOptions, getInvalidClassSkillPicks,
+  getInvalidOriginSkillPicks, getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGradeCount,
+  getSkillGradeSteps, hasExpertAbility, isOpenChoiceGroup, type InvalidClassSkillPick, type SkillGradeStep,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
@@ -20,13 +20,6 @@ import { SKILL_IDS, describeGiven, type GroupInput } from './skillGroups'
  * origem, os grupos da classe, as livres, o Perito, os graus e os Treinamentos em Perícia. Cada uma
  * diz se o motor a cobra (`pending`), com a mesma conta dele.
  */
-
-/**
- * A partir de que NEX o Treinamento em Perícia sobe o grau de uma perícia treinada (para veterano) e de
- * uma veterana (para expert): o texto do poder (`class-powers.json`), como a tela antiga o aplicava.
- */
-const TRAINING_VETERAN_NEX = 35
-const TRAINING_EXPERT_NEX = 70
 
 /** Quem já dá a perícia, com a ordem da ficha (a origem, as fixas da classe, os grupos). */
 function givenBy(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass, id: string): { from: string; rank: number } {
@@ -55,6 +48,25 @@ function classPickReason(draft: OrdemCharacterDraft, origin: Origin | undefined,
       return `${name} está marcada duas vezes: troque por outra.`
     default:
       return `${name} já vem ${givenBy(draft, origin, cls, pick.skillId).from}: troque por outra.`
+  }
+}
+
+/** O motivo da perícia de uma escolha de grau que não sobe, pelo motor (`getSkillGradeSteps`). */
+function gradePickReason(pick: SkillGradeStep['invalid'][number]): string {
+  const name = getSkillName(pick.skillId)
+  switch (pick.issue) {
+    case 'unknown':
+      return unknownReason(pick.skillId)
+    case 'repeated':
+      return `${name} está marcada duas vezes: troque por outra.`
+    case 'untrained':
+      return `${name} não é uma perícia treinada: troque por outra.`
+    case 'expert':
+      return `${name} já é expert: troque por outra.`
+    case 'needsNex35':
+      return `${name} já é treinada, e este poder só a sobe a partir do NEX ${SKILL_TRAINING_VETERAN_NEX}%: troque por outra.`
+    case 'needsNex70':
+      return `${name} já é veterana, e este poder só a sobe a partir do NEX ${SKILL_TRAINING_EXPERT_NEX}%: troque por outra.`
   }
 }
 
@@ -204,16 +216,20 @@ export function expertGroups(draft: OrdemCharacterDraft, cls: OrdemClass): Group
   }]
 }
 
-/** Um Grau de Treinamento por NEX alcançado (35% e 70%): as treinadas sobem um grau. */
+/**
+ * Um Grau de Treinamento por NEX alcançado (35% e 70%): as treinadas sobem um grau. As opções e os
+ * motivos são os do motor, pelo grau de cada perícia logo antes do NEX do grau (`getSkillGradeSteps`).
+ */
 export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupInput[] {
   const count = getSkillGradeCount(draft, cls)
   const from = describeSkillGradeCount(draft, cls)
-  const trained = getTrainedSkills(draft)
-  const eligible = getEligibleSkillGradeOptions(draft)
+  const steps = getSkillGradeSteps(draft)
   return getReachedSkillGradeSlots(draft.nex).map((nex, index): GroupInput => {
     const slot = draft.skillGradeChoices[index]
     const chosen = Array.isArray(slot) ? slot : []
-    const experts = trained.filter(id => !eligible.includes(id) && !chosen.includes(id))
+    const step = steps.find(item => item.kind === 'grade' && item.key === String(index))
+    const invalid = step?.invalid ?? []
+    const experts = SKILL_IDS.filter(id => step?.before[id] === 'expert' && !chosen.includes(id))
     const plural = experts.length > 1
     return {
       key: `grade:${index}`,
@@ -222,14 +238,12 @@ export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupI
       description: `Escolha ${count} ${count === 1 ? 'perícia treinada' : 'perícias treinadas'} para subir um grau, de treinado para veterano ou de veterano para expert (${from}).`,
       total: count,
       chosen,
-      available: eligible,
-      reasons: Object.fromEntries(chosen.filter(id => !trained.includes(id)).map(id => [
-        id, `${getSkillName(id)} não é uma perícia treinada: troque por outra.`,
-      ])),
+      available: step?.options ?? [],
+      reasons: Object.fromEntries(invalid.map(pick => [pick.skillId, gradePickReason(pick)])),
       hidden: experts.length > 0
         ? `${joinPt(experts.map(getSkillName))} não ${plural ? 'aparecem' : 'aparece'}: já ${plural ? 'são' : 'é'} expert.`
         : null,
-      pending: !Array.isArray(slot) || slot.length !== count,
+      pending: !Array.isArray(slot) || slot.length !== count || invalid.length > 0,
       sortNex: nex,
       patch: next => ({ to: 'grade', index, skills: next }),
     }
@@ -237,25 +251,13 @@ export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupI
 }
 
 /**
- * As perícias que o Treinamento em Perícia pode receber, como a tela antiga as oferecia (o motor não
- * tem essa lista): a destreinada; a treinada, a partir do NEX 35%; a veterana, a partir do 70%. O grau
- * é o da ficha inteira, pelo motor.
- */
-function trainingOptions(draft: OrdemCharacterDraft): string[] {
-  return SKILL_IDS.filter(id => {
-    const grade = getSkillGrade(draft, id)
-    if (grade === 'destreinado') return true
-    if (grade === 'treinado') return draft.nex >= TRAINING_VETERAN_NEX
-    if (grade === 'veterano') return draft.nex >= TRAINING_EXPERT_NEX
-    return false
-  })
-}
-
-/**
  * Um Treinamento em Perícia por poder escolhido num espaço alcançado ou na Versatilidade (NEX 50%):
- * o de um espaço acima do NEX fica guardado, e o motor não o lista (`getPowerParamSlots`).
+ * o de um espaço acima do NEX fica guardado, e o motor não o lista (`getPowerParamSlots`). As opções
+ * são as do motor no NEX do espaço do poder (M34): a destreinada; a treinada, a partir do NEX 35%; a
+ * veterana, a partir do 70%.
  */
 export function trainingGroups(draft: OrdemCharacterDraft): GroupInput[] {
+  const steps = getSkillGradeSteps(draft)
   return getPowerParamSlots(draft).flatMap(({ key, powerId }): GroupInput[] => {
     const spec = POWER_PARAM_SPECS[powerId]
     if (spec.kind !== 'skills') return []
@@ -265,7 +267,9 @@ export function trainingGroups(draft: OrdemCharacterDraft): GroupInput[] {
     const power = getPower(powerId)
     const title = `${power?.name ?? powerId} ${versatility ? '(Versatilidade)' : `(NEX ${nex}%)`}`
     const chosen = (draft.powerParams[key] ?? []).filter(Boolean)
-    const available = trainingOptions(draft)
+    const step = steps.find(item => item.kind === 'training' && item.key === key)
+    const available = step?.options ?? []
+    const invalid = step?.invalid ?? []
     const hiddenSome = SKILL_IDS.some(id => !available.includes(id) && !chosen.includes(id))
     return [{
       key: `power:${key}`,
@@ -275,9 +279,9 @@ export function trainingGroups(draft: OrdemCharacterDraft): GroupInput[] {
       total: spec.count,
       chosen,
       available,
-      reasons: {},
-      hidden: hiddenSome ? `Só aparecem as perícias que o poder pode treinar ou subir de grau no NEX ${draft.nex}%.` : null,
-      pending: chosen.length !== spec.count,
+      reasons: Object.fromEntries(invalid.map(pick => [pick.skillId, gradePickReason(pick)])),
+      hidden: hiddenSome ? `Só aparecem as perícias que o poder pode treinar ou subir de grau no NEX ${nex}%.` : null,
+      pending: chosen.length !== spec.count || invalid.length > 0,
       sortNex: nex,
       patch: next => ({ to: 'power', key, skills: next }),
     }]

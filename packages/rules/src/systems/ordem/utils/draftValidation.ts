@@ -18,6 +18,8 @@ import {
   arePowerParamsComplete,
   areClassPowerChoicesValid,
   getMismatchedPowerElements,
+  getInvalidClassSkillPicks,
+  getInvalidOriginSkillPicks,
   isTrilhaChoiceValid,
   areBonusRitualSlotsComplete,
   isExpertChoiceComplete,
@@ -44,7 +46,10 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       const origin = getOrigin(draft.origin)
       if (!origin) return false
       // Amnésico não tem perícias fixas — o jogador precisa escolher 2 no lugar do mestre.
-      if (origin.skillProficiencies.length === 0) return draft.originGmSkillChoices.length === 2
+      if (origin.skillProficiencies.length === 0) {
+        // E as duas valem: nem a desconhecida, nem a mesma duas vezes (M8 da sexta auditoria).
+        return draft.originGmSkillChoices.length === 2 && getInvalidOriginSkillPicks(draft).length === 0
+      }
       return true
     }
 
@@ -59,6 +64,8 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
         && draft.classChoiceGroupPicks.every(pick => Boolean(pick))
       const freeCount = getRequiredFreeSkillCount(draft, cls)
       if (!groupsFilled || draft.classFreeSkillChoices.length !== freeCount) return false
+      // A perícia que repete outra fonte, a de fora do grupo e a desconhecida (p. 22).
+      if (getInvalidClassSkillPicks(draft, cls).length > 0) return false
       // Perito (Especialista): 2 perícias treinadas, exceto Luta e Pontaria.
       return isExpertChoiceComplete(draft)
     }

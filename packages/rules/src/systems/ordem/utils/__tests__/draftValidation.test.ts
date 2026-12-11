@@ -33,6 +33,10 @@ describe('isStepComplete — origin', () => {
     const draft = makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'perception'] })
     expect(isStepComplete(draft, 'origin')).toBe(true)
   })
+  it('amnésico incompleto com a mesma perícia duas vezes ou uma desconhecida (M8)', () => {
+    expect(isStepComplete(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'stealth'] }), 'origin')).toBe(false)
+    expect(isStepComplete(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'nonexistent'] }), 'origin')).toBe(false)
+  })
 })
 
 describe('isStepComplete — class', () => {
@@ -41,6 +45,19 @@ describe('isStepComplete — class', () => {
 })
 
 describe('isStepComplete — skills', () => {
+  it('a perícia escolhida que repete a da origem pede a troca, mesmo com a conta certa (p. 22, M8)', () => {
+    const draft = makeDraft({
+      origin: 'academic', // Ciências e Investigação
+      class: 'combatant',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      classChoiceGroupPicks: ['fighting', 'fortitude'],
+      classFreeSkillChoices: ['science', 'medicine'],
+    })
+    expect(isStepComplete(draft, 'skills')).toBe(false)
+    expect(isStepComplete({ ...draft, classFreeSkillChoices: ['technology', 'medicine'] }, 'skills')).toBe(true)
+    expect(isStepComplete({ ...draft, classFreeSkillChoices: ['technology', 'medicine'], classChoiceGroupPicks: ['crime', 'fortitude'] }, 'skills')).toBe(false)
+  })
+
   it('incompleto sem escolhas de grupo nem livres (combatente exige ambos)', () => {
     const draft = makeDraft({
       class: 'combatant',

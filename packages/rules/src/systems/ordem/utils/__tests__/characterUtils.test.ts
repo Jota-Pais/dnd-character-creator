@@ -5,6 +5,8 @@ import {
   getTrainedSkills,
   getAvailableChoiceGroupOptions,
   getAvailableFreeSkillOptions,
+  getInvalidClassSkillPicks,
+  getInvalidOriginSkillPicks,
   getRequiredFreeSkillCount,
   getFixedSkillOverlapWithOrigin,
   getRitualCost,
@@ -194,6 +196,74 @@ describe('getAvailableFreeSkillOptions', () => {
     expect(available).not.toContain('occultism')
     expect(available).not.toContain('willpower')
     expect(available).toContain('medicine')
+  })
+})
+
+describe('a perícia escolhida que repete (p. 22, M8 da sexta auditoria)', () => {
+  const combatant = getOrdemClass('combatant')!
+  const occultist = getOrdemClass('occultist')!
+
+  it('a ficha certa não tem nenhuma', () => {
+    const draft = makeDraft({
+      origin: 'academic', class: 'combatant',
+      classChoiceGroupPicks: ['fighting', 'fortitude'], classFreeSkillChoices: ['medicine', 'technology'],
+    })
+    expect(getInvalidClassSkillPicks(draft, combatant)).toEqual([])
+  })
+
+  it('a origem trocada depois: o grupo e a livre que ela passou a dar', () => {
+    // Lutador: Luta e Reflexos. "Se receber uma perícia que já havia recebido pela origem, escolha outra."
+    const draft = makeDraft({
+      origin: 'brawler', class: 'combatant',
+      classChoiceGroupPicks: ['fighting', 'fortitude'], classFreeSkillChoices: ['reflexes', 'medicine'],
+    })
+    expect(getInvalidClassSkillPicks(draft, combatant)).toEqual([
+      { source: 'group', index: 0, skillId: 'fighting', issue: 'origin' },
+      { source: 'free', index: 0, skillId: 'reflexes', issue: 'origin' },
+    ])
+  })
+
+  it('a livre que repete a fixa da classe, um grupo ou outra livre', () => {
+    const draft = makeDraft({
+      origin: 'academic', class: 'occultist',
+      classFreeSkillChoices: ['occultism', 'medicine', 'medicine', 'science'],
+    })
+    expect(getInvalidClassSkillPicks(draft, occultist)).toEqual([
+      { source: 'free', index: 0, skillId: 'occultism', issue: 'fixed' },
+      { source: 'free', index: 2, skillId: 'medicine', issue: 'free' },
+      { source: 'free', index: 3, skillId: 'science', issue: 'origin' },
+    ])
+    const fromGroup = makeDraft({
+      origin: 'academic', class: 'combatant',
+      classChoiceGroupPicks: ['aim', 'reflexes'], classFreeSkillChoices: ['aim', 'medicine'],
+    })
+    expect(getInvalidClassSkillPicks(fromGroup, combatant)).toEqual([
+      { source: 'free', index: 0, skillId: 'aim', issue: 'group' },
+    ])
+  })
+
+  it('a de fora do grupo e a desconhecida; a escolha de grupo a mais é pendência à parte', () => {
+    const draft = makeDraft({
+      origin: 'academic', class: 'combatant',
+      classChoiceGroupPicks: ['crime', 'nonexistent', 'fighting'], classFreeSkillChoices: ['fighting', 'other'],
+    })
+    expect(getInvalidClassSkillPicks(draft, combatant)).toEqual([
+      { source: 'group', index: 0, skillId: 'crime', issue: 'notInGroup' },
+      { source: 'group', index: 1, skillId: 'nonexistent', issue: 'unknown' },
+      { source: 'free', index: 1, skillId: 'other', issue: 'unknown' },
+    ])
+  })
+
+  it('o Amnésico: a perícia marcada duas vezes e a desconhecida', () => {
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'perception'] }))).toEqual([])
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'stealth'] }))).toEqual([
+      { index: 1, skillId: 'stealth', issue: 'repeated' },
+    ])
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['nonexistent', 'stealth'] }))).toEqual([
+      { index: 0, skillId: 'nonexistent', issue: 'unknown' },
+    ])
+    // A origem com perícias fixas não guarda escolha.
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'academic', originGmSkillChoices: ['stealth', 'stealth'] }))).toEqual([])
   })
 })
 

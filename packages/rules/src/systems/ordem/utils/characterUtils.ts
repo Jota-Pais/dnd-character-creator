@@ -7,7 +7,7 @@ import { getOrigin } from './originUtils'
 import { getOrdemClass, getFreeSkillChoiceCount } from './classUtils'
 import { getTrilhasByClass, getTrilha } from './trilhaUtils'
 import { getPower, getPowersByClass } from './powerUtils'
-import { getSkillName } from './skillUtils'
+import { getSkill, getSkillName } from './skillUtils'
 import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
 import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
@@ -46,6 +46,23 @@ export function getOriginSkills(draft: OrdemCharacterDraft): string[] {
   const origin = draft.origin ? getOrigin(draft.origin) : undefined
   if (!origin) return []
   return origin.skillProficiencies.length > 0 ? origin.skillProficiencies : draft.originGmSkillChoices
+}
+
+/** Uma perícia do Amnésico que não vale: a que o app não conhece, ou a marcada duas vezes. */
+export type InvalidOriginSkillPick = { index: number; skillId: string; issue: 'unknown' | 'repeated' }
+
+/**
+ * As perícias do Amnésico que não valem (M8 da sexta auditoria): a desconhecida e a marcada duas
+ * vezes, que deixa a origem com uma perícia a menos. A tela não as marca: vêm da ficha importada.
+ */
+export function getInvalidOriginSkillPicks(draft: OrdemCharacterDraft): InvalidOriginSkillPick[] {
+  const origin = draft.origin ? getOrigin(draft.origin) : undefined
+  if (!origin || origin.skillProficiencies.length > 0) return []
+  const picks = draft.originGmSkillChoices
+  return picks.flatMap((id, index): InvalidOriginSkillPick[] => {
+    const issue = !getSkill(id) ? 'unknown' : picks.slice(0, index).includes(id) ? 'repeated' : null
+    return issue ? [{ index, skillId: id, issue }] : []
+  })
 }
 
 /**
@@ -96,6 +113,46 @@ export function getAvailableChoiceGroupOptions(draft: OrdemCharacterDraft, cls: 
 export function getAvailableFreeSkillOptions(draft: OrdemCharacterDraft, cls: OrdemClass, allSkillIds: string[]): string[] {
   const reserved = dedupe([...getReservedSkills(draft, cls), ...draft.classChoiceGroupPicks.filter((s): s is string => Boolean(s))])
   return allSkillIds.filter(id => !reserved.includes(id))
+}
+
+/** Por que uma perícia escolhida na classe não vale: a que repete outra fonte, a de fora do grupo, a desconhecida. */
+export type ClassSkillPickIssue = 'origin' | 'fixed' | 'group' | 'free' | 'notInGroup' | 'unknown'
+
+/** Uma perícia escolhida num grupo da classe (`index`: o do grupo) ou nas livres (`index`: o da lista) que não vale. */
+export type InvalidClassSkillPick = { source: 'group' | 'free'; index: number; skillId: string; issue: ClassSkillPickIssue }
+
+/**
+ * As perícias escolhidas na classe que não valem (M8 da sexta auditoria): a que repete outra fonte
+ * ("Se receber uma perícia que já havia recebido pela origem, escolha outra", p. 22) — a da origem, a
+ * fixa da classe, a de um grupo, a marcada duas vezes nas livres —, a que não é opção do grupo e a que
+ * o app não conhece. As opções já as tiram; aqui fica a escolha gravada que passou a repetir (a origem
+ * trocada depois, a ficha importada). Ela fica guardada, e a etapa Perícias fica pendente até a troca.
+ */
+export function getInvalidClassSkillPicks(draft: OrdemCharacterDraft, cls: OrdemClass): InvalidClassSkillPick[] {
+  const origin = getOriginSkills(draft)
+  // As escolhas de grupo além dos grupos da classe já são pendência à parte, e não contam aqui.
+  const groupPicks = draft.classChoiceGroupPicks.slice(0, cls.skills.choiceGroups.length)
+  const repeats = (id: string): ClassSkillPickIssue | null => {
+    if (!getSkill(id)) return 'unknown'
+    if (origin.includes(id)) return 'origin'
+    if (cls.skills.fixed.includes(id)) return 'fixed'
+    return null
+  }
+  const out: InvalidClassSkillPick[] = []
+  cls.skills.choiceGroups.forEach((group, index) => {
+    const id = groupPicks[index]
+    if (!id) return
+    const issue = !getSkill(id) ? 'unknown'
+      : !group.from.includes(id) ? 'notInGroup'
+      : repeats(id) ?? (groupPicks.slice(0, index).includes(id) ? 'group' : null)
+    if (issue) out.push({ source: 'group', index, skillId: id, issue })
+  })
+  draft.classFreeSkillChoices.forEach((id, index) => {
+    const issue = repeats(id)
+      ?? (groupPicks.includes(id) ? 'group' : draft.classFreeSkillChoices.slice(0, index).includes(id) ? 'free' : null)
+    if (issue) out.push({ source: 'free', index, skillId: id, issue })
+  })
+  return out
 }
 
 /**

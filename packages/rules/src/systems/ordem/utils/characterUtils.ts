@@ -487,13 +487,106 @@ export function getSkillGradeCount(draft: OrdemCharacterDraft, cls: OrdemClass):
   return cls.skillGradeCount + getEffectiveAttributes(draft).intellect
 }
 
-/** Perícias elegíveis pra um slot de Grau de Treinamento: qualquer perícia treinada que ainda não virou expert. */
-export function getEligibleSkillGradeOptions(draft: OrdemCharacterDraft): string[] {
-  return getTrainedSkills(draft).filter(id => getSkillGrade(draft, id) !== 'expert')
+/**
+ * Perícias elegíveis pra um slot de Grau de Treinamento (`slotIndex`: 0 no NEX 35%, 1 no 70%): as
+ * treinadas que ainda não viraram expert, pelo grau que têm logo antes dele (`getSkillGradeSteps`),
+ * na ordem de `getTrainedSkills`.
+ */
+export function getEligibleSkillGradeOptions(draft: OrdemCharacterDraft, slotIndex = 0): string[] {
+  const options = getSkillGradeSteps(draft).find(step => step.kind === 'grade' && step.key === String(slotIndex))?.options ?? []
+  return getTrainedSkills(draft).filter(id => options.includes(id))
 }
 
 export type SkillGrade = 'destreinado' | 'treinado' | 'veterano' | 'expert'
 const GRADES: SkillGrade[] = ['destreinado', 'treinado', 'veterano', 'expert']
+
+/** O NEX a partir do qual o Treinamento em Perícia sobe a perícia treinada (para veterano) e a veterana (para expert), p. 26. */
+export const SKILL_TRAINING_VETERAN_NEX = 35
+export const SKILL_TRAINING_EXPERT_NEX = 70
+
+/**
+ * Por que uma perícia marcada num Grau de Treinamento ou num Treinamento em Perícia não sobe:
+ * - `unknown`: o app não a conhece;
+ * - `repeated`: marcada duas vezes na mesma escolha;
+ * - `untrained`: o Grau de Treinamento só sobe perícia treinada;
+ * - `expert`: ela já é expert;
+ * - `needsNex35`, `needsNex70`: o Treinamento em Perícia veio antes do NEX que sobe a treinada (35%)
+ *   ou a veterana (70%).
+ */
+export type SkillGradePickIssue = 'unknown' | 'repeated' | 'untrained' | 'expert' | 'needsNex35' | 'needsNex70'
+
+/** Uma escolha que mexe no grau das perícias, no NEX em que vem. */
+export type SkillGradeStep = {
+  kind: 'training' | 'grade'
+  /** Onde a ficha a guarda: a chave do poder (`slot-N`, `versatility`) ou o índice do Grau de Treinamento ("0", "1"). */
+  key: string
+  nex: number
+  picks: string[]
+  /** O grau de cada perícia logo antes da escolha (a que não aparece é destreinada). */
+  before: Readonly<Record<string, SkillGrade>>
+  /** As perícias que a escolha pode subir, pelo grau delas logo antes. */
+  options: string[]
+  /** As marcadas que não sobem, com o porquê. A escolha fica guardada, e a etapa fica pendente. */
+  invalid: { index: number; skillId: string; issue: SkillGradePickIssue }[]
+}
+
+/** Por que a perícia não sobe nesta escolha, pelo grau dela agora; null quando sobe. */
+function gradeStepIssue(kind: SkillGradeStep['kind'], nex: number, grade: SkillGrade): SkillGradePickIssue | null {
+  if (grade === 'expert') return 'expert'
+  if (kind === 'grade') return grade === 'destreinado' ? 'untrained' : null
+  if (grade === 'treinado' && nex < SKILL_TRAINING_VETERAN_NEX) return 'needsNex35'
+  if (grade === 'veterano' && nex < SKILL_TRAINING_EXPERT_NEX) return 'needsNex70'
+  return null
+}
+
+/**
+ * As escolhas que sobem o grau das perícias, na ordem do NEX (M9, M10 e M34 da sexta auditoria). As
+ * treinadas da criação começam treinadas, e cada escolha alcançada sobe um grau das que pode subir:
+ * - o Treinamento em Perícia, no NEX do espaço do poder (decisão do dono de 2026-12-10, M34): "Você se
+ *   torna treinado nessas perícias. A partir de NEX 35%, você pode escolher perícias nas quais já é
+ *   treinado para se tornar veterano. A partir de NEX 70%, pode escolher perícias nas quais já é
+ *   veterano para se tornar expert" (p. 26);
+ * - o Grau de Treinamento, no NEX 35% e no 70%: "escolha um número de perícias treinadas [...]. Seu
+ *   grau de treinamento nessas perícias aumenta em um (de treinado para veterano ou de veterano para
+ *   expert)" (p. 26).
+ * A marcada que não sobe fica guardada, sem mudar o grau. A escolha num NEX acima do da ficha dorme.
+ */
+export function getSkillGradeSteps(draft: OrdemCharacterDraft): SkillGradeStep[] {
+  return getSkillGradeTimeline(draft).steps
+}
+
+function getSkillGradeTimeline(draft: OrdemCharacterDraft): { steps: SkillGradeStep[]; grades: Record<string, SkillGrade> } {
+  const grades: Record<string, SkillGrade> = {}
+  for (const id of getTrainedSkillsWithoutPowerPicks(draft)) if (getSkill(id)) grades[id] = 'treinado'
+
+  const events: Omit<SkillGradeStep, 'before' | 'options' | 'invalid'>[] = []
+  for (const choice of getActiveClassPowerChoices(draft)) {
+    if (choice.powerId !== 'skill-training') continue
+    events.push({ kind: 'training', key: choice.key, nex: choice.acquisitionNex, picks: (draft.powerParams[choice.key] ?? []).filter(Boolean) })
+  }
+  getReachedSkillGradeSlots(draft.nex).forEach((nex, index) => {
+    const slot = draft.skillGradeChoices[index]
+    events.push({ kind: 'grade', key: String(index), nex, picks: Array.isArray(slot) ? slot.filter(Boolean) : [] })
+  })
+  // Os NEX das escolhas não coincidem (15, 30, 35, 45, 50, 60, 70, 75, 90): a ordem é a do livro.
+  events.sort((a, b) => a.nex - b.nex)
+
+  const steps = events.map((event): SkillGradeStep => {
+    const before = { ...grades }
+    const gradeOf = (id: string): SkillGrade => before[id] ?? 'destreinado'
+    const options = SKILLS.map(skill => skill.id).filter(id => gradeStepIssue(event.kind, event.nex, gradeOf(id)) === null)
+    const invalid: SkillGradeStep['invalid'] = []
+    event.picks.forEach((id, index) => {
+      const issue = !getSkill(id) ? 'unknown'
+        : event.picks.slice(0, index).includes(id) ? 'repeated'
+        : gradeStepIssue(event.kind, event.nex, gradeOf(id))
+      if (issue) invalid.push({ index, skillId: id, issue })
+      else grades[id] = GRADES[GRADES.indexOf(gradeOf(id)) + 1]
+    })
+    return { ...event, before, options, invalid }
+  })
+  return { steps, grades }
+}
 
 /** Bônus fixo por grau de treinamento (livro, Cap. 2). */
 export const GRADE_BONUS: Record<SkillGrade, number> = {
@@ -503,17 +596,13 @@ export const GRADE_BONUS: Record<SkillGrade, number> = {
   expert: 15,
 }
 
-/** Grau efetivo de uma perícia: treinado se estiver entre as treinadas, +1 grau por vez que aparecer nas escolhas de Grau de Treinamento. */
+/**
+ * Grau efetivo de uma perícia: treinada pela origem ou pela classe começa treinada, e cada escolha
+ * de Treinamento em Perícia ou de Grau de Treinamento que vale sobe um grau, na ordem do NEX
+ * (`getSkillGradeSteps`).
+ */
 export function getSkillGrade(draft: OrdemCharacterDraft, skillId: string): SkillGrade {
-  const baseIndex = getTrainedSkills(draft).includes(skillId) ? 1 : 0
-  // Treinamento em Perícia numa perícia JÁ treinada (fora do próprio poder) sobe o grau
-  // (NEX 35%+ → veterano, 70%+ → expert); a 1ª escolha numa destreinada só treina.
-  const baseTrained = getTrainedSkillsWithoutPowerPicks(draft).includes(skillId)
-  const powerPicks = getPowerSkillPicks(draft).filter(id => id === skillId)
-  const powerUpgrades = baseTrained ? powerPicks.length : Math.max(0, powerPicks.length - 1)
-  const upgrades = draft.skillGradeChoices.flat().filter(id => id === skillId).length + powerUpgrades
-  const index = Math.min(GRADES.length - 1, baseIndex + upgrades)
-  return GRADES[index]
+  return getSkillGradeTimeline(draft).grades[skillId] ?? 'destreinado'
 }
 
 // ── Poderes com escolha embutida (F27) ─────────────────────────────────────────

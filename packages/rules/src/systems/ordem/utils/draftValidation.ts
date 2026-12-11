@@ -15,6 +15,7 @@ import {
   getRequiredAttributeIncreaseSlots,
   getRequiredSkillGradeSlots,
   getSkillGradeCount,
+  getSkillGradeSteps,
   arePowerParamsComplete,
   areClassPowerChoicesValid,
   getMismatchedPowerElements,
@@ -88,6 +89,9 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       const gradeSlotsFilled = draft.skillGradeChoices.slice(0, requiredGradeSlots)
         .filter(slot => Array.isArray(slot) && slot.length === getSkillGradeCount(draft, cls)).length
       if (gradeSlotsFilled !== requiredGradeSlots) return false
+      // Cada perícia do Grau de Treinamento e do Treinamento em Perícia sobe um grau: nem a
+      // destreinada no grau, nem a já expert, nem a treinada num Treinamento antes do NEX 35% (p. 26).
+      if (getSkillGradeSteps(draft).some(step => step.invalid.length > 0)) return false
 
       if (hasVersatility(draft.nex) && !draft.versatilityChoice) return false
       if (hasVersatility(draft.nex) && draft.versatilityChoice?.kind === 'trilha'

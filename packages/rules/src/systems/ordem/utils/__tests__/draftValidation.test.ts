@@ -155,6 +155,9 @@ describe('isStepComplete — progression', () => {
       powerChoices: ['heavy-blow', 'tireless'],
       attributeIncreaseChoices: ['vigor' as const],
       attributes: { agility: 1, strength: 1, intellect: 2, presence: 1, vigor: 1 }, // 1+2=3 perícias por slot
+      // O grau sobe perícias treinadas (p. 26): Luta e Fortitude dos grupos, Pontaria das livres.
+      classChoiceGroupPicks: ['fighting', 'fortitude'],
+      classFreeSkillChoices: ['aim'],
     }
     const semGrade = makeDraft(base)
     expect(isStepComplete(semGrade, 'progression')).toBe(false)
@@ -171,6 +174,7 @@ describe('isStepComplete — progression', () => {
       powerChoices: ['heavy-blow', 'tireless', 'athletic-readiness'],
       attributeIncreaseChoices: ['vigor' as const, 'vigor' as const],
       attributes: { agility: 1, strength: 1, intellect: 0, presence: 1, vigor: 1 }, // 1+0=1 perícia por slot
+      classChoiceGroupPicks: ['fighting', 'fortitude'],
       skillGradeChoices: [['fighting']],
     }
     const semVersatilidade = makeDraft(base)
@@ -193,10 +197,12 @@ describe('isStepComplete — progression', () => {
   it('Mestre em Elemento: o Especialista em qualquer elemento abre o poder, e o elemento é o dele (p. 34, M6)', () => {
     // NEX 45: 3 espaços de poder (15, 30, 45), 1 aumento (20), 1 grau (35: 3 + Int 2 = 5 perícias).
     const base = makeDraft({
-      class: 'occultist', nex: 45, trilha: 'conduit',
+      class: 'occultist', nex: 45, trilha: 'conduit', origin: 'academic',
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
       attributeIncreaseChoices: ['intellect'],
-      skillGradeChoices: [['occultism', 'will', 'stealth', 'perception', 'investigation']],
+      // O grau sobe perícias treinadas: as fixas do ocultista e as da origem Acadêmico.
+      skillGradeChoices: [['occultism', 'willpower', 'science', 'investigation', 'stealth']],
+      classFreeSkillChoices: ['stealth'],
       powerChoices: ['element-specialist', 'create-seal', 'element-master'],
       powerParams: { 'slot-0': ['blood'], 'slot-2': ['blood'] },
     })

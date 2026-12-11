@@ -20,6 +20,8 @@ import {
   getEffectiveAttributesAtNex,
   getSkillGradeCount,
   getSkillGrade,
+  getSkillGradeSteps,
+  getEligibleSkillGradeOptions,
   getAvailablePowerOptions,
   getClassPowerOptions,
   getClassPowerCatalog,
@@ -444,16 +446,19 @@ describe('getFavoriteEquipmentReduction (origem Engenheiro — Ferramentas Favor
 })
 
 describe('poderes com escolha embutida (F27)', () => {
-  it('Treinamento em Perícia: destreinada vira treinada; já treinada sobe de grau (NEX 35%+)', () => {
+  it('Treinamento em Perícia: destreinada vira treinada; já treinada sobe de grau no espaço do NEX 35%+', () => {
     const draft = makeDraft({
       class: 'occultist', // Ocultismo/Vontade fixas
-      nex: 35,
-      powerChoices: ['skill-training'],
-      powerParams: { 'slot-0': ['stealth', 'occultism'] },
+      nex: 45,
+      powerChoices: [null, null, 'skill-training'],
+      powerParams: { 'slot-2': ['stealth', 'occultism'] },
     })
     expect(getTrainedSkills(draft)).toContain('stealth')
     expect(getSkillGrade(draft, 'stealth')).toBe('treinado')
     expect(getSkillGrade(draft, 'occultism')).toBe('veterano') // já era treinada pela classe
+    // O do espaço do NEX 15% só treina, mesmo numa ficha de NEX maior (M34).
+    const early = makeDraft({ class: 'occultist', nex: 45, powerChoices: ['skill-training'], powerParams: { 'slot-0': ['stealth', 'occultism'] } })
+    expect(getSkillGrade(early, 'occultism')).toBe('treinado')
   })
 
   it('validação: poder com parâmetro pendente bloqueia; preenchido libera', () => {
@@ -1209,16 +1214,101 @@ describe('getSkillGrade', () => {
   })
 
   it('cada escolha de Grau de Treinamento sobe um grau (treinado → veterano → expert)', () => {
-    const draft = makeDraft({ origin: 'academic', skillGradeChoices: [['science']] })
+    const draft = makeDraft({ origin: 'academic', nex: 35, skillGradeChoices: [['science']] })
     expect(getSkillGrade(draft, 'science')).toBe('veterano')
 
-    const draft2 = makeDraft({ origin: 'academic', skillGradeChoices: [['science'], ['science']] })
+    const draft2 = makeDraft({ origin: 'academic', nex: 70, skillGradeChoices: [['science'], ['science']] })
     expect(getSkillGrade(draft2, 'science')).toBe('expert')
   })
 
   it('não passa de expert mesmo com escolhas demais', () => {
-    const draft = makeDraft({ origin: 'academic', skillGradeChoices: [['science'], ['science'], ['science']] })
+    const draft = makeDraft({ origin: 'academic', nex: 99, skillGradeChoices: [['science'], ['science'], ['science']] })
     expect(getSkillGrade(draft, 'science')).toBe('expert')
+  })
+
+  it('o grau guardado num NEX acima do da ficha dorme', () => {
+    const draft = makeDraft({ origin: 'academic', nex: 35, skillGradeChoices: [['science'], ['science']] })
+    expect(getSkillGrade(draft, 'science')).toBe('veterano')
+    expect(getSkillGrade({ ...draft, nex: 30 }, 'science')).toBe('treinado')
+  })
+})
+
+describe('o grau das perícias, na ordem do NEX (p. 26; M9, M10 e M34 da sexta auditoria)', () => {
+  // Acadêmico: Ciências e Investigação; Ocultista: Ocultismo e Vontade.
+  const base = (overrides: Partial<OrdemCharacterDraft>) => makeDraft({ origin: 'academic', class: 'occultist', ...overrides })
+  const where = (draft: OrdemCharacterDraft) => getSkillGradeSteps(draft).map(step => `${step.kind}:${step.key}@${step.nex}`)
+
+  it('o Grau de Treinamento sobe só a treinada: a destreinada, a repetida e a desconhecida ficam marcadas, sem subir', () => {
+    const draft = base({ nex: 35, skillGradeChoices: [['science', 'science', 'stealth', 'alquimia']] })
+    const [grade] = getSkillGradeSteps(draft)
+    expect(grade.options).toEqual(['science', 'investigation', 'occultism', 'willpower'])
+    expect(grade.invalid).toEqual([
+      { index: 1, skillId: 'science', issue: 'repeated' },
+      { index: 2, skillId: 'stealth', issue: 'untrained' },
+      { index: 3, skillId: 'alquimia', issue: 'unknown' },
+    ])
+    expect(getSkillGrade(draft, 'science')).toBe('veterano')
+    expect(getSkillGrade(draft, 'stealth')).toBe('destreinado')
+    // Na ordem das treinadas: a origem, as fixas da classe.
+    expect(getEligibleSkillGradeOptions(draft, 0)).toEqual(['science', 'investigation', 'occultism', 'willpower'])
+  })
+
+  it('a expert não sobe mais: nem no Grau de Treinamento, nem no Treinamento em Perícia', () => {
+    const draft = base({
+      nex: 75, skillGradeChoices: [['science'], ['science']],
+      powerChoices: [null, null, null, null, 'skill-training'], powerParams: { 'slot-4': ['science', 'stealth'] },
+    })
+    expect(where(draft)).toEqual(['grade:0@35', 'grade:1@70', 'training:slot-4@75'])
+    const [, at70, at75] = getSkillGradeSteps(draft)
+    expect(at70.before.science).toBe('veterano')
+    expect(at75.invalid).toEqual([{ index: 0, skillId: 'science', issue: 'expert' }])
+    expect(at75.options).not.toContain('science')
+    expect(getSkillGrade(draft, 'science')).toBe('expert')
+    const third = base({ nex: 70, skillGradeChoices: [['science'], ['science', 'science']] })
+    expect(getSkillGradeSteps(third)[1].invalid).toEqual([{ index: 1, skillId: 'science', issue: 'repeated' }])
+  })
+
+  it('o Treinamento em Perícia conta pelo NEX do espaço do poder (M34)', () => {
+    // No espaço do NEX 15%, só treina; no do 45%, a treinada vira veterana.
+    const draft = base({
+      nex: 45,
+      powerChoices: ['skill-training', null, 'skill-training'],
+      powerParams: { 'slot-0': ['stealth', 'science'], 'slot-2': ['stealth', 'occultism'] },
+    })
+    expect(where(draft)).toEqual(['training:slot-0@15', 'grade:0@35', 'training:slot-2@45'])
+    const [at15, , at45] = getSkillGradeSteps(draft)
+    expect(at15.invalid).toEqual([{ index: 1, skillId: 'science', issue: 'needsNex35' }])
+    expect(at15.options).toContain('stealth')
+    expect(at15.options).not.toContain('science')
+    expect(at45.options).toContain('science')
+    expect(at45.invalid).toEqual([])
+    expect(getSkillGrade(draft, 'science')).toBe('treinado')
+    expect(getSkillGrade(draft, 'stealth')).toBe('veterano')
+    expect(getSkillGrade(draft, 'occultism')).toBe('veterano')
+
+    // A veterana só vira expert num espaço do NEX 70% em diante.
+    const veteran = base({
+      nex: 45, skillGradeChoices: [['science']],
+      powerChoices: [null, null, 'skill-training'], powerParams: { 'slot-2': ['science', 'stealth'] },
+    })
+    expect(getSkillGradeSteps(veteran)[1].invalid).toEqual([{ index: 0, skillId: 'science', issue: 'needsNex70' }])
+    expect(getSkillGrade(veteran, 'science')).toBe('veterano')
+    const late = base({
+      nex: 75, skillGradeChoices: [['science'], ['occultism']],
+      powerChoices: [null, null, null, null, 'skill-training'], powerParams: { 'slot-4': ['science', 'occultism'] },
+    })
+    expect(getSkillGrade(late, 'science')).toBe('expert')
+    expect(getSkillGrade(late, 'occultism')).toBe('expert')
+  })
+
+  it('o Treinamento em Perícia da Versatilidade vem no NEX 50%', () => {
+    const draft = base({
+      nex: 50, skillGradeChoices: [['science']],
+      versatilityChoice: { kind: 'power', powerId: 'skill-training' }, powerParams: { versatility: ['occultism', 'science'] },
+    })
+    expect(where(draft)).toEqual(['grade:0@35', 'training:versatility@50'])
+    expect(getSkillGradeSteps(draft)[1].invalid).toEqual([{ index: 1, skillId: 'science', issue: 'needsNex70' }])
+    expect(getSkillGrade(draft, 'occultism')).toBe('veterano')
   })
 })
 

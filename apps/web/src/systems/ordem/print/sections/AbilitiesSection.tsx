@@ -10,6 +10,7 @@ import { ELEMENT_NAMES, getRitualById } from '@rpg/rules/systems/ordem/utils/rit
 import { getResolvedAbilityNotes, resolveDtInText, splitResolvedNotes } from '@rpg/rules/systems/ordem/utils/sheetEffects'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
 import { PrintEntry, PrintNote, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import type { PrintableSheetView } from '../usePrintableSheetView'
 import { CurseEntries } from './CurseEntries'
 
@@ -47,37 +48,47 @@ export function AbilitiesSection({ view }: { view: PrintableSheetView }) {
   ])
 
   return (
-    <PrintSection title="Habilidades / Poderes" flow>
-      <div className="space-y-1.5">
+    <PrintSection title="Habilidades / Poderes" flow columns>
+      <>
         {origin && (
-          <PrintEntry term={`${origin.power.name} (origem).`}>
-            {text(origin.power.description)}
-            <ResolvedNote note={inline.get(origin.power.name)} />
-          </PrintEntry>
+          <PrintFeature name={origin.power.name} meta="origem">
+            <p>
+              {text(origin.power.description)}
+              <ResolvedNote note={inline.get(origin.power.name)} />
+            </p>
+          </PrintFeature>
         )}
-        <PrintEntry term={`${cls.classAbility.name} (${cls.name}).`}>
-          {text(cls.classAbility.description)}
-          <ResolvedNote note={inline.get(cls.classAbility.name)} />
-        </PrintEntry>
+        <PrintFeature name={cls.classAbility.name} meta={cls.name}>
+          <p>
+            {text(cls.classAbility.description)}
+            <ResolvedNote note={inline.get(cls.classAbility.name)} />
+          </p>
+        </PrintFeature>
         {expertSkills.length > 0 && (
-          <PrintEntry term={`Perito em ${expertSkills.map(id => getSkillName(id)).join(' e ')}.`}>
-            Gaste {expertDie.pe} PE para somar +{expertDie.die} no teste dessas perícias (no seu NEX).
-          </PrintEntry>
+          <PrintFeature name={`Perito em ${expertSkills.map(id => getSkillName(id)).join(' e ')}`}>
+            <p>
+              Gaste {expertDie.pe} PE para somar +{expertDie.die} no teste dessas perícias (no seu NEX).
+            </p>
+          </PrintFeature>
         )}
         {leftovers.map((n, i) => (
           <PrintEntry key={i} term={`${n.source}:`}>{`${n.note}.`}</PrintEntry>
         ))}
         {trilhaFeatures.map(f => (
-          <PrintEntry key={f.name} term={`${f.name} (trilha ${trilha?.name}, NEX ${f.nex}%).`}>
-            {text(f.description)}
-            <ResolvedNote note={inline.get(f.name)} />
-          </PrintEntry>
+          <PrintFeature key={f.name} name={f.name} meta={`trilha ${trilha?.name}, NEX ${f.nex}%`}>
+            <p>
+              {text(f.description)}
+              <ResolvedNote note={inline.get(f.name)} />
+            </p>
+          </PrintFeature>
         ))}
         {powers.map(p => (
-          <PrintEntry key={p.id} term={`${p.name} (poder).`}>
-            {text(p.description)}
-            <ResolvedNote note={inline.get(p.name)} />
-          </PrintEntry>
+          <PrintFeature key={p.id} name={p.name} meta="poder">
+            <p>
+              {text(p.description)}
+              <ResolvedNote note={inline.get(p.name)} />
+            </p>
+          </PrintFeature>
         ))}
         {paranormal.map(instance => {
           const power = instance.power!
@@ -86,8 +97,9 @@ export function AbilitiesSection({ view }: { view: PrintableSheetView }) {
           const learnedRitual = instance.choice?.ritualId ? getRitualById(instance.choice.ritualId) : undefined
           const learnedPower = instance.choice?.classPowerId ? getPower(instance.choice.classPowerId) : undefined
           return (
-            <PrintEntry key={instance.key} term={`${power.name} (poder paranormal${element}${copy}; ${getSourceLabel(instance.key)}).`}>
-              {text(power.description)}
+            <PrintFeature key={instance.key} name={power.name} meta={`poder paranormal${element}${copy}; ${getSourceLabel(instance.key)}`}>
+              <p>
+                {text(power.description)}
               {instance.isAffinityCopy && power.affinityDescription && <strong className="font-semibold"> Afinidade: {power.affinityDescription}</strong>}
               {learnedRitual && (
                 <>
@@ -101,13 +113,14 @@ export function AbilitiesSection({ view }: { view: PrintableSheetView }) {
                   Poder aprendido: <strong className="font-semibold">{learnedPower.name}.</strong> {text(learnedPower.description)}
                 </>
               )}
-            </PrintEntry>
+              </p>
+            </PrintFeature>
           )
         })}
         {affinity.active && affinity.element && (
-          <PrintEntry term={`Afinidade Elemental — ${ELEMENT_NAMES[affinity.element]}.`}>
-            {`Conjura rituais de ${ELEMENT_NAMES[affinity.element]} sem componentes ritualísticos; +2d20 em testes contra efeitos de ${ELEMENT_NAMES[affinity.element]} e −2d20 contra efeitos de ${ELEMENT_NAMES[OPPRESSOR_OF[affinity.element]]} (elemento opressor); pode aprender rituais que exijam afinidade com o elemento.`}
-          </PrintEntry>
+          <PrintFeature name={`Afinidade Elemental — ${ELEMENT_NAMES[affinity.element]}`}>
+            <p>{`Conjura rituais de ${ELEMENT_NAMES[affinity.element]} sem componentes ritualísticos; +2d20 em testes contra efeitos de ${ELEMENT_NAMES[affinity.element]} e −2d20 contra efeitos de ${ELEMENT_NAMES[OPPRESSOR_OF[affinity.element]]} (elemento opressor); pode aprender rituais que exijam afinidade com o elemento.`}</p>
+          </PrintFeature>
         )}
         {sanity.total > 0 && (
           <PrintNote>
@@ -118,7 +131,7 @@ export function AbilitiesSection({ view }: { view: PrintableSheetView }) {
           </PrintNote>
         )}
         <CurseEntries view={view} />
-      </div>
+      </>
     </PrintSection>
   )
 }

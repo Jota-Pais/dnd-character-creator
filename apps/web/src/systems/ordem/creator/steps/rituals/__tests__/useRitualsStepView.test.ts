@@ -63,6 +63,9 @@ describe('getRitualsStepView', () => {
     const first = v.occultist!.slots[0]
     expect(first.options[0]).toMatchObject({ value: second, checked: true, reason: 'Os rituais iniciais são de 1º círculo: troque este.' })
     expect(first.needsChange).toBe(true)
+    // O motor cobra a troca (M14): o espaço pende.
+    expect(first.pending).toBe(true)
+    expect(v.firstPending).toBe('occultist:0')
     // O espaço do NEX 25% já vai ao 2º círculo.
     const nex25 = v.occultist!.slots.find(s => s.meta.startsWith('NEX 25%'))!
     expect(nex25.meta).toBe('NEX 25% · até o 2º círculo')
@@ -106,11 +109,57 @@ describe('getRitualsStepView', () => {
     expect(view(d).firstPending).toBe(v.bonus[0].slots[0].key)
   })
 
-  it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo reduzido e o elemento sem cobrança', () => {
-    const v = view(completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' }))
+  it('o espaço bônus com um ritual que o Ocultista já conhece pende, com quem o conhece (M16)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'scholar' })
+    d.bonusRitualChoices['scholar-10-base-0'] = d.ritualChoices[0]!
+    const v = view(d)
+    const repeated = v.bonus[0].slots[0]
+    expect(repeated.options.find(o => o.checked)).toMatchObject({ value: d.ritualChoices[0], reason: 'Já conhecido: Ritual 1 do Ocultista.' })
+    expect(repeated).toMatchObject({ pending: true, needsChange: true })
+    expect(v.firstPending).toBe(repeated.key)
+  })
+
+  it('o Ritual Predileto que a ficha não conhece fica marcado, com o motivo, e pende (M17)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['favored-ritual'] })
+    expect(view(d).favorite).toMatchObject({ key: 'favorite', chosen: null, pending: false })
+    expect(view(d).firstPending).toBeNull()
+    d.favoriteRitual = ritualOfCircle(4)
+    const v = view(d)
+    expect(v.favorite!.options[0]).toMatchObject({ value: ritualOfCircle(4), checked: true, reason: 'Você não conhece mais este ritual: escolha outro.' })
+    expect(v.favorite!.pending).toBe(true)
+    expect(v.firstPending).toBe('favorite')
+  })
+
+  it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo do círculo e o elemento, que o motor cobra (M18)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    const v = view(d)
     expect(v.grants!.items).toHaveLength(1)
-    expect(v.grants!.items[0]).toMatchObject({ source: 'Lâmina Maldita (Trilha Lâmina Paranormal)', cost: '0 PE (Lâmina Maldita −1)' })
+    expect(v.grants!.items[0]).toMatchObject({ key: 'granted:amaldicoar-arma', source: 'Lâmina Maldita (Trilha Lâmina Paranormal)', cost: '1 PE', pending: false })
     expect(v.grants!.items[0].element!.picks).toHaveLength(4)
+    expect(v.grants!.notes).toEqual([])
+    expect(v.firstPending).toBeNull()
+    // Sem o elemento, ou com um que o ritual não tem, o "Resolver agora" cai nele.
+    delete d.ritualElementChoices['granted:amaldicoar-arma']
+    expect(view(d).grants!.items[0].pending).toBe(true)
+    expect(view(d).firstPending).toBe('granted:amaldicoar-arma')
+    d.ritualElementChoices['granted:amaldicoar-arma'] = 'fear'
+    const wrong = view(d).grants!.items[0]
+    expect(wrong.element!.picks[0]).toMatchObject({ value: 'fear', checked: true, reason: 'Amaldiçoar Arma não tem o elemento Medo: escolha outro.' })
+    expect(wrong.pending).toBe(true)
+  })
+
+  it('a Lâmina Maldita de quem já conhece o Amaldiçoar Arma vira desconto, e a etapa diz isso (M24)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    d.ritualChoices[0] = 'amaldicoar-arma'
+    d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'death' }
+    const v = view(d)
+    expect(v.grants!.items).toEqual([])
+    expect(v.grants!.notes).toEqual([
+      'Lâmina Maldita: você já conhece Amaldiçoar Arma (Ritual 1 do Ocultista), então o custo dele cai 1 PE, em vez de você o aprender de novo.',
+    ])
+    const known = slot(d, 'occultist:0')
+    expect(known.pending).toBe(false)
+    expect(known.options.find(o => o.checked)).toMatchObject({ value: 'amaldicoar-arma', cost: '0 PE (Lâmina Maldita −1)' })
   })
 
   it('com a Ajuda, o custo pela Tabela 5.2 e a DT com as parcelas, que fecham com a do motor', () => {

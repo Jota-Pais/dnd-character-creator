@@ -20,26 +20,27 @@ import {
 } from '@rpg/rules/systems/ordem/utils/curseUtils'
 import {
   formatAccessorySkills,
-  getDraftInstanceCategory,
   getEquipmentByInstance,
   getInstanceLabel,
   getLoadState,
   getModifiedDefenseBonus,
   getModifiedSpaces,
+  getUncappedInstanceCategory,
   getWornVestimentas,
   hasProtectionProficiency,
   hasWeaponProficiency,
   isFavoriteEquipmentItem,
   isFavoriteWeaponItem,
   isUtilityBackpackItem,
+  MAX_ITEM_CATEGORY,
   MAX_WORN_VESTIMENTAS,
   OVERLOAD_DEFENSE_PENALTY,
 } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
 import { getEffectiveModIds, getModification, isModifiable } from '@rpg/rules/systems/ordem/utils/modificationUtils'
-import { getOrdemWeaponAttack } from '@rpg/rules/systems/ordem/utils/ordemWeaponUtils'
+import { getOrdemWeaponAttack, type AttackSkillChoice } from '@rpg/rules/systems/ordem/utils/ordemWeaponUtils'
 import { itemFacts, itemKind, roman, signed, spacesLabel } from './equipmentText'
 import { describeUnitLosses } from './unitLosses'
-import { ABOVE_IV, getCurseIssues, getModIssues, getUncappedCategory } from './unitIssues'
+import { ABOVE_IV, getCurseIssues, getModIssues } from './unitIssues'
 import { getUnitChoices, type UnitChoiceView } from './unitChoiceViews'
 import { getUnitPowers, type UnitPowerView } from './unitPowers'
 
@@ -96,11 +97,8 @@ export function describeBreakdown(draft: OrdemCharacterDraft, uid: string, item:
   const parts = [`${roman(item.category)} do item`]
   if (mods > 0) parts.push(`+${roman(mods)} de ${mods === 1 ? 'modificação' : 'modificações'}`)
   if (delta > 0) parts.push(`+${roman(delta)} de ${curses === 1 ? 'maldição' : 'maldições'}`)
+  // Sem teto: as reduções valem sobre a soma, e o item acima de IV só fica se elas o trouxerem de volta (p. 53).
   let category = item.category + mods + delta
-  if (category > 4) {
-    parts.push('até IV')
-    category = 4
-  }
   // As reduções na ordem do motor, cada uma com o que tira de fato: a categoria não desce de 0.
   const reduce = (amount: number, source: string) => {
     const cut = Math.min(amount, category)
@@ -120,13 +118,21 @@ export function getProtectionDefense(draft: OrdemCharacterDraft, uid: string): n
   return getModifiedDefenseBonus(single) + (getLoadState(single).overloaded ? OVERLOAD_DEFENSE_PENALTY : 0)
 }
 
-/** O ataque da arma pela conta da ficha, numa linha: "Luta 2d20 +5 · dano 1d4+3 · crítico 19". */
+/**
+ * O ataque da arma pela conta da ficha, numa linha: "Ataque: Luta 2d20 +5 · dano 1d4+3 · crítico 19".
+ * Com a perícia de ataque da Lâmina Maldita, o Ocultismo vem depois, com a condição: ele só vale com a
+ * arma amaldiçoada pelo ritual (p. 35), e a linha da arma fica, como na ficha (M25).
+ */
 export function describeWeaponAttack(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment): string | null {
   if (item.type !== 'weapon') return null
-  const attack = getOrdemWeaponAttack(item, draft, draft.equipmentModifications[uid] ?? [], draft.equipmentCurses[uid] ?? [], getWeaponSkillOverride(draft, uid))
-  const penalty = attack.dicePenaltyNotes.length > 0 ? ` (${joinPt(attack.dicePenaltyNotes)})` : ''
-  const pool = formatDicePool({ dice: attack.rollDice, mode: attack.rollMode })
-  return `Ataque: ${attack.skill} ${pool} ${signed(attack.attackBonus)}${penalty} · dano ${attack.damage} · crítico ${attack.critical}`
+  const line = (skillOverride?: AttackSkillChoice) => {
+    const attack = getOrdemWeaponAttack(item, draft, draft.equipmentModifications[uid] ?? [], draft.equipmentCurses[uid] ?? [], skillOverride)
+    const penalty = attack.dicePenaltyNotes.length > 0 ? ` (${joinPt(attack.dicePenaltyNotes)})` : ''
+    const pool = formatDicePool({ dice: attack.rollDice, mode: attack.rollMode })
+    return `${attack.skill} ${pool} ${signed(attack.attackBonus)}${penalty} · dano ${attack.damage} · crítico ${attack.critical}`
+  }
+  const cursed = getWeaponSkillOverride(draft, uid)
+  return cursed ? `Ataque: ${line()}. Com Amaldiçoar Arma: ${line(cursed)}` : `Ataque: ${line()}`
 }
 
 function describeHelp(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment): string | null {
@@ -147,7 +153,7 @@ function describeWarnings(draft: OrdemCharacterDraft, uid: string, item: OrdemEq
   }
   if (getCursesBlockedByPatente(draft).includes(uid)) warnings.push('Item amaldiçoado só vai a Agente Especial ou acima (p. 144).')
   warnings.push(...getCurseIssues(draft, uid, item), ...getModIssues(draft, uid, item))
-  if (getUncappedCategory(draft, uid, item) > 4) warnings.push(ABOVE_IV)
+  if (getUncappedInstanceCategory(draft, uid) > MAX_ITEM_CATEGORY) warnings.push(ABOVE_IV)
   return warnings
 }
 
@@ -198,7 +204,7 @@ export function getUnitView(draft: OrdemCharacterDraft, uid: string, help: boole
     label: getInstanceLabel(draft, uid),
     known: true,
     kind: itemKind(item),
-    category: `Categoria ${roman(getDraftInstanceCategory(draft, uid))}`,
+    category: `Categoria ${roman(getUncappedInstanceCategory(draft, uid))}`,
     breakdown: describeBreakdown(draft, uid, item),
     spaces: spacesLabel(getModifiedSpaces({ ...draft, equipmentChoices: [uid] })),
     facts: [...itemFacts(item), ...(accessory ? [`Bônus: ${accessory}`] : [])],
@@ -208,7 +214,8 @@ export function getUnitView(draft: OrdemCharacterDraft, uid: string, help: boole
     mods: describeMods(draft, uid),
     curses: describeCurses(draft, uid),
     price: formatUnitCursePrice(draft, uid),
-    modifiable: isModifiable(item) || isCursable(item),
+    // A unidade com modificação aplicada abre a folha mesmo sem nenhuma que valha para ela: é lá que se tira.
+    modifiable: isModifiable(item) || isCursable(item) || (draft.equipmentModifications[uid] ?? []).length > 0,
     choices: getUnitChoices(draft, uid, item),
     powers: getUnitPowers(draft, uid, item),
     losses: describeUnitLosses(draft, uid),

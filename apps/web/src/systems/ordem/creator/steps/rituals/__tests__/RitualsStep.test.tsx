@@ -133,6 +133,19 @@ describe('a etapa Rituais', () => {
     expect(draft().ritualElementChoices).toMatchObject({ 'granted:amaldicoar-arma': 'death' })
   })
 
+  // M18 da sexta auditoria: o motor cobra o elemento do Amaldiçoar Arma que a trilha ensina (p. 124).
+  it('sem o elemento do Amaldiçoar Arma da trilha, o "Resolver agora" cai nele, com o contador', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    delete d.ritualElementChoices['granted:amaldicoar-arma']
+    const { container } = open(d, { pending: getCreatorStepPending(d, 'rituals') })
+    const marked = container.querySelectorAll(`[${PENDING_TARGET}]`)
+    expect(marked).toHaveLength(1)
+    expect(within(marked[0] as HTMLElement).getByRole('radiogroup')).toHaveAccessibleName('Elemento de Amaldiçoar Arma')
+    expect(marked[0]).toHaveTextContent('escolha 1')
+  })
+
+  // O axe sobre a etapa inteira, com a Ajuda, leva perto de 2 s sozinho, e passou dos 5 s do padrão com a
+  // suíte toda rodando junto.
   it('não tem violação do axe', async () => {
     const { container } = open(occultist(['amaldicoar-arma']), { help: true })
     expect(await axeViolations(container)).toEqual([])

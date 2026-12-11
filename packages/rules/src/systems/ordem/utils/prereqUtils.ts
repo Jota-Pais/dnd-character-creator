@@ -5,6 +5,7 @@ import { getAttribute } from './attributeUtils'
 import { getSkillName } from './skillUtils'
 import { getPower } from './powerUtils'
 import { ELEMENT_NAMES } from './ritualUtils'
+import { countLabel } from '../../../core/utils/text'
 
 /**
  * Contexto de validação de UMA instância de poder (de classe ou paranormal). As convenções de
@@ -19,7 +20,10 @@ export type PrereqContext = {
   /** Elemento escolhido para um poder de classe que o personagem já tem (Especialista em Elemento). */
   getClassPowerElement: (powerId: string) => OrdemElement | null
   elementCounts: Partial<Record<ParanormalElement, number>>
-  /** Elemento escolhido no próprio poder sendo validado (p/ `sameElementParam` do Mestre em Elemento). */
+  /**
+   * Elemento escolhido no próprio poder sendo validado (p/ `sameElementParam` do Mestre em Elemento).
+   * Ausente ou null: o elemento ainda não foi escolhido, e o pré-requisito pede só o outro poder.
+   */
   chosenElement?: OrdemElement | null
 }
 
@@ -34,8 +38,12 @@ export function meetsPrereq(prereq: OrdemPowerPrereq, ctx: PrereqContext): boole
     case 'classPower': {
       if (!ctx.hasClassPower(prereq.powerId)) return false
       if (!prereq.sameElementParam) return true
+      // "No elemento escolhido" (Mestre em Elemento, p. 34): o elemento se escolhe depois do poder, e
+      // os dois só se comparam quando já têm elemento. Sem o do poder validado, basta ter o outro; sem
+      // o do outro, a pendência é a dele (o elemento que falta).
       const ownedElement = ctx.getClassPowerElement(prereq.powerId)
-      return ownedElement !== null && ownedElement === (ctx.chosenElement ?? null)
+      const chosen = ctx.chosenElement ?? null
+      return chosen === null || ownedElement === null || ownedElement === chosen
     }
     case 'elementCount':
       return (ctx.elementCounts[prereq.element] ?? 0) >= prereq.count
@@ -58,10 +66,16 @@ export function formatUnmetPrereq(prereq: OrdemPowerPrereq, ctx: PrereqContext):
       return `Requer treino em ${prereq.anyOf.map(getSkillName).join(' ou ')}`
     case 'classPower': {
       const name = getPower(prereq.powerId)?.name ?? prereq.powerId
-      return prereq.sameElementParam ? `Requer ${name} no mesmo elemento` : `Requer o poder ${name}`
+      if (!prereq.sameElementParam) return `Requer o poder ${name}`
+      const owned = ctx.hasClassPower(prereq.powerId) ? ctx.getClassPowerElement(prereq.powerId) : null
+      return owned
+        ? `Requer ${name} no mesmo elemento (o seu é de ${ELEMENT_NAMES[owned] ?? owned})`
+        : `Requer ${name} no mesmo elemento`
     }
-    case 'elementCount':
-      return `Requer ${ELEMENT_NAMES[prereq.element]} ${prereq.count} (você tem ${ctx.elementCounts[prereq.element] ?? 0} poder(es) de ${ELEMENT_NAMES[prereq.element]} antes deste)`
+    case 'elementCount': {
+      const owned = countLabel(ctx.elementCounts[prereq.element] ?? 0, 'poder', 'poderes')
+      return `Requer ${ELEMENT_NAMES[prereq.element]} ${prereq.count} (você tem ${owned} de ${ELEMENT_NAMES[prereq.element]} antes deste)`
+    }
   }
 }
 

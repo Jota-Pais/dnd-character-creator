@@ -53,7 +53,17 @@ describe('meetsPrereq', () => {
     const base = { hasClassPower: (id: string) => id === 'element-specialist' }
     expect(meetsPrereq(prereq, makeCtx({ ...base, getClassPowerElement: () => 'blood', chosenElement: 'blood' }))).toBe(true)
     expect(meetsPrereq(prereq, makeCtx({ ...base, getClassPowerElement: () => 'blood', chosenElement: 'death' }))).toBe(false)
-    expect(meetsPrereq(prereq, makeCtx({ ...base, getClassPowerElement: () => null, chosenElement: 'blood' }))).toBe(false)
+    expect(meetsPrereq(prereq, makeCtx({ getClassPowerElement: () => 'blood', chosenElement: 'blood' }))).toBe(false)
+  })
+
+  it('classPower com sameElementParam: o elemento se escolhe depois do poder (p. 34, M6 da sexta auditoria)', () => {
+    const prereq: OrdemPowerPrereq = { kind: 'classPower', powerId: 'element-specialist', sameElementParam: true }
+    const base = { hasClassPower: (id: string) => id === 'element-specialist', getClassPowerElement: () => 'blood' as const }
+    // Na lista do espaço, o Mestre ainda não tem elemento: basta ter o Especialista, em qualquer elemento.
+    expect(meetsPrereq(prereq, makeCtx(base))).toBe(true)
+    expect(meetsPrereq(prereq, makeCtx({ ...base, chosenElement: null }))).toBe(true)
+    // O Especialista sem elemento: a pendência é a dele, e o Mestre não ganha outra.
+    expect(meetsPrereq(prereq, makeCtx({ ...base, getClassPowerElement: () => null, chosenElement: 'death' }))).toBe(true)
   })
 
   it('elementCount: exige N poderes do elemento ANTES da instância', () => {
@@ -71,6 +81,14 @@ describe('formatUnmetPrereq — mensagens pt-BR', () => {
     expect(formatUnmetPrereq({ kind: 'trainedSkill', anyOf: ['fighting', 'aim'] }, ctx)).toBe('Requer treino em Luta ou Pontaria')
     expect(formatUnmetPrereq({ kind: 'classPower', powerId: 'heavy-armor-proficiency' }, ctx)).toBe('Requer o poder Proteção Pesada')
     expect(formatUnmetPrereq({ kind: 'classPower', powerId: 'element-specialist', sameElementParam: true }, ctx)).toBe('Requer Especialista em Elemento no mesmo elemento')
-    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'death', count: 2 }, ctx)).toBe('Requer Morte 2 (você tem 1 poder(es) de Morte antes deste)')
+    const owned = makeCtx({ hasClassPower: id => id === 'element-specialist', getClassPowerElement: () => 'blood', chosenElement: 'death' })
+    expect(formatUnmetPrereq({ kind: 'classPower', powerId: 'element-specialist', sameElementParam: true }, owned))
+      .toBe('Requer Especialista em Elemento no mesmo elemento (o seu é de Sangue)')
+    // M31: a palavra concorda com o número, sem o "(es)".
+    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'death', count: 2 }, ctx)).toBe('Requer Morte 2 (você tem 1 poder de Morte antes deste)')
+    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'death', count: 3 }, { ...ctx, elementCounts: { death: 2 } }))
+      .toBe('Requer Morte 3 (você tem 2 poderes de Morte antes deste)')
+    expect(formatUnmetPrereq({ kind: 'elementCount', element: 'blood', count: 1 }, { ...ctx, elementCounts: {} }))
+      .toBe('Requer Sangue 1 (você tem 0 poderes de Sangue antes deste)')
   })
 })

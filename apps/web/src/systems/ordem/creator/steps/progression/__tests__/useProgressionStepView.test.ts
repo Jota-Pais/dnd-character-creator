@@ -30,15 +30,9 @@ const resistTranscend = () => completeDraft(
   { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } },
 )
 
-/** A Versatilidade com a própria trilha da ficha: o motor ainda não a recusa (lista de correções da C5). */
-function versatilityWithMainTrilha(): OrdemCharacterDraft {
-  const draft = specialist50()
-  return { ...draft, versatilityChoice: { kind: 'trilha', trilhaId: draft.trilha! } }
-}
-
 describe('a vista da etapa Trilha e poderes', () => {
   it('o primeiro item que falta é o primeiro do motor, em todo o leque de fichas', () => {
-    for (const draft of [...corpus(), versatilityWithMainTrilha()]) {
+    for (const draft of corpus()) {
       const view = getProgressionStepView(draft, false)
       const pending = getCreatorStepPending(draft, 'progression')
       const label = `${draft.class} NEX ${draft.nex}: ${pending.join(' | ') || 'nada'}`
@@ -175,6 +169,32 @@ describe('a vista da etapa Trilha e poderes', () => {
     expect(missing.firstPending).toBe('slot-0')
   })
 
+  it('o elemento do Mestre em Elemento fica no do Especialista: os outros bloqueados, com o motivo (p. 34, M6)', () => {
+    const master = completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] })
+    const reason = 'O pré-requisito pede o elemento do seu Especialista em Elemento: Sangue.'
+    const slot = slotOf(getProgressionStepView(master, false), 'slot-2')
+    expect(slot).toMatchObject({ pending: null, needsChange: false, summary: 'Mestre em Elemento (Sangue)' })
+    expect(slot.chosen!.issue).toBeNull()
+    expect(slot.chosen!.element!.items.map(item => [item.value, item.checked, item.disabled ?? false, item.reason ?? null])).toEqual(
+      expect.arrayContaining([['blood', true, false, null], ['death', false, true, reason], ['knowledge', false, true, reason], ['energy', false, true, reason]]),
+    )
+
+    // Noutro elemento (a ficha antiga, o Especialista trocado depois): fica marcado, com o motivo, e a seção pede a troca.
+    const other = getProgressionStepView(incomplete('Mestre em Elemento com outro elemento'), false)
+    const wrong = slotOf(other, 'slot-2')
+    expect(wrong).toMatchObject({ pending: 'element', needsChange: true, summary: 'Mestre em Elemento (Morte)' })
+    expect(wrong.chosen!.element!.needsChange).toBe(true)
+    expect(wrong.chosen!.element!.items.find(item => item.value === 'death')).toMatchObject({ checked: true, reason })
+    expect(wrong.chosen!.element!.items.find(item => item.value === 'blood')).toMatchObject({ checked: false })
+    expect(wrong.chosen!.element!.items.find(item => item.value === 'blood')!.disabled).toBeUndefined()
+    expect(other.firstPending).toBe('slot-2')
+
+    // O Especialista sem elemento: o Mestre escolhe livre, e a pendência é a do Especialista.
+    const free = getProgressionStepView({ ...master, powerParams: { ...master.powerParams, 'slot-0': [] } }, false)
+    expect(slotOf(free, 'slot-2').chosen!.element!.items.every(item => !item.disabled)).toBe(true)
+    expect(free.firstPending).toBe('slot-0')
+  })
+
   it('a escolha que o poder abre em outra etapa fica numa nota, com a etapa dona', () => {
     const training = completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training', 'skill-training'] })
     const chosen = slotOf(getProgressionStepView(training, false), 'slot-0').chosen!
@@ -221,12 +241,15 @@ describe('a vista da etapa Trilha e poderes', () => {
     expect(getProgressionStepView(incomplete('Versatilidade com poder já escolhido'), false).versatility!.pending).toBe('issue')
   })
 
-  it('a Versatilidade com a própria trilha: a tela pede outra, mesmo sem o motor cobrar', () => {
-    const draft = versatilityWithMainTrilha()
-    const view = getProgressionStepView(draft, false).versatility!
+  it('a Versatilidade com a própria trilha: a tela pede outra, e o motor também (p. 26, M13)', () => {
+    const draft = incomplete('Versatilidade com a própria trilha')
+    const step = getProgressionStepView(draft, false)
+    const view = step.versatility!
     const name = getTrilha(draft.trilha!)!.name
     expect(view.trilha!.sameAsMain).toBe(`${name} já é a sua trilha: a Versatilidade dá o 1º poder de uma trilha diferente da sua.`)
     expect(view.needsChange).toBe(true)
+    expect(view.pending).toBe('issue')
+    expect(step.firstPending).toBe('versatility')
     expect(view.trilhaOptions[0]).toMatchObject({ value: draft.trilha, checked: true, reason: 'É a sua trilha: a Versatilidade dá o 1º poder de uma trilha diferente.' })
   })
 

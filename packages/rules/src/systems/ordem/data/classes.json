@@ -18,7 +18,13 @@
     "armorProficiencies": ["light"],
     "classAbility": {
       "name": "Ataque Especial",
-      "description": "Quando faz um ataque, pode gastar 2 PE para receber +5 no teste de ataque ou na rolagem de dano. Conforme avança de NEX, pode gastar mais PE para mais bônus de +5 (3 PE/+10 em NEX 25%, 4 PE/+15 em NEX 55%, 5 PE/+20 em NEX 85%)."
+      "description": "Quando faz um ataque, pode gastar 2 PE para receber +5 no teste de ataque ou na rolagem de dano. Conforme avança de NEX, pode gastar mais PE para mais bônus de +5 (3 PE/+10 em NEX 25%, 4 PE/+15 em NEX 55%, 5 PE/+20 em NEX 85%).",
+      "steps": [
+        { "nex": 5, "name": "Ataque Especial", "value": "2 PE, +5" },
+        { "nex": 25, "name": "Ataque Especial", "value": "3 PE, +10" },
+        { "nex": 55, "name": "Ataque Especial", "value": "4 PE, +15" },
+        { "nex": 85, "name": "Ataque Especial", "value": "5 PE, +20" }
+      ]
     },
     "skillGradeCount": 1
   },
@@ -38,7 +44,15 @@
     "armorProficiencies": ["light"],
     "classAbility": {
       "name": "Eclético, Perito e Engenhosidade",
-      "description": "Eclético: em teste de qualquer perícia, pode gastar 2 PE para receber os benefícios de ser treinado nela. Perito: escolhe 2 perícias treinadas (exceto Luta/Pontaria); pode gastar PE para somar +1dX no teste, dado que cresce com o NEX (2 PE/+1d6 em NEX 5%, 3 PE/+1d8 em NEX 25%, 4 PE/+1d10 em NEX 55%, 5 PE/+1d12 em NEX 85%). Engenhosidade: em NEX 40%, ao usar o Eclético pode gastar +2 PE para receber os benefícios de ser veterano na perícia; em NEX 75%, +4 PE para os de expert."
+      "description": "Eclético: em teste de qualquer perícia, pode gastar 2 PE para receber os benefícios de ser treinado nela. Perito: escolhe 2 perícias treinadas (exceto Luta/Pontaria); pode gastar PE para somar +1dX no teste, dado que cresce com o NEX (2 PE/+1d6 em NEX 5%, 3 PE/+1d8 em NEX 25%, 4 PE/+1d10 em NEX 55%, 5 PE/+1d12 em NEX 85%). Engenhosidade: em NEX 40%, ao usar o Eclético pode gastar +2 PE para receber os benefícios de ser veterano na perícia; em NEX 75%, +4 PE para os de expert.",
+      "steps": [
+        { "nex": 5, "name": "Perito", "value": "2 PE, +1d6" },
+        { "nex": 25, "name": "Perito", "value": "3 PE, +1d8" },
+        { "nex": 40, "name": "Engenhosidade", "value": "veterano" },
+        { "nex": 55, "name": "Perito", "value": "4 PE, +1d10" },
+        { "nex": 75, "name": "Engenhosidade", "value": "expert" },
+        { "nex": 85, "name": "Perito", "value": "5 PE, +1d12" }
+      ]
     },
     "skillGradeCount": 5
   },
@@ -58,7 +72,13 @@
     "armorProficiencies": [],
     "classAbility": {
       "name": "Escolhido pelo Outro Lado",
-      "description": "Começa com 3 rituais de 1º círculo conhecidos; a cada NEX ganho, aprende mais um ritual de qualquer círculo que possa lançar (não conta no limite de rituais conhecidos). Libera círculos de ritual: 1º em NEX 5%, 2º em NEX 25%, 3º em NEX 55%, 4º em NEX 85%."
+      "description": "Começa com 3 rituais de 1º círculo conhecidos; a cada NEX ganho, aprende mais um ritual de qualquer círculo que possa lançar (não conta no limite de rituais conhecidos). Libera círculos de ritual: 1º em NEX 5%, 2º em NEX 25%, 3º em NEX 55%, 4º em NEX 85%.",
+      "steps": [
+        { "nex": 5, "name": "Escolhido pelo Outro Lado", "value": "1º círculo" },
+        { "nex": 25, "name": "Escolhido pelo Outro Lado", "value": "2º círculo" },
+        { "nex": 55, "name": "Escolhido pelo Outro Lado", "value": "3º círculo" },
+        { "nex": 85, "name": "Escolhido pelo Outro Lado", "value": "4º círculo" }
+      ]
     },
     "skillGradeCount": 3
   }

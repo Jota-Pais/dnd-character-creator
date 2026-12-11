@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  MODIFICATIONS, getModification, modAppliesTo, isModifiable, getAvailableModifications, canApplyModification,
+  MODIFICATIONS, getModification, modAppliesTo, isModifiable, getAvailableModifications, canApplyModification, getModificationIssues,
 } from '../modificationUtils'
 import { getEquipmentById } from '../equipmentUtils'
 
@@ -35,8 +35,20 @@ describe('modificationUtils', () => {
     expect(modAppliesTo(getModification('discreta-protecao')!, leve)).toBe(true)
     expect(modAppliesTo(getModification('reforcada')!, pesada)).toBe(true)
     expect(modAppliesTo(getModification('reforcada')!, leve)).toBe(true)
-    // acessório
-    expect(modAppliesTo(getModification('aprimorado')!, kit)).toBe(true)
+    // acessório: o Kit de Perícia não dá bônus em perícia, e o Aprimorado e a Função Adicional não
+    // valem nele (p. 64; M22 da sexta auditoria); a Discreto e a Instrumental, sim.
+    const utensilio = getEquipmentById('utensilio')!
+    expect(modAppliesTo(getModification('aprimorado')!, utensilio)).toBe(true)
+    expect(modAppliesTo(getModification('funcao-adicional')!, getEquipmentById('vestimenta')!)).toBe(true)
+    expect(modAppliesTo(getModification('aprimorado')!, kit)).toBe(false)
+    expect(modAppliesTo(getModification('funcao-adicional')!, kit)).toBe(false)
+    expect(modAppliesTo(getModification('discreto-acessorio')!, kit)).toBe(true)
+    expect(modAppliesTo(getModification('instrumental')!, kit)).toBe(true)
+    // O já aplicado no kit (uma ficha de antes) fica, e a etapa Equipamento pede a troca (M19).
+    expect(getModificationIssues(kit, ['funcao-adicional', 'aprimorado'])).toEqual([
+      { modId: 'funcao-adicional', issue: 'notApplicable' },
+      { modId: 'aprimorado', issue: 'notApplicable' },
+    ])
     expect(modAppliesTo(getModification('aprimorado')!, faca)).toBe(false)
   })
 
@@ -56,5 +68,18 @@ describe('modificationUtils', () => {
     expect(canApplyModification(leve, ['discreta-protecao'], 'reforcada')).toBe(false)
     // mod que não se aplica ao item
     expect(canApplyModification(faca, [], 'mira-laser')).toBe(false)
+  })
+
+  // M19 da sexta auditoria: "Uma proteção não pode ser reforçada e discreta ao mesmo tempo" (p. 62), e
+  // cada modificação vale para um tipo de item (Tabelas 3.5, 3.7 e 3.9).
+  it('getModificationIssues aponta a desconhecida, a que não vale para o item e o par que não combina', () => {
+    expect(getModificationIssues(leve, ['reforcada'])).toEqual([])
+    expect(getModificationIssues(leve, ['reforcada', 'discreta-protecao'])).toEqual([
+      { modId: 'reforcada', issue: 'conflict', withId: 'discreta-protecao' },
+    ])
+    expect(getModificationIssues(faca, ['mira-laser', 'cruel'])).toEqual([{ modId: 'mira-laser', issue: 'notApplicable' }])
+    expect(getModificationIssues(pistola, ['turbinada'])).toEqual([{ modId: 'turbinada', issue: 'unknown' }])
+    // A repetida não entra: o limite é do getEffectiveModIds.
+    expect(getModificationIssues(pistola, ['mira-laser', 'mira-laser'])).toEqual([])
   })
 })

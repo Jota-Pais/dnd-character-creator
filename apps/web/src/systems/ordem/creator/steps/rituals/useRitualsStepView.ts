@@ -68,10 +68,20 @@ export function getRitualsStepView(draft: OrdemCharacterDraft, help: boolean): R
   const ability = draft.class === 'occultist' ? getOrdemClass('occultist')?.classAbility : undefined
   const learnPower = getParanormalPower('learn-ritual')
   const slots = [...occultistSlots, ...learnSlots, ...bonus.flatMap(section => section.slots)]
-  const first = slots
-    .map((slot, index) => ({ slot, index }))
-    .filter(({ slot }) => slot.pending)
-    .sort((a, b) => a.slot.pendingOrder - b.slot.pendingOrder || a.index - b.index)[0]
+  const grants = getGrantsView(ctx)
+  const favorite = getFavoriteView(ctx)
+  // Na ordem em que o motor diz o que falta: o Aprender Ritual sem ritual (0), os espaços bônus (1),
+  // os do Ocultista (2), o elemento do ritual da trilha (3), o Ritual Predileto (4) e o que o motor
+  // cobra da instância do Aprender Ritual em Poderes paranormais (5).
+  const candidates = [
+    ...slots.map(slot => ({ key: slot.key, pending: slot.pending, order: slot.pendingOrder })),
+    ...(grants?.items ?? []).map(grant => ({ key: grant.key, pending: grant.pending, order: 3 })),
+    ...(favorite ? [{ key: favorite.key, pending: favorite.pending, order: 4 }] : []),
+  ]
+  const first = candidates
+    .map((candidate, index) => ({ candidate, index }))
+    .filter(({ candidate }) => candidate.pending)
+    .sort((a, b) => a.candidate.order - b.candidate.order || a.index - b.index)[0]
   return {
     title: slots.length > 0 ? 'Escolha os rituais' : 'Seus rituais',
     lead: 'Cada ritual mostra o círculo, o elemento e o custo em PE. “Ler” abre o texto inteiro, sem marcar nada.',
@@ -79,13 +89,13 @@ export function getRitualsStepView(draft: OrdemCharacterDraft, help: boolean): R
     occultist: ability && occultistSlots.length > 0
       ? { title: ability.name, text: firstSentence(ability.description), slots: occultistSlots }
       : null,
-    grants: getGrantsView(ctx),
+    grants,
     learn: learnSlots.length > 0
       ? { text: learnPower ? firstSentence(learnPower.description) : '', slots: learnSlots, notes: learnNotes(draft) }
       : null,
     bonus,
-    favorite: getFavoriteView(ctx),
-    firstPending: first?.slot.key ?? null,
+    favorite,
+    firstPending: first?.candidate.key ?? null,
   }
 }
 

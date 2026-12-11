@@ -75,6 +75,12 @@ export type TrilhaFeature = {
    * Ver `getGrantedRituals`.
    */
   grantsRitual?: string
+  /**
+   * Desconto em PE no ritual de `grantsRitual` quando a ficha já o conhece por outra fonte: a
+   * característica não o ensina de novo ("Se já o conhece, seu custo é reduzido em –1 PE", Lâmina
+   * Maldita, p. 35). Ver `getTrilhaRitualGrants`.
+   */
+  knownRitualCostReduction?: number
   /** Efeitos aplicados automaticamente na ficha (ausente = feature só descritiva/ativada em jogo). */
   effects?: TrilhaFeatureEffects
 }

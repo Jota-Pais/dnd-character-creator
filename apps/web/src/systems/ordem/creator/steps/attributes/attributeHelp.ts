@@ -41,13 +41,11 @@ function classTotal(draft: OrdemCharacterDraft, atNex: OrdemAttributes, stat: 'h
   return ` Com ${cls.name}, no NEX ${draft.nex}%, a fórmula da classe dá ${total} ${stat === 'hp' ? 'PV' : 'PE'}.`
 }
 
-function intellectLine(draft: OrdemCharacterDraft, value: number): string {
-  // As perícias a mais o motor conta pelo Intelecto da criação (`getRequiredFreeSkillCount`).
-  const base = draft.attributes.intellect
-  const count = base > 0
-    ? `Dá ${countLabel(base, 'perícia treinada', 'perícias treinadas')} a mais, à sua escolha, na etapa ${CREATOR_STEP_LABELS.skills}`
-    : 'Não dá perícia treinada a mais'
-  return base === value ? `${count}.` : `${count}, pelo valor da criação (${base}).`
+/** As perícias a mais seguem o Intelecto do NEX da ficha, com os aumentos (p. 15; `getRequiredFreeSkillCount`). */
+function intellectLine(value: number): string {
+  return value > 0
+    ? `Dá ${countLabel(value, 'perícia treinada', 'perícias treinadas')} a mais, à sua escolha, na etapa ${CREATOR_STEP_LABELS.skills}.`
+    : 'Não dá perícia treinada a mais.'
 }
 
 function sheetLine(draft: OrdemCharacterDraft, id: AttributeId, atNex: OrdemAttributes): string {
@@ -58,7 +56,7 @@ function sheetLine(draft: OrdemCharacterDraft, id: AttributeId, atNex: OrdemAttr
     case 'strength':
       return `Carga de ${getMaxCapacity(value)} espaços. ${adds(value)} no dano corpo a corpo e com armas de arremesso.`
     case 'intellect':
-      return intellectLine(draft, value)
+      return intellectLine(value)
     case 'presence':
       return `${adds(value)} nos PE do início e de cada novo NEX.${classTotal(draft, atNex, 'pe')}`
     case 'vigor':

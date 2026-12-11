@@ -190,6 +190,8 @@ export function getOccultistSlots(ctx: SlotContext): RitualSlotView[] {
     const repeated = Boolean(instance && seen.has(instance))
     if (instance) seen.add(instance)
     const overCap = Boolean(ritual && ritual.circle > cap)
+    // O elemento marcado que o ritual não tem (p. 124, M18).
+    const wrongElement = Boolean(ritual && multi && element && !ritual.elements.includes(element))
     return buildSlot(ctx, {
       key: occultistSlotKey(index),
       target: { kind: 'occultist', index },
@@ -204,7 +206,9 @@ export function getOccultistSlots(ctx: SlotContext): RitualSlotView[] {
       reason: overCap
         ? (initial ? 'Os rituais iniciais são de 1º círculo: troque este.' : `No NEX ${nex}%, o Ocultista conjura até o ${cap}º círculo: troque este.`)
         : undefined,
-      pending: !id || (multi && !element) || repeated,
+      // O motor cobra também o ritual acima do círculo do espaço, o que o livro não tem e o elemento que
+      // o ritual não tem (M14, M15 e M18).
+      pending: !id || !ritual || overCap || (multi && !element) || wrongElement || repeated,
       pendingOrder: 2,
       needsChange: repeated,
     })
@@ -230,7 +234,8 @@ export function getLearnSlots(ctx: SlotContext): RitualSlotView[] {
       element: slot.element,
       reason: circle ? `${circle}.` : undefined,
       pending: !slot.complete || problems.length > 0,
-      pendingOrder: slot.complete ? 3 : 0,
+      // O que o motor cobra da instância (em Poderes paranormais) vem depois de tudo o que é da etapa.
+      pendingOrder: slot.complete ? 5 : 0,
       needsChange: problems.length > 0,
     })
   })

@@ -14,10 +14,19 @@ import {
   getRequiredPowerSlots,
   getRequiredAttributeIncreaseSlots,
   getRequiredSkillGradeSlots,
+  getSkillGradeCount,
+  getSkillGradeSteps,
+  getInvalidAttributeIncreases,
+  isVersatilityTrilhaValid,
   arePowerParamsComplete,
   areClassPowerChoicesValid,
+  getMismatchedPowerElements,
+  getInvalidClassSkillPicks,
+  getInvalidOriginSkillPicks,
   isTrilhaChoiceValid,
   areBonusRitualSlotsComplete,
+  getTrilhaRitualElementIssues,
+  getInvalidFavoriteRitual,
   isExpertChoiceComplete,
 } from './characterUtils'
 import { hasTrilha, hasVersatility } from './progressionUtils'
@@ -42,7 +51,10 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       const origin = getOrigin(draft.origin)
       if (!origin) return false
       // Amnésico não tem perícias fixas — o jogador precisa escolher 2 no lugar do mestre.
-      if (origin.skillProficiencies.length === 0) return draft.originGmSkillChoices.length === 2
+      if (origin.skillProficiencies.length === 0) {
+        // E as duas valem: nem a desconhecida, nem a mesma duas vezes (M8 da sexta auditoria).
+        return draft.originGmSkillChoices.length === 2 && getInvalidOriginSkillPicks(draft).length === 0
+      }
       return true
     }
 
@@ -57,6 +69,8 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
         && draft.classChoiceGroupPicks.every(pick => Boolean(pick))
       const freeCount = getRequiredFreeSkillCount(draft, cls)
       if (!groupsFilled || draft.classFreeSkillChoices.length !== freeCount) return false
+      // A perícia que repete outra fonte, a de fora do grupo e a desconhecida (p. 22).
+      if (getInvalidClassSkillPicks(draft, cls).length > 0) return false
       // Perito (Especialista): 2 perícias treinadas, exceto Luta e Pontaria.
       return isExpertChoiceComplete(draft)
     }
@@ -74,19 +88,26 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
 
       const requiredAttrIncreases = getRequiredAttributeIncreaseSlots(draft.nex)
       if (!countFilled(draft.attributeIncreaseChoices, requiredAttrIncreases)) return false
+      // O aumento que passaria de 5 e o que não é atributo (p. 26).
+      if (getInvalidAttributeIncreases(draft).length > 0) return false
 
       const requiredGradeSlots = getRequiredSkillGradeSlots(draft.nex)
       const gradeSlotsFilled = draft.skillGradeChoices.slice(0, requiredGradeSlots)
-        .filter(slot => Array.isArray(slot) && slot.length === cls.skillGradeCount + draft.attributes.intellect).length
+        .filter(slot => Array.isArray(slot) && slot.length === getSkillGradeCount(draft, cls)).length
       if (gradeSlotsFilled !== requiredGradeSlots) return false
+      // Cada perícia do Grau de Treinamento e do Treinamento em Perícia sobe um grau: nem a
+      // destreinada no grau, nem a já expert, nem a treinada num Treinamento antes do NEX 35% (p. 26).
+      if (getSkillGradeSteps(draft).some(step => step.invalid.length > 0)) return false
 
       if (hasVersatility(draft.nex) && !draft.versatilityChoice) return false
       if (hasVersatility(draft.nex) && draft.versatilityChoice?.kind === 'trilha'
-        && !isTrilhaChoiceValid(draft, cls, draft.versatilityChoice.trilhaId)) return false
+        && !isVersatilityTrilhaValid(draft, cls, draft.versatilityChoice.trilhaId)) return false
 
       // Poderes com escolha embutida (Treinamento em Perícia, Especialista/Mestre em Elemento)
       // precisam dos parâmetros preenchidos (F27).
       if (!arePowerParamsComplete(draft)) return false
+      // O Mestre em Elemento no elemento do Especialista em Elemento (p. 34).
+      if (getMismatchedPowerElements(draft).length > 0) return false
 
       return true
     }
@@ -101,6 +122,10 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       if (!areLearnRitualSlotsComplete(draft)) return false
       // Slots bônus de trilha (Saber Ampliado / Grimório Ritualístico, do Graduado).
       if (!areBonusRitualSlotsComplete(draft)) return false
+      // O elemento do ritual que a trilha ensina, da lista dele (Amaldiçoar Arma da Lâmina Maldita, M18).
+      if (getTrilhaRitualElementIssues(draft).length > 0) return false
+      // O Ritual Predileto é um ritual que a ficha conhece (p. 34, M17).
+      if (getInvalidFavoriteRitual(draft)) return false
       if (draft.class !== 'occultist') return true
       return isRitualStepComplete(draft.nex, draft.class, draft.ritualChoices, draft.ritualElementChoices)
     }
@@ -136,7 +161,10 @@ export function sanitizeImportedDraft(parsed: unknown): OrdemCharacterDraft | nu
     expertSkillChoices: Array.isArray(p.expertSkillChoices) ? p.expertSkillChoices : [],
     trilha: typeof p.trilha === 'string' ? p.trilha : null,
     powerChoices: Array.isArray(p.powerChoices) ? p.powerChoices : [],
-    attributeIncreaseChoices: Array.isArray(p.attributeIncreaseChoices) ? p.attributeIncreaseChoices : [],
+    // Cada aumento é um texto ou nada: o texto que não é atributo fica, e a etapa pede a troca.
+    attributeIncreaseChoices: Array.isArray(p.attributeIncreaseChoices)
+      ? (p.attributeIncreaseChoices as unknown[]).map(value => (typeof value === 'string' ? value : null) as OrdemCharacterDraft['attributeIncreaseChoices'][number])
+      : [],
     skillGradeChoices: Array.isArray(p.skillGradeChoices) ? p.skillGradeChoices : [],
     versatilityChoice: p.versatilityChoice ?? null,
     ritualChoices: Array.isArray(p.ritualChoices) ? p.ritualChoices : [],

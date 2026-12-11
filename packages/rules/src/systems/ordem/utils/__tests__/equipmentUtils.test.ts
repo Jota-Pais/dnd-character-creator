@@ -43,9 +43,14 @@ import {
   getCategorySlotAllocation,
   getMissingRitualComponentElements,
   getCatalogCategory,
+  getUncappedInstanceCategory,
+  getUnitsAboveCategoryCap,
   getEquipmentDamageResistances,
+  getInvalidModifications,
+  getUnknownStoredRituals,
   EQUIPMENTS,
 } from '../equipmentUtils'
+import { RITUALS } from '../ritualUtils'
 import { getPatente } from '../patenteUtils'
 import { SKILLS } from '../skillUtils'
 import { canApplyModification } from '../modificationUtils'
@@ -80,6 +85,26 @@ describe('equipmentUtils', () => {
     expect(isEquipmentStepComplete(makeDraft({ class: 'combatant' }))).toBe(true)
   })
 
+  // M19 da sexta auditoria: a modificação que não vale fica aplicada, e a etapa pede a troca.
+  it('a modificação que não vale para o item e o par que não combina reprovam a etapa (p. 62)', () => {
+    // Agente Especial: a proteção leve com duas modificações é de categoria III, e a patente tem a vaga.
+    const leve = (mods: string[]) => makeDraft({
+      class: 'combatant', patente: 'agente-especial', equipmentChoices: ['protecao-leve'], equipmentModifications: { 'protecao-leve': mods },
+    })
+    expect(isEquipmentStepComplete(leve(['reforcada']))).toBe(true)
+    expect(isEquipmentStepComplete(leve(['reforcada', 'antibombas']))).toBe(false)
+    expect(isEquipmentStepComplete(leve(['reforcada', 'discreta-protecao']))).toBe(false)
+    expect(getInvalidModifications(leve(['reforcada', 'discreta-protecao']))[0].issues).toEqual([
+      { modId: 'reforcada', issue: 'conflict', withId: 'discreta-protecao' },
+    ])
+    expect(isEquipmentStepComplete(leve(['blindada']))).toBe(false)
+    expect(getInvalidModifications(leve(['blindada']))).toEqual([
+      { uid: 'protecao-leve', item: expect.objectContaining({ id: 'protecao-leve' }), issues: [{ modId: 'blindada', issue: 'notApplicable' }] },
+    ])
+    // A modificação de um item que saiu da ficha dorme.
+    expect(isEquipmentStepComplete(makeDraft({ class: 'combatant', equipmentModifications: { faca: ['mira-laser'] } }))).toBe(true)
+  })
+
   it('bloqueia mais de 2 itens de Categoria I', () => {
     const draft = makeDraft({
       class: 'combatant',
@@ -89,7 +114,7 @@ describe('equipmentUtils', () => {
     expect(isEquipmentStepComplete(draft)).toBe(false)
   })
 
-  it('passar da capacidade NÃO bloqueia: fica sobrecarregado (p. 55)', () => {
+  it('passar da capacidade NÃO bloqueia: fica sobrecarregado (p. 53)', () => {
     const draft = makeDraft({
       class: 'combatant',
       attributes: { ...EMPTY_ATTRIBUTES, strength: 0 }, // capacidade 2, teto 4
@@ -150,6 +175,17 @@ describe('equipmentUtils', () => {
     const machadinha = getEquipmentById('machadinha')!
     expect(hasWeaponProficiency(makeDraft({ class: 'occultist' }), machadinha)).toBe(false)
     expect(hasWeaponProficiency(makeDraft({ class: 'combatant' }), machadinha)).toBe(true)
+  })
+
+  // M20 da sexta auditoria: sem classe, a proficiência não vem de graça.
+  it('sem classe: só as armas simples (p. 54) e a arma da Ferramenta de Trabalho', () => {
+    const none = makeDraft({})
+    expect(hasWeaponProficiency(none, getEquipmentById('faca')!)).toBe(true)
+    expect(hasWeaponProficiency(none, getEquipmentById('machadinha')!)).toBe(false)
+    expect(hasWeaponProficiency(none, getEquipmentById('lanca-chamas')!)).toBe(false)
+    expect(hasWeaponProficiency(makeDraft({ origin: 'laborer', workToolWeapon: 'machadinha' }), getEquipmentById('machadinha')!)).toBe(true)
+    expect(hasProtectionProficiency(none, getEquipmentById('protecao-leve')!)).toBe(false)
+    expect(hasItemProficiency(none, getEquipmentById('corda')!)).toBe(true)
   })
 
   it('Ferramenta de Trabalho (origem Operário) dá proficiência só com a arma escolhida', () => {
@@ -245,11 +281,43 @@ describe('equipmentUtils', () => {
 
   // ── Modificações (F12, Fase B) ──
 
-  it('getEffectiveCategory sobe com as modificações (teto IV)', () => {
+  it('getEffectiveCategory sobe com as modificações, sem teto (o teto vem depois das reduções, p. 53)', () => {
     const pistola = getEquipmentById('pistola')! // Cat I
     expect(getEffectiveCategory(pistola, 0)).toBe(1)
     expect(getEffectiveCategory(pistola, 2)).toBe(3)
-    expect(getEffectiveCategory(pistola, 9)).toBe(4) // teto
+    expect(getEffectiveCategory(pistola, 9)).toBe(10)
+  })
+
+  // M3 da sexta auditoria: "pode criar um item de categoria acima de IV e reduzir seu valor final
+  // para IV ou menos, para poder escolhê-lo" (p. 53).
+  describe('categoria acima de IV', () => {
+    const heavy = {
+      class: 'specialist' as const,
+      nex: 15,
+      patente: 'agente-elite' as const,
+      equipmentChoices: ['protecao-pesada'],
+      // II do item + III de modificações = V
+      equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] },
+    }
+
+    it('a redução vale sobre a categoria sem teto: V com a Mochila de Utilidades fica em IV', () => {
+      const draft = makeDraft({ ...heavy, powerChoices: ['utility-backpack'], utilityBackpackItem: 'protecao-pesada' })
+      expect(getUncappedInstanceCategory(draft, 'protecao-pesada')).toBe(4)
+      expect(getDraftInstanceCategory(draft, 'protecao-pesada')).toBe(4)
+      expect(getUnitsAboveCategoryCap(draft)).toEqual([])
+      expect(isEquipmentStepComplete(draft)).toBe(true)
+    })
+
+    it('V sem redução não pode ser escolhido: conta como IV nas vagas e trava o equipamento', () => {
+      const draft = makeDraft(heavy)
+      expect(getUncappedInstanceCategory(draft, 'protecao-pesada')).toBe(5)
+      expect(getDraftInstanceCategory(draft, 'protecao-pesada')).toBe(4)
+      expect(getUnitsAboveCategoryCap(draft)).toEqual(['protecao-pesada'])
+      expect(isEquipmentStepComplete(draft)).toBe(false)
+      // Tirando uma modificação, cabe.
+      const fixed = makeDraft({ ...heavy, equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada'] } })
+      expect(isEquipmentStepComplete(fixed)).toBe(true)
+    })
   })
 
   it('modificações aplicam variação de espaço e Defesa, e sobem a categoria efetiva', () => {
@@ -337,11 +405,11 @@ describe('vagas da Patente com transbordo (F21) — item menor ocupa vaga maior'
 
 describe('poderes com efeito mecânico no equipamento (F25)', () => {
   it('Tanque de Guerra: +2 na Defesa da proteção pesada (só com ela equipada)', () => {
-    const comPesada = makeDraft({ powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
+    const comPesada = makeDraft({ nex: 15, powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
     const semPoder = makeDraft({ equipmentChoices: ['protecao-pesada'] })
     expect(getModifiedDefenseBonus(comPesada)).toBe(getModifiedDefenseBonus(semPoder) + 2)
     // Com proteção leve, o poder não faz nada.
-    const comLeve = makeDraft({ powerChoices: ['war-tank'], equipmentChoices: ['protecao-leve'] })
+    const comLeve = makeDraft({ nex: 15, powerChoices: ['war-tank'], equipmentChoices: ['protecao-leve'] })
     expect(getModifiedDefenseBonus(comLeve)).toBe(getModifiedDefenseBonus(makeDraft({ equipmentChoices: ['protecao-leve'] })))
   })
 
@@ -365,9 +433,10 @@ describe('poderes com efeito mecânico no equipamento (F25)', () => {
   })
 
   it('Tanque de Guerra soma +2 na RD da proteção pesada, com ou sem Blindada', () => {
-    const semBlindada = makeDraft({ powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
+    const semBlindada = makeDraft({ nex: 15, powerChoices: ['war-tank'], equipmentChoices: ['protecao-pesada'] })
     expect(getEquipmentDamageResistances(semBlindada)[0].value).toBe(4) // 2 + 2
     const comBlindada = makeDraft({
+      nex: 15,
       powerChoices: ['war-tank'],
       equipmentChoices: ['protecao-pesada'],
       equipmentModifications: { 'protecao-pesada': ['blindada'] },
@@ -386,14 +455,17 @@ describe('poderes com efeito mecânico no equipamento (F25)', () => {
     const metralhadora = getEquipmentById('metralhadora')!
     const combatente = makeDraft({ class: 'combatant' })
     expect(hasWeaponProficiency(combatente, metralhadora)).toBe(false)
-    const comPoder = makeDraft({ class: 'combatant', powerChoices: ['heavy-weapons'] })
+    const comPoder = makeDraft({ class: 'combatant', nex: 15, powerChoices: ['heavy-weapons'] })
     expect(hasWeaponProficiency(comPoder, metralhadora)).toBe(true)
+    // M4: o poder de um espaço acima do NEX fica guardado, sem efeito.
+    expect(hasWeaponProficiency({ ...comPoder, nex: 10 }, metralhadora)).toBe(false)
   })
 })
 
 describe('Mochila de Utilidades (F27) — item escolhido conta −1 categoria e −1 espaço', () => {
   it('aplica só com o poder, na unidade escolhida, e nunca em armas', () => {
     const base = {
+      nex: 15,
       powerChoices: ['utility-backpack'],
       equipmentChoices: ['protecao-leve', 'revolver'],
       utilityBackpackItem: 'protecao-leve',
@@ -543,7 +615,7 @@ describe('componentes ritualísticos (F22) — aviso de rituais sem componentes'
     expect(getMissingRitualComponentElements(draft)).toEqual(['blood'])
   })
 
-  it('afinidade ATIVA dispensa componentes do próprio elemento (p. 116)', () => {
+  it('afinidade ATIVA dispensa componentes do próprio elemento (p. 114)', () => {
     const base = {
       class: 'occultist' as const,
       nex: 60,
@@ -597,6 +669,43 @@ describe('hasProtectionProficiency', () => {
 
   it('itens gerais não exigem proficiência', () => {
     expect(hasItemProficiency(makeDraft({ class: 'occultist' }), getEquipmentById('corda')!)).toBe(true)
+  })
+})
+
+// M21 da sexta auditoria: o acessório não beneficia Luta nem Pontaria (p. 63), o kit é de uma perícia
+// que pede kit, e o ritual guardado na arma Ritualística é um que a ficha conhece (p. 145).
+describe('as escolhas dos itens que a regra invalida pedem a troca (M21)', () => {
+  it('a perícia do acessório: Luta e Pontaria ficam escolhidas, sem o bônus, e a etapa pende', () => {
+    const tool = (skill: string) => makeDraft({ class: 'combatant', equipmentChoices: ['utensilio'], accessorySkillChoices: { utensilio: [skill] } })
+    expect(isEquipmentStepComplete(tool('stealth'))).toBe(true)
+    expect(areAccessorySkillChoicesComplete(tool('fighting'))).toBe(false)
+    expect(isEquipmentStepComplete(tool('aim'))).toBe(false)
+    expect(isEquipmentStepComplete(tool('alquimia'))).toBe(false)
+    expect(getAccessorySkillBonuses(tool('fighting'))).toEqual([])
+    expect(formatAccessorySkills(tool('fighting'), 'utensilio')).toBe('')
+    expect(getAccessorySkillSlots(tool('fighting'))[0].skillId).toBe('fighting')
+  })
+
+  it('o kit de uma perícia que não pede kit', () => {
+    const kit = (skill: string) => makeDraft({ class: 'combatant', equipmentChoices: ['kit-pericia'], kitSkillChoices: { 'kit-pericia': skill } })
+    expect(areKitChoicesComplete(kit('medicine'))).toBe(true)
+    expect(areKitChoicesComplete(kit('fighting'))).toBe(false)
+    expect(isEquipmentStepComplete(kit('fighting'))).toBe(false)
+  })
+
+  it('o ritual guardado na arma Ritualística que a ficha não conhece', () => {
+    const [first, second, third, fourth] = RITUALS.filter(r => r.circle === 1).map(r => r.id)
+    const armed = (stored: string | null) => makeDraft({
+      class: 'occultist', nex: 5, patente: 'agente-especial', ritualChoices: [first, second, third],
+      equipmentChoices: ['faca'], equipmentCurses: { faca: ['ritualistica'] },
+      equipmentCurseChoices: stored ? { 'faca:ritualistica': stored } : {},
+    })
+    // Guardar um ritual é opcional.
+    expect(isEquipmentStepComplete(armed(null))).toBe(true)
+    expect(isEquipmentStepComplete(armed(second))).toBe(true)
+    expect(getUnknownStoredRituals(armed(fourth))).toEqual([{ uid: 'faca', ritualId: fourth }])
+    expect(isEquipmentStepComplete(armed(fourth))).toBe(false)
+    expect(getUnknownStoredRituals(armed('alquimia'))).toEqual([{ uid: 'faca', ritualId: 'alquimia' }])
   })
 })
 

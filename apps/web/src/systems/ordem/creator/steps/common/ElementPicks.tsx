@@ -28,6 +28,7 @@ export function ElementPicks({ choice, pendingTarget = false, headingLevel = 5, 
         {...name}
         headingLevel={headingLevel}
         counter={choice.counter}
+        needsChange={choice.needsChange}
         help={choice.help ? <Callout tone="help" title="Ajuda ligada." text={choice.help} /> : undefined}
         kind="radio"
         layout="picks"
@@ -36,6 +37,8 @@ export function ElementPicks({ choice, pendingTarget = false, headingLevel = 5, 
           value: item.value,
           name: item.element ? <ElementLabel element={item.element} /> : item.value,
           checked: item.checked,
+          disabled: item.disabled,
+          reason: item.reason,
         }))}
         onToggle={onPick}
       />

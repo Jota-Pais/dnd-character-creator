@@ -196,6 +196,26 @@ describe('a etapa Trilha e poderes', () => {
     expect(section('NEX 15% Poder de Ocultista')).toHaveFocus()
   })
 
+  it('o elemento do Mestre em Elemento: só o do Especialista fica livre, e o marcado noutro pede a troca (p. 34)', async () => {
+    open(incomplete('Mestre em Elemento com outro elemento'))
+    expect(section('NEX 45% Poder de Ocultista')).toHaveAccessibleName(/^NEX 45% Poder de Ocultista Mestre em Elemento \(Morte\)/)
+    const slot = within(panel('NEX 45% Poder de Ocultista'))
+    const element = slot.getByRole('radiogroup', { name: 'Elemento' })
+    expect(slot.getAllByText('O pré-requisito pede o elemento do seu Especialista em Elemento: Sangue.').length).toBeGreaterThan(0)
+    expect(within(element).getByRole('radio', { name: 'Morte' })).toBeChecked()
+    // Bloqueada e focável, com o motivo ligado (DESIGN.md, Escolha); o toque não muda nada.
+    const energy = within(element).getByRole('radio', { name: 'Energia' })
+    expect(energy).toHaveAttribute('aria-disabled', 'true')
+    expect(energy).toHaveAccessibleDescription('O pré-requisito pede o elemento do seu Especialista em Elemento: Sangue.')
+    await userEvent.click(energy)
+    expect(draft().powerParams['slot-2']).toEqual(['death'])
+    expect(focusPendingTarget()).toBe(true)
+    expect(element.contains(document.activeElement)).toBe(true)
+    await userEvent.click(within(element).getByRole('radio', { name: 'Sangue' }))
+    expect(draft().powerParams['slot-2']).toEqual(['blood'])
+    expect(getCreatorStepPending(draft(), 'progression')).toEqual([])
+  })
+
   it('a Versatilidade: o que ela dá hoje e a outra trilha, com a habilidade do NEX 10%', async () => {
     open(completeDraft({ class: 'specialist', nex: 50 }, { versatility: { kind: 'trilha', trilhaId: 'negotiator' } }))
     const header = section('NEX 50% Versatilidade')
@@ -214,7 +234,7 @@ describe('a etapa Trilha e poderes', () => {
     const labels = [
       'sem trilha', 'trilha de outra classe', 'trilha desconhecida', 'Médico de Campo sem Medicina', 'sem os poderes', 'um poder vazio',
       'poder sem o pré-requisito', 'poder de outra classe', 'poder repetido', 'sem a Versatilidade', 'Versatilidade com poder já escolhido',
-      'Versatilidade com trilha de outra classe', 'Especialista em Elemento sem elemento',
+      'Versatilidade com trilha de outra classe', 'Especialista em Elemento sem elemento', 'Mestre em Elemento com outro elemento',
     ]
     for (const label of labels) {
       const start = incomplete(label)
@@ -240,12 +260,15 @@ describe('a etapa Trilha e poderes', () => {
     }
   })
 
-  it('não tem violação do axe: o catálogo com a Ajuda, o elemento a escolher, a Versatilidade e sem a classe', async () => {
+  it('não tem violação do axe: o catálogo com a Ajuda, o elemento a escolher, o preso ao do Especialista, a Versatilidade e sem a classe', async () => {
     const catalog = open({ ...completeDraft({ class: 'combatant', nex: 35 }), trilha: null }, { help: true })
     expect(await axeViolations(catalog.container)).toEqual([])
     cleanup()
     const element = open(incomplete('Especialista em Elemento sem elemento'), { help: true })
     expect(await axeViolations(element.container)).toEqual([])
+    cleanup()
+    const tied = open(incomplete('Mestre em Elemento com outro elemento'))
+    expect(await axeViolations(tied.container)).toEqual([])
     cleanup()
     const versatility = open(incomplete('Versatilidade com trilha de outra classe'), { help: true })
     expect(await axeViolations(versatility.container)).toEqual([])

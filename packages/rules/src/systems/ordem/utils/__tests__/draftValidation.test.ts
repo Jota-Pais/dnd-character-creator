@@ -33,6 +33,10 @@ describe('isStepComplete — origin', () => {
     const draft = makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'perception'] })
     expect(isStepComplete(draft, 'origin')).toBe(true)
   })
+  it('amnésico incompleto com a mesma perícia duas vezes ou uma desconhecida (M8)', () => {
+    expect(isStepComplete(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'stealth'] }), 'origin')).toBe(false)
+    expect(isStepComplete(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'nonexistent'] }), 'origin')).toBe(false)
+  })
 })
 
 describe('isStepComplete — class', () => {
@@ -41,6 +45,32 @@ describe('isStepComplete — class', () => {
 })
 
 describe('isStepComplete — skills', () => {
+  it('o Amnésico combatente com Luta e Pontaria escolhe outra perícia no grupo (p. 22, M36)', () => {
+    const draft = makeDraft({
+      origin: 'amnesiac',
+      originGmSkillChoices: ['fighting', 'aim'],
+      class: 'combatant',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      classChoiceGroupPicks: ['crime', 'fortitude'],
+      classFreeSkillChoices: ['medicine', 'technology'],
+    })
+    expect(isStepComplete(draft, 'skills')).toBe(true)
+    expect(isStepComplete({ ...draft, classChoiceGroupPicks: ['fighting', 'fortitude'] }, 'skills')).toBe(false)
+    expect(isStepComplete({ ...draft, classChoiceGroupPicks: [null, 'fortitude'] }, 'skills')).toBe(false)
+  })
+  it('a perícia escolhida que repete a da origem pede a troca, mesmo com a conta certa (p. 22, M8)', () => {
+    const draft = makeDraft({
+      origin: 'academic', // Ciências e Investigação
+      class: 'combatant',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      classChoiceGroupPicks: ['fighting', 'fortitude'],
+      classFreeSkillChoices: ['science', 'medicine'],
+    })
+    expect(isStepComplete(draft, 'skills')).toBe(false)
+    expect(isStepComplete({ ...draft, classFreeSkillChoices: ['technology', 'medicine'] }, 'skills')).toBe(true)
+    expect(isStepComplete({ ...draft, classFreeSkillChoices: ['technology', 'medicine'], classChoiceGroupPicks: ['crime', 'fortitude'] }, 'skills')).toBe(false)
+  })
+
   it('incompleto sem escolhas de grupo nem livres (combatente exige ambos)', () => {
     const draft = makeDraft({
       class: 'combatant',
@@ -117,6 +147,15 @@ describe('isStepComplete — progression', () => {
     expect(isStepComplete(comAumento, 'progression')).toBe(true)
   })
 
+  it('o aumento de atributo que passaria de 5 ou que não é atributo reprova (p. 26, M12)', () => {
+    const base = { class: 'combatant' as const, nex: 20, trilha: 'annihilator', powerChoices: ['heavy-blow'] }
+    const capped = makeDraft({ ...base, attributes: { agility: 5, strength: 0, intellect: 1, presence: 1, vigor: 1 }, attributeIncreaseChoices: ['agility'] })
+    expect(isStepComplete(capped, 'progression')).toBe(false)
+    expect(isStepComplete({ ...capped, attributeIncreaseChoices: ['vigor'] }, 'progression')).toBe(true)
+    const unknown = makeDraft({ ...base, attributeIncreaseChoices: ['sorte'] as unknown as OrdemCharacterDraft['attributeIncreaseChoices'] })
+    expect(isStepComplete(unknown, 'progression')).toBe(false)
+  })
+
   it('NEX 35% exige grau de treinamento com a contagem certa da classe (Combatente: 1+Int)', () => {
     // NEX 35: 2 slots de poder (15,30), 1 aumento de atributo (20), 1 slot de grau (35, tamanho 1+Int).
     const base = {
@@ -125,6 +164,9 @@ describe('isStepComplete — progression', () => {
       powerChoices: ['heavy-blow', 'tireless'],
       attributeIncreaseChoices: ['vigor' as const],
       attributes: { agility: 1, strength: 1, intellect: 2, presence: 1, vigor: 1 }, // 1+2=3 perícias por slot
+      // O grau sobe perícias treinadas (p. 26): Luta e Fortitude dos grupos, Pontaria das livres.
+      classChoiceGroupPicks: ['fighting', 'fortitude'],
+      classFreeSkillChoices: ['aim'],
     }
     const semGrade = makeDraft(base)
     expect(isStepComplete(semGrade, 'progression')).toBe(false)
@@ -141,6 +183,7 @@ describe('isStepComplete — progression', () => {
       powerChoices: ['heavy-blow', 'tireless', 'athletic-readiness'],
       attributeIncreaseChoices: ['vigor' as const, 'vigor' as const],
       attributes: { agility: 1, strength: 1, intellect: 0, presence: 1, vigor: 1 }, // 1+0=1 perícia por slot
+      classChoiceGroupPicks: ['fighting', 'fortitude'],
       skillGradeChoices: [['fighting']],
     }
     const semVersatilidade = makeDraft(base)
@@ -148,6 +191,9 @@ describe('isStepComplete — progression', () => {
 
     const comVersatilidade = makeDraft({ ...base, versatilityChoice: { kind: 'power' as const, powerId: 'opportunity-attack' } })
     expect(isStepComplete(comVersatilidade, 'progression')).toBe(true)
+    // A Versatilidade dá o 1º poder de uma trilha "que não a sua" (p. 26, M13).
+    expect(isStepComplete({ ...comVersatilidade, versatilityChoice: { kind: 'trilha', trilhaId: 'warrior' } }, 'progression')).toBe(true)
+    expect(isStepComplete({ ...comVersatilidade, versatilityChoice: { kind: 'trilha', trilhaId: 'annihilator' } }, 'progression')).toBe(false)
   })
 
   it('bloqueia poder sem pré-requisito e trilha Médico de Campo sem Medicina treinada', () => {
@@ -158,6 +204,30 @@ describe('isStepComplete — progression', () => {
 
     const invalidTrilha = makeDraft({ class: 'specialist', nex: 10, trilha: 'field-medic' })
     expect(isStepComplete(invalidTrilha, 'progression')).toBe(false)
+  })
+
+  it('Mestre em Elemento: o Especialista em qualquer elemento abre o poder, e o elemento é o dele (p. 34, M6)', () => {
+    // NEX 45: 3 espaços de poder (15, 30, 45), 1 aumento (20), 1 grau (35: 3 + Int 2 = 5 perícias).
+    const base = makeDraft({
+      class: 'occultist', nex: 45, trilha: 'conduit', origin: 'academic',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      attributeIncreaseChoices: ['intellect'],
+      // O grau sobe perícias treinadas: as fixas do ocultista e as da origem Acadêmico.
+      skillGradeChoices: [['occultism', 'willpower', 'science', 'investigation', 'stealth']],
+      classFreeSkillChoices: ['stealth'],
+      powerChoices: ['element-specialist', 'create-seal', 'element-master'],
+      powerParams: { 'slot-0': ['blood'], 'slot-2': ['blood'] },
+    })
+    expect(isStepComplete(base, 'progression')).toBe(true)
+    // Outro elemento no Mestre: a escolha fica, e a etapa fica pendente até ele ser o do Especialista.
+    const other = { ...base, powerParams: { ...base.powerParams, 'slot-2': ['death'] } }
+    expect(isStepComplete(other, 'progression')).toBe(false)
+    expect(other.powerParams['slot-2']).toEqual(['death'])
+    // O Especialista que vem depois (no NEX 45%) não abre o Mestre do mesmo NEX.
+    const swapped = { ...base, powerChoices: ['create-seal', 'element-specialist', 'element-master'], powerParams: { 'slot-1': ['blood'], 'slot-2': ['blood'] } }
+    expect(isStepComplete(swapped, 'progression')).toBe(true)
+    const late = { ...base, powerChoices: ['create-seal', 'element-master', 'element-specialist'], powerParams: { 'slot-1': ['blood'], 'slot-2': ['blood'] } }
+    expect(isStepComplete(late, 'progression')).toBe(false)
   })
 })
 
@@ -209,6 +279,15 @@ describe('sanitizeImportedDraft', () => {
     expect(result?.classChoiceGroupPicks).toEqual([])
   })
 
+  it('os aumentos de atributo: o texto fica, mesmo o que não é atributo; o resto vira vazio', () => {
+    const result = sanitizeImportedDraft({
+      name: 'Bianca',
+      attributes: { agility: 2, strength: 0, intellect: 3, presence: 3, vigor: 1 },
+      attributeIncreaseChoices: ['vigor', 'sorte', 3, null, { id: 'vigor' }],
+    })
+    expect(result?.attributeIncreaseChoices).toEqual(['vigor', 'sorte', null, null, null])
+  })
+
   it('rejeita classe inválida (não é uma das 3 classes do livro)', () => {
     const result = sanitizeImportedDraft({
       name: 'Bianca',
@@ -249,6 +328,31 @@ describe('isStepComplete — rituals', () => {
       withLearnRitual({ 'slot-0': { powerId: 'learn-ritual', ritualId: 'amaldicoar-arma', ritualElement: 'blood' } }),
       'rituals',
     )).toBe(true)
+  })
+
+  // M18 da sexta auditoria: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+  // Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124).
+  it('o Amaldiçoar Arma da Lâmina Maldita pede o elemento, da lista do ritual (M18)', () => {
+    // Ocultista NEX 10%: os quatro espaços com rituais de 1º círculo de um elemento só.
+    const lamina = (elements: OrdemCharacterDraft['ritualElementChoices']) => makeDraft({
+      class: 'occultist', nex: 10, trilha: 'paranormal-blade',
+      ritualChoices: ['armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia'],
+      ritualElementChoices: elements,
+    })
+    expect(isStepComplete(lamina({}), 'rituals')).toBe(false)
+    expect(isStepComplete(lamina({ 'granted:amaldicoar-arma': 'fear' }), 'rituals')).toBe(false)
+    expect(isStepComplete(lamina({ 'granted:amaldicoar-arma': 'death' }), 'rituals')).toBe(true)
+  })
+
+  // M17 da sexta auditoria: "Escolha um ritual que você conhece" (Ritual Predileto, p. 34).
+  it('o Ritual Predileto que a ficha não conhece reprova a etapa (M17)', () => {
+    const favored = (favoriteRitual: string | null) => makeDraft({
+      class: 'occultist', nex: 15, powerChoices: ['favored-ritual'], favoriteRitual,
+      ritualChoices: ['armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia', 'arma-atroz'],
+    })
+    expect(isStepComplete(favored('cicatrizacao'), 'rituals')).toBe(true)
+    expect(isStepComplete(favored(null), 'rituals')).toBe(true)
+    expect(isStepComplete(favored('decadencia'), 'rituals')).toBe(false)
   })
 })
 

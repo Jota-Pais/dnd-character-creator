@@ -68,6 +68,10 @@ describe('a vista da etapa Origem', () => {
     expect(getOriginStepView(ordemDraft({ origin: 'laborer' }), false).focus!.notes).toEqual([
       'Você escolhe a arma de Ferramenta de Trabalho na etapa Equipamento e patente.',
     ])
+    // M27: o item das Ferramentas Favoritas também se escolhe no Equipamento.
+    expect(getOriginStepView(ordemDraft({ origin: 'engineer' }), false).focus!.notes).toEqual([
+      'Você escolhe o item de Ferramentas Favoritas na etapa Equipamento e patente.',
+    ])
   })
 
   it('a origem que o app não conhece: a lista, com o aviso, é o item que falta', () => {

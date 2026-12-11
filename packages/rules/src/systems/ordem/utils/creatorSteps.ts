@@ -1,29 +1,38 @@
 import type { OrdemCharacterDraft, ParanormalSourceKey, WizardStep } from '../types/character'
 import { WIZARD_STEPS } from '../types/character'
 import type { OrdemClass } from '../types/class'
-import type { OrdemRitualCircle } from '../types/ritual'
+import type { InvalidClassSkillPick, InvalidExpertPick, SkillGradeStep } from './characterUtils'
+import type { OrdemElement, OrdemRitualCircle } from '../types/ritual'
+import type { AttributeId } from '../types/attribute'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
 import { getOrdemClass } from './classUtils'
-import { getSkillName } from './skillUtils'
+import { getSkill, getSkillName } from './skillUtils'
 import { CLASS_POWERS, getPower } from './powerUtils'
 import { getTrilha } from './trilhaUtils'
 import {
-  ATTRIBUTE_INCREASE_NEX, POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasTrilha, hasVersatility,
+  ATTRIBUTE_INCREASE_CAP, ATTRIBUTE_INCREASE_NEX, POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasTrilha, hasVersatility,
 } from './progressionUtils'
 import {
-  EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getExpertSkillOptions,
-  getFixedSkillOverlapWithOrigin, getGrantedRituals, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
-  getRequiredFreeSkillCount, getRequiredPowerSlots, hasExpertAbility, isTrilhaChoiceValid,
+  EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes,
+  getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidAttributeIncreases, getInvalidClassSkillPicks,
+  getInvalidExpertPicks,
+  getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
+  getInvalidFavoriteRitual, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, getTrilhaRitualElementIssues,
+  getTrilhaRitualGrants, hasExpertAbility, isTrilhaChoiceValid, SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
 } from './characterUtils'
 import {
   PARANORMAL_POWERS, getActiveParanormalSources, getLearnRitualSlots, getParanormalInstances, getSourceAcquisitionNex,
 } from './paranormalPowerUtils'
-import { ELEMENT_NAMES, getRitualById, getRitualSlotsCount, ritualNeedsElementChoice } from './ritualUtils'
+import {
+  ELEMENT_NAMES, getRitualById, getRitualSlotMaxCircle, getRitualSlotNex, getRitualSlotsCount, ritualNeedsElementChoice,
+} from './ritualUtils'
 import {
   CATEGORY_ROMAN, getAccessorySkillSlots, getEffectiveCategoryCounts, getElementChoiceSlots, getEquipmentByInstance,
-  getInstanceLabel, getKitSlots, getLoadState,
+  getInstanceLabel, getInvalidModifications, getKitSkillOptions, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
+  getUnknownStoredRituals, isAccessorySkillAllowed,
 } from './equipmentUtils'
+import { getModification } from './modificationUtils'
 import { getCategoryLimit, getPatente } from './patenteUtils'
 import {
   areOpposingElements, canApplyCurse, curseAppliesTo, curseChoiceKey, getAppliedCurseElement, getCurse,
@@ -45,8 +54,7 @@ import {
  * Cada pendência é uma tarefa no infinitivo ("Escolher mais 2 perícias livres da classe
  * Combatente"), como no D&D. Etapa completa é etapa sem pendência, e o "Concluir" só sai sem
  * nenhuma: a Revisão do Ordem não tem pendência própria. O teste prova, ficha a ficha de um leque
- * grande, que cada área fica sem pendência exatamente quando o validador de hoje a aprova; a única
- * diferença é o parâmetro de poder guardado acima do NEX (ver `activeParamSlots`).
+ * grande, que cada área fica sem pendência exatamente quando o validador de hoje a aprova.
  */
 
 /** As etapas do criador, na ordem: a do livro, com Atributos antes da Origem. */
@@ -207,13 +215,20 @@ function originPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (origin.skillProficiencies.length > 0) return []
   const chosen = draft.originGmSkillChoices.length
   const of = `da origem ${origin.name}`
+  const out: CreatorPending[] = []
   if (chosen < GM_SKILL_COUNT) {
-    return [task('skills', `Escolher ${howMany(GM_SKILL_COUNT - chosen, chosen, 'perícia', 'perícias')} ${of}`)]
+    out.push(task('skills', `Escolher ${howMany(GM_SKILL_COUNT - chosen, chosen, 'perícia', 'perícias')} ${of}`))
   }
   if (chosen > GM_SKILL_COUNT) {
-    return [task('skills', `Desmarcar ${plural(chosen - GM_SKILL_COUNT, 'perícia', 'perícias')} ${of}: ela dá ${GM_SKILL_COUNT}`)]
+    out.push(task('skills', `Desmarcar ${plural(chosen - GM_SKILL_COUNT, 'perícia', 'perícias')} ${of}: ela dá ${GM_SKILL_COUNT}`))
   }
-  return []
+  // A desconhecida e a marcada duas vezes (M8 da sexta auditoria), que `getInvalidOriginSkillPicks` acha.
+  for (const pick of getInvalidOriginSkillPicks(draft)) {
+    out.push(task('skills', pick.issue === 'unknown'
+      ? `Trocar a perícia desconhecida (${pick.skillId}) nas perícias ${of}`
+      : `Trocar ${getSkillName(pick.skillId)} nas perícias ${of}: ela está marcada duas vezes`))
+  }
+  return out
 }
 
 // ── Classe ──────────────────────────────────────────────────────────────────────
@@ -235,32 +250,86 @@ function missingClassTask(draft: OrdemCharacterDraft): CreatorPending {
 
 // ── Perícias ────────────────────────────────────────────────────────────────────
 
-/** "1 da classe e 2 do Intelecto": de onde vem a quantidade de perícias livres. */
-function describeFreeCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
+/**
+ * "1 da classe e 2 do Intelecto": de onde vem a quantidade de perícias livres. O Intelecto é o do
+ * NEX da ficha, com os aumentos (p. 15), como em `getRequiredFreeSkillCount`.
+ */
+export function describeFreeSkillCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
   const overlap = getFixedSkillOverlapWithOrigin(draft, cls).length
+  const intellect = getEffectiveAttributes(draft).intellect
   const parts = [`${cls.skills.freeChoiceBase} da classe`]
-  if (draft.attributes.intellect !== 0) parts.push(`${draft.attributes.intellect} do Intelecto`)
+  if (intellect !== 0) parts.push(`${intellect} do Intelecto`)
   if (overlap > 0) parts.push(`${overlap} ${overlap === 1 ? 'da perícia fixa' : 'das perícias fixas'} que a origem já dá`)
   return joinAnd(parts)
 }
 
-/** O Perito do Especialista: 2 perícias treinadas, menos Luta e Pontaria (`isExpertChoiceComplete`). */
+/** "1 da classe e 2 do Intelecto": de onde vem a quantidade de perícias de cada Grau de Treinamento (`getSkillGradeCount`). */
+export function describeSkillGradeCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
+  const intellect = getEffectiveAttributes(draft).intellect
+  return `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
+}
+
+/**
+ * "Trocar Luta na escolha Luta ou Pontaria da classe Combatente: já vem da origem Lutador": a
+ * perícia escolhida na classe que não vale (`getInvalidClassSkillPicks`, p. 22).
+ */
+function invalidClassPickTask(draft: OrdemCharacterDraft, cls: OrdemClass, pick: InvalidClassSkillPick): CreatorPending {
+  const of = `da classe ${cls.name}`
+  const where = pick.source === 'group'
+    ? `na escolha ${joinOr(cls.skills.choiceGroups[pick.index].from.map(getSkillName))} ${of}`
+    : `nas perícias livres ${of}`
+  const trade = (why: string) => task('skills', `Trocar ${getSkillName(pick.skillId)} ${where}: ${why}`)
+  switch (pick.issue) {
+    case 'unknown':
+      return task('skills', `Trocar a perícia desconhecida (${pick.skillId}) ${where}`)
+    case 'origin':
+      return trade(`já vem da origem ${getOrigin(draft.origin ?? '')?.name ?? draft.origin}`)
+    case 'fixed':
+      return trade('ela já é fixa da classe')
+    case 'group': {
+      // A primeira escolha de grupo com a perícia: a de antes, quando a repetida é de grupo também.
+      const group = cls.skills.choiceGroups[draft.classChoiceGroupPicks.indexOf(pick.skillId)]
+      return trade(group ? `já vem da escolha ${joinOr(group.from.map(getSkillName))}` : 'já vem de outra escolha')
+    }
+    case 'free':
+      return trade('ela está marcada duas vezes')
+    case 'notInGroup':
+      return trade('ela não é uma das opções')
+  }
+}
+
+/** O porquê da perícia do Perito que não vale (`getInvalidExpertPicks`), depois de dois-pontos. */
+const EXPERT_PICK_WHY: Record<Exclude<InvalidExpertPick['issue'], 'unknown'>, string> = {
+  forbidden: `${joinAnd(EXPERT_FORBIDDEN_SKILLS.map(getSkillName))} não valem nele`,
+  untrained: 'ela não é uma perícia treinada',
+  repeated: 'ela está marcada duas vezes',
+}
+
+/**
+ * O Perito do Especialista: 2 perícias treinadas, menos Luta e Pontaria (`isExpertChoiceComplete`).
+ * A marcada que não vale se troca enquanto falta perícia válida; sem vaga, se desmarca (M11).
+ */
 function expertPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (!hasExpertAbility(draft)) return []
-  const eligible = getExpertSkillOptions(draft)
-  const required = Math.min(EXPERT_SKILL_COUNT, eligible.length)
-  const valid = draft.expertSkillChoices.filter(id => eligible.includes(id))
-  const invalid = draft.expertSkillChoices.filter(id => !eligible.includes(id))
-  if (valid.length > required) {
-    return [task('skills', `Desmarcar ${plural(valid.length - required, 'perícia', 'perícias')} do Perito: ${countIs(required)}`)]
+  const required = Math.min(EXPERT_SKILL_COUNT, getExpertSkillOptions(draft).length)
+  const picks = draft.expertSkillChoices
+  const invalid = getInvalidExpertPicks(draft)
+  const valid = picks.length - invalid.length
+  const out: CreatorPending[] = []
+  if (valid > required) {
+    out.push(task('skills', `Desmarcar ${plural(valid - required, 'perícia', 'perícias')} do Perito: ${countIs(required)}`))
   }
-  if (valid.length === required) return []
-  const out = invalid.map(id => task('skills', ['fighting', 'aim'].includes(id)
-    ? `Trocar ${getSkillName(id)} no Perito: Luta e Pontaria não valem nele`
-    : `Trocar ${getSkillName(id)} no Perito: ela não é uma perícia treinada`))
-  const chosen = valid.length + invalid.length
-  if (required > chosen) {
-    out.push(task('skills', `Escolher ${howMany(required - chosen, chosen, 'perícia treinada', 'perícias treinadas')} para o Perito`))
+  let room = Math.max(0, required - valid)
+  for (const pick of invalid) {
+    const verb = room > 0 ? 'Trocar' : 'Desmarcar'
+    room = Math.max(0, room - 1)
+    const where = verb === 'Trocar' ? 'no Perito' : 'do Perito'
+    out.push(task('skills', pick.issue === 'unknown'
+      ? `${verb} a perícia desconhecida (${pick.skillId}) ${where}`
+      : `${verb} ${getSkillName(pick.skillId)} ${where}: ${EXPERT_PICK_WHY[pick.issue]}`))
+  }
+  if (required > picks.length) {
+    out.push(task('skills', `Escolher ${howMany(required - picks.length, picks.length, 'perícia treinada', 'perícias treinadas')} para o Perito`))
   }
   return out
 }
@@ -272,8 +341,17 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const of = `da classe ${cls.name}`
 
   const picks = draft.classChoiceGroupPicks
+  const invalid = getInvalidClassSkillPicks(draft, cls)
   cls.skills.choiceGroups.forEach((group, i) => {
-    if (!picks[i]) out.push(task('skills', `Escolher ${joinOr(group.from.map(getSkillName))} ${of}`))
+    const names = group.from.map(getSkillName)
+    // O grupo que a ficha já tem inteiro vira escolha livre (p. 22, M36 da sexta auditoria).
+    if (!picks[i]) {
+      out.push(task('skills', isOpenChoiceGroup(draft, cls, i)
+        ? `Escolher outra perícia no lugar de ${joinOr(names)} ${of}: você já tem ${joinAnd(names)}`
+        : `Escolher ${joinOr(names)} ${of}`))
+    }
+    const repeated = invalid.find(pick => pick.source === 'group' && pick.index === i)
+    if (repeated) out.push(invalidClassPickTask(draft, cls, repeated))
   })
   if (picks.length > cls.skills.choiceGroups.length) {
     const extra = picks.length - cls.skills.choiceGroups.length
@@ -288,27 +366,15 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
     out.push(task('skills', `Escolher ${howMany(required - chosen, chosen, 'perícia livre', 'perícias livres')} ${of}`))
   }
   if (chosen > required) {
-    out.push(task('skills', `Desmarcar ${plural(chosen - required, 'perícia livre', 'perícias livres')} ${of}: ${countIs(required)} (${describeFreeCount(draft, cls)})`))
+    out.push(task('skills', `Desmarcar ${plural(chosen - required, 'perícia livre', 'perícias livres')} ${of}: ${countIs(required)} (${describeFreeSkillCount(draft, cls)})`))
   }
+  for (const pick of invalid) if (pick.source === 'free') out.push(invalidClassPickTask(draft, cls, pick))
 
   out.push(...expertPending(draft))
   return out
 }
 
 // ── Trilha e poderes (com os aumentos de atributo, os graus e o Treinamento em Perícia) ──
-
-/**
- * Os poderes com parâmetro que valem no NEX da ficha: os dos espaços alcançados e o da
- * Versatilidade a partir do NEX 50%. O de um espaço acima do NEX fica guardado, como as outras
- * escolhas dormentes ("só as fontes ativas são exigidas/aplicadas"), e não vira pendência — o
- * `arePowerParamsComplete` de hoje ainda o cobra (lista de correções da C5).
- */
-function activeParamSlots(draft: OrdemCharacterDraft): { key: string; powerId: string }[] {
-  const reached = getRequiredPowerSlots(draft.nex)
-  return getPowerParamSlots(draft).filter(slot => slot.key === 'versatility'
-    ? hasVersatility(draft.nex)
-    : Number(slot.key.slice('slot-'.length)) < reached)
-}
 
 /**
  * O parâmetro de um poder de classe (as 2 perícias do Treinamento em Perícia, o elemento do
@@ -328,12 +394,45 @@ function paramTasks(step: CreatorStep, powerId: string, chosen: number, where: s
   return []
 }
 
+/** O porquê da perícia que não sobe de grau (`getSkillGradeSteps`), depois de dois-pontos. */
+const GRADE_PICK_WHY: Record<Exclude<SkillGradeStep['invalid'][number]['issue'], 'unknown'>, string> = {
+  repeated: 'ela está marcada duas vezes',
+  untrained: 'ela não é uma perícia treinada',
+  expert: 'ela já é expert',
+  needsNex35: `ela já é treinada, e o poder só a sobe para veterana a partir do NEX ${SKILL_TRAINING_VETERAN_NEX}%`,
+  needsNex70: `ela já é veterana, e o poder só a sobe para expert a partir do NEX ${SKILL_TRAINING_EXPERT_NEX}%`,
+}
+
+/**
+ * "Trocar Pilotagem no Grau de Treinamento do NEX 35%: ela não é uma perícia treinada": as perícias de
+ * uma escolha de grau que não sobem (M9, M10 e M34 da sexta auditoria). `where`: onde fica a escolha.
+ */
+function gradePickTasks(step: SkillGradeStep | undefined, where: string): CreatorPending[] {
+  return (step?.invalid ?? []).map(pick => task('skills', pick.issue === 'unknown'
+    ? `Trocar a perícia desconhecida (${pick.skillId}) ${where}`
+    : `Trocar ${getSkillName(pick.skillId)} ${where}: ${GRADE_PICK_WHY[pick.issue]}`))
+}
+
 function paramPending(draft: OrdemCharacterDraft): CreatorPending[] {
-  return activeParamSlots(draft).flatMap(({ key, powerId }) => {
+  const mismatched = getMismatchedPowerElements(draft)
+  const gradeSteps = getSkillGradeSteps(draft)
+  // Só os poderes do NEX da ficha: o de um espaço acima dele fica guardado, sem pendência (`getPowerParamSlots`).
+  return getPowerParamSlots(draft).flatMap(({ key, powerId }) => {
     const chosen = (draft.powerParams[key] ?? []).filter(Boolean).length
     // As perícias se escolhem em Perícias (decisão do dono de 2026-12-06); o elemento, na Trilha.
     const step = POWER_PARAM_SPECS[powerId].kind === 'skills' ? 'skills' : 'progression'
-    return paramTasks(step, powerId, chosen, powerPlace(key))
+    const tasks = paramTasks(step, powerId, chosen, powerPlace(key))
+    // A perícia que o Treinamento em Perícia não sobe no NEX do espaço dele (p. 26, M34).
+    const training = gradeSteps.find(item => item.kind === 'training' && item.key === key)
+    tasks.push(...gradePickTasks(training, `no ${getPower(powerId)?.name ?? powerId} ${powerPlace(key)}`))
+    // O Mestre em Elemento noutro elemento que o do Especialista ("no elemento escolhido", p. 34).
+    const tie = mismatched.find(item => item.key === key)
+    if (tie) {
+      const name = getPower(powerId)?.name ?? powerId
+      const from = getPower(tie.fromPowerId)?.name ?? tie.fromPowerId
+      tasks.push(task('progression', `Trocar o elemento do ${name} ${powerPlace(key)}: o pré-requisito pede o do seu ${from}, ${ELEMENT_NAMES[tie.element] ?? tie.element}`))
+    }
+    return tasks
   })
 }
 
@@ -364,9 +463,18 @@ function classPowerIssue(draft: OrdemCharacterDraft, cls: OrdemClass, powerId: s
 function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const out: CreatorPending[] = []
   const increases = getRequiredAttributeIncreaseSlots(draft.nex)
+  const invalidIncreases = getInvalidAttributeIncreases(draft)
   for (let i = 0; i < increases; i++) {
+    const where = `que aumenta no NEX ${ATTRIBUTE_INCREASE_NEX[i]}%`
+    const invalid = invalidIncreases.find(item => item.index === i)
     if (!draft.attributeIncreaseChoices[i]) {
-      out.push(task('attributes', `Escolher o atributo que aumenta no NEX ${ATTRIBUTE_INCREASE_NEX[i]}%`))
+      out.push(task('attributes', `Escolher o atributo ${where}`))
+    } else if (invalid?.issue === 'unknown') {
+      out.push(task('attributes', `Trocar o atributo desconhecido (${invalid.attribute}) ${where}`))
+    } else if (invalid) {
+      // "Você não pode aumentar um atributo além de 5 desta forma" (p. 26, M12).
+      const name = getAttribute(invalid.attribute as AttributeId)?.name ?? invalid.attribute
+      out.push(task('attributes', `Trocar o atributo ${where}: ${name} já está em ${ATTRIBUTE_INCREASE_CAP}, o teto dos aumentos`))
     }
   }
 
@@ -397,12 +505,17 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
     } else if (choice.kind === 'power') {
       const issue = classPowerIssue(draft, cls, choice.powerId)
       if (issue) out.push(task('progression', issue))
+    } else if (choice.trilhaId === draft.trilha) {
+      // "O primeiro poder de uma trilha [...] que não a sua" (p. 26, M13).
+      const name = getTrilha(choice.trilhaId)?.name ?? choice.trilhaId
+      out.push(task('progression', `Trocar a trilha da Versatilidade: ${name} já é a sua trilha, e ela dá o 1º poder de uma trilha diferente`))
     } else if (!isTrilhaChoiceValid(draft, cls, choice.trilhaId)) {
       out.push(task('progression', trilhaIssue(cls, choice.trilhaId, ' da Versatilidade')))
     }
   }
 
-  const gradeCount = cls.skillGradeCount + draft.attributes.intellect
+  const gradeCount = getSkillGradeCount(draft, cls)
+  const gradeSteps = getSkillGradeSteps(draft)
   getReachedSkillGradeSlots(draft.nex).forEach((nex, i) => {
     const slot = draft.skillGradeChoices[i]
     const where = `do Grau de Treinamento do NEX ${nex}%`
@@ -411,10 +524,10 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
     } else if (slot.length < gradeCount) {
       out.push(task('skills', `Escolher ${howMany(gradeCount - slot.length, slot.length, 'perícia', 'perícias')} ${where}`))
     } else if (slot.length > gradeCount) {
-      const intellect = draft.attributes.intellect
-      const count = `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
-      out.push(task('skills', `Desmarcar ${plural(slot.length - gradeCount, 'perícia', 'perícias')} ${where}: ${countIs(gradeCount)} (${count})`))
+      out.push(task('skills', `Desmarcar ${plural(slot.length - gradeCount, 'perícia', 'perícias')} ${where}: ${countIs(gradeCount)} (${describeSkillGradeCount(draft, cls)})`))
     }
+    const step = gradeSteps.find(item => item.kind === 'grade' && item.key === String(i))
+    out.push(...gradePickTasks(step, `no Grau de Treinamento do NEX ${nex}%`))
   })
 
   out.push(...paramPending(draft))
@@ -500,6 +613,11 @@ function describeCircles(circles: OrdemRitualCircle[]): string {
   return `${joinOr(circles.map(c => `${c}º`))} círculo`
 }
 
+/** O elemento marcado que o ritual não tem: "escolha um elemento entre Conhecimento, Energia, Morte e Sangue" (p. 124, M18). */
+function wrongElementTask(name: string, where: string, element: OrdemElement): CreatorPending {
+  return task('rituals', `Trocar o elemento de ${name}${where}: o ritual não tem o elemento ${ELEMENT_NAMES[element]}`)
+}
+
 function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const out: CreatorPending[] = []
 
@@ -519,11 +637,21 @@ function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const missing = new Map<string, { featureName: string; circles: OrdemRitualCircle[]; count: number }>()
   for (const slot of getBonusRitualSlots(draft)) {
     if (slot.complete) continue
-    const chosen = draft.bonusRitualChoices[slot.key] ? getRitualById(draft.bonusRitualChoices[slot.key]) : undefined
-    if (slot.ritual) {
-      out.push(task('rituals', `Escolher o elemento de ${slot.ritual.name} no ${slot.featureName}`))
-    } else if (chosen) {
+    const id = draft.bonusRitualChoices[slot.key]
+    const chosen = id ? getRitualById(id) : undefined
+    if (id && !chosen) {
+      // O ritual que o livro não tem fica guardado até a troca (M15).
+      out.push(task('rituals', `Trocar o ritual desconhecido (${id}) no ${slot.featureName}`))
+    } else if (chosen && !slot.ritual) {
       out.push(task('rituals', `Trocar ${chosen.name} no ${slot.featureName}: ali só entra ritual de ${describeCircles(slot.circles)}`))
+    } else if (slot.ritual && slot.element && !slot.ritual.elements.includes(slot.element)) {
+      out.push(wrongElementTask(slot.ritual.name, ` no ${slot.featureName}`, slot.element))
+    } else if (slot.ritual && slot.repeatedBy) {
+      // Cada ritual se conhece uma vez, e o de mais de um elemento uma vez por elemento (F32, M16).
+      const name = slot.element && ritualNeedsElementChoice(slot.ritual) ? `${slot.ritual.name} de ${ELEMENT_NAMES[slot.element]}` : slot.ritual.name
+      out.push(task('rituals', `Trocar ${name} no ${slot.featureName}: já conhecido pelo ${slot.repeatedBy}`))
+    } else if (slot.ritual) {
+      out.push(task('rituals', `Escolher o elemento de ${slot.ritual.name} no ${slot.featureName}`))
     } else {
       const key = `${slot.featureName}|${slot.circles.join()}`
       const entry = missing.get(key) ?? { featureName: slot.featureName, circles: slot.circles, count: 0 }
@@ -537,6 +665,23 @@ function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   }
 
   if (draft.class === 'occultist') out.push(...occultistRitualsPending(draft))
+
+  // O elemento do ritual que a trilha ensina (o Amaldiçoar Arma da Lâmina Maldita, p. 124; M18).
+  const grants = getTrilhaRitualGrants(draft)
+  for (const { ritual, element } of getTrilhaRitualElementIssues(draft)) {
+    const feature = grants.find(grant => grant.ritual.id === ritual.id)?.feature.name
+    const name = feature ? `${ritual.name} (${feature})` : ritual.name
+    out.push(element ? wrongElementTask(name, '', element) : task('rituals', `Escolher o elemento de ${name}`))
+  }
+
+  // O Ritual Predileto é um ritual que a ficha conhece ("Escolha um ritual que você conhece", p. 34; M17).
+  const favorite = getInvalidFavoriteRitual(draft)
+  if (favorite) {
+    const ritual = getRitualById(favorite)
+    out.push(task('rituals', ritual
+      ? `Trocar ${ritual.name} no Ritual Predileto: você não conhece esse ritual`
+      : `Trocar o ritual desconhecido (${favorite}) no Ritual Predileto`))
+  }
   return out
 }
 
@@ -554,12 +699,27 @@ function occultistRitualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
     if (!id) return
     const ritual = getRitualById(id)
     const name = ritual?.name ?? id
+    const where = `no Ritual ${index + 1} do Ocultista`
+    // O ritual que o livro não tem (M15) e o acima do círculo do espaço (p. 32, M14).
+    if (!ritual) {
+      out.push(task('rituals', `Trocar o ritual desconhecido (${id}) ${where}`))
+      return
+    }
+    const cap = getRitualSlotMaxCircle(index)
+    if (ritual.circle > cap) {
+      const why = index < 3 ? 'os rituais iniciais são de 1º círculo' : `no NEX ${getRitualSlotNex(index)}%, o Ocultista conjura até o ${cap}º círculo`
+      out.push(task('rituals', `Trocar ${name} ${where}: ${why}`))
+    }
     let key = id
     let label = name
     if (ritual && ritualNeedsElementChoice(ritual)) {
       const element = draft.ritualElementChoices[index]
       if (!element) {
         out.push(task('rituals', `Escolher o elemento de ${name}`))
+        return
+      }
+      if (!ritual.elements.includes(element)) {
+        out.push(wrongElementTask(name, ` ${where}`, element))
         return
       }
       key = `${id}::${element}`
@@ -652,6 +812,27 @@ function cursePending(draft: OrdemCharacterDraft): CreatorPending[] {
   return out
 }
 
+/**
+ * As modificações que não valem na unidade (M19 da sexta auditoria): a que o livro não tem, a que não
+ * vale para o tipo de item (Tabelas 3.5, 3.7 e 3.9) e o par que não combina (p. 62).
+ */
+function modificationPending(draft: OrdemCharacterDraft): CreatorPending[] {
+  const out: CreatorPending[] = []
+  for (const { uid, issues } of getInvalidModifications(draft)) {
+    const label = getInstanceLabel(draft, uid)
+    for (const issue of issues) {
+      const name = getModification(issue.modId)?.name ?? issue.modId
+      if (issue.issue === 'unknown') out.push(task('equipment', `Remover a modificação desconhecida (${issue.modId}) de ${label}`))
+      else if (issue.issue === 'notApplicable') out.push(task('equipment', `Tirar a modificação ${name} de ${label}: ela não vale para esse item`))
+      else {
+        const [a, b] = [name, getModification(issue.withId)?.name ?? issue.withId].sort((x, y) => x.localeCompare(y, 'pt-BR'))
+        out.push(task('equipment', `Tirar a modificação ${a} ou ${b} de ${label}: as duas não combinam no mesmo item (p. 62)`))
+      }
+    }
+  }
+  return out
+}
+
 function equipmentPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const out: CreatorPending[] = []
   const load = getLoadState(draft)
@@ -660,18 +841,38 @@ function equipmentPending(draft: OrdemCharacterDraft): CreatorPending[] {
   }
   const patente = patenteIssue(draft)
   if (patente) out.push(task('equipment', patente))
-  out.push(...cursePending(draft))
-  for (const slot of getAccessorySkillSlots(draft)) {
-    if (slot.skillId) continue
-    out.push(task('equipment', slot.index === 0
-      ? `Escolher a perícia de ${slot.label}`
-      : `Escolher a perícia da Função Adicional de ${slot.label}`))
+  for (const uid of getUnitsAboveCategoryCap(draft)) {
+    out.push(task('equipment', `Tirar modificações ou maldições de ${getInstanceLabel(draft, uid)}: o item fica acima da categoria IV, e o livro só deixa escolher até a IV (p. 53)`))
   }
+  out.push(...cursePending(draft))
+  // O ritual guardado na arma Ritualística é um que a ficha conhece (p. 145; M21).
+  for (const { uid, ritualId } of getUnknownStoredRituals(draft)) {
+    const label = getInstanceLabel(draft, uid)
+    const ritual = getRitualById(ritualId)
+    out.push(task('equipment', ritual
+      ? `Trocar ${ritual.name} no ritual armazenado de ${label}: você não conhece esse ritual`
+      : `Trocar o ritual desconhecido (${ritualId}) no ritual armazenado de ${label}`))
+  }
+  out.push(...modificationPending(draft))
+  for (const slot of getAccessorySkillSlots(draft)) {
+    const where = slot.index === 0 ? `de ${slot.label}` : `da Função Adicional de ${slot.label}`
+    if (!slot.skillId) out.push(task('equipment', `Escolher a perícia ${where}`))
+    // "Exceto Luta e Pontaria" (p. 63; M21).
+    else if (!getSkill(slot.skillId)) out.push(task('equipment', `Trocar a perícia desconhecida (${slot.skillId}) ${where}`))
+    else if (!isAccessorySkillAllowed(slot.skillId)) {
+      out.push(task('equipment', `Trocar ${getSkillName(slot.skillId)} na perícia ${where}: um acessório não beneficia Luta nem Pontaria (p. 63)`))
+    }
+  }
+  const kits = getKitSkillOptions()
   for (const slot of getKitSlots(draft)) {
-    if (slot.skillId) continue
-    out.push(task('equipment', slot.kind === 'kit'
-      ? `Escolher a perícia do ${slot.label}`
-      : `Escolher o kit da modificação Instrumental de ${slot.label}`))
+    const where = slot.kind === 'kit' ? `na perícia do ${slot.label}` : `no kit da modificação Instrumental de ${slot.label}`
+    if (!slot.skillId) {
+      out.push(task('equipment', slot.kind === 'kit'
+        ? `Escolher a perícia do ${slot.label}`
+        : `Escolher o kit da modificação Instrumental de ${slot.label}`))
+    } else if (!getSkill(slot.skillId)) out.push(task('equipment', `Trocar a perícia desconhecida (${slot.skillId}) ${where}`))
+    // "Existe um kit de perícia para cada perícia que exige este item" (p. 63).
+    else if (!kits.includes(slot.skillId)) out.push(task('equipment', `Trocar ${getSkillName(slot.skillId)} ${where}: essa perícia não pede kit (p. 63)`))
   }
   for (const slot of getElementChoiceSlots(draft)) {
     if (slot.element) continue

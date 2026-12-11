@@ -72,7 +72,7 @@ describe('a vista da etapa Classe', () => {
         { label: 'Perícias', value: 'Ocultismo e Vontade' },
         { label: 'Proficiências', value: 'Armas simples' },
       ],
-      later: ['NEX 30%: Poder de ocultista', 'NEX 35%: Grau de treinamento', 'NEX 40%: Habilidade de trilha', 'NEX 45%: Poder de ocultista'],
+      later: ['NEX 25%: Escolhido pelo Outro Lado (2º círculo)', 'NEX 30%: Poder de ocultista', 'NEX 35%: Grau de treinamento', 'NEX 40%: Habilidade de trilha'],
     })
     expect(view.focus!.features).toEqual([
       { name: 'Escolhido pelo Outro Lado', text: occultist.classAbility.description },
@@ -87,11 +87,19 @@ describe('a vista da etapa Classe', () => {
     expect(combatant.gains[3].value).toBe('Armas simples e táticas; proteções leves')
   })
 
-  it('a progressão pela cadência do motor, com as palavras das tabelas', () => {
+  it('a progressão pela cadência do motor e os degraus da habilidade de classe, com as palavras das tabelas', () => {
     const rows = getClassProgressionRows(getOrdemClass('combatant')!)
-    expect(rows.map(row => row.nex)).toEqual([10, 15, 20, 30, 35, 40, 45, 50, 60, 65, 70, 75, 80, 90, 95, 99])
+    expect(rows.map(row => row.nex)).toEqual([10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99])
     expect(rows.find(row => row.nex === 50)!.text).toBe('NEX 50%: Aumento de atributo e versatilidade')
     expect(rows.find(row => row.nex === 99)!.text).toBe('NEX 99%: Habilidade de trilha')
+    // M26: os degraus depois do NEX 5%, na frente da linha, como nas Tabelas 1.3 e 1.4.
+    expect(rows.find(row => row.nex === 25)!.text).toBe('NEX 25%: Ataque Especial (3 PE, +10)')
+    expect(rows.find(row => row.nex === 85)!.text).toBe('NEX 85%: Ataque Especial (5 PE, +20)')
+    const specialist = getClassProgressionRows(getOrdemClass('specialist')!)
+    expect(specialist.find(row => row.nex === 40)!.text).toBe('NEX 40%: Engenhosidade (veterano) e habilidade de trilha')
+    expect(specialist.find(row => row.nex === 75)!.text).toBe('NEX 75%: Engenhosidade (expert) e poder de especialista')
+    expect(specialist.find(row => row.nex === 55)!.text).toBe('NEX 55%: Perito (4 PE, +1d10)')
+    expect(specialist.some(row => row.nex === 5)).toBe(false)
   })
 
   it('as notas: onde ficam as perícias, a trilha e os poderes, e os rituais', () => {

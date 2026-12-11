@@ -38,6 +38,11 @@ export type OriginPowerEffects = {
    * (ex.: Ferramenta de Trabalho +1).
    */
   workToolBonus?: number
+  /**
+   * Um item à escolha do jogador, exceto armas (`draft.favoriteEquipment`), conta como N categorias
+   * abaixo (Ferramentas Favoritas, origem Engenheiro: 1).
+   */
+  favoriteEquipmentReduction?: number
   /** Concede um poder paranormal à escolha na criação (Cultista Arrependido, "Traços do Outro Lado"). */
   grantsParanormalPower?: boolean
   /**

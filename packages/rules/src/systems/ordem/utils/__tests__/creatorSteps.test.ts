@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { WIZARD_STEPS, type OrdemCharacterDraft } from '../../types/character'
 import { isStepComplete } from '../draftValidation'
+import { getTrilha } from '../trilhaUtils'
+import { RITUALS } from '../ritualUtils'
 import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, DRAFT_AREAS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
   getCreatorStepPending, getCreatorSteps, getResumeStep, hasParanormalChoices, hasProgressionChoices, hasRitualChoices,
@@ -104,18 +106,19 @@ describe('pendências × isStepComplete (cobertura)', () => {
   })
 })
 
-describe('a exceção: o parâmetro de poder guardado acima do NEX', () => {
-  it('não vira pendência; o validador de hoje ainda o cobra (lista de correções da C5)', () => {
-    // O espaço do NEX 30% ainda não chegou: o Treinamento em Perícia nele fica guardado, como as outras escolhas.
+describe('o poder guardado acima do NEX', () => {
+  // M4 da sexta auditoria: a escolha fica guardada, dormente, como as outras, e ninguém a cobra.
+  it('não vira pendência, e o validador também não o cobra', () => {
+    // O espaço do NEX 30% ainda não chegou: o Treinamento em Perícia nele fica guardado, sem perícias.
     const slot = edit(completeDraft({ class: 'combatant', nex: 15 }), d => { d.powerChoices[1] = 'skill-training' })
     expect(getAreaPending(slot, 'progression')).toEqual([])
-    expect(isStepComplete(slot, 'progression')).toBe(false)
+    expect(isStepComplete(slot, 'progression')).toBe(true)
     // A Versatilidade só chega no NEX 50%.
     const versatility = edit(completeDraft({ class: 'combatant', nex: 45 }), d => {
       d.versatilityChoice = { kind: 'power', powerId: 'skill-training' }
     })
     expect(getAreaPending(versatility, 'progression')).toEqual([])
-    expect(isStepComplete(versatility, 'progression')).toBe(false)
+    expect(isStepComplete(versatility, 'progression')).toBe(true)
   })
 })
 
@@ -152,7 +155,15 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(gm([]), 'origin')).toEqual([])
     expect(getCreatorStepPending(gm([]), 'skills')).toEqual(['Escolher 2 perícias da origem Amnésico'])
     expect(getCreatorStepPending(gm(['stealth']), 'skills')).toEqual(['Escolher mais 1 perícia da origem Amnésico'])
-    expect(getCreatorStepPending(gm(['stealth', 'crime', 'arts']), 'skills')).toEqual(['Desmarcar 1 perícia da origem Amnésico: ela dá 2'])
+    // Sem as perícias livres da classe (Artes é uma delas, e repetiria a da origem).
+    expect(getCreatorStepPending(gm(['stealth', 'crime', 'piloting']), 'skills')).toEqual(['Desmarcar 1 perícia da origem Amnésico: ela dá 2'])
+    // A marcada duas vezes e a desconhecida pedem a troca (M8 da sexta auditoria).
+    expect(getCreatorStepPending(gm(['stealth', 'stealth']), 'skills')).toEqual([
+      'Trocar Furtividade nas perícias da origem Amnésico: ela está marcada duas vezes',
+    ])
+    expect(getCreatorStepPending(gm(['stealth', 'alquimia']), 'skills')).toEqual([
+      'Trocar a perícia desconhecida (alquimia) nas perícias da origem Amnésico',
+    ])
   })
 
   it('Classe: a escolha; a desconhecida pede troca nas Perícias e na Trilha', () => {
@@ -174,7 +185,43 @@ describe('o que falta em cada etapa', () => {
     expect(free(['arts', 'crime', 'stealth', 'piloting'])).toEqual([
       'Desmarcar 1 perícia livre da classe Combatente: são 3 (1 da classe e 2 do Intelecto)',
     ])
-    // A perícia fixa da classe que a origem já dá vira uma livre a mais (pág. 25).
+    // A escolha gravada que repete outra fonte ou não vale pede a troca, com a conta certa (p. 22, M8).
+    expect(getCreatorStepPending(edit(combatant, d => { d.origin = 'brawler' }), 'skills')).toEqual([
+      'Trocar Luta na escolha Luta ou Pontaria da classe Combatente: já vem da origem Lutador',
+    ])
+    expect(getCreatorStepPending(edit(combatant, d => { d.classChoiceGroupPicks = ['crime', 'fortitude'] }), 'skills')).toEqual([
+      'Trocar Crime na escolha Luta ou Pontaria da classe Combatente: ela não é uma das opções',
+    ])
+    expect(free(['science', 'arts', 'crime'])).toEqual([
+      'Trocar Ciências nas perícias livres da classe Combatente: já vem da origem Acadêmico',
+    ])
+    expect(free(['fighting', 'arts', 'crime'])).toEqual([
+      'Trocar Luta nas perícias livres da classe Combatente: já vem da escolha Luta ou Pontaria',
+    ])
+    expect(free(['arts', 'arts', 'crime'])).toEqual(['Trocar Artes nas perícias livres da classe Combatente: ela está marcada duas vezes'])
+    expect(free(['alquimia', 'arts', 'crime'])).toEqual(['Trocar a perícia desconhecida (alquimia) nas perícias livres da classe Combatente'])
+    expect(getCreatorStepPending(edit(completeDraft({ class: 'occultist', nex: 5 }), d => { d.classFreeSkillChoices[0] = 'occultism' }), 'skills')).toEqual([
+      'Trocar Ocultismo nas perícias livres da classe Ocultista: ela já é fixa da classe',
+    ])
+    // O Amnésico com Luta e Pontaria: o grupo vira uma escolha livre (p. 22, M36).
+    const open = completeDraft({ origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', nex: 5 })
+    expect(getCreatorStepPending(open, 'skills')).toEqual([])
+    expect(getCreatorStepPending(edit(open, d => { d.classChoiceGroupPicks[0] = null }), 'skills')).toEqual([
+      'Escolher outra perícia no lugar de Luta ou Pontaria da classe Combatente: você já tem Luta e Pontaria',
+    ])
+    expect(getCreatorStepPending(edit(open, d => { d.classChoiceGroupPicks[0] = 'fighting' }), 'skills')).toEqual([
+      'Trocar Luta na escolha Luta ou Pontaria da classe Combatente: já vem da origem Amnésico',
+    ])
+    // O Intelecto aumentado também dá perícia livre (p. 15): a conta usa o do NEX da ficha.
+    const raised = completeDraft({ class: 'combatant', nex: 80 })
+    expect(raised.attributeIncreaseChoices[2]).toBe('intellect')
+    expect(getCreatorStepPending(edit(raised, d => { d.classFreeSkillChoices.push('piloting') }), 'skills')).toEqual([
+      'Desmarcar 1 perícia livre da classe Combatente: são 4 (1 da classe e 3 do Intelecto)',
+    ])
+    expect(getCreatorStepPending(edit(raised, d => { d.classFreeSkillChoices.pop() }), 'skills')).toEqual([
+      'Escolher mais 1 perícia livre da classe Combatente',
+    ])
+    // A perícia fixa da classe que a origem já dá vira uma livre a mais (p. 22).
     const cultist = completeDraft({ class: 'occultist', origin: 'repentant-cultist', nex: 5 })
     expect(getCreatorStepPending(edit(cultist, d => { d.classFreeSkillChoices.push('piloting') }), 'skills')).toEqual([
       'Desmarcar 1 perícia livre da classe Ocultista: são 6 (3 da classe, 2 do Intelecto e 1 da perícia fixa que a origem já dá)',
@@ -187,6 +234,16 @@ describe('o que falta em cada etapa', () => {
     expect(expert(['science', 'fighting'])).toEqual(['Trocar Luta no Perito: Luta e Pontaria não valem nele'])
     expect(expert(['science', 'piloting'])).toEqual(['Trocar Pilotagem no Perito: ela não é uma perícia treinada'])
     expect(expert(['science', 'investigation', 'arts'])).toEqual(['Desmarcar 1 perícia do Perito: são 2'])
+    // Com as duas válidas, a inválida a mais se desmarca; com vaga, se troca (p. 28, M11).
+    expect(expert(['science', 'investigation', 'fighting'])).toEqual(['Desmarcar Luta do Perito: Luta e Pontaria não valem nele'])
+    expect(expert(['science', 'investigation', 'piloting'])).toEqual(['Desmarcar Pilotagem do Perito: ela não é uma perícia treinada'])
+    expect(expert(['science', 'science'])).toEqual(['Trocar Ciências no Perito: ela está marcada duas vezes'])
+    expect(expert(['science', 'alquimia'])).toEqual(['Trocar a perícia desconhecida (alquimia) no Perito'])
+    expect(expert(['fighting', 'piloting', 'aim'])).toEqual([
+      'Trocar Luta no Perito: Luta e Pontaria não valem nele',
+      'Trocar Pilotagem no Perito: ela não é uma perícia treinada',
+      'Desmarcar Pontaria do Perito: Luta e Pontaria não valem nele',
+    ])
   })
 
   it('Perícias também tem os Graus de Treinamento e o Treinamento em Perícia; o elemento fica na Trilha', () => {
@@ -197,8 +254,21 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices = [d.skillGradeChoices[0].slice(0, 1)] }), 'skills')).toEqual([
       'Escolher mais 2 perícias do Grau de Treinamento do NEX 35%',
     ])
-    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0].push('piloting') }), 'skills')).toEqual([
+    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0].push('fortitude') }), 'skills')).toEqual([
       'Desmarcar 1 perícia do Grau de Treinamento do NEX 35%: são 3 (1 da classe e 2 do Intelecto)',
+    ])
+    // A perícia que o grau não sobe fica marcada, com a troca (p. 26, M9).
+    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0][2] = 'piloting' }), 'skills')).toEqual([
+      'Trocar Pilotagem no Grau de Treinamento do NEX 35%: ela não é uma perícia treinada',
+    ])
+    expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0][2] = d.skillGradeChoices[0][0] }), 'skills')).toEqual([
+      'Trocar Ciências no Grau de Treinamento do NEX 35%: ela está marcada duas vezes',
+    ])
+    // O Intelecto de agora, com o aumento do NEX 80% (decisão do dono de 2026-12-10), vale nos dois graus.
+    const raised = completeDraft({ class: 'combatant', nex: 80 })
+    expect(raised.skillGradeChoices.map(slot => slot.length)).toEqual([4, 4])
+    expect(getCreatorStepPending(edit(raised, d => { d.skillGradeChoices[0].pop() }), 'skills')).toEqual([
+      'Escolher mais 1 perícia do Grau de Treinamento do NEX 35%',
     ])
 
     const training = completeDraft({ class: 'specialist', nex: 15 }, { powers: ['skill-training'] })
@@ -207,6 +277,15 @@ describe('o que falta em cada etapa', () => {
     ])
     expect(getCreatorStepPending(edit(training, d => { d.powerParams['slot-0'].push('piloting') }), 'skills')).toEqual([
       'Desmarcar 1 perícia do Treinamento em Perícia (NEX 15%): ele dá 2',
+    ])
+    // O Treinamento em Perícia conta pelo NEX do espaço (p. 26, M10 e M34), mesmo numa ficha de NEX maior.
+    const at45 = completeDraft({ class: 'specialist', nex: 45 }, { powers: ['skill-training', undefined, 'skill-training'] })
+    expect(getCreatorStepPending(edit(at45, d => { d.powerParams['slot-0'][1] = 'science' }), 'skills')).toEqual([
+      'Trocar Ciências no Treinamento em Perícia (NEX 15%): ela já é treinada, e o poder só a sobe para veterana a partir do NEX 35%',
+    ])
+    expect(at45.skillGradeChoices[0]).toContain('science')
+    expect(getCreatorStepPending(edit(at45, d => { d.powerParams['slot-2'][1] = 'science' }), 'skills')).toEqual([
+      'Trocar Ciências no Treinamento em Perícia (NEX 45%): ela já é veterana, e o poder só a sobe para expert a partir do NEX 70%',
     ])
     const versatility = edit(completeDraft({ class: 'specialist', nex: 50 }), d => {
       d.versatilityChoice = { kind: 'power', powerId: 'skill-training' }
@@ -217,6 +296,46 @@ describe('o que falta em cada etapa', () => {
     const noElement = edit(element, d => { d.powerParams['slot-0'] = [] })
     expect(getCreatorStepPending(noElement, 'progression')).toEqual(['Escolher o elemento do Especialista em Elemento (NEX 15%)'])
     expect(getCreatorStepPending(noElement, 'skills')).toEqual([])
+  })
+
+  it('Atributos: o aumento que passaria de 5 e o que não é atributo pedem a troca (p. 26, M12)', () => {
+    const capped = completeDraft({
+      class: 'combatant', nex: 95,
+      attributes: { agility: 3, strength: 1, intellect: 2, presence: 1, vigor: 2 },
+      attributeIncreaseChoices: ['agility', 'agility', 'intellect', 'vigor'],
+    })
+    expect(getCreatorStepPending(capped, 'attributes')).toEqual([])
+    expect(getCreatorStepPending(edit(capped, d => { d.attributeIncreaseChoices[3] = 'agility' }), 'attributes')).toEqual([
+      'Trocar o atributo que aumenta no NEX 95%: Agilidade já está em 5, o teto dos aumentos',
+    ])
+    const combatant = completeDraft({ class: 'combatant', nex: 35 })
+    expect(getCreatorStepPending(edit(combatant, d => { d.attributeIncreaseChoices = ['sorte' as never] }), 'attributes')).toEqual([
+      'Trocar o atributo desconhecido (sorte) que aumenta no NEX 20%',
+    ])
+  })
+
+  it('Trilha e poderes: a Versatilidade com a própria trilha pede a troca (p. 26, M13)', () => {
+    const specialist = completeDraft({ class: 'specialist', nex: 50 })
+    const own = edit(specialist, d => { d.versatilityChoice = { kind: 'trilha', trilhaId: d.trilha! } })
+    const name = getTrilha(specialist.trilha!)!.name
+    expect(getCreatorStepPending(own, 'progression')).toEqual([
+      `Trocar a trilha da Versatilidade: ${name} já é a sua trilha, e ela dá o 1º poder de uma trilha diferente`,
+    ])
+  })
+
+  it('Rituais: o ritual do Ocultista acima do círculo do espaço ou fora do livro pede a troca (p. 32, M14 e M15)', () => {
+    const occultist = completeDraft({ class: 'occultist', nex: 25 })
+    // Um ritual de 2º círculo que a ficha ainda não tem (o espaço do NEX 25% já tem um).
+    const second = RITUALS.find(r => r.circle === 2 && r.elements.length === 1 && !occultist.ritualChoices.includes(r.id))!
+    expect(getCreatorStepPending(edit(occultist, d => { d.ritualChoices[0] = second.id }), 'rituals')).toEqual([
+      `Trocar ${second.name} no Ritual 1 do Ocultista: os rituais iniciais são de 1º círculo`,
+    ])
+    expect(getCreatorStepPending(edit(occultist, d => { d.ritualChoices[5] = second.id }), 'rituals')).toEqual([
+      `Trocar ${second.name} no Ritual 6 do Ocultista: no NEX 20%, o Ocultista conjura até o 1º círculo`,
+    ])
+    expect(getCreatorStepPending(edit(occultist, d => { d.ritualChoices[2] = 'alquimia' }), 'rituals')).toEqual([
+      'Trocar o ritual desconhecido (alquimia) no Ritual 3 do Ocultista',
+    ])
   })
 
   it('Trilha e poderes: a trilha, os poderes de classe e a Versatilidade', () => {
@@ -245,6 +364,22 @@ describe('o que falta em cada etapa', () => {
       'Trocar o poder Artista Marcial da Versatilidade: já escolhido em outro poder (não é repetível)',
     ])
     expect(versatility({ kind: 'trilha', trilhaId: 'warrior' })).toEqual(['Trocar a trilha Guerreiro da Versatilidade: ela é do Combatente'])
+
+    // O Mestre em Elemento vem do Especialista em qualquer elemento, e o elemento dele é o do Especialista (p. 34, M6).
+    const master = completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] })
+    expect(getCreatorStepPending(master, 'progression')).toEqual([])
+    expect(getCreatorStepPending(edit(master, d => { d.powerParams['slot-2'] = ['death'] }), 'progression')).toEqual([
+      'Trocar o elemento do Mestre em Elemento (NEX 45%): o pré-requisito pede o do seu Especialista em Elemento, Sangue',
+    ])
+    // O Especialista sem elemento: só a pendência dele.
+    expect(getCreatorStepPending(edit(master, d => { d.powerParams['slot-0'] = []; d.powerParams['slot-2'] = ['death'] }), 'progression')).toEqual([
+      'Escolher o elemento do Especialista em Elemento (NEX 15%)',
+    ])
+    // O Especialista que chega no mesmo NEX não abre o Mestre.
+    expect(getCreatorStepPending(edit(master, d => {
+      d.powerChoices = [d.powerChoices[1], 'element-master', 'element-specialist']
+      d.powerParams = { 'slot-1': ['blood'], 'slot-2': ['blood'] }
+    }), 'progression')).toEqual(['Trocar o poder Mestre em Elemento (NEX 30%): requer Especialista em Elemento no mesmo elemento; requer NEX 45% (esta escolha é feita em NEX 30%)'])
   })
 
   it('Poderes paranormais: a afinidade, o poder de cada fonte e a Expansão de Conhecimento', () => {
@@ -258,7 +393,7 @@ describe('o que falta em cada etapa', () => {
     expect(paranormal({ powerId: 'telecinese' })).toEqual(['Trocar o poder paranormal desconhecido do Transcender do NEX 15%'])
     expect(paranormal({ powerId: 'resist-element' })).toEqual(['Escolher o elemento de Resistir a Elemento do Transcender do NEX 15%'])
     expect(paranormal({ powerId: 'precognition' })).toEqual([
-      'Trocar Precognição do Transcender do NEX 15%: requer Conhecimento 1 (você tem 0 poder(es) de Conhecimento antes deste)',
+      'Trocar Precognição do Transcender do NEX 15%: requer Conhecimento 1 (você tem 0 poderes de Conhecimento antes deste)',
     ])
     // A origem que dá o poder (Cultista Arrependido) e a Versatilidade também são fontes.
     const cultist = edit(completeDraft({ origin: 'repentant-cultist', nex: 5 }), d => { d.paranormalPowerChoices = {} })
@@ -318,6 +453,9 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'alterar-memoria' }), 'rituals')).toEqual([
       'Trocar Alterar Memória no Saber Ampliado: ali só entra ritual de 1º círculo',
     ])
+    expect(getCreatorStepPending(edit(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'alquimia' }), 'rituals')).toEqual([
+      'Trocar o ritual desconhecido (alquimia) no Saber Ampliado',
+    ])
 
     const occultist = completeDraft({ class: 'occultist', nex: 55 })
     const rituals = (change: (d: OrdemCharacterDraft) => void) => getCreatorStepPending(edit(occultist, change), 'rituals')
@@ -329,6 +467,76 @@ describe('o que falta em cada etapa', () => {
       d.ritualChoices[1] = 'amaldicoar-arma'
       d.ritualElementChoices = { 0: 'blood', 1: 'blood' }
     })).toEqual(['Trocar um dos rituais Amaldiçoar Arma de Sangue: o mesmo ritual só vale uma vez por elemento'])
+  })
+
+  // M16 da sexta auditoria: cada ritual se conhece uma vez, e o de mais de um elemento uma vez por
+  // elemento (F32). Na ordem da etapa, quem repete quem veio antes é que troca.
+  it('Rituais: o ritual repetido no espaço bônus e no segundo Aprender Ritual pede a troca (M16)', () => {
+    const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
+    const [first] = scholar.ritualChoices
+    expect(getCreatorStepPending(edit(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = first! }), 'rituals')).toEqual([
+      `Trocar ${RITUALS.find(r => r.id === first)!.name} no Saber Ampliado: já conhecido pelo Ritual 1 do Ocultista`,
+    ])
+    const grimoire = edit(scholar, d => { d.bonusRitualChoices['scholar-40-base-0'] = d.bonusRitualChoices['scholar-10-base-0'] })
+    expect(getCreatorStepPending(grimoire, 'rituals')).toEqual([
+      `Trocar ${RITUALS.find(r => r.id === scholar.bonusRitualChoices['scholar-10-base-0'])!.name} no Grimório Ritualístico: já conhecido pelo Saber Ampliado (Trilha Graduado)`,
+    ])
+    const curse = edit(scholar, d => {
+      d.ritualChoices[0] = 'amaldicoar-arma'
+      d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma'
+      d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'death', 'bonus:scholar-10-base-0': 'death' }
+    })
+    expect(getCreatorStepPending(curse, 'rituals')).toEqual([
+      'Trocar Amaldiçoar Arma de Morte no Saber Ampliado: já conhecido pelo Ritual 1 do Ocultista',
+    ])
+
+    // O segundo Aprender Ritual confere contra o primeiro mesmo quando o primeiro não vale.
+    const twoLearn = completeDraft({ class: 'combatant', nex: 45 }, {
+      powers: ['transcend', undefined, 'transcend'],
+      paranormal: { 'slot-0': { powerId: 'learn-ritual' }, 'slot-2': { powerId: 'learn-ritual' } },
+    })
+    const repeated = edit(twoLearn, d => {
+      d.paranormalPowerChoices['slot-0']!.ritualId = ritualOfCircle(2)
+      d.paranormalPowerChoices['slot-2']!.ritualId = ritualOfCircle(2)
+    })
+    expect(getCreatorStepPending(repeated, 'rituals')).toEqual([
+      'Trocar o ritual do Aprender Ritual do Transcender do NEX 15%: ritual de 2º círculo — nesta escolha (NEX 15%) o máximo é o 1º',
+      'Trocar o ritual do Aprender Ritual do Transcender do NEX 45%: ritual já conhecido por outra fonte',
+    ])
+  })
+
+  // M18 da sexta auditoria: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+  // Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124).
+  it('Rituais: o elemento do Amaldiçoar Arma vem da lista dele, também o da trilha (M18)', () => {
+    const blade = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    expect(getCreatorStepPending(edit(blade, d => { delete d.ritualElementChoices['granted:amaldicoar-arma'] }), 'rituals')).toEqual([
+      'Escolher o elemento de Amaldiçoar Arma (Lâmina Maldita)',
+    ])
+    expect(getCreatorStepPending(edit(blade, d => { d.ritualElementChoices['granted:amaldicoar-arma'] = 'fear' }), 'rituals')).toEqual([
+      'Trocar o elemento de Amaldiçoar Arma (Lâmina Maldita): o ritual não tem o elemento Medo',
+    ])
+    expect(getCreatorStepPending(edit(blade, d => {
+      d.ritualChoices[0] = 'amaldicoar-arma'
+      d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'fear' }
+    }), 'rituals')).toEqual(['Trocar o elemento de Amaldiçoar Arma no Ritual 1 do Ocultista: o ritual não tem o elemento Medo'])
+    const scholar = completeDraft({ class: 'occultist', nex: 10, trilha: 'scholar' })
+    expect(getCreatorStepPending(edit(scholar, d => {
+      d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma'
+      d.ritualElementChoices['bonus:scholar-10-base-0'] = 'fear'
+    }), 'rituals')).toEqual(['Trocar o elemento de Amaldiçoar Arma no Saber Ampliado: o ritual não tem o elemento Medo'])
+  })
+
+  // M17 da sexta auditoria: "Escolha um ritual que você conhece" (Ritual Predileto, p. 34).
+  it('Rituais: o Ritual Predileto que a ficha não conhece pede a troca (M17)', () => {
+    const favored = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['favored-ritual'] })
+    const fourth = RITUALS.find(r => r.circle === 4)!
+    expect(getCreatorStepPending(edit(favored, d => { d.favoriteRitual = d.ritualChoices[0] }), 'rituals')).toEqual([])
+    expect(getCreatorStepPending(edit(favored, d => { d.favoriteRitual = fourth.id }), 'rituals')).toEqual([
+      `Trocar ${fourth.name} no Ritual Predileto: você não conhece esse ritual`,
+    ])
+    expect(getCreatorStepPending(edit(favored, d => { d.favoriteRitual = 'alquimia' }), 'rituals')).toEqual([
+      'Trocar o ritual desconhecido (alquimia) no Ritual Predileto',
+    ])
   })
 
   it('Equipamento e patente: a carga, as vagas, as maldições e as escolhas dos itens', () => {
@@ -343,6 +551,14 @@ describe('o que falta em cada etapa', () => {
     ])
     expect(equipment(d => { d.equipmentChoices = ['fuzil-assalto'] })).toEqual([
       'Tirar 1 item de categoria II ou maior, ou subir a patente: Recruta não tem vaga de categoria II ou maior',
+    ])
+    // M3: II do item e III de modificações, sem redução que o traga de volta a IV.
+    expect(equipment(d => {
+      d.patente = 'agente-elite'
+      d.equipmentChoices = ['protecao-pesada']
+      d.equipmentModifications = { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] }
+    })).toEqual([
+      'Tirar modificações ou maldições de Proteção Pesada: o item fica acima da categoria IV, e o livro só deixa escolher até a IV (p. 53)',
     ])
 
     const geared = completeDrafts().find(d => d.patente === 'oficial-operacoes')!
@@ -359,6 +575,39 @@ describe('o que falta em cada etapa', () => {
       'Trocar a maldição Lancinante ou Ritualística de Faca #1: Conhecimento e Sangue são elementos opostos (p. 144)',
     ])
     expect(gear(d => { d.equipmentCurseChoices = {} })).toEqual(['Escolher o elemento da maldição Antielemento em Faca #2'])
+    // M19: a modificação que não vale fica aplicada, e a etapa pede a troca (p. 62; Tabelas 3.5, 3.7 e 3.9).
+    expect(gear(d => { d.equipmentModifications.faca = ['mira-laser'] })).toEqual([
+      'Tirar a modificação Mira Laser de Faca #1: ela não vale para esse item',
+    ])
+    expect(gear(d => { d.equipmentModifications.faca = ['turbinada'] })).toEqual(['Remover a modificação desconhecida (turbinada) de Faca #1'])
+    // M22: o Kit de Perícia não dá bônus em perícia (p. 64).
+    expect(gear(d => { d.equipmentModifications['kit-pericia'] = ['funcao-adicional'] })).toEqual([
+      'Tirar a modificação Função Adicional de Kit de Perícia: ela não vale para esse item',
+    ])
+    // M21: a perícia do acessório (exceto Luta e Pontaria), o kit e o ritual guardado na arma Ritualística (p. 63 e 145).
+    expect(gear(d => {
+      d.accessorySkillChoices = { utensilio: ['fighting'], vestimenta: ['diplomacy', 'alquimia'] }
+    })).toEqual([
+      'Trocar Luta na perícia de Utensílio: um acessório não beneficia Luta nem Pontaria (p. 63)',
+      'Trocar a perícia desconhecida (alquimia) da Função Adicional de Vestimenta',
+    ])
+    expect(gear(d => { d.kitSkillChoices = { 'kit-pericia': 'fighting', utensilio: 'alquimia' } })).toEqual([
+      'Trocar a perícia desconhecida (alquimia) no kit da modificação Instrumental de Utensílio',
+      'Trocar Luta na perícia do Kit de Perícia: essa perícia não pede kit (p. 63)',
+    ])
+    const ritual = RITUALS.find(r => r.circle === 1)!
+    expect(gear(d => {
+      d.equipmentCurses.faca = ['ritualistica']
+      d.equipmentCurseChoices['faca:ritualistica'] = ritual.id
+    })).toEqual([`Trocar ${ritual.name} no ritual armazenado de Faca #1: você não conhece esse ritual`])
+    expect(gear(d => {
+      d.equipmentCurses.faca = ['ritualistica']
+      d.equipmentCurseChoices['faca:ritualistica'] = 'alquimia'
+    })).toEqual(['Trocar o ritual desconhecido (alquimia) no ritual armazenado de Faca #1'])
+    expect(gear(d => {
+      d.equipmentChoices.push('protecao-leve')
+      d.equipmentModifications['protecao-leve'] = ['reforcada', 'discreta-protecao']
+    })).toEqual(['Tirar a modificação Discreta ou Reforçada de Proteção Leve: as duas não combinam no mesmo item (p. 62)'])
     expect(gear(d => { d.equipmentCurses.vestimenta = ['conjuracao'] })).toEqual([
       'Escolher o ritual de 1º círculo da maldição Conjuração em Vestimenta',
     ])

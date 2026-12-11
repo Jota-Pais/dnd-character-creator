@@ -83,12 +83,22 @@ export function getRitualSlotsCount(nex: number): number {
 
 /**
  * NEX em que o ritual de um slot foi ganho. Os 3 primeiros slots são iniciais (NEX 5%);
- * o slot i>=3 corresponde ao ritual ganho ao alcançar `NEX_STEPS[i-2]`
- * (i=3 → NEX 10%, ..., i=21 → NEX 99%). O teto de progressão é 99% (NEX 100% não existe).
+ * o slot i>=3 corresponde ao ritual ganho ao alcançar `NEX_STEPS[i-1]` — a lista começa no
+ * NEX 0% (F29) — (i=3 → NEX 10%, ..., i=21 → NEX 99%). O teto de progressão é 99% (NEX 100% não
+ * existe).
  */
 export function getRitualSlotNex(slotIndex: number): number {
   if (slotIndex < 3) return 5
   return NEX_STEPS[slotIndex - 1]
+}
+
+/**
+ * O círculo mais alto que o espaço `slotIndex` do Ocultista aceita: "Você começa com três rituais de
+ * 1º círculo. Sempre que avança de NEX, aprende um ritual de qualquer círculo que possa lançar"
+ * (p. 32). Os três iniciais são de 1º círculo; os outros, até o círculo do NEX em que o espaço veio.
+ */
+export function getRitualSlotMaxCircle(slotIndex: number): OrdemRitualCircle {
+  return slotIndex < 3 ? 1 : getMaxRitualCircle(getRitualSlotNex(slotIndex))
 }
 
 export function getAvailableRituals(maxCircle: OrdemRitualCircle): OrdemRitual[] {
@@ -119,9 +129,14 @@ export function isRitualStepComplete(
   for (let i = 0; i < active.length; i++) {
     const id = active[i] as string
     const ritual = getRitualById(id)
-    if (ritual && ritualNeedsElementChoice(ritual)) {
+    // O ritual que o livro não tem (M15) e o de círculo acima do que o espaço aceita (M14), que ficam
+    // guardados até a troca.
+    if (!ritual || ritual.circle > getRitualSlotMaxCircle(i)) return false
+    if (ritualNeedsElementChoice(ritual)) {
       const element = ritualElementChoices[i]
-      if (!element) return false
+      // O elemento sai da lista do ritual ("escolha um elemento entre Conhecimento, Energia, Morte e
+      // Sangue", Amaldiçoar Arma, p. 124; M18).
+      if (!element || !ritual.elements.includes(element)) return false
       const instanceKey = `${id}::${element}`
       if (seenInstances.has(instanceKey)) return false
       seenInstances.add(instanceKey)

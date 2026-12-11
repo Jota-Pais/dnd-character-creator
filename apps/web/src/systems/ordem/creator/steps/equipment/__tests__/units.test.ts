@@ -77,7 +77,8 @@ describe('o cartão da unidade', () => {
     ])
     const occult = click(draft, 'faca', 'weaponSkill:faca', 'occultism')
     expect(occult.weaponSkillChoices).toEqual({ faca: 'occultism' })
-    expect(getUnitView(occult, 'faca', true).help).toMatch(/^Ataque: Ocultismo /)
+    // M25: o Ocultismo só vale com a arma amaldiçoada pelo ritual (p. 35); a linha da arma fica.
+    expect(getUnitView(occult, 'faca', true).help).toMatch(/^Ataque: Luta .+\. Com Amaldiçoar Arma: Ocultismo /)
     expect(click(occult, 'faca', 'weaponSkill:faca', 'auto').weaponSkillChoices).toEqual({})
 
     // Sem a Lâmina Maldita, a escolha guardada fica marcada, com o motivo; e sem ela, nada aparece.
@@ -93,18 +94,31 @@ describe('o cartão da unidade', () => {
     const opposed = getUnitView(geared({ equipmentCurses: { faca: ['lancinante', 'ritualistica'], 'faca#2': ['antielemento'] } }), 'faca', false)
     expect(opposed.warnings).toContain('Lancinante e Ritualística são de elementos opostos, Conhecimento e Sangue: tire uma em Modificar (p. 144).')
     const excluded = getUnitView(recruit(['protecao-leve'], { patente: 'agente-especial', equipmentModifications: { 'protecao-leve': ['reforcada', 'discreta-protecao'] } }), 'protecao-leve', false)
-    expect(excluded.warnings).toContain('Reforçada e Discreta não combinam no mesmo item.')
+    expect(excluded.warnings).toContain('Reforçada e Discreta não combinam no mesmo item: tire uma em Modificar (p. 62).')
+    // M19: a modificação que não vale para o item e a desconhecida; a unidade abre a folha para tirá-las.
+    const misplaced = getUnitView(recruit(['corda'], { equipmentModifications: { corda: ['mira-laser', 'turbinada'] } }), 'corda', false)
+    expect(misplaced.warnings).toEqual([
+      'A modificação Mira Laser não vale para esse item: tire-a em Modificar.',
+      'A modificação desconhecida (turbinada) não vale: tire-a em Modificar.',
+    ])
+    expect(misplaced.modifiable).toBe(true)
+    expect(getUnitView(recruit(['corda']), 'corda', false).modifiable).toBe(false)
   })
 
-  it('acima de IV: o motor põe o teto, e o cartão avisa', () => {
-    const heavy = getUnitView(
-      recruit(['protecao-pesada'], { patente: 'agente-elite', equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] } }),
+  it('acima de IV: o cartão mostra a categoria sem teto e avisa; a redução que a traz a IV vale (p. 53)', () => {
+    const over = { patente: 'agente-elite' as const, equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] } }
+    const heavy = getUnitView(recruit(['protecao-pesada'], over), 'protecao-pesada', false)
+    expect(heavy.category).toBe('Categoria V')
+    expect(heavy.breakdown).toBe('II do item, +III de modificações')
+    expect(heavy.warnings).toContain(ABOVE_IV)
+    const backpack = getUnitView(
+      completeDraft({ class: 'specialist', nex: 15, equipmentChoices: ['protecao-pesada'], utilityBackpackItem: 'protecao-pesada', ...over }, { powers: ['utility-backpack'] }),
       'protecao-pesada',
       false,
     )
-    expect(heavy.category).toBe('Categoria IV')
-    expect(heavy.breakdown).toBe('II do item, +III de modificações, até IV')
-    expect(heavy.warnings).toContain(ABOVE_IV)
+    expect(backpack.category).toBe('Categoria IV')
+    expect(backpack.breakdown).toBe('II do item, +III de modificações, −I (Mochila de Utilidades)')
+    expect(backpack.warnings).not.toContain(ABOVE_IV)
   })
 
   it('a arma sem proficiência avisa a penalidade', () => {

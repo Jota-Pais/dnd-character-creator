@@ -25,7 +25,7 @@ export interface VersatilityTrilhaView {
   /** O nome dela sozinho, para o resumo da seção ("Negociador · Eloquência"). */
   featureName: string | null
   issue: TrilhaIssue | null
-  /** É a trilha principal da ficha: o livro pede uma diferente, e o motor ainda não confere (lista de correções). */
+  /** É a trilha principal da ficha: o livro pede uma diferente, e o motor pede a troca (M13). */
   sameAsMain: string | null
   notes: string[]
 }
@@ -118,11 +118,11 @@ export function getVersatilityView(draft: OrdemCharacterDraft, cls: OrdemClass, 
   }
   if (choice?.kind === 'trilha') {
     const name = trilha?.name ?? known?.name ?? choice.trilhaId
-    const broken = !trilha || trilha.issue !== null
+    const broken = !trilha || trilha.issue !== null || Boolean(trilha.sameAsMain)
     return {
       ...base,
       counter: { chosen: 1, total: 1 },
-      needsChange: broken || Boolean(trilha?.sameAsMain),
+      needsChange: broken,
       summary: trilha?.featureName ? `${name} · ${trilha.featureName}` : name,
       pending: broken ? 'issue' : null,
       savedNote: `Hoje a Versatilidade dá o 1º poder da trilha ${name}. Escolher um poder troca a escolha.`,

@@ -49,7 +49,7 @@ export type OrdemWeaponAttack = {
 
 /**
  * Só corpo a corpo usa **Luta**; arremesso, disparo e fogo são ataques à distância e usam
- * **Pontaria** (p. 56). Não confundir com quem soma Força no dano — ver `addsStrengthToDamage`.
+ * **Pontaria** (p. 54). Não confundir com quem soma Força no dano — ver `addsStrengthToDamage`.
  */
 export function isMelee(weapon: OrdemWeapon): boolean {
   return weapon.weaponCategory === 'corpo_a_corpo'
@@ -58,7 +58,7 @@ export function isMelee(weapon: OrdemWeapon): boolean {
 /**
  * Soma o valor de Força nas rolagens de dano? Vale para corpo a corpo **e arremesso** ("Quando você
  * ataca com uma arma de arremesso, soma seu valor de Força às rolagens de dano"); disparo e fogo
- * não somam atributo nenhum (p. 56).
+ * não somam atributo nenhum (p. 54).
  */
 export function addsStrengthToDamage(weapon: OrdemWeapon): boolean {
   if (weapon.addsStrengthDamage) return true // exceção do Arco Composto (p. 58)
@@ -175,7 +175,7 @@ export function getOrdemWeaponAttack(
     ? 'agility'
     : ATTACK_SKILLS[skillId].attribute
   // Penalidades em DADOS que valem para o teste de ataque, somadas antes de resolver o pool:
-  // arma sem proficiência (–ØØ no ataque, p. 56) e proteção sem proficiência (–ØØ em testes de
+  // arma sem proficiência (–ØØ no ataque, p. 54) e proteção sem proficiência (–ØØ em testes de
   // Força/Agilidade, p. 62 — não atinge o ataque por Ocultismo, que é Intelecto).
   const dicePenaltyNotes: string[] = []
   let dicePenalty = 0
@@ -212,7 +212,7 @@ export function getOrdemWeaponAttack(
     (usesLongBullets(weapon) && hasTrilhaFeature(draft, 'elite-marksman', 10) ? attrs.intellect : 0) +
     (weapon.weaponCategory === 'corpo_a_corpo' ? (originEffects.meleeDamageBonus ?? 0) : 0) +
     (weapon.weaponCategory === 'fogo' ? (originEffects.firearmDamageBonus ?? 0) : 0)
-  // Força entra no dano de corpo a corpo E de arremesso (p. 56) — mas o TESTE do arremesso é
+  // Força entra no dano de corpo a corpo E de arremesso (p. 54) — mas o TESTE do arremesso é
   // Pontaria. Numa arma ágil, o atributo do dano é o mesmo do ataque (`attackAttribute`).
   const strengthLikeDamage = addsStrengthToDamage(weapon)
     ? attrs[canUseAgility ? attackAttribute : 'strength']
@@ -360,6 +360,10 @@ function dedupeIdenticalAttacks(attacks: OrdemWeaponAttack[]): OrdemWeaponAttack
   return out
 }
 
+/** A condição da linha de ataque por Ocultismo da Lâmina Maldita (p. 35; M25 da sexta auditoria). */
+export const CURSED_BLADE_NOTE =
+  'Só enquanto a arma estiver amaldiçoada pelo seu Amaldiçoar Arma: o teste é de Ocultismo, em vez de Luta ou Pontaria (Lâmina Maldita, p. 35), e o dano do ritual soma ao da arma.'
+
 /**
  * Todas as linhas de ataque da ficha, na ordem em que aparecem na Revisão e no PDF: uma por
  * arma requisitada (ou uma por variante de munição compatível, quando o agente carrega munições
@@ -374,18 +378,23 @@ export function getSheetWeaponAttacks(draft: OrdemCharacterDraft): OrdemWeaponAt
     const name = getInstanceLabel(draft, uid)
     const modIds = draft.equipmentModifications[uid] ?? []
     const curseIds = draft.equipmentCurses[uid] ?? []
-    const skillOverride = getWeaponSkillOverride(draft, uid)
     const variants = getWeaponAmmoVariants(draft, item)
-    if (variants.length === 0) {
-      attacks.push({ ...getOrdemWeaponAttack(item, draft, modIds, curseIds, skillOverride), name })
-    } else {
+    const lines = (label: string, skillOverride?: AttackSkillChoice, notes: string[] = []) => {
+      const withNotes = (attack: OrdemWeaponAttack, lineName: string) => ({ ...attack, name: lineName, notes: [...attack.notes, ...notes] })
+      if (variants.length === 0) {
+        attacks.push(withNotes(getOrdemWeaponAttack(item, draft, modIds, curseIds, skillOverride), label))
+        return
+      }
       for (const variant of variants) {
-        attacks.push({
-          ...getOrdemWeaponAttack(item, draft, modIds, curseIds, skillOverride, variant.modIds),
-          name: `${name} (${variant.label})`,
-        })
+        attacks.push(withNotes(getOrdemWeaponAttack(item, draft, modIds, curseIds, skillOverride, variant.modIds), `${label} (${variant.label})`))
       }
     }
+    lines(name)
+    // Lâmina Maldita: "Quando conjura esse ritual, você pode usar Ocultismo, em vez de Luta ou
+    // Pontaria, para testes de ataque com a arma amaldiçoada" (p. 35). O Ocultismo depende do ritual
+    // na arma: é uma linha própria, com a condição, e a linha da arma fica (M25 da sexta auditoria).
+    const skillOverride = getWeaponSkillOverride(draft, uid)
+    if (skillOverride) lines(`${name} com Amaldiçoar Arma`, skillOverride, [CURSED_BLADE_NOTE])
     // Faca, Lança e Machadinha têm alcance: rendem também a linha de arremesso (Pontaria).
     if (canBeThrown(item)) attacks.push(getThrownAttack(item, draft, modIds, curseIds, name))
   }
@@ -399,7 +408,7 @@ export function getSheetWeaponAttacks(draft: OrdemCharacterDraft): OrdemWeaponAt
 
 /**
  * A arma corpo a corpo pode ser arremessada? O livro lista Faca, Lança e Machadinha como corpo a
- * corpo COM alcance — arremessá-las é um ataque à distância, então o teste vira Pontaria (p. 56).
+ * corpo COM alcance — arremessá-las é um ataque à distância, então o teste vira Pontaria (p. 54).
  * O dano continua somando Força, porque armas de arremesso somam Força (ao contrário de
  * disparo/fogo).
  */

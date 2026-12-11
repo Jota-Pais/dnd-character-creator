@@ -8,6 +8,11 @@ export function getAttribute(id: AttributeId): Attribute | undefined {
   return ATTRIBUTES.find(a => a.id === id)
 }
 
+/** O valor é o id de um dos cinco atributos? (a ficha importada pode guardar outra coisa) */
+export function isAttributeId(value: unknown): value is AttributeId {
+  return ATTRIBUTES.some(attribute => attribute.id === value)
+}
+
 /** Todos começam em 1 (soma 5) + 4 pontos pra distribuir = soma final sempre 9, mesmo zerando um atributo (zerar "devolve" 1 ponto extra, então o total não muda). */
 export const ATTRIBUTE_POINTS_TOTAL = 9
 export const ATTRIBUTE_MAX = 3
@@ -29,7 +34,7 @@ export const ATTRIBUTE_ABBREV: Record<AttributeId, string> = {
 /** Quantos d20 se rola e se vale o melhor ou o pior resultado. */
 export type DicePool = { dice: number; mode: 'best' | 'worst' }
 
-/** Penalidade em dados por usar item sem proficiência (–ØØ, p. 56 e 62). */
+/** Penalidade em dados por usar item sem proficiência (–ØØ, p. 54 e 62). */
 export const NO_PROFICIENCY_DICE_PENALTY = 2
 
 /**

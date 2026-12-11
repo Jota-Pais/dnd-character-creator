@@ -5,6 +5,9 @@ import {
   getTrainedSkills,
   getAvailableChoiceGroupOptions,
   getAvailableFreeSkillOptions,
+  getInvalidClassSkillPicks,
+  getInvalidOriginSkillPicks,
+  isOpenChoiceGroup,
   getRequiredFreeSkillCount,
   getFixedSkillOverlapWithOrigin,
   getRitualCost,
@@ -14,7 +17,12 @@ import {
   getFavoriteEquipmentReduction,
   arePowerParamsComplete,
   getEffectiveAttributes,
+  getEffectiveAttributesAtNex,
+  getInvalidAttributeIncreases,
+  getSkillGradeCount,
   getSkillGrade,
+  getSkillGradeSteps,
+  getEligibleSkillGradeOptions,
   getAvailablePowerOptions,
   getClassPowerOptions,
   getClassPowerCatalog,
@@ -22,6 +30,11 @@ import {
   getTrilhaOptions,
   getVersatilityTrilhaOptions,
   getGrantedRituals,
+  getTrilhaGrantedRituals,
+  getTrilhaRitualGrants,
+  getTrilhaRitualElementIssues,
+  getKnownRitualIds,
+  getInvalidFavoriteRitual,
   getOriginDefenseBonus,
   getOriginHpBonus,
   getOriginSanityBonus,
@@ -36,13 +49,19 @@ import {
   hasCarryCapacityIntellectBonus,
   getWorkToolBonus,
   getTrilhaHpBonus,
+  isVersatilityTrilhaValid,
+  getActiveVersatility,
+  getReachedTrilhaFeaturesWithSource,
   getBonusRitualSlots,
   areBonusRitualSlotsComplete,
   hasExpertAbility,
   getExpertDie,
   getExpertSkillOptions,
   getExpertSkills,
+  getInvalidExpertPicks,
   isExpertChoiceComplete,
+  getTiedPowerElements,
+  getMismatchedPowerElements,
 } from '../characterUtils'
 import {
   getSheetSkillBonuses,
@@ -61,9 +80,10 @@ import {
   isDodgeCondition,
   isBlockCondition,
 } from '../sheetEffects'
-import { bonusRitualElementKey } from '../ritualUtils'
+import { bonusRitualElementKey, getMaxRitualCircle } from '../ritualUtils'
 import { getCursedDerivedStats } from '../curseUtils'
-import { getOrdemClass } from '../classUtils'
+import { getClassAbilitySteps, getOrdemClass } from '../classUtils'
+import { ORIGINS, getOrigin } from '../originUtils'
 import { SKILLS } from '../skillUtils'
 import { EMPTY_DRAFT } from '../../types/character'
 import type { OrdemCharacterDraft } from '../../types/character'
@@ -172,6 +192,31 @@ describe('getAvailableChoiceGroupOptions — regra do livro: perícia já recebi
     const options = getAvailableChoiceGroupOptions(draft, combatant, 0)
     expect(options.sort()).toEqual(['aim', 'fighting'].sort())
   })
+
+  it('o Amnésico combatente com Luta e Pontaria: o grupo vira uma escolha livre (p. 22, M36)', () => {
+    const combatant = getOrdemClass('combatant')!
+    const draft = makeDraft({
+      origin: 'amnesiac', originGmSkillChoices: ['fighting', 'aim'], class: 'combatant', classChoiceGroupPicks: [null, 'fortitude'],
+    })
+    expect(isOpenChoiceGroup(draft, combatant, 0)).toBe(true)
+    expect(isOpenChoiceGroup(draft, combatant, 1)).toBe(false)
+    // Qualquer perícia que a ficha ainda não tem: sem Luta e Pontaria (a origem) e sem Fortitude (o outro grupo).
+    const options = getAvailableChoiceGroupOptions(draft, combatant, 0)
+    expect(options).toHaveLength(SKILLS.length - 3)
+    expect(options).toContain('crime')
+    expect(options).not.toContain('fighting')
+    expect(options).not.toContain('fortitude')
+    // Com só uma das duas, o grupo continua o dele.
+    expect(isOpenChoiceGroup({ ...draft, originGmSkillChoices: ['fighting', 'stealth'] }, combatant, 0)).toBe(false)
+    expect(getAvailableChoiceGroupOptions({ ...draft, originGmSkillChoices: ['fighting', 'stealth'] }, combatant, 0)).toEqual(['aim'])
+    // O outro grupo não oferece a escolhida no aberto.
+    expect(getAvailableChoiceGroupOptions({ ...draft, classChoiceGroupPicks: ['fortitude', null] }, combatant, 1)).toEqual(['reflexes'])
+    // A escolha de fora do grupo vale no aberto; a que repete a origem, não.
+    expect(getInvalidClassSkillPicks({ ...draft, classChoiceGroupPicks: ['crime', 'fortitude'] }, combatant)).toEqual([])
+    expect(getInvalidClassSkillPicks({ ...draft, classChoiceGroupPicks: ['fighting', 'fortitude'] }, combatant)).toEqual([
+      { source: 'group', index: 0, skillId: 'fighting', issue: 'origin' },
+    ])
+  })
 })
 
 describe('getAvailableFreeSkillOptions', () => {
@@ -188,6 +233,74 @@ describe('getAvailableFreeSkillOptions', () => {
     expect(available).not.toContain('occultism')
     expect(available).not.toContain('willpower')
     expect(available).toContain('medicine')
+  })
+})
+
+describe('a perícia escolhida que repete (p. 22, M8 da sexta auditoria)', () => {
+  const combatant = getOrdemClass('combatant')!
+  const occultist = getOrdemClass('occultist')!
+
+  it('a ficha certa não tem nenhuma', () => {
+    const draft = makeDraft({
+      origin: 'academic', class: 'combatant',
+      classChoiceGroupPicks: ['fighting', 'fortitude'], classFreeSkillChoices: ['medicine', 'technology'],
+    })
+    expect(getInvalidClassSkillPicks(draft, combatant)).toEqual([])
+  })
+
+  it('a origem trocada depois: o grupo e a livre que ela passou a dar', () => {
+    // Lutador: Luta e Reflexos. "Se receber uma perícia que já havia recebido pela origem, escolha outra."
+    const draft = makeDraft({
+      origin: 'brawler', class: 'combatant',
+      classChoiceGroupPicks: ['fighting', 'fortitude'], classFreeSkillChoices: ['reflexes', 'medicine'],
+    })
+    expect(getInvalidClassSkillPicks(draft, combatant)).toEqual([
+      { source: 'group', index: 0, skillId: 'fighting', issue: 'origin' },
+      { source: 'free', index: 0, skillId: 'reflexes', issue: 'origin' },
+    ])
+  })
+
+  it('a livre que repete a fixa da classe, um grupo ou outra livre', () => {
+    const draft = makeDraft({
+      origin: 'academic', class: 'occultist',
+      classFreeSkillChoices: ['occultism', 'medicine', 'medicine', 'science'],
+    })
+    expect(getInvalidClassSkillPicks(draft, occultist)).toEqual([
+      { source: 'free', index: 0, skillId: 'occultism', issue: 'fixed' },
+      { source: 'free', index: 2, skillId: 'medicine', issue: 'free' },
+      { source: 'free', index: 3, skillId: 'science', issue: 'origin' },
+    ])
+    const fromGroup = makeDraft({
+      origin: 'academic', class: 'combatant',
+      classChoiceGroupPicks: ['aim', 'reflexes'], classFreeSkillChoices: ['aim', 'medicine'],
+    })
+    expect(getInvalidClassSkillPicks(fromGroup, combatant)).toEqual([
+      { source: 'free', index: 0, skillId: 'aim', issue: 'group' },
+    ])
+  })
+
+  it('a de fora do grupo e a desconhecida; a escolha de grupo a mais é pendência à parte', () => {
+    const draft = makeDraft({
+      origin: 'academic', class: 'combatant',
+      classChoiceGroupPicks: ['crime', 'nonexistent', 'fighting'], classFreeSkillChoices: ['fighting', 'other'],
+    })
+    expect(getInvalidClassSkillPicks(draft, combatant)).toEqual([
+      { source: 'group', index: 0, skillId: 'crime', issue: 'notInGroup' },
+      { source: 'group', index: 1, skillId: 'nonexistent', issue: 'unknown' },
+      { source: 'free', index: 1, skillId: 'other', issue: 'unknown' },
+    ])
+  })
+
+  it('o Amnésico: a perícia marcada duas vezes e a desconhecida', () => {
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'perception'] }))).toEqual([])
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['stealth', 'stealth'] }))).toEqual([
+      { index: 1, skillId: 'stealth', issue: 'repeated' },
+    ])
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'amnesiac', originGmSkillChoices: ['nonexistent', 'stealth'] }))).toEqual([
+      { index: 0, skillId: 'nonexistent', issue: 'unknown' },
+    ])
+    // A origem com perícias fixas não guarda escolha.
+    expect(getInvalidOriginSkillPicks(makeDraft({ origin: 'academic', originGmSkillChoices: ['stealth', 'stealth'] }))).toEqual([])
   })
 })
 
@@ -210,7 +323,7 @@ describe('getRequiredFreeSkillCount', () => {
     expect(getRequiredFreeSkillCount(draft, occultist)).toBe(6)
   })
 
-  // F20: "Se receber uma perícia que já havia recebido pela origem, escolha outra" (pág. 25).
+  // F20: "Se receber uma perícia que já havia recebido pela origem, escolha outra" (p. 22).
   it('perícia FIXA da classe repetida da origem vira +1 escolha livre (Vítima dá Vontade; Ocultista tem Vontade fixa)', () => {
     const occultist = getOrdemClass('occultist')!
     const draft = makeDraft({
@@ -222,6 +335,16 @@ describe('getRequiredFreeSkillCount', () => {
     // A perícia continua treinada uma vez só (não acumula).
     const trained = getTrainedSkills(draft)
     expect(trained.filter(s => s === 'willpower')).toHaveLength(1)
+  })
+
+  // M2 da sexta auditoria: "Caso seu Intelecto aumente, você aprende uma perícia adicional para cada ponto" (p. 15).
+  it('o Aumento de Atributo no Intelecto dá uma perícia livre a mais; o de um NEX acima do da ficha, não', () => {
+    const combatant = getOrdemClass('combatant')!
+    const attributes = { agility: 1, strength: 1, intellect: 2, presence: 1, vigor: 2 }
+    const increased = makeDraft({ nex: 20, attributes, attributeIncreaseChoices: ['intellect'] })
+    expect(getRequiredFreeSkillCount(increased, combatant)).toBe(4) // 1 + Int 3
+    const dormant = makeDraft({ nex: 20, attributes, attributeIncreaseChoices: ['vigor', 'intellect'] })
+    expect(getRequiredFreeSkillCount(dormant, combatant)).toBe(3) // o aumento do NEX 50% ainda não vale
   })
 
   it('origem sem colisão com as fixas não altera a contagem', () => {
@@ -246,7 +369,7 @@ describe('personalização da ficha (F24) — Ritual Predileto e Lâmina Maldita
   })
 
   it('Ritual Predileto reduz −1 PE só no ritual escolhido, e só com o poder', () => {
-    const comPoder = makeDraft({ powerChoices: ['favored-ritual'], favoriteRitual: 'qualquer' })
+    const comPoder = makeDraft({ nex: 15, powerChoices: ['favored-ritual'], favoriteRitual: 'qualquer' })
     expect(getRitualCost(comPoder, ritual3).cost).toBe(5)
     expect(getRitualCost(comPoder, outroRitual).cost).toBe(1) // não é o predileto
     // Escolha marcada sem o poder não reduz nada.
@@ -255,20 +378,42 @@ describe('personalização da ficha (F24) — Ritual Predileto e Lâmina Maldita
   })
 
   it('poder concedido pela Versatilidade também conta', () => {
-    const draft = makeDraft({ versatilityChoice: { kind: 'power', powerId: 'favored-ritual' }, favoriteRitual: 'qualquer' })
+    const draft = makeDraft({ nex: 50, versatilityChoice: { kind: 'power', powerId: 'favored-ritual' }, favoriteRitual: 'qualquer' })
     expect(hasFavoredRitualPower(draft)).toBe(true)
     expect(getRitualCost(draft, ritual3).cost).toBe(5)
   })
 
-  it('Lâmina Maldita: Amaldiçoar Arma custa −1 PE; acumulando com predileto chega a 0 (piso)', () => {
-    const lamina = makeDraft({ trilha: 'paranormal-blade', nex: 10 })
+  // M5 e M37 da sexta auditoria: "Você aprende o ritual Amaldiçoar Arma. Se já o conhece, seu custo
+  // é reduzido em –1 PE" (p. 35), em qualquer elemento (decisão do dono de 2026-12-10).
+  it('Lâmina Maldita: quem aprende o Amaldiçoar Arma pela trilha paga o custo do círculo', () => {
+    const lamina = makeDraft({ class: 'occultist', trilha: 'paranormal-blade', nex: 10 })
     expect(hasLaminaMaldita(lamina)).toBe(true)
-    expect(getRitualCost(lamina, amaldicoarArma).cost).toBe(0) // 1 − 1
-    const dupla = makeDraft({
-      trilha: 'paranormal-blade', nex: 10,
-      powerChoices: ['favored-ritual'], favoriteRitual: 'amaldicoar-arma',
+    expect(getTrilhaGrantedRituals(lamina).map(g => g.ritual.id)).toEqual(['amaldicoar-arma'])
+    expect(getRitualCost(lamina, amaldicoarArma, 'blood')).toEqual({ cost: 1, notes: [] })
+    // O ritual guardado num espaço acima do NEX não conta como conhecido.
+    const dormant = { ...lamina, ritualChoices: [null, null, null, null, 'amaldicoar-arma'] }
+    expect(getTrilhaGrantedRituals(dormant).map(g => g.ritual.id)).toEqual(['amaldicoar-arma'])
+    expect(getRitualCost(dormant, amaldicoarArma, 'blood').cost).toBe(1)
+  })
+
+  it('Lâmina Maldita: quem já conhecia o Amaldiçoar Arma, em qualquer elemento, paga −1 PE, e a trilha não o ensina de novo', () => {
+    const known = makeDraft({
+      class: 'occultist', trilha: 'paranormal-blade', nex: 10,
+      ritualChoices: ['amaldicoar-arma'], ritualElementChoices: { 0: 'knowledge', 'granted:amaldicoar-arma': 'blood' },
     })
-    expect(getRitualCost(dupla, amaldicoarArma)).toEqual({ cost: 0, notes: ['predileto −1', 'Lâmina Maldita −1'] })
+    expect(getTrilhaGrantedRituals(known)).toEqual([])
+    expect(getTrilhaRitualGrants(known)).toMatchObject([{ ritual: { id: 'amaldicoar-arma' }, knownElsewhere: true, costReduction: 1 }])
+    expect(getRitualCost(known, amaldicoarArma, 'knowledge')).toEqual({ cost: 0, notes: ['Lâmina Maldita −1'] })
+    // Pelo Aprender Ritual também.
+    const learned = makeDraft({
+      class: 'occultist', trilha: 'paranormal-blade', nex: 15, powerChoices: ['transcend'],
+      paranormalPowerChoices: { 'slot-0': { powerId: 'learn-ritual', ritualId: 'amaldicoar-arma', ritualElement: 'death' } },
+    })
+    expect(getTrilhaGrantedRituals(learned)).toEqual([])
+    expect(getRitualCost(learned, amaldicoarArma, 'death')).toEqual({ cost: 0, notes: ['Lâmina Maldita −1'] })
+    // Acumula com o predileto; nunca abaixo de 0.
+    const dupla = { ...known, nex: 15, powerChoices: ['favored-ritual'], favoriteRitual: 'amaldicoar-arma' }
+    expect(getRitualCost(dupla, amaldicoarArma, 'knowledge')).toEqual({ cost: 0, notes: ['predileto −1', 'Lâmina Maldita −1'] })
     // Outra trilha não reduz.
     expect(getRitualCost(makeDraft({ trilha: 'graduado', nex: 10 }), amaldicoarArma).cost).toBe(1)
   })
@@ -307,34 +452,48 @@ describe('getFavoriteEquipmentReduction (origem Engenheiro — Ferramentas Favor
     expect(getFavoriteEquipmentReduction(makeDraft({ origin: 'drifter', nex: 99 }))).toBe(0)
     expect(getFavoriteEquipmentReduction(makeDraft({ origin: null, nex: 99 }))).toBe(0)
   })
+
+  // M27 da sexta auditoria: o poder declara o efeito nos dados, como as outras origens.
+  it('vem do efeito declarado no poder da origem', () => {
+    expect(getOrigin('engineer')!.power.effects).toEqual({ favoriteEquipmentReduction: 1 })
+    expect(ORIGINS.filter(origin => origin.power.effects?.favoriteEquipmentReduction).map(origin => origin.id)).toEqual(['engineer'])
+  })
 })
 
 describe('poderes com escolha embutida (F27)', () => {
-  it('Treinamento em Perícia: destreinada vira treinada; já treinada sobe de grau (NEX 35%+)', () => {
+  it('Treinamento em Perícia: destreinada vira treinada; já treinada sobe de grau no espaço do NEX 35%+', () => {
     const draft = makeDraft({
       class: 'occultist', // Ocultismo/Vontade fixas
-      nex: 35,
-      powerChoices: ['skill-training'],
-      powerParams: { 'slot-0': ['stealth', 'occultism'] },
+      nex: 45,
+      powerChoices: [null, null, 'skill-training'],
+      powerParams: { 'slot-2': ['stealth', 'occultism'] },
     })
     expect(getTrainedSkills(draft)).toContain('stealth')
     expect(getSkillGrade(draft, 'stealth')).toBe('treinado')
     expect(getSkillGrade(draft, 'occultism')).toBe('veterano') // já era treinada pela classe
+    // O do espaço do NEX 15% só treina, mesmo numa ficha de NEX maior (M34).
+    const early = makeDraft({ class: 'occultist', nex: 45, powerChoices: ['skill-training'], powerParams: { 'slot-0': ['stealth', 'occultism'] } })
+    expect(getSkillGrade(early, 'occultism')).toBe('treinado')
   })
 
   it('validação: poder com parâmetro pendente bloqueia; preenchido libera', () => {
-    const pendente = makeDraft({ powerChoices: ['skill-training'] })
+    const pendente = makeDraft({ nex: 15, powerChoices: ['skill-training'] })
     expect(arePowerParamsComplete(pendente)).toBe(false)
     expect(arePowerParamsComplete(makeDraft({
+      nex: 15,
       powerChoices: ['skill-training'],
       powerParams: { 'slot-0': ['stealth', 'perception'] },
     }))).toBe(true)
     // Poder sem parâmetro não exige nada.
-    expect(arePowerParamsComplete(makeDraft({ powerChoices: ['potent-ritual'] }))).toBe(true)
+    expect(arePowerParamsComplete(makeDraft({ nex: 15, powerChoices: ['potent-ritual'] }))).toBe(true)
+    // M4 da sexta auditoria: o poder de um espaço acima do NEX fica guardado e não é cobrado.
+    expect(arePowerParamsComplete({ ...pendente, nex: 10 })).toBe(true)
+    expect(arePowerParamsComplete(makeDraft({ nex: 45, versatilityChoice: { kind: 'power', powerId: 'skill-training' } }))).toBe(true)
   })
 
   it('Mestre em Elemento: −1 PE nos rituais do elemento escolhido', () => {
     const draft = makeDraft({
+      nex: 15,
       powerChoices: ['element-master'],
       powerParams: { 'slot-0': ['energy'] },
     })
@@ -345,7 +504,7 @@ describe('poderes com escolha embutida (F27)', () => {
   })
 
   it('Tatuagem Ritualística: −1 PE só em ritual de alcance pessoal que mira "você"', () => {
-    const comTatuagem = makeDraft({ powerChoices: ['ritualistic-tattoo'] })
+    const comTatuagem = makeDraft({ nex: 15, powerChoices: ['ritualistic-tattoo'] })
     const armaduraDeSangue = { id: 'armadura-de-sangue', circle: 1, elements: ['blood'], range: 'pessoal', target: 'você' } as OrdemRitual
     // Pessoal mas área centrada em você (não "você" como alvo) — não conta, mesmo com alcance pessoal.
     const deteccaoDeAmeacas = { id: 'deteccao-de-ameacas', circle: 2, elements: ['knowledge'], range: 'pessoal', target: 'esfera de 18m de raio' } as OrdemRitual
@@ -354,6 +513,36 @@ describe('poderes com escolha embutida (F27)', () => {
     // Sem o poder, nenhuma redução.
     const semPoder = makeDraft({})
     expect(getRitualCost(semPoder, armaduraDeSangue).cost).toBe(1)
+  })
+})
+
+// M4 da sexta auditoria: o poder escolhido acima do NEX da ficha fica guardado, sem entrar nas contas.
+describe('o poder de classe guardado acima do NEX', () => {
+  it('não treina perícia, não sobe grau e não dá efeito', () => {
+    const draft = makeDraft({
+      class: 'occultist', // Ocultismo e Vontade fixas
+      nex: 30,
+      powerChoices: ['skill-training', 'skill-training', 'favored-ritual'],
+      powerParams: { 'slot-0': ['stealth', 'crime'], 'slot-1': ['piloting', 'arts'] },
+      favoriteRitual: 'qualquer',
+    })
+    expect(getTrainedSkills(draft)).toEqual(expect.arrayContaining(['stealth', 'crime', 'piloting', 'arts']))
+    const lowered = { ...draft, nex: 15 }
+    expect(getTrainedSkills(lowered)).not.toContain('piloting')
+    expect(getSkillGrade(lowered, 'arts')).toBe('destreinado')
+    // O Ritual Predileto do NEX 45% ainda não chegou.
+    expect(hasFavoredRitualPower(draft)).toBe(false)
+    expect(hasFavoredRitualPower({ ...draft, nex: 45 })).toBe(true)
+  })
+
+  it('a Versatilidade guardada antes do NEX 50% também dorme, poder ou trilha', () => {
+    const power = makeDraft({ nex: 45, versatilityChoice: { kind: 'power', powerId: 'favored-ritual' } })
+    expect(hasFavoredRitualPower(power)).toBe(false)
+    expect(hasFavoredRitualPower({ ...power, nex: 50 })).toBe(true)
+    const trilha = makeDraft({ class: 'occultist', trilha: 'scholar', nex: 45, versatilityChoice: { kind: 'trilha', trilhaId: 'paranormal-blade' } })
+    expect(hasLaminaMaldita(trilha)).toBe(false)
+    expect(getGrantedRituals(trilha).map(g => g.ritual.id)).not.toContain('amaldicoar-arma')
+    expect(hasLaminaMaldita({ ...trilha, nex: 50 })).toBe(true)
   })
 })
 
@@ -422,7 +611,7 @@ describe('Bônus de perícia de todas as fontes', () => {
   })
 
   it('bônus condicionais NÃO somam no total da perícia', () => {
-    const draft = makeDraft({ class: 'specialist', powerChoices: ['hacker'] })
+    const draft = makeDraft({ class: 'specialist', nex: 15, powerChoices: ['hacker'] })
     expect(getSkillBonusTotal(draft, 'technology')).toBe(0)
     expect(getConditionalSkillBonuses(draft)).toEqual([
       { source: 'Hacker', condition: 'para invadir sistemas', value: 5, skillIds: ['technology'] },
@@ -430,7 +619,7 @@ describe('Bônus de perícia de todas as fontes', () => {
   })
 
   it('Envolto em Mistério agrupa as 2 perícias numa linha só', () => {
-    const draft = makeDraft({ class: 'occultist', powerChoices: ['shrouded-in-mystery'] })
+    const draft = makeDraft({ class: 'occultist', nex: 15, powerChoices: ['shrouded-in-mystery'] })
     expect(getConditionalSkillBonuses(draft)).toEqual([
       {
         source: 'Envolto em Mistério',
@@ -570,12 +759,43 @@ describe('resolveDtInText (DT de habilidades, p. 80)', () => {
   })
 })
 
+describe('Degraus da habilidade de classe (Tabelas 1.3 a 1.5; M26 da sexta auditoria)', () => {
+  const combatant = getOrdemClass('combatant')!
+  const specialist = getOrdemClass('specialist')!
+  const occultist = getOrdemClass('occultist')!
+
+  it('o maior degrau alcançado de cada habilidade, na ordem em que elas chegam', () => {
+    expect(getClassAbilitySteps(combatant, 5)).toEqual([{ nex: 5, name: 'Ataque Especial', value: '2 PE, +5' }])
+    expect(getClassAbilitySteps(combatant, 50).map(step => step.value)).toEqual(['3 PE, +10'])
+    expect(getClassAbilitySteps(combatant, 99).map(step => step.value)).toEqual(['5 PE, +20'])
+    expect(getClassAbilitySteps(specialist, 35).map(step => `${step.name} (${step.value})`)).toEqual(['Perito (3 PE, +1d8)'])
+    expect(getClassAbilitySteps(specialist, 75).map(step => `${step.name} (${step.value})`))
+      .toEqual(['Perito (4 PE, +1d10)', 'Engenhosidade (expert)'])
+    expect(getClassAbilitySteps(occultist, 55).map(step => step.value)).toEqual(['3º círculo'])
+    expect(getClassAbilitySteps(combatant, 0)).toEqual([])
+  })
+
+  it('os degraus dos dados batem com as contas do motor (Perito e círculos)', () => {
+    for (const nex of [5, 10, 25, 40, 55, 70, 85, 99]) {
+      const perito = getClassAbilitySteps(specialist, nex).find(step => step.name === 'Perito')!
+      const die = getExpertDie(nex)
+      expect(perito.value).toBe(`${die.pe} PE, +${die.die}`)
+      expect(getClassAbilitySteps(occultist, nex)[0].value).toBe(`${getMaxRitualCircle(nex)}º círculo`)
+    }
+  })
+})
+
 describe('Notas com valores resolvidos', () => {
-  it('não repete escada de NEX que já está na descrição da habilidade', () => {
-    // Ataque Especial (classe) e Paramédico (trilha) listam os patamares no próprio texto do
-    // livro — a nota resolvida só imprimia a mesma habilidade duas vezes na ficha.
-    const combatente = makeDraft({ class: 'combatant', nex: 25 })
-    expect(getResolvedAbilityNotes(combatente).map(n => n.source)).not.toContain('Ataque Especial')
+  it('a habilidade de classe ganha o degrau do NEX; a escada da trilha fica só no texto', () => {
+    // M26: a descrição lista a escada inteira, e a nota diz o degrau do NEX da ficha, no fim da linha
+    // da habilidade (splitResolvedNotes), nunca numa linha à parte.
+    const note = (draft: OrdemCharacterDraft, source: string) =>
+      getResolvedAbilityNotes(draft).find(n => n.source === source)?.note
+    expect(note(makeDraft({ class: 'combatant', nex: 25 }), 'Ataque Especial')).toBe('no seu NEX: 3 PE, +10')
+    expect(note(makeDraft({ class: 'specialist', nex: 45 }), 'Eclético, Perito e Engenhosidade'))
+      .toBe('no seu NEX: Perito (3 PE, +1d8) e Engenhosidade (veterano)')
+    expect(note(makeDraft({ class: 'occultist', nex: 85 }), 'Escolhido pelo Outro Lado')).toBe('no seu NEX: 4º círculo')
+    expect(getResolvedAbilityNotes(makeDraft({ class: null, nex: 25 }))).toEqual([])
 
     const medico = makeDraft({
       class: 'specialist', trilha: 'field-medic', nex: 65, classFreeSkillChoices: ['medicine'],
@@ -585,7 +805,7 @@ describe('Notas com valores resolvidos', () => {
 
   it('Criar Selo resolve o máximo de selos pela Presença', () => {
     const draft = makeDraft({
-      class: 'occultist', powerChoices: ['create-seal'],
+      class: 'occultist', nex: 15, powerChoices: ['create-seal'],
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 4, vigor: 1 },
     })
     expect(getResolvedAbilityNotes(draft).find(n => n.source === 'Criar Selo')?.note)
@@ -692,7 +912,7 @@ describe('getSheetExplosives (DT = 10 + limite de PE + atributo, p. 80)', () => 
 
 describe('Defesa condicional e dados de dano por NEX', () => {
   it('Reflexos Defensivos: +5 em Defesa e em testes de resistência, com a condição', () => {
-    const draft = makeDraft({ class: 'combatant', powerChoices: ['defensive-reflexes'] })
+    const draft = makeDraft({ class: 'combatant', nex: 15, powerChoices: ['defensive-reflexes'] })
     expect(getConditionalDefenseBonuses(draft)).toEqual([
       { value: 5, condition: 'contra inimigos em alcance curto', appliesToResistanceTests: true, source: 'Reflexos Defensivos' },
     ])
@@ -827,6 +1047,25 @@ describe('Perito (habilidade do Especialista)', () => {
     // Luta nunca vale, mesmo treinada.
     expect(getExpertSkills(especialista({ expertSkillChoices: ['fighting', 'crime'] }))).toEqual(['crime'])
   })
+
+  it('a marcada que não vale fica guardada e reprova, mesmo com as duas válidas (p. 28, M11)', () => {
+    const extra = especialista({ expertSkillChoices: ['athletics', 'crime', 'fighting'] })
+    expect(getInvalidExpertPicks(extra)).toEqual([{ index: 2, skillId: 'fighting', issue: 'forbidden' }])
+    expect(isExpertChoiceComplete(extra)).toBe(false)
+    expect(getExpertSkills(extra)).toEqual(['athletics', 'crime'])
+    const untrained = especialista({ expertSkillChoices: ['athletics', 'crime', 'stealth'] })
+    expect(getInvalidExpertPicks(untrained)).toEqual([{ index: 2, skillId: 'stealth', issue: 'untrained' }])
+    expect(isExpertChoiceComplete(untrained)).toBe(false)
+    // A marcada duas vezes vale uma vez só, e a ficha a mostra uma vez.
+    const twice = especialista({ expertSkillChoices: ['athletics', 'athletics'] })
+    expect(getInvalidExpertPicks(twice)).toEqual([{ index: 1, skillId: 'athletics', issue: 'repeated' }])
+    expect(isExpertChoiceComplete(twice)).toBe(false)
+    expect(getExpertSkills(twice)).toEqual(['athletics'])
+    expect(getInvalidExpertPicks(especialista({ expertSkillChoices: ['athletics', 'alquimia'] })))
+      .toEqual([{ index: 1, skillId: 'alquimia', issue: 'unknown' }])
+    // Fora do Especialista, nada a conferir.
+    expect(getInvalidExpertPicks(makeDraft({ class: 'combatant', expertSkillChoices: ['fighting'] }))).toEqual([])
+  })
 })
 
 describe('getBonusRitualSlots (Graduado: Saber Ampliado + Grimório Ritualístico)', () => {
@@ -890,6 +1129,14 @@ describe('getBonusRitualSlots (Graduado: Saber Ampliado + Grimório Ritualístic
     // Ritual de 2º círculo num slot travado no 1º é descartado.
     const foraDoCirculo = scholar(10, { bonusRitualChoices: { [key]: 'aprimorar-fisico' } })
     expect(getBonusRitualSlots(foraDoCirculo)[0].ritual).toBeNull()
+
+    // O elemento sai da lista do ritual (Amaldiçoar Arma, p. 124; M18 da sexta auditoria).
+    const semOElemento = scholar(10, {
+      bonusRitualChoices: { [key]: 'amaldicoar-arma' },
+      ritualElementChoices: { [bonusRitualElementKey(key)]: 'fear' },
+    })
+    expect(getBonusRitualSlots(semOElemento)[0]).toMatchObject({ element: 'fear', complete: false })
+    expect(areBonusRitualSlotsComplete(semOElemento)).toBe(false)
   })
 
   it('os rituais dos slots bônus entram em getGrantedRituals com a fonte', () => {
@@ -898,6 +1145,45 @@ describe('getBonusRitualSlots (Graduado: Saber Ampliado + Grimório Ritualístic
     const entry = getGrantedRituals(draft).find(g => g.ritual.id === 'armadura-de-sangue')
     expect(entry?.source).toBe('Saber Ampliado (Trilha Graduado)')
     expect(entry?.element).toBe('blood')
+  })
+
+  // M16 da sexta auditoria: cada ritual se conhece uma vez, e o de mais de um elemento uma vez por
+  // elemento (F32). O espaço bônus que repete quem veio antes, na ordem da etapa, fica guardado, sem
+  // ensinar o ritual de novo, até a troca.
+  it('o espaço bônus que repete um ritual já conhecido fica incompleto e não ensina de novo (M16)', () => {
+    const key = 'scholar-10-base-0'
+    const fromOccultist = scholar(10, {
+      ritualChoices: ['armadura-de-sangue', null, null, null],
+      bonusRitualChoices: { [key]: 'armadura-de-sangue' },
+    })
+    expect(getBonusRitualSlots(fromOccultist)[0]).toMatchObject({ repeatedBy: 'Ritual 1 do Ocultista', complete: false })
+    expect(areBonusRitualSlotsComplete(fromOccultist)).toBe(false)
+    expect(getGrantedRituals(fromOccultist).filter(g => g.ritual.id === 'armadura-de-sangue')).toEqual([])
+
+    // O Aprender Ritual vem antes dos espaços bônus.
+    const fromLearn = scholar(15, {
+      powerChoices: ['transcend'],
+      paranormalPowerChoices: { 'slot-0': { powerId: 'learn-ritual', ritualId: 'armadura-de-sangue' } },
+      bonusRitualChoices: { [key]: 'armadura-de-sangue' },
+    })
+    expect(getBonusRitualSlots(fromLearn)[0].repeatedBy).toBe('Aprender Ritual (Transcender — poder de NEX 15%)')
+
+    // Entre dois espaços bônus, o de depois é que troca. No NEX 40%: os dois do Saber Ampliado (o
+    // 1º círculo e o 2º) e os dois do Grimório Ritualístico (Intelecto 2).
+    const twice = scholar(40, {
+      attributes: { agility: 1, strength: 1, intellect: 2, presence: 1, vigor: 1 },
+      bonusRitualChoices: { [key]: 'armadura-de-sangue', 'scholar-40-base-1': 'armadura-de-sangue' },
+    })
+    expect(getBonusRitualSlots(twice).map(slot => slot.repeatedBy)).toEqual([null, null, null, 'Saber Ampliado (Trilha Graduado)'])
+
+    // O Amaldiçoar Arma se repete só no mesmo elemento.
+    const curse = (element: 'blood' | 'death') => scholar(10, {
+      ritualChoices: ['amaldicoar-arma', null, null, null],
+      ritualElementChoices: { 0: 'blood', [bonusRitualElementKey(key)]: element },
+      bonusRitualChoices: { [key]: 'amaldicoar-arma' },
+    })
+    expect(getBonusRitualSlots(curse('blood'))[0]).toMatchObject({ repeatedBy: 'Ritual 1 do Ocultista', complete: false })
+    expect(getBonusRitualSlots(curse('death'))[0]).toMatchObject({ repeatedBy: null, complete: true })
   })
 })
 
@@ -920,6 +1206,22 @@ describe('getTrilhaHpBonus (Casca Grossa, Tropa de Choque NEX 10%)', () => {
       versatilityChoice: { kind: 'trilha', trilhaId: 'shock-trooper' },
     })
     expect(getTrilhaHpBonus(draft)).toBe(10)
+  })
+
+  // M13 da sexta auditoria: "o primeiro poder de uma trilha de combatente que não a sua" (p. 26).
+  it('a Versatilidade com a própria trilha não vale: fica guardada, sem repetir a habilidade', () => {
+    const cls = getOrdemClass('combatant')!
+    const own = makeDraft({
+      class: 'combatant', trilha: 'shock-trooper', nex: 50,
+      versatilityChoice: { kind: 'trilha', trilhaId: 'shock-trooper' },
+    })
+    expect(isVersatilityTrilhaValid(own, cls, 'shock-trooper')).toBe(false)
+    expect(isVersatilityTrilhaValid(own, cls, 'warrior')).toBe(true)
+    expect(getActiveVersatility(own)).toBeNull()
+    expect(own.versatilityChoice).toEqual({ kind: 'trilha', trilhaId: 'shock-trooper' })
+    // A Casca Grossa vem uma vez, pela trilha: 1 PV por degrau de NEX.
+    expect(getTrilhaHpBonus(own)).toBe(10)
+    expect(getReachedTrilhaFeaturesWithSource(own).filter(item => item.source === 'Versatilidade')).toEqual([])
   })
 
   it('entra no PV final da ficha', () => {
@@ -954,6 +1256,7 @@ describe('getEffectiveAttributes', () => {
 
   it('aplica os aumentos de atributo escolhidos', () => {
     const draft = makeDraft({
+      nex: 80,
       attributes: { agility: 2, strength: 0, intellect: 3, presence: 3, vigor: 1 },
       attributeIncreaseChoices: ['strength', 'strength', 'vigor'],
     })
@@ -962,10 +1265,44 @@ describe('getEffectiveAttributes', () => {
 
   it('nunca ultrapassa o teto 5', () => {
     const draft = makeDraft({
-      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
-      attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'vigor', 'vigor', 'vigor'],
+      nex: 99,
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 2 },
+      attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'vigor'],
     })
     expect(getEffectiveAttributes(draft).vigor).toBe(5)
+  })
+
+  // M12 da sexta auditoria: "Você não pode aumentar um atributo além de 5 desta forma" (p. 26).
+  it('o +1 que passaria de 5 e o que não é atributo ficam guardados, sem somar, e não valem', () => {
+    const above = makeDraft({
+      nex: 99,
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 3 },
+      attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'agility'],
+    })
+    expect(getInvalidAttributeIncreases(above)).toEqual([{ index: 2, nex: 80, attribute: 'vigor', issue: 'aboveCap' }])
+    expect(getEffectiveAttributes(above)).toMatchObject({ vigor: 5, agility: 2 })
+    // No NEX 50%, os dois primeiros ainda cabem: o terceiro dorme.
+    expect(getInvalidAttributeIncreases({ ...above, nex: 50 })).toEqual([])
+
+    const unknown = makeDraft({ nex: 50, attributeIncreaseChoices: ['sorte', 'vigor'] as unknown as OrdemCharacterDraft['attributeIncreaseChoices'] })
+    expect(getInvalidAttributeIncreases(unknown)).toEqual([{ index: 0, nex: 20, attribute: 'sorte', issue: 'unknown' }])
+    const effective = getEffectiveAttributes(unknown)
+    expect(Object.keys(effective).sort()).toEqual(['agility', 'intellect', 'presence', 'strength', 'vigor'])
+    expect(effective.vigor).toBe(unknown.attributes.vigor + 1)
+  })
+
+  // M1 da sexta auditoria: "Em NEX 20%, e novamente em NEX 50%, 80% e 95%, aumente um atributo" (p. 26).
+  it('o aumento guardado acima do NEX da ficha fica dormente, também nos números', () => {
+    const draft = makeDraft({
+      nex: 20,
+      class: 'combatant',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      attributeIncreaseChoices: ['vigor', 'vigor', 'presence'],
+    })
+    expect(getEffectiveAttributes(draft)).toEqual({ agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 2 })
+    expect(getEffectiveAttributesAtNex(draft, 50).vigor).toBe(3)
+    // Os PV da ficha contam só o Vigor 2: 20 + 2 + 4 × (4 + 2).
+    expect(getCursedDerivedStats(draft, getOrdemClass('combatant')!).hp).toBe(46)
   })
 
   // F16: aumentar Vigor/Presença via Aumento de Atributo recalcula PV/PE retroativamente,
@@ -974,6 +1311,7 @@ describe('getEffectiveAttributes', () => {
     const combatant = getOrdemClass('combatant')!
     const base = makeDraft({ attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 } })
     const increased = makeDraft({
+      nex: 20,
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
       attributeIncreaseChoices: ['vigor'],
     })
@@ -988,11 +1326,26 @@ describe('getEffectiveAttributes', () => {
   it('F16: +1 Presença (Aumento de Atributo) aumenta o PE retroativamente em todos os degraus de NEX', () => {
     const occultist = getOrdemClass('occultist')!
     const increased = makeDraft({
+      nex: 50,
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 2, vigor: 0 },
       attributeIncreaseChoices: ['presence'],
     })
     // NEX 50% = 10 degraus desde o 0%. Presença efetiva 3: PE = 4+3 + 10×(4+3).
     expect(deriveStats(occultist, getEffectiveAttributes(increased), 50).pe).toBe(4 + 3 + 10 * (4 + 3))
+  })
+})
+
+describe('getSkillGradeCount (Grau de Treinamento, p. 26)', () => {
+  // M35 da sexta auditoria: o Intelecto de agora, com todos os aumentos alcançados (decisão do dono de 2026-12-10).
+  it('conta a base da classe e o Intelecto do NEX da ficha, com os aumentos', () => {
+    const attributes = { agility: 1, strength: 1, intellect: 2, presence: 2, vigor: 2 }
+    const combatant = getOrdemClass('combatant')!
+    expect(getSkillGradeCount(makeDraft({ nex: 35, attributes }), combatant)).toBe(3)
+    const raised = makeDraft({ nex: 80, attributes, attributeIncreaseChoices: ['vigor', 'vigor', 'intellect'] })
+    expect(getSkillGradeCount(raised, combatant)).toBe(4)
+    expect(getSkillGradeCount(raised, getOrdemClass('specialist')!)).toBe(8)
+    // O aumento de um NEX acima do da ficha ainda não vale.
+    expect(getSkillGradeCount({ ...raised, nex: 70 }, combatant)).toBe(3)
   })
 })
 
@@ -1008,16 +1361,101 @@ describe('getSkillGrade', () => {
   })
 
   it('cada escolha de Grau de Treinamento sobe um grau (treinado → veterano → expert)', () => {
-    const draft = makeDraft({ origin: 'academic', skillGradeChoices: [['science']] })
+    const draft = makeDraft({ origin: 'academic', nex: 35, skillGradeChoices: [['science']] })
     expect(getSkillGrade(draft, 'science')).toBe('veterano')
 
-    const draft2 = makeDraft({ origin: 'academic', skillGradeChoices: [['science'], ['science']] })
+    const draft2 = makeDraft({ origin: 'academic', nex: 70, skillGradeChoices: [['science'], ['science']] })
     expect(getSkillGrade(draft2, 'science')).toBe('expert')
   })
 
   it('não passa de expert mesmo com escolhas demais', () => {
-    const draft = makeDraft({ origin: 'academic', skillGradeChoices: [['science'], ['science'], ['science']] })
+    const draft = makeDraft({ origin: 'academic', nex: 99, skillGradeChoices: [['science'], ['science'], ['science']] })
     expect(getSkillGrade(draft, 'science')).toBe('expert')
+  })
+
+  it('o grau guardado num NEX acima do da ficha dorme', () => {
+    const draft = makeDraft({ origin: 'academic', nex: 35, skillGradeChoices: [['science'], ['science']] })
+    expect(getSkillGrade(draft, 'science')).toBe('veterano')
+    expect(getSkillGrade({ ...draft, nex: 30 }, 'science')).toBe('treinado')
+  })
+})
+
+describe('o grau das perícias, na ordem do NEX (p. 26; M9, M10 e M34 da sexta auditoria)', () => {
+  // Acadêmico: Ciências e Investigação; Ocultista: Ocultismo e Vontade.
+  const base = (overrides: Partial<OrdemCharacterDraft>) => makeDraft({ origin: 'academic', class: 'occultist', ...overrides })
+  const where = (draft: OrdemCharacterDraft) => getSkillGradeSteps(draft).map(step => `${step.kind}:${step.key}@${step.nex}`)
+
+  it('o Grau de Treinamento sobe só a treinada: a destreinada, a repetida e a desconhecida ficam marcadas, sem subir', () => {
+    const draft = base({ nex: 35, skillGradeChoices: [['science', 'science', 'stealth', 'alquimia']] })
+    const [grade] = getSkillGradeSteps(draft)
+    expect(grade.options).toEqual(['science', 'investigation', 'occultism', 'willpower'])
+    expect(grade.invalid).toEqual([
+      { index: 1, skillId: 'science', issue: 'repeated' },
+      { index: 2, skillId: 'stealth', issue: 'untrained' },
+      { index: 3, skillId: 'alquimia', issue: 'unknown' },
+    ])
+    expect(getSkillGrade(draft, 'science')).toBe('veterano')
+    expect(getSkillGrade(draft, 'stealth')).toBe('destreinado')
+    // Na ordem das treinadas: a origem, as fixas da classe.
+    expect(getEligibleSkillGradeOptions(draft, 0)).toEqual(['science', 'investigation', 'occultism', 'willpower'])
+  })
+
+  it('a expert não sobe mais: nem no Grau de Treinamento, nem no Treinamento em Perícia', () => {
+    const draft = base({
+      nex: 75, skillGradeChoices: [['science'], ['science']],
+      powerChoices: [null, null, null, null, 'skill-training'], powerParams: { 'slot-4': ['science', 'stealth'] },
+    })
+    expect(where(draft)).toEqual(['grade:0@35', 'grade:1@70', 'training:slot-4@75'])
+    const [, at70, at75] = getSkillGradeSteps(draft)
+    expect(at70.before.science).toBe('veterano')
+    expect(at75.invalid).toEqual([{ index: 0, skillId: 'science', issue: 'expert' }])
+    expect(at75.options).not.toContain('science')
+    expect(getSkillGrade(draft, 'science')).toBe('expert')
+    const third = base({ nex: 70, skillGradeChoices: [['science'], ['science', 'science']] })
+    expect(getSkillGradeSteps(third)[1].invalid).toEqual([{ index: 1, skillId: 'science', issue: 'repeated' }])
+  })
+
+  it('o Treinamento em Perícia conta pelo NEX do espaço do poder (M34)', () => {
+    // No espaço do NEX 15%, só treina; no do 45%, a treinada vira veterana.
+    const draft = base({
+      nex: 45,
+      powerChoices: ['skill-training', null, 'skill-training'],
+      powerParams: { 'slot-0': ['stealth', 'science'], 'slot-2': ['stealth', 'occultism'] },
+    })
+    expect(where(draft)).toEqual(['training:slot-0@15', 'grade:0@35', 'training:slot-2@45'])
+    const [at15, , at45] = getSkillGradeSteps(draft)
+    expect(at15.invalid).toEqual([{ index: 1, skillId: 'science', issue: 'needsNex35' }])
+    expect(at15.options).toContain('stealth')
+    expect(at15.options).not.toContain('science')
+    expect(at45.options).toContain('science')
+    expect(at45.invalid).toEqual([])
+    expect(getSkillGrade(draft, 'science')).toBe('treinado')
+    expect(getSkillGrade(draft, 'stealth')).toBe('veterano')
+    expect(getSkillGrade(draft, 'occultism')).toBe('veterano')
+
+    // A veterana só vira expert num espaço do NEX 70% em diante.
+    const veteran = base({
+      nex: 45, skillGradeChoices: [['science']],
+      powerChoices: [null, null, 'skill-training'], powerParams: { 'slot-2': ['science', 'stealth'] },
+    })
+    expect(getSkillGradeSteps(veteran)[1].invalid).toEqual([{ index: 0, skillId: 'science', issue: 'needsNex70' }])
+    expect(getSkillGrade(veteran, 'science')).toBe('veterano')
+    const late = base({
+      nex: 75, skillGradeChoices: [['science'], ['occultism']],
+      powerChoices: [null, null, null, null, 'skill-training'], powerParams: { 'slot-4': ['science', 'occultism'] },
+    })
+    expect(getSkillGrade(late, 'science')).toBe('expert')
+    expect(getSkillGrade(late, 'occultism')).toBe('expert')
+  })
+
+  it('o Treinamento em Perícia da Versatilidade vem no NEX 50%', () => {
+    const draft = base({
+      nex: 50, skillGradeChoices: [['science']],
+      versatilityChoice: { kind: 'power', powerId: 'skill-training' }, powerParams: { versatility: ['occultism', 'science'] },
+    })
+    expect(where(draft)).toEqual(['grade:0@35', 'training:versatility@50'])
+    expect(getSkillGradeSteps(draft)[1].invalid).toEqual([{ index: 1, skillId: 'science', issue: 'needsNex70' }])
+    expect(getSkillGrade(draft, 'occultism')).toBe('veterano')
   })
 })
 
@@ -1140,6 +1578,43 @@ describe('getClassPowerOptions (catálogo de um ponto de escolha)', () => {
     const draft = makeDraft({ class: 'combatant', nex: 30, powerChoices: ['heavy-blow'] })
     expect(getClassPowerOptions(draft, combatant, 1).filter(o => o.available).map(o => o.power.id))
       .toEqual(getAvailablePowerOptions(draft, combatant, 1).map(p => p.id))
+  })
+})
+
+describe('Mestre em Elemento: o elemento do Especialista (p. 34, M6 da sexta auditoria)', () => {
+  const occultist = getOrdemClass('occultist')!
+  const withSpecialist = (overrides: Partial<OrdemCharacterDraft> = {}) => makeDraft({
+    class: 'occultist', nex: 45,
+    powerChoices: ['element-specialist', 'create-seal'],
+    powerParams: { 'slot-0': ['blood'] },
+    ...overrides,
+  })
+
+  it('o espaço do NEX 45% oferece o Mestre a quem tem o Especialista, em qualquer elemento', () => {
+    expect(getAvailablePowerOptions(withSpecialist(), occultist, 2).map(p => p.id)).toContain('element-master')
+    expect(getClassPowerCatalog(withSpecialist(), occultist, 3).find(e => e.power.id === 'element-master')?.targetSlot).toBe(2)
+    // Sem o Especialista antes, o motivo é o pré-requisito.
+    const without = getClassPowerOptions(makeDraft({ class: 'occultist', nex: 45 }), occultist, 2).find(o => o.power.id === 'element-master')
+    expect(without?.reasons).toEqual(['Requer Especialista em Elemento no mesmo elemento'])
+    // A Versatilidade também o oferece.
+    const at50 = withSpecialist({ nex: 50, powerChoices: ['element-specialist', 'create-seal', 'guided-by-the-paranormal'] })
+    expect(getAvailablePowerOptions(at50, occultist).map(p => p.id)).toContain('element-master')
+  })
+
+  it('o elemento do Mestre fica preso ao do Especialista que veio antes', () => {
+    const master = (element: string) => withSpecialist({
+      powerChoices: ['element-specialist', 'create-seal', 'element-master'],
+      powerParams: { 'slot-0': ['blood'], 'slot-2': [element] },
+    })
+    expect(getTiedPowerElements(master('blood'))).toEqual([{ key: 'slot-2', powerId: 'element-master', fromPowerId: 'element-specialist', element: 'blood' }])
+    expect(getMismatchedPowerElements(master('blood'))).toEqual([])
+    expect(getMismatchedPowerElements(master('death'))).toEqual([
+      { key: 'slot-2', powerId: 'element-master', fromPowerId: 'element-specialist', element: 'blood', chosen: 'death' },
+    ])
+    // O Especialista sem elemento: a pendência é a dele, não a do Mestre.
+    const noElement = { ...master('death'), powerParams: { 'slot-2': ['death'] } }
+    expect(getTiedPowerElements(noElement)).toEqual([])
+    expect(getMismatchedPowerElements(noElement)).toEqual([])
   })
 })
 
@@ -1296,6 +1771,49 @@ describe('getGrantedRituals — rituais aprendidos por feature de trilha', () =>
     expect(granted.map(g => g.ritual.id)).toEqual(['amaldicoar-arma'])
     expect(granted[0].source).toBe('Versatilidade')
   })
+
+  // M18 da sexta auditoria: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+  // Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124). O da trilha não é exceção.
+  it('o Amaldiçoar Arma da trilha pede o elemento, da lista do ritual (M18)', () => {
+    const lamina = (elements: OrdemCharacterDraft['ritualElementChoices'] = {}, ritualChoices: (string | null)[] = []) =>
+      makeDraft({ class: 'occultist', trilha: 'paranormal-blade', nex: 10, ritualElementChoices: elements, ritualChoices })
+    expect(getTrilhaRitualElementIssues(lamina())).toEqual([
+      { ritual: expect.objectContaining({ id: 'amaldicoar-arma' }), source: 'Trilha Lâmina Paranormal', element: null },
+    ])
+    expect(getTrilhaRitualElementIssues(lamina({ 'granted:amaldicoar-arma': 'fear' })).map(issue => issue.element)).toEqual(['fear'])
+    expect(getTrilhaRitualElementIssues(lamina({ 'granted:amaldicoar-arma': 'death' }))).toEqual([])
+    // Quem já conhece o Amaldiçoar Arma não o aprende pela trilha: o elemento é o do espaço dele.
+    expect(getTrilhaRitualElementIssues(lamina({ 0: 'blood' }, ['amaldicoar-arma']))).toEqual([])
+  })
+})
+
+// M17 da sexta auditoria: "Escolha um ritual que você conhece. Você reduz em –1 PE o custo do
+// ritual" (Ritual Predileto, p. 34).
+describe('o Ritual Predileto é um ritual que a ficha conhece (M17)', () => {
+  const favored = (overrides: Partial<OrdemCharacterDraft>) => makeDraft({
+    class: 'occultist', nex: 15, trilha: 'paranormal-blade', powerChoices: ['favored-ritual'],
+    ritualChoices: ['armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia', 'arma-atroz'],
+    ...overrides,
+  })
+
+  it('os rituais conhecidos: os dos espaços do Ocultista e os concedidos, cada um uma vez', () => {
+    expect(getKnownRitualIds(favored({}))).toEqual([
+      'armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia', 'arma-atroz', 'amaldicoar-arma',
+    ])
+    // O espaço dormente (acima do NEX) e o id que o livro não tem não contam.
+    expect(getKnownRitualIds(favored({ nex: 10, trilha: null, ritualChoices: ['alquimia', 'cicatrizacao', 'cineraria', 'arma-atroz', 'armadura-de-sangue'] })))
+      .toEqual(['cicatrizacao', 'cineraria', 'arma-atroz'])
+  })
+
+  it('o predileto que a ficha não conhece fica guardado e é apontado; sem o poder, dorme', () => {
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'cicatrizacao' }))).toBeNull()
+    // O ritual que a trilha ensina também é conhecido.
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'amaldicoar-arma' }))).toBeNull()
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'decadencia' }))).toBe('decadencia')
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'alquimia' }))).toBe('alquimia')
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: null }))).toBeNull()
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'decadencia', powerChoices: ['tireless'] }))).toBeNull()
+  })
 })
 
 describe('efeitos do poder de origem (Grupo A) — stats base', () => {
@@ -1315,6 +1833,14 @@ describe('efeitos do poder de origem (Grupo A) — stats base', () => {
   it('getOriginSanityBonus: Cicatrizes (Vítima) soma 1 Sanidade por degrau de NEX', () => {
     expect(getOriginSanityBonus(makeDraft({ origin: 'victim', nex: 99 }))).toBe(20)
     expect(getOriginSanityBonus(makeDraft({ origin: 'victim', nex: 10 }))).toBe(2)
+  })
+
+  // M7 da sexta auditoria: o NEX fora da lista (ficha estragada) conta 0 degraus, como no deriveStats.
+  it('NEX fora da lista não deixa os ganhos por degrau negativos', () => {
+    expect(getOriginHpBonus(makeDraft({ origin: 'drifter', nex: 12 }))).toBe(0)
+    expect(getOriginSanityBonus(makeDraft({ origin: 'victim', nex: 12 }))).toBe(0)
+    expect(getTrilhaHpBonus(makeDraft({ class: 'combatant', trilha: 'shock-trooper', nex: 12 }))).toBe(0)
+    expect(deriveStats(getOrdemClass('combatant')!, { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 }, 12).hp).toBe(21)
   })
 
   it('getOriginPeBonus: Dedicação (Universitário) = +1 fixo e +1 por degrau ímpar {15,25,...,95}', () => {

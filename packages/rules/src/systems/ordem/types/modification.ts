@@ -8,6 +8,7 @@ export type ModTarget =
   | 'protection-heavy'      // só proteção pesada
   | 'protection-light'      // só proteção leve
   | 'accessory'             // acessórios (kit, utensílio, vestimenta)
+  | 'accessory-skill-bonus' // os acessórios que dão bônus em perícia (utensílio e vestimenta): o kit não dá
 
 export type OrdemModification = {
   id: string

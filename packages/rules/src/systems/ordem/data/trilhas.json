@@ -189,7 +189,7 @@
     "description": "Prefere usar o paranormal como uma arma, mesclando habilidades de conjuração com capacidades de combate — corpo a corpo ou à distância.",
     "requirement": null,
     "features": [
-      { "nex": 10, "name": "Lâmina Maldita", "description": "Você aprende o ritual Amaldiçoar Arma (custo reduzido em −1 PE se já o conhece). Ao conjurá-lo, pode usar Ocultismo em vez de Luta ou Pontaria para testes de ataque com a arma amaldiçoada.", "grantsRitual": "amaldicoar-arma" },
+      { "nex": 10, "name": "Lâmina Maldita", "description": "Você aprende o ritual Amaldiçoar Arma (custo reduzido em −1 PE se já o conhece). Ao conjurá-lo, pode usar Ocultismo em vez de Luta ou Pontaria para testes de ataque com a arma amaldiçoada.", "grantsRitual": "amaldicoar-arma", "knownRitualCostReduction": 1 },
       { "nex": 40, "name": "Gladiador Paranormal", "description": "Sempre que acerta um ataque corpo a corpo em um inimigo, recebe 2 PE temporários (máximo por cena igual ao seu limite de PE). Desaparecem no final da cena." },
       { "nex": 65, "name": "Conjuração Marcial", "description": "Uma vez por rodada, quando lança um ritual com execução de uma ação padrão, pode gastar 2 PE para fazer um ataque corpo a corpo como uma ação livre." },
       { "nex": 99, "name": "Lâmina do Medo", "description": "Você aprende o ritual Lâmina do Medo.", "grantsRitual": "lamina-do-medo" }

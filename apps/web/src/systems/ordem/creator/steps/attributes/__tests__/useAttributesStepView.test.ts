@@ -100,6 +100,8 @@ describe('a vista da etapa Atributos', () => {
       disabled: false,
       reason: 'Este +1 passa de 5, o teto dos aumentos: troque por outro atributo.',
     })
+    // O motor cobra a troca (M12), e o "Resolver agora" leva ao aumento que passa do teto.
+    expect(getAttributesStepView(ordemDraft({ ...capped, attributeIncreaseChoices: ['agility', 'agility', 'agility'] }), false).pendingTarget).toBe(2)
   })
 
   it('o que a ficha guarda e não é atributo: a escolha pede a troca, sem sumir', () => {
@@ -107,6 +109,7 @@ describe('a vista da etapa Atributos', () => {
     const slot = getAttributesStepView(ordemDraft({ nex: 20, attributes: { ...BALANCED }, attributeIncreaseChoices: stored }), false).increases!.slots[0]
     expect(slot).toMatchObject({ unknown: 'sorte', chosenName: null, needsChange: true })
     expect(slot.options.some(option => option.checked)).toBe(false)
+    expect(getAttributesStepView(ordemDraft({ nex: 20, attributes: { ...BALANCED }, attributeIncreaseChoices: stored }), false).pendingTarget).toBe(0)
   })
 
   it('o aumento guardado acima do NEX fica numa nota e não entra no final', () => {
@@ -142,11 +145,11 @@ describe('a vista da etapa Atributos', () => {
       sheet: 'Carga de 2 espaços. Não soma nada no dano corpo a corpo e com armas de arremesso.',
     })
 
-    // As perícias a mais seguem o Intelecto da criação, como no motor, e a linha diz isso.
+    // O Intelecto aumentado também dá perícia (p. 15): a linha conta pelo valor no NEX, como o motor.
     const raised = getAttributesStepView(ordemDraft({ nex: 20, attributes: { ...BALANCED }, attributeIncreaseChoices: ['intellect'] }), true)
     expect(row(raised, 'intellect').help).toMatchObject({
       roll: expect.stringMatching(/você rola 3d20 e fica com o melhor\.$/),
-      sheet: 'Dá 2 perícias treinadas a mais, à sua escolha, na etapa Perícias, pelo valor da criação (2).',
+      sheet: 'Dá 3 perícias treinadas a mais, à sua escolha, na etapa Perícias.',
     })
   })
 })

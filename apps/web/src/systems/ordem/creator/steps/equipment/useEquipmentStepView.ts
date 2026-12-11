@@ -9,10 +9,15 @@ import {
   getEffectiveCategoryCounts,
   getElementChoiceSlots,
   getEquipmentByInstance,
+  getInvalidModifications,
+  getKitSkillOptions,
   getKitSlots,
   getLoadState,
   getMissingRitualComponentElements,
   getNonCumulativeSkillConflicts,
+  getUnitsAboveCategoryCap,
+  getUnknownStoredRituals,
+  isAccessorySkillAllowed,
 } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
 import { getPatente } from '@rpg/rules/systems/ordem/utils/patenteUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
@@ -37,9 +42,11 @@ export interface EquipmentStepView {
   help: string | null
   /**
    * O primeiro item que falta, na ordem das pendências do motor (`equipmentPending`): a carga acima
-   * do dobro (`units`), a patente (`patente`), a unidade desconhecida com maldição (`remove:<unidade>`),
-   * a maldição que não vale (`curses:<unidade>`), a escolha da maldição, a perícia do acessório, o kit
-   * e o elemento do item.
+   * do dobro (`units`), a patente (`patente`), a unidade acima da categoria IV (`modify:<unidade>`), a
+   * unidade desconhecida com maldição (`remove:<unidade>`), a maldição que não vale (`curses:<unidade>`),
+   * a escolha da maldição, o ritual armazenado que a ficha não conhece (`stored:<unidade>`, M21), a
+   * modificação que não vale (`modify:<unidade>`, M19), a perícia do acessório, o kit (a que falta
+   * e a que não vale, M21) e o elemento do item.
    */
   firstPending: string | null
 }
@@ -49,6 +56,8 @@ const HELP = 'Cada arma mostra o ataque e o dano, e cada proteção a Defesa que
 export function getFirstPending(draft: OrdemCharacterDraft): string | null {
   if (getLoadState(draft).impossible) return 'units'
   if (!fitsPatenteSlots(getEffectiveCategoryCounts(draft), getPatente(draft.patente))) return 'patente'
+  const above = getUnitsAboveCategoryCap(draft)[0]
+  if (above) return `modify:${above}`
   if (getCursesBlockedByPatente(draft).length > 0) return 'patente'
   for (const uid of draft.equipmentChoices) {
     const curses = getItemCurses(draft, uid)
@@ -62,9 +71,14 @@ export function getFirstPending(draft: OrdemCharacterDraft): string | null {
       if (curse?.choice && !draft.equipmentCurseChoices[curseChoiceKey(uid, curse.id)]) return `curseChoice:${uid}:${curse.id}`
     }
   }
-  const accessory = getAccessorySkillSlots(draft).find(slot => !slot.skillId)
+  const stored = getUnknownStoredRituals(draft)[0]
+  if (stored) return `stored:${stored.uid}`
+  const mods = getInvalidModifications(draft)[0]
+  if (mods) return `modify:${mods.uid}`
+  const accessory = getAccessorySkillSlots(draft).find(slot => !slot.skillId || !isAccessorySkillAllowed(slot.skillId))
   if (accessory) return `accessory:${accessory.uid}:${accessory.index}`
-  const kit = getKitSlots(draft).find(slot => !slot.skillId)
+  const kits = getKitSkillOptions()
+  const kit = getKitSlots(draft).find(slot => !slot.skillId || !kits.includes(slot.skillId))
   if (kit) return `kit:${kit.uid}`
   const element = getElementChoiceSlots(draft).find(slot => !slot.element)
   if (element) return `element:${element.uid}`

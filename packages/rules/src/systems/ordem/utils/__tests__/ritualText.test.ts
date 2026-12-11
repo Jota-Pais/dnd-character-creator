@@ -25,9 +25,14 @@ describe('splitRitualDescription: o texto do ritual em parágrafos, como no livr
       { label: 'Discente (+2 PE):', text: 'mais.' },
       { label: 'Verdadeiro (+5 PE):', text: 'muito.' },
     ])
-    // As grafias da digitalização: o espaço depois do "+", sem o espaço antes do parêntese ou depois dos dois-pontos.
-    const variants = RITUALS.flatMap(ritual => splitRitualDescription(ritual.description).map(part => part.label))
-    expect(variants).toEqual(expect.arrayContaining(['Verdadeiro (+ 7 PE):', 'Verdadeiro(+6 PE):']))
+    // As grafias da digitalização (o espaço depois do "+", sem o espaço antes do parêntese ou depois dos
+    // dois-pontos) ficam com o rótulo como está no texto. Os dados já seguem o livro, "Verdadeiro (+N PE):"
+    // (M28 da sexta auditoria), então elas entram aqui só como texto.
+    expect(splitRitualDescription('Efeito. Discente (+ 3 PE):mais. Verdadeiro(+6 PE): muito.')).toEqual([
+      { label: null, text: 'Efeito.' },
+      { label: 'Discente (+ 3 PE):', text: 'mais.' },
+      { label: 'Verdadeiro(+6 PE):', text: 'muito.' },
+    ])
     const convocation = splitRitualDescription(getRitualById('convocacao-instantanea')!.description).at(-1)!
     expect(convocation).toMatchObject({ label: 'Verdadeiro (+9 PE):' })
     expect(convocation.text).toMatch(/^muda o alvo/u)
@@ -49,7 +54,7 @@ describe('splitRitualDescription: o texto do ritual em parágrafos, como no livr
 
   it('as opções do efeito viram parágrafos só quando o ritual manda escolher entre duas ou mais', () => {
     expect(labels('perturbacao')).toEqual([null, 'Fuja:', 'Largue:', 'Pare:', 'Sente-se:', 'Venha:', 'Discente (+2 PE):', 'Verdadeiro (+5 PE):'])
-    expect(labels('invadir-mente')).toEqual([null, 'Rajada Mental:', 'Ligação Telepática:', 'Discente (+3 PE):', 'Verdadeiro (+ 7 PE):'])
+    expect(labels('invadir-mente')).toEqual([null, 'Rajada Mental:', 'Ligação Telepática:', 'Discente (+3 PE):', 'Verdadeiro (+7 PE):'])
     const withOptions = RITUALS.filter(ritual => splitRitualDescription(ritual.description).some(part => part.label && !/^(?:Discente|Verdadeiro)/u.test(part.label)))
     expect(withOptions.map(ritual => ritual.id).sort()).toEqual([
       'chamas-do-caos', 'invadir-mente', 'perturbacao', 'polarizacao-caotica', 'sopro-do-caos', 'transfigurar-agua', 'transfigurar-terra',

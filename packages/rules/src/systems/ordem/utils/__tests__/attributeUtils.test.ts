@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getDicePool, formatDicePool } from '../attributeUtils'
+import { SKILLS } from '../skillUtils'
 
 describe('getDicePool', () => {
   it('1 dado por ponto do atributo, pegando o melhor', () => {
@@ -39,6 +40,15 @@ describe('ATTRIBUTES', () => {
     expect(ATTRIBUTES.map(a => a.id).sort()).toEqual(
       ['agility', 'intellect', 'presence', 'strength', 'vigor'].sort(),
     )
+  })
+
+  // M32 da sexta auditoria: a Intuição é de Presença (G11), e o texto do Intelecto ainda a listava.
+  it('o "Atributo-base de" de cada atributo lista as perícias que skills.json põe nele', () => {
+    for (const attribute of ATTRIBUTES) {
+      const listed = attribute.description.match(/Atributo-base de ([^;.]+)/)![1].split(/, | e /)
+      const skills = SKILLS.filter(skill => skill.attribute === attribute.id).map(skill => skill.name)
+      expect([...listed].sort(), attribute.id).toEqual([...skills].sort())
+    }
   })
 })
 

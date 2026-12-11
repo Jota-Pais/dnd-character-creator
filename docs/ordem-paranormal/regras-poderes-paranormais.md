@@ -1,6 +1,6 @@
 # Poderes Paranormais — Ordem Paranormal v10.1
 
-Fonte: Capítulo 5 (O Outro Lado), páginas 112–117 e 119, livro básico pt-BR. Texto conferido linha a linha em `docs/_book-extracts/ordem-paranormal.txt` (linhas ~7100–7165 Transcender/Afinidade narrativos, ~7302–7535 regras e lista de poderes, ~7618–7644 relação entre elementos, ~7657–7665 limite de rituais aprendidos).
+Fonte: Capítulo 5 (O Outro Lado), páginas 110 e 114 a 119, livro básico pt-BR. Texto conferido linha a linha em `docs/_book-extracts/ordem-paranormal.txt` (linhas ~7100–7165 Transcender/Afinidade narrativos, ~7302–7535 regras e lista de poderes, ~7618–7644 relação entre elementos, ~7657–7665 limite de rituais aprendidos).
 
 Nota de OCR: na página 118 do extrato as colunas saíram embaralhadas — o cabeçalho de **Sangue de Ferro** está na linha 7533 e o corpo do poder nas linhas 7472–7478. O texto abaixo foi remontado na ordem correta.
 
@@ -8,13 +8,13 @@ Nota de OCR: na página 118 do extrato as colunas saíram embaralhadas — o cab
 
 ## Transcender
 
-Narrativa (p. 112): ao atingir certo NEX, o personagem sente um chamado do Outro Lado. Respondendo, realiza o ritual de Transcender — o primeiro ritual criado — conectando a mente completamente ao Outro Lado. As memórias do Conhecimento proibido devoram parte da Sanidade e se transformam em manifestações conhecidas como **poderes paranormais**. Se não transcender antes de o chamado terminar, perde a oportunidade e precisa atingir um novo NEX para receber o próximo chamado.
+Narrativa (p. 110): ao atingir certo NEX, o personagem sente um chamado do Outro Lado. Respondendo, realiza o ritual de Transcender — o primeiro ritual criado — conectando a mente completamente ao Outro Lado. As memórias do Conhecimento proibido devoram parte da Sanidade e se transformam em manifestações conhecidas como **poderes paranormais**. Se não transcender antes de o chamado terminar, perde a oportunidade e precisa atingir um novo NEX para receber o próximo chamado.
 
-### Transcender (em regras) — box, p. 112
+### Transcender (em regras) — box, p. 110
 
 > Em termos de regras, um personagem "transcende" sempre que recebe um poder paranormal. As formas mais comuns para isso são o poder de classe Transcender e a habilidade Versatilidade.
 
-### Regra do poder de classe Transcender (p. 116)
+### Regra do poder de classe Transcender (p. 114)
 
 > Quando escolhe o poder de classe Transcender, você realiza um ritual para se conectar ao Outro Lado e vislumbrar as entidades, voltando modificado pelo contato. Em termos de jogo, você recebe um poder paranormal desta seção. Este poder cobra seu preço: **sempre que transcende, você não recebe a Sanidade daquele aumento de NEX**.
 >
@@ -28,9 +28,9 @@ Outra porta de entrada: a origem **Cultista Arrependido** ("Traços do Outro Lad
 
 ## Afinidade Elemental
 
-Narrativa (p. 112): ao atingir NEX 50%, o personagem automaticamente se conecta com uma das entidades. **Escolha um elemento entre Conhecimento, Energia, Morte ou Sangue. Uma vez feita, esta escolha não pode ser alterada.** A conexão não tem efeitos imediatos; **da próxima vez que receber um poder paranormal**, ela se transforma em **afinidade**.
+Narrativa (p. 110): ao atingir NEX 50%, o personagem automaticamente se conecta com uma das entidades. **Escolha um elemento entre Conhecimento, Energia, Morte ou Sangue. Uma vez feita, esta escolha não pode ser alterada.** A conexão não tem efeitos imediatos; **da próxima vez que receber um poder paranormal**, ela se transforma em **afinidade**.
 
-### Regra (p. 116)
+### Regra (p. 114)
 
 > Quando atinge NEX 50% você se conecta com um elemento a sua escolha entre Conhecimento, Energia, Morte e Sangue. Na primeira vez que transcender após isso, irá desenvolver afinidade com o elemento escolhido. Afinidade fornece os seguintes benefícios:
 >
@@ -38,7 +38,7 @@ Narrativa (p. 112): ao atingir NEX 50%, o personagem automaticamente se conecta 
 > - Você recebe +OO em testes contra efeitos do seu elemento. No entanto, sofre –OO em testes contra efeitos do elemento opressor ao seu.
 > - Você pode escolher poderes paranormais do seu elemento **uma segunda vez** para receber o benefício listado na linha "Afinidade".
 
-### Relação entre elementos (p. 120)
+### Relação entre elementos (p. 118)
 
 Cada elemento é efetivo contra outro (o elemento com vantagem é o **opressor**):
 

@@ -38,7 +38,7 @@ Fixo — não escala com NEX/nível.
 | Furtividade | AGI | — | Sim |
 | Iniciativa | AGI | — | — |
 | Intimidação | PRE | — | — |
-| Intuição | INT | — | — |
+| Intuição | PRE¹ | — | — |
 | Investigação | INT | — | — |
 | Luta | FOR | — | — |
 | Medicina | INT | — | — |
@@ -55,3 +55,7 @@ Fixo — não escala com NEX/nível.
 | Vontade | PRE | — | — |
 
 Total: **28 perícias**.
+
+¹ A Tabela 2.1 (p. 41) diz INT, e o cabeçalho da descrição da perícia (p. 45) diz **INTUIÇÃO (PRE)**. O
+livro se contradiz, e o projeto segue a Presença (G11 de `docs/ordem-auditoria-regras.md`,
+confirmado pelo dono em 2026-07-30).

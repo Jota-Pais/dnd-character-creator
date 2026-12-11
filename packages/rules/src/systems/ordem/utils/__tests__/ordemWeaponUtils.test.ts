@@ -5,7 +5,7 @@ import type { OrdemWeapon } from '../../types/equipment'
 import { getEquipmentById, EQUIPMENTS, hasWeaponProficiency } from '../equipmentUtils'
 import {
   getOrdemWeaponAttack, getWeaponSkillName, formatWeaponSummary, isMelee, getUnarmedAttack,
-  getWeaponAmmoVariants, getSheetWeaponAttacks, getBloodWeaponAttack,
+  getWeaponAmmoVariants, getSheetWeaponAttacks, getBloodWeaponAttack, CURSED_BLADE_NOTE,
   canBeThrown, getCoronhadaAttack, getWeaponRuleNotes,
 } from '../ordemWeaponUtils'
 import { getAvailableModifications } from '../modificationUtils'
@@ -64,17 +64,17 @@ describe('ordemWeaponUtils', () => {
 
   it('poderes de combate entram no dano (F25): Golpe Pesado, Tiro Certeiro, Balística Avançada, Ninja Urbano', () => {
     // Golpe Pesado: +1 dado do mesmo tipo em armas corpo a corpo.
-    const golpePesado = makeDraft({ attributes: AGI3_FOR2.attributes, powerChoices: ['heavy-blow'] })
+    const golpePesado = makeDraft({ attributes: AGI3_FOR2.attributes, nex: 15, powerChoices: ['heavy-blow'] })
     // Faca é ágil: com Agi 3 > For 2, o atributo do dano é a Agilidade.
     expect(getOrdemWeaponAttack(faca, golpePesado, []).damage).toBe('2d4+3 corte')
     expect(getOrdemWeaponAttack(pistola, golpePesado, []).damage).toBe('1d12 balístico') // não é corpo a corpo
     // Tiro Certeiro: +Agilidade no dano de armas de DISPARO (não armas de fogo).
-    const tiroCerteiro = makeDraft({ attributes: AGI3_FOR2.attributes, powerChoices: ['sure-shot'] })
+    const tiroCerteiro = makeDraft({ attributes: AGI3_FOR2.attributes, nex: 15, powerChoices: ['sure-shot'] })
     const balestra = getEquipmentById('balestra') as OrdemWeapon // disparo
     if (balestra) expect(getOrdemWeaponAttack(balestra, tiroCerteiro, []).damage).toContain('+3')
     expect(getOrdemWeaponAttack(pistola, tiroCerteiro, []).damage).toBe('1d12 balístico') // fogo: sem bônus
     // Balística Avançada: +2 no dano de armas TÁTICAS de fogo (fuzil de caça é simples → sem bônus).
-    const balistica = makeDraft({ attributes: AGI3_FOR2.attributes, powerChoices: ['advanced-ballistics'] })
+    const balistica = makeDraft({ attributes: AGI3_FOR2.attributes, nex: 15, powerChoices: ['advanced-ballistics'] })
     const submetralhadora = getEquipmentById('submetralhadora') as OrdemWeapon
     expect(getOrdemWeaponAttack(submetralhadora, balistica, []).damage).toBe('2d6+2 balístico')
     const fuzilCaca = getEquipmentById('fuzil-de-caca') as OrdemWeapon
@@ -126,13 +126,13 @@ describe('getUnarmedAttack (Artista Marcial)', () => {
   it('com o poder: 1d6 até NEX 34%, 1d8 em NEX 35%+, 1d10 em NEX 70%+', () => {
     // Com Artista Marcial o desarmado "conta como arma ágil": Agi 3 > For 2 → +3 no dano.
     const base = { attributes: AGI3_FOR2.attributes, powerChoices: ['martial-artist'] }
-    expect(getUnarmedAttack(makeDraft({ ...base, nex: 10 }))?.damage).toBe('1d6+3 impacto')
+    expect(getUnarmedAttack(makeDraft({ ...base, nex: 15 }))?.damage).toBe('1d6+3 impacto')
     expect(getUnarmedAttack(makeDraft({ ...base, nex: 35 }))?.damage).toBe('1d8+3 impacto')
     expect(getUnarmedAttack(makeDraft({ ...base, nex: 70 }))?.damage).toBe('1d10+3 impacto')
   })
 
   it('usa Luta, é ágil com o poder, e herda Golpe Pesado (+1 dado, "conta como arma")', () => {
-    const draft = makeDraft({ attributes: AGI3_FOR2.attributes, powerChoices: ['martial-artist', 'heavy-blow'], nex: 10 })
+    const draft = makeDraft({ attributes: AGI3_FOR2.attributes, powerChoices: ['martial-artist', 'heavy-blow'], nex: 30 })
     const a = getUnarmedAttack(draft)!
     expect(a.name).toBe('Desarmado')
     expect(a.skill).toBe('Luta')
@@ -421,6 +421,28 @@ describe('Penalidades de proficiência no pool de dados', () => {
     // Agilidade 3 − 4 = −1 → rola 3+4 = 7 dados e pega o pior.
     expect(a.rollMode).toBe('worst')
     expect(a.rollDice).toBe(7)
+  })
+
+  // M25 da sexta auditoria: "Quando conjura esse ritual, você pode usar Ocultismo [...] para testes de
+  // ataque com a arma amaldiçoada" (Lâmina Maldita, p. 35). A linha da arma fica, e a do Ocultismo é
+  // uma linha própria, com a condição.
+  it('a Lâmina Maldita: a linha da arma fica, e o Ocultismo é uma linha própria, com a condição', () => {
+    const ocultista = makeDraft({
+      class: 'occultist', nex: 10, trilha: 'paranormal-blade',
+      attributes: { agility: 1, strength: 1, intellect: 3, presence: 1, vigor: 1 },
+      equipmentChoices: ['machete'],
+      weaponSkillChoices: { machete: 'occultism' },
+    })
+    const attacks = getSheetWeaponAttacks(ocultista)
+    expect(attacks.map(a => [a.name, a.skill])).toEqual([
+      ['Machete', 'Luta'],
+      ['Machete com Amaldiçoar Arma', 'Ocultismo'],
+      ['Desarmado', 'Luta'],
+    ])
+    expect(attacks[1].notes).toContain(CURSED_BLADE_NOTE)
+    expect(attacks[0].notes).not.toContain(CURSED_BLADE_NOTE)
+    // Sem a Lâmina Maldita, a escolha guardada não faz linha nenhuma.
+    expect(getSheetWeaponAttacks({ ...ocultista, trilha: null }).map(a => a.name)).toEqual(['Machete', 'Desarmado'])
   })
 
   it('ataque por Ocultismo (Lâmina Maldita) não sofre a penalidade de proteção', () => {

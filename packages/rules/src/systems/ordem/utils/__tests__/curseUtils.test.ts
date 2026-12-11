@@ -111,9 +111,9 @@ describe('categoria efetiva com maldições', () => {
     expect(getEffectiveCategory(revolver, 0, 2)).toBe(4)
   })
 
-  it('modificações e maldições acumulam os ajustes de categoria (teto IV)', () => {
+  it('modificações e maldições acumulam os ajustes de categoria, sem teto (p. 53)', () => {
     expect(getEffectiveCategory(revolver, 1, 1)).toBe(4) // I + 1 mod + (1ª maldição +II)
-    expect(getEffectiveCategory(revolver, 3, 2)).toBe(4) // passa do teto → IV
+    expect(getEffectiveCategory(revolver, 3, 2)).toBe(7) // I + 3 mods + (+II e +I) — passa de IV
   })
 })
 
@@ -309,20 +309,20 @@ describe('getRitualDt', () => {
 
   it('Especialista em Elemento soma +2 só no elemento escolhido', () => {
     const sangue = makeDraft({
-      nex: 5,
+      nex: 15,
       powerChoices: ['element-specialist'],
       powerParams: { 'slot-0': ['blood'] },
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 2, vigor: 1 },
     })
-    expect(getRitualDt(sangue, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(5) + 2 + 2, notes: ['Especialista em Elemento +2'] })
+    expect(getRitualDt(sangue, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(15) + 2 + 2, notes: ['Especialista em Elemento +2'] })
 
     const medo = makeDraft({
-      nex: 5,
+      nex: 15,
       powerChoices: ['element-specialist'],
       powerParams: { 'slot-0': ['fear'] },
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 2, vigor: 1 },
     })
-    expect(getRitualDt(medo, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(5) + 2, notes: [] })
+    expect(getRitualDt(medo, armaduraDeSangue)).toEqual({ dt: 10 + getPeLimit(15) + 2, notes: [] })
   })
 })
 

@@ -2,14 +2,15 @@ import { joinPt } from '@rpg/rules/core/utils/text'
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import type { OrdemClass } from '@rpg/rules/systems/ordem/types/class'
 import type { Origin } from '@rpg/rules/systems/ordem/types/origin'
-import { GM_SKILL_COUNT } from '@rpg/rules/systems/ordem/utils/creatorSteps'
+import { GM_SKILL_COUNT, describeFreeSkillCount, describeSkillGradeCount } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import {
-  EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
-  getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getOriginSkills,
-  getPowerParamSlots, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGrade, getTrainedSkills, hasExpertAbility,
+  EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
+  getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions, getExpertDie, getExpertSkillOptions, getInvalidClassSkillPicks,
+  getInvalidExpertPicks, getInvalidOriginSkillPicks, getOriginSkills, getPowerParamSlots, getRequiredFreeSkillCount, getSkillGradeCount,
+  getSkillGradeSteps, hasExpertAbility, isOpenChoiceGroup, type InvalidClassSkillPick, type SkillGradeStep,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
-import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasVersatility } from '@rpg/rules/systems/ordem/utils/progressionUtils'
+import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
 import { replaceAt } from './skillPatch'
 import { SKILL_IDS, describeGiven, type GroupInput } from './skillGroups'
@@ -20,13 +21,6 @@ import { SKILL_IDS, describeGiven, type GroupInput } from './skillGroups'
  * diz se o motor a cobra (`pending`), com a mesma conta dele.
  */
 
-/**
- * A partir de que NEX o Treinamento em Perícia sobe o grau de uma perícia treinada (para veterano) e de
- * uma veterana (para expert): o texto do poder (`class-powers.json`), como a tela antiga o aplicava.
- */
-const TRAINING_VETERAN_NEX = 35
-const TRAINING_EXPERT_NEX = 70
-
 /** Quem já dá a perícia, com a ordem da ficha (a origem, as fixas da classe, os grupos). */
 function givenBy(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass, id: string): { from: string; rank: number } {
   if (origin && getOriginSkills(draft).includes(id)) return { from: `da origem ${origin.name}`, rank: 0 }
@@ -35,6 +29,45 @@ function givenBy(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: Or
   const group = cls.skills.choiceGroups[index]
   if (group) return { from: `da escolha ${joinPt(group.from.map(getSkillName), 'ou')}`, rank: 2 + index }
   return { from: `das escolhas de grupo a mais da classe ${cls.name}`, rank: 99 }
+}
+
+/** "Perícia desconhecida (alquimia): troque por outra.": a marcada que o app não conhece. */
+function unknownReason(id: string): string {
+  return `Perícia desconhecida (${id}): troque por outra.`
+}
+
+/** "Luta já vem da origem Lutador: troque por outra.": a escolhida na classe que não vale, pelo motor. */
+function classPickReason(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass, pick: InvalidClassSkillPick): string {
+  const name = getSkillName(pick.skillId)
+  switch (pick.issue) {
+    case 'unknown':
+      return unknownReason(pick.skillId)
+    case 'notInGroup':
+      return `${name} não é opção desta escolha: troque por outra.`
+    case 'free':
+      return `${name} está marcada duas vezes: troque por outra.`
+    default:
+      return `${name} já vem ${givenBy(draft, origin, cls, pick.skillId).from}: troque por outra.`
+  }
+}
+
+/** O motivo da perícia de uma escolha de grau que não sobe, pelo motor (`getSkillGradeSteps`). */
+function gradePickReason(pick: SkillGradeStep['invalid'][number]): string {
+  const name = getSkillName(pick.skillId)
+  switch (pick.issue) {
+    case 'unknown':
+      return unknownReason(pick.skillId)
+    case 'repeated':
+      return `${name} está marcada duas vezes: troque por outra.`
+    case 'untrained':
+      return `${name} não é uma perícia treinada: troque por outra.`
+    case 'expert':
+      return `${name} já é expert: troque por outra.`
+    case 'needsNex35':
+      return `${name} já é treinada, e este poder só a sobe a partir do NEX ${SKILL_TRAINING_VETERAN_NEX}%: troque por outra.`
+    case 'needsNex70':
+      return `${name} já é veterana, e este poder só a sobe a partir do NEX ${SKILL_TRAINING_EXPERT_NEX}%: troque por outra.`
+  }
 }
 
 /** A nota do que não aparece porque outra fonte já dá, na ordem da ficha. */
@@ -47,6 +80,8 @@ function hiddenGiven(draft: OrdemCharacterDraft, origin: Origin | undefined, cls
 export function originGroups(draft: OrdemCharacterDraft, origin: Origin): GroupInput[] {
   if (origin.skillProficiencies.length > 0) return []
   const chosen = draft.originGmSkillChoices
+  // A desconhecida e a marcada duas vezes, que o motor cobra (M8 da sexta auditoria).
+  const invalid = getInvalidOriginSkillPicks(draft)
   return [{
     key: 'origin',
     title: `${origin.name}: escolha do Mestre`,
@@ -55,39 +90,48 @@ export function originGroups(draft: OrdemCharacterDraft, origin: Origin): GroupI
     total: GM_SKILL_COUNT,
     chosen,
     available: SKILL_IDS,
-    reasons: {},
+    reasons: Object.fromEntries(invalid.map(pick => [pick.skillId, pick.issue === 'unknown'
+      ? unknownReason(pick.skillId)
+      : `${getSkillName(pick.skillId)} está marcada duas vezes: troque por outra.`])),
     hidden: null,
-    pending: chosen.length !== GM_SKILL_COUNT,
+    pending: chosen.length !== GM_SKILL_COUNT || invalid.length > 0,
     sortNex: 0,
     patch: next => ({ to: 'origin', skills: next }),
   }]
 }
 
-/** Uma escolha por grupo da classe ("Luta ou Pontaria"), sem o que a origem ou as fixas já dão. */
+/**
+ * Uma escolha por grupo da classe ("Luta ou Pontaria"), sem o que a origem, as fixas ou o outro grupo
+ * já dão. O grupo que a ficha já tem inteiro (o Amnésico com Luta e Pontaria) vira escolha livre:
+ * "escolha outra" (p. 22; decisão do dono de 2026-12-10).
+ */
 export function classChoiceGroups(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass): GroupInput[] {
   const picks = draft.classChoiceGroupPicks
+  const invalidPicks = getInvalidClassSkillPicks(draft, cls)
   return cls.skills.choiceGroups.map((group, index): GroupInput => {
     const pick = picks[index] ?? null
     const available = getAvailableChoiceGroupOptions(draft, cls, index)
     const names = joinPt(group.from.map(getSkillName), 'ou')
-    const reasons: Record<string, string> = {}
-    if (pick && !available.includes(pick)) {
-      reasons[pick] = group.from.includes(pick)
-        ? `${getSkillName(pick)} já vem ${givenBy(draft, origin, cls, pick).from}: troque por outra.`
-        : `${getSkillName(pick)} não é opção desta escolha: troque por outra.`
-    }
+    // A marcada que repete outra fonte ou não vale (p. 22), que o motor cobra.
+    const invalid = invalidPicks.find(item => item.source === 'group' && item.index === index)
+    const reasons: Record<string, string> = invalid ? { [invalid.skillId]: classPickReason(draft, origin, cls, invalid) } : {}
+    const open = isOpenChoiceGroup(draft, cls, index)
+    // O que não aparece: no grupo aberto, toda perícia que a ficha já tem; no outro, as opções dele.
+    const notShown = (open ? SKILL_IDS : group.from).filter(id => !available.includes(id) && id !== pick)
     return {
       key: `group:${index}`,
       title: `${names} (${cls.name})`,
       label: names,
-      description: `A classe ${cls.name} treina uma destas perícias: escolha 1.`,
+      description: open
+        ? `A classe ${cls.name} treina ${names}, e você já tem ${group.from.length === 2 ? 'as duas' : 'todas'}: escolha 1 outra perícia.`
+        : `A classe ${cls.name} treina uma destas perícias: escolha 1.`,
       // A ficha guarda uma perícia por grupo, como o motor confere.
       total: 1,
       chosen: pick ? [pick] : [],
       available,
       reasons,
-      hidden: hiddenGiven(draft, origin, cls, group.from.filter(id => !available.includes(id) && id !== pick)),
-      pending: !pick,
+      hidden: hiddenGiven(draft, origin, cls, notShown),
+      pending: !pick || invalid !== undefined,
       sortNex: 0,
       patch: next => (next[0] ? { to: 'group', index, skill: next[0] } : { to: 'groupPicks', picks: replaceAt(picks, index, null) }),
     }
@@ -119,35 +163,26 @@ export function extraGroupPicks(draft: OrdemCharacterDraft, cls: OrdemClass): Gr
   }]
 }
 
-/** "1 da classe, 2 do Intelecto e 1 da perícia fixa que a origem já dá": de onde vem a quantidade, como o motor a diz. */
-function describeFreeCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
-  const overlap = getFixedSkillOverlapWithOrigin(draft, cls).length
-  const parts = [`${cls.skills.freeChoiceBase} da classe`]
-  if (draft.attributes.intellect !== 0) parts.push(`${draft.attributes.intellect} do Intelecto`)
-  if (overlap > 0) parts.push(`${overlap} ${overlap === 1 ? 'da perícia fixa' : 'das perícias fixas'} que a origem já dá`)
-  return joinPt(parts)
-}
-
 /** As perícias livres da classe, sem o que a origem, as fixas e os grupos já dão. */
 export function freeGroup(draft: OrdemCharacterDraft, origin: Origin | undefined, cls: OrdemClass): GroupInput {
   const required = getRequiredFreeSkillCount(draft, cls)
   const chosen = draft.classFreeSkillChoices
   const available = getAvailableFreeSkillOptions(draft, cls, [...SKILL_IDS])
   const given = SKILL_IDS.filter(id => !available.includes(id))
-  const reasons = Object.fromEntries(chosen.filter(id => given.includes(id)).map(id => [
-    id, `${getSkillName(id)} já vem ${givenBy(draft, origin, cls, id).from}: troque por outra.`,
-  ]))
+  // A marcada que repete outra fonte, a marcada duas vezes e a desconhecida (p. 22), que o motor cobra.
+  const invalid = getInvalidClassSkillPicks(draft, cls).filter(pick => pick.source === 'free')
+  const reasons = Object.fromEntries(invalid.map(pick => [pick.skillId, classPickReason(draft, origin, cls, pick)]))
   return {
     key: 'free',
     title: `Perícias livres (${cls.name})`,
     label: 'Perícias livres',
-    description: `Escolha ${required} ${required === 1 ? 'perícia' : 'perícias'}: ${describeFreeCount(draft, cls)}.`,
+    description: `Escolha ${required} ${required === 1 ? 'perícia' : 'perícias'}: ${describeFreeSkillCount(draft, cls)}.`,
     total: required,
     chosen,
     available,
     reasons,
     hidden: hiddenGiven(draft, origin, cls, given.filter(id => !chosen.includes(id))),
-    pending: chosen.length !== required,
+    pending: chosen.length !== required || invalid.length > 0,
     sortNex: 0,
     patch: next => ({ to: 'free', skills: next }),
   }
@@ -161,9 +196,14 @@ export function expertGroups(draft: OrdemCharacterDraft, cls: OrdemClass): Group
   const chosen = draft.expertSkillChoices
   if (required === 0 && chosen.length === 0) return []
   const forbidden = joinPt(EXPERT_FORBIDDEN_SKILLS.map(getSkillName))
-  const reasons = Object.fromEntries(chosen.filter(id => !eligible.includes(id)).map(id => [id, EXPERT_FORBIDDEN_SKILLS.includes(id)
-    ? `${forbidden} não valem no Perito: troque por outra.`
-    : `${getSkillName(id)} não é uma perícia treinada: troque por outra.`]))
+  // A marcada que não vale, pelo motor: fica marcada, com o motivo, mesmo com as duas válidas (M11).
+  const invalid = getInvalidExpertPicks(draft)
+  const reasons = Object.fromEntries(invalid.map(pick => [pick.skillId, {
+    unknown: unknownReason(pick.skillId),
+    forbidden: `${forbidden} não valem no Perito: troque por outra.`,
+    untrained: `${getSkillName(pick.skillId)} não é uma perícia treinada: troque por outra.`,
+    repeated: `${getSkillName(pick.skillId)} está marcada duas vezes: troque por outra.`,
+  }[pick.issue]]))
   const { pe, die } = getExpertDie(draft.nex)
   return [{
     key: 'expert',
@@ -175,23 +215,26 @@ export function expertGroups(draft: OrdemCharacterDraft, cls: OrdemClass): Group
     available: eligible,
     reasons,
     hidden: null,
-    pending: chosen.filter(id => eligible.includes(id)).length !== required,
+    pending: chosen.length !== required || invalid.length > 0,
     sortNex: 0,
     patch: next => ({ to: 'expert', skills: next }),
   }]
 }
 
-/** Um Grau de Treinamento por NEX alcançado (35% e 70%): as treinadas sobem um grau. */
+/**
+ * Um Grau de Treinamento por NEX alcançado (35% e 70%): as treinadas sobem um grau. As opções e os
+ * motivos são os do motor, pelo grau de cada perícia logo antes do NEX do grau (`getSkillGradeSteps`).
+ */
 export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupInput[] {
-  const intellect = draft.attributes.intellect
-  const count = cls.skillGradeCount + intellect
-  const from = `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
-  const trained = getTrainedSkills(draft)
-  const eligible = getEligibleSkillGradeOptions(draft)
+  const count = getSkillGradeCount(draft, cls)
+  const from = describeSkillGradeCount(draft, cls)
+  const steps = getSkillGradeSteps(draft)
   return getReachedSkillGradeSlots(draft.nex).map((nex, index): GroupInput => {
     const slot = draft.skillGradeChoices[index]
     const chosen = Array.isArray(slot) ? slot : []
-    const experts = trained.filter(id => !eligible.includes(id) && !chosen.includes(id))
+    const step = steps.find(item => item.kind === 'grade' && item.key === String(index))
+    const invalid = step?.invalid ?? []
+    const experts = SKILL_IDS.filter(id => step?.before[id] === 'expert' && !chosen.includes(id))
     const plural = experts.length > 1
     return {
       key: `grade:${index}`,
@@ -200,14 +243,12 @@ export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupI
       description: `Escolha ${count} ${count === 1 ? 'perícia treinada' : 'perícias treinadas'} para subir um grau, de treinado para veterano ou de veterano para expert (${from}).`,
       total: count,
       chosen,
-      available: eligible,
-      reasons: Object.fromEntries(chosen.filter(id => !trained.includes(id)).map(id => [
-        id, `${getSkillName(id)} não é uma perícia treinada: troque por outra.`,
-      ])),
+      available: step?.options ?? [],
+      reasons: Object.fromEntries(invalid.map(pick => [pick.skillId, gradePickReason(pick)])),
       hidden: experts.length > 0
         ? `${joinPt(experts.map(getSkillName))} não ${plural ? 'aparecem' : 'aparece'}: já ${plural ? 'são' : 'é'} expert.`
         : null,
-      pending: !Array.isArray(slot) || slot.length !== count,
+      pending: !Array.isArray(slot) || slot.length !== count || invalid.length > 0,
       sortNex: nex,
       patch: next => ({ to: 'grade', index, skills: next }),
     }
@@ -215,35 +256,25 @@ export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupI
 }
 
 /**
- * As perícias que o Treinamento em Perícia pode receber, como a tela antiga as oferecia (o motor não
- * tem essa lista): a destreinada; a treinada, a partir do NEX 35%; a veterana, a partir do 70%. O grau
- * é o da ficha inteira, pelo motor.
+ * Um Treinamento em Perícia por poder escolhido num espaço alcançado ou na Versatilidade (NEX 50%):
+ * o de um espaço acima do NEX fica guardado, e o motor não o lista (`getPowerParamSlots`). As opções
+ * são as do motor no NEX do espaço do poder (M34): a destreinada; a treinada, a partir do NEX 35%; a
+ * veterana, a partir do 70%.
  */
-function trainingOptions(draft: OrdemCharacterDraft): string[] {
-  return SKILL_IDS.filter(id => {
-    const grade = getSkillGrade(draft, id)
-    if (grade === 'destreinado') return true
-    if (grade === 'treinado') return draft.nex >= TRAINING_VETERAN_NEX
-    if (grade === 'veterano') return draft.nex >= TRAINING_EXPERT_NEX
-    return false
-  })
-}
-
-/** Um Treinamento em Perícia por poder escolhido num espaço alcançado ou na Versatilidade (NEX 50%). */
 export function trainingGroups(draft: OrdemCharacterDraft): GroupInput[] {
-  const reached = getRequiredPowerSlots(draft.nex)
+  const steps = getSkillGradeSteps(draft)
   return getPowerParamSlots(draft).flatMap(({ key, powerId }): GroupInput[] => {
     const spec = POWER_PARAM_SPECS[powerId]
     if (spec.kind !== 'skills') return []
     const versatility = key === 'versatility'
     const index = versatility ? -1 : Number(key.slice('slot-'.length))
-    // Como o motor: o poder de um espaço acima do NEX fica guardado e não é cobrado.
-    if (versatility ? !hasVersatility(draft.nex) : index >= reached) return []
     const nex = versatility ? VERSATILITY_NEX : POWER_SLOT_NEX[index]
     const power = getPower(powerId)
     const title = `${power?.name ?? powerId} ${versatility ? '(Versatilidade)' : `(NEX ${nex}%)`}`
     const chosen = (draft.powerParams[key] ?? []).filter(Boolean)
-    const available = trainingOptions(draft)
+    const step = steps.find(item => item.kind === 'training' && item.key === key)
+    const available = step?.options ?? []
+    const invalid = step?.invalid ?? []
     const hiddenSome = SKILL_IDS.some(id => !available.includes(id) && !chosen.includes(id))
     return [{
       key: `power:${key}`,
@@ -253,9 +284,9 @@ export function trainingGroups(draft: OrdemCharacterDraft): GroupInput[] {
       total: spec.count,
       chosen,
       available,
-      reasons: {},
-      hidden: hiddenSome ? `Só aparecem as perícias que o poder pode treinar ou subir de grau no NEX ${draft.nex}%.` : null,
-      pending: chosen.length !== spec.count,
+      reasons: Object.fromEntries(invalid.map(pick => [pick.skillId, gradePickReason(pick)])),
+      hidden: hiddenSome ? `Só aparecem as perícias que o poder pode treinar ou subir de grau no NEX ${nex}%.` : null,
+      pending: chosen.length !== spec.count || invalid.length > 0,
       sortNex: nex,
       patch: next => ({ to: 'power', key, skills: next }),
     }]

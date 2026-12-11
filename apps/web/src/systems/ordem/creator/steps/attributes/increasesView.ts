@@ -2,6 +2,7 @@ import { joinPt } from '@rpg/rules/core/utils/text'
 import type { AttributeId } from '@rpg/rules/systems/ordem/types/attribute'
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import { ATTRIBUTES } from '@rpg/rules/systems/ordem/utils/attributeUtils'
+import { getInvalidAttributeIncreases } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { ATTRIBUTE_INCREASE_CAP, ATTRIBUTE_INCREASE_NEX, getReachedAttributeIncreaseSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 
 /** Um atributo na escolha de um aumento: a pílula. */
@@ -110,9 +111,15 @@ export function getIncreasesView(draft: OrdemCharacterDraft): IncreasesView | nu
   return { intro: INTRO, slots: Array.from({ length: reached }, (_, index) => describeSlot(draft, index, reached)), dormant }
 }
 
-/** O primeiro aumento alcançado sem escolha, como o motor o cobra (`progressionPending`). */
+/**
+ * O primeiro aumento alcançado que pede algo, como o motor o cobra (`progressionPending`): o sem
+ * escolha, o +1 que passaria do teto e o que não é atributo (`getInvalidAttributeIncreases`, M12).
+ */
 export function getFirstOpenIncrease(draft: OrdemCharacterDraft): number | null {
   const reached = getReachedAttributeIncreaseSlots(draft.nex).length
-  for (let index = 0; index < reached; index++) if (!draft.attributeIncreaseChoices[index]) return index
+  const invalid = getInvalidAttributeIncreases(draft).map(item => item.index)
+  for (let index = 0; index < reached; index++) {
+    if (!draft.attributeIncreaseChoices[index] || invalid.includes(index)) return index
+  }
   return null
 }

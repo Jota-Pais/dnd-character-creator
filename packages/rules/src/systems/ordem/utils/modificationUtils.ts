@@ -33,6 +33,11 @@ export function modAppliesTo(mod: OrdemModification, item: OrdemEquipment): bool
       return item.type === 'protection' && item.id === 'protecao-leve'
     case 'accessory':
       return item.type === 'accessory'
+    case 'accessory-skill-bonus':
+      // O Aprimorado muda "o bônus em perícia concedido pelo acessório", e a Função Adicional dá
+      // "+2 em uma perícia adicional" (p. 64): o Kit de Perícia não dá bônus em perícia, e as duas
+      // não fariam nada nele (M22 da sexta auditoria).
+      return item.type === 'accessory' && item.id !== 'kit-pericia'
   }
 }
 
@@ -76,6 +81,38 @@ export function getEffectiveModIds(applied: string[]): string[] {
     out.push(id)
   }
   return out
+}
+
+/** O que torna uma modificação aplicada inválida na peça. */
+export type ModificationIssue =
+  | { modId: string; issue: 'unknown' }
+  | { modId: string; issue: 'notApplicable' }
+  | { modId: string; issue: 'conflict'; withId: string }
+
+/**
+ * As modificações aplicadas que não valem na peça (M19 da sexta auditoria): a que o livro não tem, a
+ * que não vale para o tipo de item (Tabelas 3.5, 3.7 e 3.9) e as que não combinam ("Uma proteção não
+ * pode ser reforçada e discreta ao mesmo tempo", p. 62), o par uma vez. Ficam aplicadas até a troca.
+ * A repetida além do limite fica com `getEffectiveModIds`, que a descarta.
+ */
+export function getModificationIssues(item: OrdemEquipment, applied: string[]): ModificationIssue[] {
+  const ids = [...new Set(applied)]
+  const issues: ModificationIssue[] = []
+  for (const id of ids) {
+    const mod = getModification(id)
+    if (!mod) issues.push({ modId: id, issue: 'unknown' })
+    else if (!modAppliesTo(mod, item)) issues.push({ modId: id, issue: 'notApplicable' })
+  }
+  ids.forEach((id, i) => {
+    const mod = getModification(id)
+    for (const otherId of ids.slice(i + 1)) {
+      const other = getModification(otherId)
+      if (mod && other && (mod.excludes?.includes(otherId) || other.excludes?.includes(id))) {
+        issues.push({ modId: id, issue: 'conflict', withId: otherId })
+      }
+    }
+  })
+  return issues
 }
 
 /** Uma modificação pode ser adicionada agora? (aplica-se ao item, dentro do limite, e não conflita). */

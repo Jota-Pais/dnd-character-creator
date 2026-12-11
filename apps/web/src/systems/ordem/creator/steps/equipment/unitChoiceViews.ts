@@ -260,7 +260,7 @@ function weaponSkillChoice(draft: OrdemCharacterDraft, uid: string, item: OrdemE
         {
           value: OCCULTISM,
           name: 'Ocultismo',
-          line: 'Lâmina Maldita: com a arma amaldiçoada pelo ritual Amaldiçoar Arma.',
+          line: 'Lâmina Maldita: só com a arma amaldiçoada pelo ritual Amaldiçoar Arma. A ficha mostra as duas linhas.',
           checked: chosen,
           reason: chosen && !valid ? `Sem a Lâmina Maldita, o ataque é de ${skill}.` : undefined,
         },

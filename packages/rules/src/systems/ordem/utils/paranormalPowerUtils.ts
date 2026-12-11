@@ -7,7 +7,7 @@ import { PARANORMAL_ELEMENTS } from '../types/ritual'
 import paranormalPowersData from '../data/paranormal-powers.json'
 import { CLASS_POWERS, getPower } from './powerUtils'
 import { ELEMENT_NAMES, getRitualById, getRitualSlotsCount, getSlotRitualElement, getGrantedRitualElement } from './ritualUtils'
-import { POWER_SLOT_NEX, VERSATILITY_NEX, getNexIndex, hasVersatility } from './progressionUtils'
+import { POWER_SLOT_NEX, VERSATILITY_NEX, getNexStepsReached, hasVersatility } from './progressionUtils'
 import {
   POWER_PARAM_SPECS,
   getEffectiveAttributes,
@@ -48,7 +48,7 @@ export const OPPRESSOR_OF: Record<ParanormalElement, ParanormalElement> = {
  * Ordem CRONOLÓGICA de aquisição das fontes: o poder da origem existe desde a criação (NEX 5%),
  * os slots de poder de classe são ganhos em NEX 15/30/45/60/75/90 e a Versatilidade em NEX 50%.
  * É essa ordem que dá sentido ao pré-requisito "Elemento N" ("você JÁ precisa ter outros N
- * poderes daquele elemento", p. 116) num builder estático.
+ * poderes daquele elemento", p. 114) num builder estático.
  */
 export const PARANORMAL_SOURCE_ORDER: ParanormalSourceKey[] = [
   'origin', 'slot-0', 'slot-1', 'slot-2', 'versatility', 'slot-3', 'slot-4', 'slot-5',
@@ -107,7 +107,7 @@ export type AffinityState = {
  * Afinidade numa ficha estática (regra do projeto, confirmada 2026-07-17): ativa se o elemento
  * foi escolhido (NEX ≥ 50) E existe pelo menos um transcender adquirido em NEX ≥ 50
  * ('versatility' ou 'slot-3..5'). Fontes de aquisição < 50 (origem, slots de NEX 15/30/45)
- * nunca disparam — "na primeira vez que transcender após [NEX 50%]" (p. 116).
+ * nunca disparam — "na primeira vez que transcender após [NEX 50%]" (p. 114).
  */
 export function getAffinityState(draft: OrdemCharacterDraft): AffinityState {
   const element = draft.nex >= VERSATILITY_NEX ? draft.affinityElement : null
@@ -125,7 +125,7 @@ export type ParanormalInstance = {
   power: ParanormalPower | null
   /** Elemento efetivo: fixo do poder, ou resolvido pela sub-escolha ("conta como poder do elemento..."). */
   element: OrdemElement | null
-  /** 2ª ocorrência do mesmo poder → cópia de afinidade (recebe a linha "Afinidade", p. 116). */
+  /** 2ª ocorrência do mesmo poder → cópia de afinidade (recebe a linha "Afinidade", p. 114). */
   isAffinityCopy: boolean
   /** Sub-escolhas todas preenchidas (sem julgar regras). */
   complete: boolean
@@ -241,7 +241,6 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
     // o Transcender concede um poder paranormal aqui. Por isso a ausência dele NÃO deixa a
     // instância incompleta: a pendência é cobrada pelo gate daquele passo (getLearnRitualSlots).
     // Enquanto o ritual não existe, o poder não conta para elemento nenhum nos pré-requisitos.
-    let ritualKey: string | null = null
     const ritualProblems: string[] = []
     if (power.choice?.kind === 'ritual' && choice.ritualId) {
       const ritual = getRitualById(choice.ritualId)
@@ -257,10 +256,13 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
         }
         const element = isMulti ? choice.ritualElement : ritual.elements[0]
         if (element) {
-          ritualKey = ritualInstanceKey(ritual.id, element)
+          const ritualKey = ritualInstanceKey(ritual.id, element)
           if (occupiedRituals.has(ritualKey) || learnedRitualKeys.has(ritualKey)) {
             ritualProblems.push('Ritual já conhecido por outra fonte')
           }
+          // A repetição se confere contra o ritual de todo Aprender Ritual anterior, válido ou não (M16):
+          // o que vem depois é o que troca, como nas outras escolhas repetidas.
+          learnedRitualKeys.add(ritualKey)
         }
       }
     }
@@ -347,7 +349,6 @@ export function getParanormalInstances(draft: OrdemCharacterDraft): ParanormalIn
         elementCounts[instance.element] = (elementCounts[instance.element] ?? 0) + 1
       }
       if (uniquenessKey) copiesByKey.set(uniquenessKey, (copiesByKey.get(uniquenessKey) ?? 0) + 1)
-      if (ritualKey) learnedRitualKeys.add(ritualKey)
       if (power.id === 'learn-ritual') learnRitualCount += 1
       if (power.choice?.kind === 'class-power' && choice.classPowerId) {
         grantedClassPowers.push({ powerId: choice.classPowerId, params: (choice.classPowerParams ?? []).filter(Boolean) })
@@ -529,7 +530,7 @@ export function getParanormalEffects(draft: OrdemCharacterDraft): AggregatedPara
     defenseBonus: 0, resistanceTestsBonus: 0, hpBonus: 0, peBonus: 0, peLimitBonus: 0,
     threatMarginBonus: 0, critMultiplierBonus: 0, skillBonus: {}, elementResistances: {},
   }
-  const nexSteps = getNexIndex(draft.nex)
+  const nexSteps = getNexStepsReached(draft.nex)
   for (const instance of getParanormalInstances(draft)) {
     if (!instance.valid || !instance.power) continue
     const effects = instance.isAffinityCopy ? instance.power.affinityEffects : instance.power.effects

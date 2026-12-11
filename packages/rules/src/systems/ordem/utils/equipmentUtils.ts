@@ -8,12 +8,12 @@ import type { ParanormalElement } from '../types/ritual'
 import equipmentsJson from '../data/equipments.json'
 import { getOrdemClass } from './classUtils'
 import { getPatente, getCategoryLimit } from './patenteUtils'
-import { getModification, getEffectiveModIds, countApplied } from './modificationUtils'
+import { getModification, getEffectiveModIds, countApplied, getModificationIssues, type ModificationIssue } from './modificationUtils'
 import {
   getCurse, getCurseCategoryDelta, getItemCurses, getSheetAttributes, canApplyCurse, curseChoiceKey,
   getCursesBlockedByPatente,
 } from './curseUtils'
-import { hasClassPower, getFavoriteWeaponReduction, getFavoriteEquipmentReduction, getGrantedRituals, hasCarryCapacityIntellectBonus, getWorkToolBonus, hasTrilhaFeature } from './characterUtils'
+import { hasClassPower, getFavoriteWeaponReduction, getFavoriteEquipmentReduction, getGrantedRituals, getKnownRitualIds, hasCarryCapacityIntellectBonus, getWorkToolBonus, hasTrilhaFeature } from './characterUtils'
 import { getAffinityState } from './paranormalPowerUtils'
 import { SKILLS, getSkillName } from './skillUtils'
 
@@ -90,7 +90,7 @@ export function getTotalCarryCapacity(draft: OrdemCharacterDraft): number {
 }
 
 /**
- * Estado de carga (p. 55): dentro do limite, sobrecarregado, ou impossível.
+ * Estado de carga (p. 53): dentro do limite, sobrecarregado, ou impossível.
  *
  * "Se ultrapassar esse limite, fica sobrecarregado; você sofre –5 em Defesa e testes de perícia
  * afetadas por carga, e seu deslocamento é reduzido em –3m. Você não pode ultrapassar o dobro
@@ -107,7 +107,7 @@ export type LoadState = {
   impossible: boolean
 }
 
-/** Penalidades da sobrecarga (p. 55). */
+/** Penalidades da sobrecarga (p. 53). */
 export const OVERLOAD_DEFENSE_PENALTY = 5
 export const OVERLOAD_SKILL_PENALTY = 5
 export const OVERLOAD_SPEED_PENALTY_METERS = 3
@@ -168,12 +168,20 @@ function itemMods(draft: OrdemCharacterDraft, uid: string): string[] {
 }
 
 /**
- * Categoria efetiva de um item = base + modificações (cada uma +I) + maldições
- * (a 1ª +II, as seguintes +I — pág. 144); teto IV. Ajustes se acumulam.
+ * Categoria de um item = base + modificações (cada uma +I) + maldições (a 1ª +II, as seguintes +I —
+ * pág. 144), sem teto: os ajustes se acumulam, e o item pode passar de IV. O teto vem depois das
+ * reduções ("Categorias Acima de IV", p. 53; ver `getUnitsAboveCategoryCap`).
  */
 export function getEffectiveCategory(item: OrdemEquipment, modCount: number, curseCount = 0): number {
-  return Math.min(4, item.category + modCount + getCurseCategoryDelta(curseCount))
+  return item.category + modCount + getCurseCategoryDelta(curseCount)
 }
+
+/**
+ * A categoria mais alta que um agente pode escolher. "Um personagem com essas habilidades pode criar
+ * um item de categoria acima de IV e reduzir seu valor final para IV ou menos, para poder escolhê-lo"
+ * (p. 53).
+ */
+export const MAX_ITEM_CATEGORY = 4
 
 /** A unidade é a escolhida da Mochila de Utilidades? (−1 categoria e −1 espaço; exceto armas) */
 export function isUtilityBackpackItem(draft: OrdemCharacterDraft, uid: string): boolean {
@@ -200,8 +208,12 @@ export function isFavoriteEquipmentItem(draft: OrdemCharacterDraft, item: OrdemE
   return item.type !== 'weapon' && draft.favoriteEquipment === item.id
 }
 
-/** Categoria efetiva de uma unidade do draft, lendo modificações, maldições, Mochila de Utilidades, Ferramentas Favoritas e Arma Favorita. */
-export function getDraftInstanceCategory(draft: OrdemCharacterDraft, uid: string): number {
+/**
+ * Categoria final de uma unidade do draft, sem o teto: modificações e maldições, depois as reduções
+ * (Mochila de Utilidades, Ferramentas Favoritas e Arma Favorita), sem descer de 0. Passa de IV quando
+ * as reduções não a trazem de volta (p. 53).
+ */
+export function getUncappedInstanceCategory(draft: OrdemCharacterDraft, uid: string): number {
   const item = getEquipmentByInstance(uid)
   if (!item) return 0
   const cat = getEffectiveCategory(item, itemMods(draft, uid).length, getItemCurses(draft, uid).length)
@@ -210,6 +222,19 @@ export function getDraftInstanceCategory(draft: OrdemCharacterDraft, uid: string
     ? Math.max(0, afterBackpack - getFavoriteEquipmentReduction(draft))
     : afterBackpack
   return isFavoriteWeaponItem(draft, item) ? Math.max(0, afterFavoriteEquipment - getFavoriteWeaponReduction(draft)) : afterFavoriteEquipment
+}
+
+/**
+ * Categoria efetiva de uma unidade do draft (`getUncappedInstanceCategory`), até IV: a unidade que
+ * passa de IV conta como IV nas vagas da Patente e trava o equipamento (`getUnitsAboveCategoryCap`).
+ */
+export function getDraftInstanceCategory(draft: OrdemCharacterDraft, uid: string): number {
+  return Math.min(MAX_ITEM_CATEGORY, getUncappedInstanceCategory(draft, uid))
+}
+
+/** As unidades que passam da categoria IV mesmo com as reduções: o livro não deixa escolhê-las (p. 53). */
+export function getUnitsAboveCategoryCap(draft: OrdemCharacterDraft): string[] {
+  return draft.equipmentChoices.filter(uid => getUncappedInstanceCategory(draft, uid) > MAX_ITEM_CATEGORY)
 }
 
 /**
@@ -244,7 +269,7 @@ export function getModifiedSpaces(draft: OrdemCharacterDraft): number {
 
 /**
  * Contribuição do EQUIPAMENTO para a Defesa: proteções com suas modificações (Reforçada +2) e
- * poderes (Tanque de Guerra), menos a penalidade de sobrecarga (−5, p. 55) — que também é
+ * poderes (Tanque de Guerra), menos a penalidade de sobrecarga (−5, p. 53) — que também é
  * consequência do que se carrega, e por isso mora aqui em vez de em `getCursedDerivedStats`
  * (evita um ciclo entre `curseUtils` e este módulo).
  */
@@ -414,6 +439,30 @@ export function areCursesValid(draft: OrdemCharacterDraft): boolean {
   return true
 }
 
+/**
+ * O ritual guardado na arma Ritualística que a ficha não conhece (M21 da sexta auditoria). O livro o
+ * armazena "gastando os PE como se tivesse conjurado o ritual normalmente" (p. 145), e só se conjura
+ * o ritual que se conhece. Guardar um é opcional: a arma sem ritual não pede nada.
+ */
+export function getUnknownStoredRituals(draft: OrdemCharacterDraft): { uid: string; ritualId: string }[] {
+  const known = new Set(getKnownRitualIds(draft))
+  return draft.equipmentChoices.flatMap(uid => {
+    if (!getItemCurses(draft, uid).includes('ritualistica')) return []
+    const stored = draft.equipmentCurseChoices[curseChoiceKey(uid, 'ritualistica')]
+    return stored && !known.has(stored) ? [{ uid, ritualId: stored }] : []
+  })
+}
+
+/** As modificações que não valem em cada unidade escolhida (`getModificationIssues`; M19 da sexta auditoria). */
+export function getInvalidModifications(draft: OrdemCharacterDraft): { uid: string; item: OrdemEquipment; issues: ModificationIssue[] }[] {
+  return draft.equipmentChoices.flatMap(uid => {
+    const item = getEquipmentByInstance(uid)
+    if (!item) return []
+    const issues = getModificationIssues(item, draft.equipmentModifications[uid] ?? [])
+    return issues.length > 0 ? [{ uid, item, issues }] : []
+  })
+}
+
 export function isEquipmentStepComplete(draft: OrdemCharacterDraft): boolean {
   // Passar da capacidade de carga é PERMITIDO (fica sobrecarregado, com penalidades); o livro só
   // proíbe passar do DOBRO. Ver `getLoadState` e o aviso no passo de Equipamento.
@@ -424,8 +473,17 @@ export function isEquipmentStepComplete(draft: OrdemCharacterDraft): boolean {
   const patente = getPatente(draft.patente)
   if (!fitsPatenteSlots(getEffectiveCategoryCounts(draft), patente)) return false
 
+  // Acima da categoria IV, só o item que as reduções trazem de volta a IV ou menos (p. 53).
+  if (getUnitsAboveCategoryCap(draft).length > 0) return false
+
   // Maldições precisam ser válidas (alvo, oposição de elementos, parâmetros escolhidos).
   if (!areCursesValid(draft)) return false
+
+  // O ritual guardado na arma Ritualística é um que a ficha conhece (p. 145; M21).
+  if (getUnknownStoredRituals(draft).length > 0) return false
+
+  // As modificações também: a que não vale para o item e as que não combinam (M19).
+  if (getInvalidModifications(draft).length > 0) return false
 
   // Acessórios precisam ter a perícia definida ("definida ao adquirir") — sem ela, o bônus não
   // existe na ficha. Bônus repetido entre itens NÃO invalida: só não acumula (ver o aviso na UI).
@@ -450,10 +508,15 @@ export function usesLongBullets(item: OrdemEquipment): boolean {
   return item.type === 'weapon' && item.ammo === 'municao-balas-longas'
 }
 
-/** Se o agente tem proficiência com a arma — pela classe ou por poderes (apenas informativo, não bloqueia). */
+/**
+ * Se o agente tem proficiência com a arma — pela classe ou por poderes (apenas informativo, não
+ * bloqueia). Sem classe, só as simples ("Todos os personagens sabem usar armas simples", p. 54) e a
+ * arma da Ferramenta de Trabalho, que vem da origem (M20 da sexta auditoria).
+ */
 export function hasWeaponProficiency(draft: OrdemCharacterDraft, item: OrdemEquipment): boolean {
-  if (item.type !== 'weapon' || !draft.class) return true
-  const cls = getOrdemClass(draft.class)
+  if (item.type !== 'weapon') return true
+  if (item.proficiency === 'simple') return true
+  const cls = draft.class ? getOrdemClass(draft.class) : undefined
   if (cls?.weaponProficiencies.includes(item.proficiency)) return true
   // Poderes que concedem proficiência: Armamento Pesado, Balística Avançada, Ninja Urbano.
   if (item.proficiency === 'heavy' && hasClassPower(draft, 'heavy-weapons')) return true
@@ -469,12 +532,13 @@ export function hasWeaponProficiency(draft: OrdemCharacterDraft, item: OrdemEqui
 /**
  * Se o agente tem proficiência com a proteção. O Escudo "conta como proteção pesada para fins de
  * proficiência" (descrição do item), e o poder Proteção Pesada concede a categoria pesada.
- * Informativo, como nas armas: o livro permite vestir sem proficiência, com penalidade.
+ * Informativo, como nas armas: o livro permite vestir sem proficiência, com penalidade. Sem classe,
+ * nenhuma: a proteção leve vem da classe (Combatente e Especialista; M20 da sexta auditoria).
  */
 export function hasProtectionProficiency(draft: OrdemCharacterDraft, item: OrdemEquipment): boolean {
-  if (item.type !== 'protection' || !draft.class) return true
+  if (item.type !== 'protection') return true
   const weight: 'light' | 'heavy' = item.isShield || item.id === 'protecao-pesada' ? 'heavy' : 'light'
-  const cls = getOrdemClass(draft.class)
+  const cls = draft.class ? getOrdemClass(draft.class) : undefined
   if (cls?.armorProficiencies.includes(weight)) return true
   return weight === 'heavy' && hasClassPower(draft, 'heavy-armor-proficiency')
 }
@@ -508,6 +572,15 @@ export type AccessorySkillSlot = {
 /** Perícias que um acessório pode beneficiar: todas, menos Luta e Pontaria. */
 export function getAccessorySkillOptions(): string[] {
   return SKILLS.map(s => s.id).filter(id => !ACCESSORY_FORBIDDEN_SKILLS.includes(id))
+}
+
+/**
+ * A perícia escolhida no acessório vale? Só as da lista: o acessório dá o bônus numa perícia
+ * "(exceto Luta e Pontaria)" (p. 63; M21 da sexta auditoria). A que não vale fica escolhida, sem o
+ * bônus, e a etapa Equipamento pede a troca.
+ */
+export function isAccessorySkillAllowed(skillId: string): boolean {
+  return getAccessorySkillOptions().includes(skillId)
 }
 
 /**
@@ -574,7 +647,7 @@ export function getAccessorySkillBonuses(
   // Vestimentas além do limite de duas ficam inertes e não entram na ficha (p. 63).
   const inertes = new Set(getWornVestimentas(draft).inactive)
   return getAccessorySkillSlots(draft)
-    .filter((slot): slot is AccessorySkillSlot & { skillId: string } => Boolean(slot.skillId))
+    .filter((slot): slot is AccessorySkillSlot & { skillId: string } => Boolean(slot.skillId) && isAccessorySkillAllowed(slot.skillId as string))
     .filter(slot => !inertes.has(slot.uid))
     .map(slot => ({
       skillId: slot.skillId,
@@ -591,7 +664,7 @@ export function getAccessorySkillBonuses(
  */
 export function formatAccessorySkills(draft: OrdemCharacterDraft, uid: string): string {
   const bonuses = getAccessorySkillSlots(draft)
-    .filter(slot => slot.uid === uid && slot.skillId)
+    .filter(slot => slot.uid === uid && slot.skillId && isAccessorySkillAllowed(slot.skillId))
     .map(slot => `+${slot.value} ${getSkillName(slot.skillId as string)}`)
     .join(', ')
   if (!bonuses) return ''
@@ -600,9 +673,9 @@ export function formatAccessorySkills(draft: OrdemCharacterDraft, uid: string): 
   return inert ? `${bonuses} (inativo — só duas vestimentas por vez)` : bonuses
 }
 
-/** Todos os acessórios do loadout já têm a perícia escolhida? */
+/** Todos os acessórios do loadout já têm a perícia escolhida, e uma que vale (M21)? */
 export function areAccessorySkillChoicesComplete(draft: OrdemCharacterDraft): boolean {
-  return getAccessorySkillSlots(draft).every(slot => Boolean(slot.skillId))
+  return getAccessorySkillSlots(draft).every(slot => Boolean(slot.skillId) && isAccessorySkillAllowed(slot.skillId as string))
 }
 
 /**
@@ -724,7 +797,10 @@ export function getSkillsMissingKit(draft: OrdemCharacterDraft): string[] {
 
 /** Todos os kits do loadout já têm a perícia definida? */
 export function areKitChoicesComplete(draft: OrdemCharacterDraft): boolean {
-  return getKitSlots(draft).every(slot => Boolean(slot.skillId))
+  // "Existe um kit de perícia para cada perícia que exige este item" (p. 63): o de outra perícia não
+  // existe, e fica escolhido até a troca (como a perícia do acessório, M21).
+  const kits = getKitSkillOptions()
+  return getKitSlots(draft).every(slot => Boolean(slot.skillId) && kits.includes(slot.skillId as string))
 }
 
 /** Descrição do kit de uma unidade pra linha do inventário (ex.: "kit de medicina"). */
@@ -746,7 +822,7 @@ export function getLoadPenaltySkillBonuses(draft: OrdemCharacterDraft): { skillI
   if (draft.equipmentChoices.some(uid => instanceItemId(uid) === 'protecao-pesada')) {
     out.push(...loadSkills.map(s => ({ skillId: s.id, value: -5, source: 'Proteção Pesada' })))
   }
-  // Sobrecarga: −5 nas mesmas perícias (p. 55). Acumula com a da Proteção Pesada — são fontes
+  // Sobrecarga: −5 nas mesmas perícias (p. 53). Acumula com a da Proteção Pesada — são fontes
   // diferentes, e o livro não as declara excludentes.
   if (isOverloaded(draft)) {
     out.push(...loadSkills.map(s => ({ skillId: s.id, value: -OVERLOAD_SKILL_PENALTY, source: 'Sobrecarregado' })))

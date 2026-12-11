@@ -11,8 +11,8 @@ export interface RitualTextPart {
 }
 
 /**
- * O rótulo da versão, como a digitalização o escreve: "Discente (+3 PE):", "Verdadeiro (+ 7 PE):",
- * "Verdadeiro(+6 PE):".
+ * O rótulo da versão: "Discente (+3 PE):", como o livro. Aceita também as grafias que a digitalização
+ * tinha, "Verdadeiro (+ 7 PE):" e "Verdadeiro(+6 PE):", que os dados já não têm (M28 da sexta auditoria).
  */
 const VERSION_LABEL = /(?<=^|\s)(?:Discente|Verdadeiro) ?\(\+ ?\d+ PE\):/gu
 

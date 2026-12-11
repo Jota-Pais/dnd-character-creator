@@ -384,6 +384,20 @@ describe('Aprender Ritual', () => {
     expect(second.valid).toBe(false)
   })
 
+  // M16 da sexta auditoria: a repetição se confere contra o ritual de todo Aprender Ritual anterior,
+  // válido ou não. O de depois é que troca, como a etapa Rituais mostra.
+  it('o Aprender Ritual que repete o ritual de um anterior inválido também fica inválido (M16)', () => {
+    const draft = fullTranscendDraft({
+      paranormalPowerChoices: {
+        'slot-0': { powerId: 'learn-ritual', ritualId: 'aprimorar-fisico' }, // 2º círculo em NEX 15%: inválido
+        'slot-2': { powerId: 'learn-ritual', ritualId: 'aprimorar-fisico' }, // NEX 45%: o círculo vale
+      },
+    })
+    const instances = getParanormalInstances(draft)
+    expect(instances.find(i => i.key === 'slot-0')!.problems).toEqual([expect.stringContaining('círculo')])
+    expect(instances.find(i => i.key === 'slot-2')!.problems).toEqual(['Ritual já conhecido por outra fonte'])
+  })
+
   it('limite = Intelecto efetivo: excedentes invalidam em ordem', () => {
     const draft = fullTranscendDraft({
       attributes: { agility: 1, strength: 1, intellect: 1, presence: 3, vigor: 3 },
@@ -506,6 +520,25 @@ describe('Expansão de Conhecimento', () => {
     expect(master.available).toBe(true)
   })
 
+  it('o Mestre em Elemento da Expansão: sem elemento, só falta o elemento; noutro elemento, o motivo diz o do Especialista', () => {
+    // A 2ª Expansão de Conhecimento vem pela afinidade com o Conhecimento, depois do gatilho (a Versatilidade).
+    const withMaster = (classPowerParams: string[]) => fullTranscendDraft({
+      class: 'combatant',
+      affinityElement: 'knowledge',
+      paranormalPowerChoices: {
+        ...withKnowledgeBase,
+        'slot-1': { powerId: 'knowledge-expansion', classPowerId: 'element-specialist', classPowerParams: ['blood'] },
+        'slot-3': { powerId: 'knowledge-expansion', classPowerId: 'element-master', classPowerParams },
+      },
+    })
+    const pending = getParanormalInstances(withMaster([])).find(i => i.key === 'slot-3')!
+    expect(pending.complete).toBe(false)
+    expect(pending.problems).toEqual([])
+    expect(getParanormalInstances(withMaster(['blood'])).find(i => i.key === 'slot-3')!.valid).toBe(true)
+    expect(getParanormalInstances(withMaster(['death'])).find(i => i.key === 'slot-3')!.problems)
+      .toEqual(['Mestre em Elemento: Requer Especialista em Elemento no mesmo elemento (o seu é de Sangue)'])
+  })
+
   it('getAvailableExpansionPowers exclui poderes da própria classe (e os compartilhados pelas 3)', () => {
     const draft = fullTranscendDraft({ class: 'combatant', paranormalPowerChoices: withKnowledgeBase })
     const options = getAvailableExpansionPowers(draft, 'slot-1')
@@ -532,6 +565,17 @@ describe('efeitos agregados na ficha', () => {
     const base = deriveStats(cls, draft.attributes, draft.nex)
     const withPowers = getCursedDerivedStats(draft, cls)
     expect(withPowers.hp - base.hp).toBe(20)
+  })
+
+  // M7 da sexta auditoria: o NEX fora da lista (ficha estragada) conta 0 degraus, nunca tira PV.
+  it('Sangue de Ferro com NEX fora da lista não fica negativo', () => {
+    const draft = makeDraft({
+      class: 'combatant', nex: 17,
+      powerChoices: ['transcend'],
+      paranormalPowerChoices: { 'slot-0': { powerId: 'iron-blood' } },
+    })
+    expect(getParanormalInstances(draft)[0].valid).toBe(true)
+    expect(getParanormalEffects(draft).hpBonus).toBe(0)
   })
 
   it('Potencial Aprimorado em NEX 30% dá +6 PE (exemplo do livro); afinidade dobra por diante', () => {

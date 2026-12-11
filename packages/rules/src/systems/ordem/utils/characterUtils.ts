@@ -223,23 +223,48 @@ export function getExpertSkillOptions(draft: OrdemCharacterDraft): string[] {
   return getTrainedSkills(draft).filter(id => !EXPERT_FORBIDDEN_SKILLS.includes(id))
 }
 
-/** As perícias do Perito que continuam válidas (ainda treinadas e permitidas). */
+/** As perícias do Perito que continuam válidas (ainda treinadas e permitidas), cada uma uma vez. */
 export function getExpertSkills(draft: OrdemCharacterDraft): string[] {
   if (!hasExpertAbility(draft)) return []
   const eligible = getExpertSkillOptions(draft)
-  return draft.expertSkillChoices.filter(id => eligible.includes(id))
+  return draft.expertSkillChoices.filter((id, i, all) => eligible.includes(id) && all.indexOf(id) === i)
 }
 
 /**
- * As 2 perícias do Perito estão escolhidas e válidas? Trocar as perícias treinadas pode
- * invalidar uma escolha antiga (ela deixa de ser treinada) — por isso valida contra as opções.
+ * Uma perícia do Perito que não vale: a desconhecida, Luta ou Pontaria, a não treinada, ou a marcada
+ * duas vezes.
+ */
+export type InvalidExpertPick = { index: number; skillId: string; issue: 'unknown' | 'forbidden' | 'untrained' | 'repeated' }
+
+/**
+ * As perícias marcadas no Perito que não valem: "Escolha duas perícias nas quais você é treinado
+ * (exceto Luta e Pontaria)" (p. 28). Trocar as perícias treinadas pode invalidar uma escolha antiga
+ * (ela deixa de ser treinada); ela fica guardada, e a etapa fica pendente até a troca.
+ */
+export function getInvalidExpertPicks(draft: OrdemCharacterDraft): InvalidExpertPick[] {
+  if (!hasExpertAbility(draft)) return []
+  const trained = getTrainedSkills(draft)
+  const picks = draft.expertSkillChoices
+  return picks.flatMap((id, index): InvalidExpertPick[] => {
+    const issue = !getSkill(id) ? 'unknown'
+      : EXPERT_FORBIDDEN_SKILLS.includes(id) ? 'forbidden'
+      : !trained.includes(id) ? 'untrained'
+      : picks.slice(0, index).includes(id) ? 'repeated'
+      : null
+    return issue ? [{ index, skillId: id, issue }] : []
+  })
+}
+
+/**
+ * As 2 perícias do Perito estão escolhidas e válidas? Toda marcada vale, e são exatamente as 2: com
+ * as duas válidas, uma inválida a mais também reprova (M11 da sexta auditoria).
  */
 export function isExpertChoiceComplete(draft: OrdemCharacterDraft): boolean {
   if (!hasExpertAbility(draft)) return true
   // Com menos perícias treinadas elegíveis que o exigido (ficha em construção), não travar.
   const available = getExpertSkillOptions(draft).length
   const required = Math.min(EXPERT_SKILL_COUNT, available)
-  return getExpertSkills(draft).length === required
+  return draft.expertSkillChoices.length === required && getInvalidExpertPicks(draft).length === 0
 }
 
 // ── Progressão por NEX (trilha, poderes, aumento de atributo, grau de treinamento, versatilidade) ──

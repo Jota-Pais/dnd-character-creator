@@ -51,6 +51,7 @@ import {
   getExpertDie,
   getExpertSkillOptions,
   getExpertSkills,
+  getInvalidExpertPicks,
   isExpertChoiceComplete,
   getTiedPowerElements,
   getMismatchedPowerElements,
@@ -1000,6 +1001,25 @@ describe('Perito (habilidade do Especialista)', () => {
     expect(isExpertChoiceComplete(draft)).toBe(false)
     // Luta nunca vale, mesmo treinada.
     expect(getExpertSkills(especialista({ expertSkillChoices: ['fighting', 'crime'] }))).toEqual(['crime'])
+  })
+
+  it('a marcada que não vale fica guardada e reprova, mesmo com as duas válidas (p. 28, M11)', () => {
+    const extra = especialista({ expertSkillChoices: ['athletics', 'crime', 'fighting'] })
+    expect(getInvalidExpertPicks(extra)).toEqual([{ index: 2, skillId: 'fighting', issue: 'forbidden' }])
+    expect(isExpertChoiceComplete(extra)).toBe(false)
+    expect(getExpertSkills(extra)).toEqual(['athletics', 'crime'])
+    const untrained = especialista({ expertSkillChoices: ['athletics', 'crime', 'stealth'] })
+    expect(getInvalidExpertPicks(untrained)).toEqual([{ index: 2, skillId: 'stealth', issue: 'untrained' }])
+    expect(isExpertChoiceComplete(untrained)).toBe(false)
+    // A marcada duas vezes vale uma vez só, e a ficha a mostra uma vez.
+    const twice = especialista({ expertSkillChoices: ['athletics', 'athletics'] })
+    expect(getInvalidExpertPicks(twice)).toEqual([{ index: 1, skillId: 'athletics', issue: 'repeated' }])
+    expect(isExpertChoiceComplete(twice)).toBe(false)
+    expect(getExpertSkills(twice)).toEqual(['athletics'])
+    expect(getInvalidExpertPicks(especialista({ expertSkillChoices: ['athletics', 'alquimia'] })))
+      .toEqual([{ index: 1, skillId: 'alquimia', issue: 'unknown' }])
+    // Fora do Especialista, nada a conferir.
+    expect(getInvalidExpertPicks(makeDraft({ class: 'combatant', expertSkillChoices: ['fighting'] }))).toEqual([])
   })
 })
 

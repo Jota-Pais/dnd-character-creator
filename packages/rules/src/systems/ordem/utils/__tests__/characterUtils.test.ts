@@ -25,7 +25,6 @@ import {
   getEligibleSkillGradeOptions,
   getAvailablePowerOptions,
   getClassPowerOptions,
-  getClassPowerCatalog,
   getAvailableTrilhaOptions,
   getTrilhaOptions,
   getVersatilityTrilhaOptions,
@@ -66,7 +65,6 @@ import {
 import {
   getSheetSkillBonuses,
   getSkillBonusTotal,
-  getSkillsWithUnconditionalBonus,
   getConditionalSkillBonuses,
   getConditionalDefenseBonuses,
   getExtraDamageDiceNotes,
@@ -657,7 +655,8 @@ describe('Bônus de perícia de todas as fontes', () => {
     })
     const sources = getSheetSkillBonuses(draft).map(b => b.source)
     expect(sources).toContain('Iniciativa Aprimorada')
-    expect(getSkillsWithUnconditionalBonus(draft)).toEqual(['initiative'])
+    // Só a Iniciativa tem bônus incondicional: o do Hacker é condicional.
+    expect(new Set(getSheetSkillBonuses(draft).filter(b => !b.condition).map(b => b.skillId))).toEqual(new Set(['initiative']))
   })
 
   it('bônus de ITENS não acumulam: entra só o maior (p. 63)', () => {
@@ -1592,7 +1591,6 @@ describe('Mestre em Elemento: o elemento do Especialista (p. 34, M6 da sexta aud
 
   it('o espaço do NEX 45% oferece o Mestre a quem tem o Especialista, em qualquer elemento', () => {
     expect(getAvailablePowerOptions(withSpecialist(), occultist, 2).map(p => p.id)).toContain('element-master')
-    expect(getClassPowerCatalog(withSpecialist(), occultist, 3).find(e => e.power.id === 'element-master')?.targetSlot).toBe(2)
     // Sem o Especialista antes, o motivo é o pré-requisito.
     const without = getClassPowerOptions(makeDraft({ class: 'occultist', nex: 45 }), occultist, 2).find(o => o.power.id === 'element-master')
     expect(without?.reasons).toEqual(['Requer Especialista em Elemento no mesmo elemento'])
@@ -1615,68 +1613,6 @@ describe('Mestre em Elemento: o elemento do Especialista (p. 34, M6 da sexta aud
     const noElement = { ...master('death'), powerParams: { 'slot-2': ['death'] } }
     expect(getTiedPowerElements(noElement)).toEqual([])
     expect(getMismatchedPowerElements(noElement)).toEqual([])
-  })
-})
-
-describe('getClassPowerCatalog (catálogo da etapa Progressão)', () => {
-  const combatant = getOrdemClass('combatant')!
-
-  it('encaixa o poder no primeiro slot livre que o aceita', () => {
-    const draft = makeDraft({ class: 'combatant', nex: 30 })
-    const catalog = getClassPowerCatalog(draft, combatant, 2)
-    const transcend = catalog.find(e => e.power.id === 'transcend')
-    expect(transcend?.targetSlot).toBe(0)
-
-    // Com o slot 0 ocupado, o próximo alvo é o slot 1.
-    const comSlot0 = makeDraft({ class: 'combatant', nex: 30, powerChoices: ['heavy-blow'] })
-    expect(getClassPowerCatalog(comSlot0, combatant, 2).find(e => e.power.id === 'transcend')?.targetSlot).toBe(1)
-  })
-
-  it('poder que exige NEX alto só encaixa no slot adquirido naquele NEX', () => {
-    const draft = makeDraft({
-      class: 'combatant', nex: 30,
-      attributes: { agility: 1, strength: 2, intellect: 1, presence: 1, vigor: 1 },
-      classChoiceGroupPicks: ['fighting', 'fortitude'],
-    })
-    // Proficiência em Armadura Pesada pede NEX 30%: o slot 0 é adquirido no NEX 15%.
-    const entry = getClassPowerCatalog(draft, combatant, 2).find(e => e.power.id === 'heavy-armor-proficiency')
-    expect(entry?.targetSlot).toBe(1)
-  })
-
-  it('marca o slot em que o poder já está escolhido', () => {
-    const draft = makeDraft({ class: 'combatant', nex: 30, powerChoices: ['heavy-blow'] })
-    const entry = getClassPowerCatalog(draft, combatant, 2).find(e => e.power.id === 'heavy-blow')
-    expect(entry?.chosenSlots).toEqual([0])
-    // Não-repetível escolhido: sem alvo novo e sem motivo de bloqueio (o card mostra "escolhido").
-    expect(entry?.targetSlot).toBeNull()
-    expect(entry?.reasons).toEqual([])
-  })
-
-  it('poder repetível pode ocupar mais de um slot e segue escolhível', () => {
-    const draft = makeDraft({ class: 'combatant', nex: 30, powerChoices: ['transcend'] })
-    const entry = getClassPowerCatalog(draft, combatant, 2).find(e => e.power.id === 'transcend')
-    expect(entry?.chosenSlots).toEqual([0])
-    expect(entry?.targetSlot).toBe(1)
-  })
-
-  it('com todos os slots cheios, o motivo é pedir pra soltar um poder', () => {
-    const draft = makeDraft({
-      class: 'combatant', nex: 30,
-      powerChoices: ['heavy-blow', 'transcend'],
-    })
-    const entry = getClassPowerCatalog(draft, combatant, 2).find(e => e.power.id === 'martial-artist')
-    expect(entry?.targetSlot).toBeNull()
-    expect(entry?.reasons).toEqual(['Você já escolheu todos os poderes do seu NEX — solte um para trocar'])
-  })
-
-  it('pré-requisito não atendido em nenhum slot livre vem com o motivo do slot mais favorável', () => {
-    const draft = makeDraft({
-      class: 'combatant', nex: 30,
-      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
-    })
-    const entry = getClassPowerCatalog(draft, combatant, 2).find(e => e.power.id === 'heavy-weapons')
-    expect(entry?.targetSlot).toBeNull()
-    expect(entry?.reasons).toEqual(['Requer Força 2 (você tem 1)'])
   })
 })
 

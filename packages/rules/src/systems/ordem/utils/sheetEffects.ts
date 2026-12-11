@@ -110,11 +110,6 @@ export function getSkillBonusTotal(draft: OrdemCharacterDraft, skillId: string):
   return cumulative + bestItem
 }
 
-/** Perícias com bônus incondicional (positivo ou negativo), pra listar as não treinadas afetadas. */
-export function getSkillsWithUnconditionalBonus(draft: OrdemCharacterDraft): string[] {
-  return [...new Set(getSheetSkillBonuses(draft).filter(b => !b.condition).map(b => b.skillId))]
-}
-
 /** Bônus condicionais, agrupados por fonte+condição+valor pra virar uma linha por habilidade. */
 export function getConditionalSkillBonuses(
   draft: OrdemCharacterDraft,

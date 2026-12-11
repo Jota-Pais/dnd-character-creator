@@ -410,64 +410,6 @@ export function getAvailablePowerOptions(draft: OrdemCharacterDraft, cls: OrdemC
   return getClassPowerOptions(draft, cls, slotIndex).filter(o => o.available).map(o => o.power)
 }
 
-/** Um poder no catálogo da etapa Progressão, já resolvido contra os slots do NEX atual. */
-export type ClassPowerCatalogEntry = {
-  power: ClassPower
-  /** Slots que já têm este poder (repetível pode ocupar mais de um). */
-  chosenSlots: number[]
-  /** Primeiro slot livre que aceita o poder; null = não cabe em nenhum. */
-  targetSlot: number | null
-  /** Por que não cabe em slot nenhum (vazio quando cabe, ou quando já está escolhido). */
-  reasons: string[]
-}
-
-/**
- * Catálogo completo dos poderes da classe para a etapa Progressão: em vez de o jogador escolher
- * slot por slot, ele escolhe do catálogo e o poder entra no primeiro slot que o aceita.
- *
- * O slot continua importando porque cada um é adquirido num NEX diferente (POWER_SLOT_NEX), e o
- * pré-requisito é medido nesse NEX. Quando nenhum slot livre aceita, o motivo vem do slot mais
- * favorável (o livre de maior NEX) — é onde o poder teria a melhor chance.
- */
-export function getClassPowerCatalog(
-  draft: OrdemCharacterDraft,
-  cls: OrdemClass,
-  slotCount: number,
-): ClassPowerCatalogEntry[] {
-  const slots = Array.from({ length: slotCount }, (_, i) => draft.powerChoices[i] ?? null)
-  const freeSlots = slots.flatMap((id, i) => (id ? [] : [i]))
-
-  const contexts = new Map<number, PrereqContext>()
-  const contextFor = (slot: number): PrereqContext => {
-    const cached = contexts.get(slot)
-    if (cached) return cached
-    const ctx = getClassPowerPrereqContext(draft, getPowerAcquisitionNex(slot))
-    contexts.set(slot, ctx)
-    return ctx
-  }
-
-  return getPowersByClass(cls.id).map(power => {
-    const chosenSlots = slots.flatMap((id, i) => (id === power.id ? [i] : []))
-    // Não-repetível já escolhido: o card aparece como escolhido, sem motivo de bloqueio.
-    if (!power.repeatable && chosenSlots.length > 0) {
-      return { power, chosenSlots, targetSlot: null, reasons: [] }
-    }
-    const targetSlot = freeSlots.find(slot => getUnmetPrereqs(power.prereqs, contextFor(slot)).length === 0) ?? null
-    if (targetSlot !== null) return { power, chosenSlots, targetSlot, reasons: [] }
-    if (freeSlots.length === 0) {
-      return {
-        power,
-        chosenSlots,
-        targetSlot: null,
-        reasons: ['Você já escolheu todos os poderes do seu NEX — solte um para trocar'],
-      }
-    }
-    const bestSlot = freeSlots[freeSlots.length - 1]
-    const ctx = contextFor(bestSlot)
-    return { power, chosenSlots, targetSlot: null, reasons: formatUnmetPrereqs(getUnmetPrereqs(power.prereqs, ctx), ctx) }
-  })
-}
-
 /** A trilha pertence à classe e seus pré-requisitos de perícia foram atendidos? */
 export function isTrilhaChoiceValid(draft: OrdemCharacterDraft, cls: OrdemClass, trilhaId: string): boolean {
   const trilha = getTrilha(trilhaId)

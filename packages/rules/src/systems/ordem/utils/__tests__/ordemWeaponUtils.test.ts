@@ -5,7 +5,7 @@ import type { OrdemWeapon } from '../../types/equipment'
 import { getEquipmentById, EQUIPMENTS, hasWeaponProficiency } from '../equipmentUtils'
 import {
   getOrdemWeaponAttack, getWeaponSkillName, formatWeaponSummary, isMelee, getUnarmedAttack,
-  getWeaponAmmoVariants, getSheetWeaponAttacks, getBloodWeaponAttack,
+  getWeaponAmmoVariants, getSheetWeaponAttacks, getBloodWeaponAttack, CURSED_BLADE_NOTE,
   canBeThrown, getCoronhadaAttack, getWeaponRuleNotes,
 } from '../ordemWeaponUtils'
 import { getAvailableModifications } from '../modificationUtils'
@@ -421,6 +421,28 @@ describe('Penalidades de proficiência no pool de dados', () => {
     // Agilidade 3 − 4 = −1 → rola 3+4 = 7 dados e pega o pior.
     expect(a.rollMode).toBe('worst')
     expect(a.rollDice).toBe(7)
+  })
+
+  // M25 da sexta auditoria: "Quando conjura esse ritual, você pode usar Ocultismo [...] para testes de
+  // ataque com a arma amaldiçoada" (Lâmina Maldita, p. 35). A linha da arma fica, e a do Ocultismo é
+  // uma linha própria, com a condição.
+  it('a Lâmina Maldita: a linha da arma fica, e o Ocultismo é uma linha própria, com a condição', () => {
+    const ocultista = makeDraft({
+      class: 'occultist', nex: 10, trilha: 'paranormal-blade',
+      attributes: { agility: 1, strength: 1, intellect: 3, presence: 1, vigor: 1 },
+      equipmentChoices: ['machete'],
+      weaponSkillChoices: { machete: 'occultism' },
+    })
+    const attacks = getSheetWeaponAttacks(ocultista)
+    expect(attacks.map(a => [a.name, a.skill])).toEqual([
+      ['Machete', 'Luta'],
+      ['Machete com Amaldiçoar Arma', 'Ocultismo'],
+      ['Desarmado', 'Luta'],
+    ])
+    expect(attacks[1].notes).toContain(CURSED_BLADE_NOTE)
+    expect(attacks[0].notes).not.toContain(CURSED_BLADE_NOTE)
+    // Sem a Lâmina Maldita, a escolha guardada não faz linha nenhuma.
+    expect(getSheetWeaponAttacks({ ...ocultista, trilha: null }).map(a => a.name)).toEqual(['Machete', 'Desarmado'])
   })
 
   it('ataque por Ocultismo (Lâmina Maldita) não sofre a penalidade de proteção', () => {

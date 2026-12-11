@@ -3,6 +3,7 @@ import {
   getMaxRitualCircle,
   getRitualSlotsCount,
   getRitualSlotNex,
+  getRitualSlotMaxCircle,
   getAvailableRituals,
   isRitualStepComplete,
   ritualNeedsElementChoice,
@@ -12,6 +13,9 @@ import {
 } from '../ritualUtils'
 
 const VALID_ELEMENTS = ['blood', 'death', 'energy', 'knowledge', 'fear']
+
+/** Rituais de 1º círculo de um elemento só, distintos, para encher os espaços do Ocultista. */
+const [R1, R2, R3, R4, R5, R6, R7] = RITUALS.filter(r => r.circle === 1 && r.elements.length === 1).map(r => r.id)
 
 describe('rituals.json — integridade dos dados extraídos do livro', () => {
   it('tem os 81 rituais do livro', () => {
@@ -169,19 +173,34 @@ describe('ritualUtils', () => {
   })
 
   it('isRitualStepComplete checks slots for occultist', () => {
-    // ids fictícios distintos: a função só exige que os slots estejam preenchidos e sem repetição
-    expect(isRitualStepComplete(5, 'occultist', ['r1', 'r2', 'r3'])).toBe(true)
-    expect(isRitualStepComplete(5, 'occultist', ['r1', 'r2', null])).toBe(false)
+    // Rituais de 1º círculo distintos: os slots preenchidos e sem repetição.
+    expect(isRitualStepComplete(5, 'occultist', [R1, R2, R3])).toBe(true)
+    expect(isRitualStepComplete(5, 'occultist', [R1, R2, null])).toBe(false)
 
-    expect(isRitualStepComplete(10, 'occultist', ['r1', 'r2', 'r3', 'r4'])).toBe(true)
-    expect(isRitualStepComplete(10, 'occultist', ['r1', 'r2', 'r3'])).toBe(false)
+    expect(isRitualStepComplete(10, 'occultist', [R1, R2, R3, R4])).toBe(true)
+    expect(isRitualStepComplete(10, 'occultist', [R1, R2, R3])).toBe(false)
   })
 
   it('isRitualStepComplete rejeita rituais repetidos (não se conhece o mesmo ritual 2×)', () => {
-    expect(isRitualStepComplete(5, 'occultist', ['r1', 'r1', 'r3'])).toBe(false)
-    expect(isRitualStepComplete(10, 'occultist', ['r1', 'r2', 'r3', 'r1'])).toBe(false)
+    expect(isRitualStepComplete(5, 'occultist', [R1, R1, R3])).toBe(false)
+    expect(isRitualStepComplete(10, 'occultist', [R1, R2, R3, R1])).toBe(false)
     // slots além do necessário (ex.: NEX foi reduzido) são ignorados na validação
-    expect(isRitualStepComplete(5, 'occultist', ['r1', 'r2', 'r3', 'r3'])).toBe(true)
+    expect(isRitualStepComplete(5, 'occultist', [R1, R2, R3, R3])).toBe(true)
+  })
+
+  // M14 e M15 da sexta auditoria: "Você começa com três rituais de 1º círculo. Sempre que avança de
+  // NEX, aprende um ritual de qualquer círculo que possa lançar" (p. 32).
+  it('cada espaço do Ocultista aceita até o círculo do NEX em que veio, e só ritual do livro', () => {
+    // O espaço i ≥ 3 veio no NEX getRitualSlotNex(i): o 6 no NEX 25%, o 12 no 55%, o 18 no 85%.
+    expect([0, 1, 2, 3, 5, 6, 11, 12, 17, 18, 21].map(getRitualSlotMaxCircle)).toEqual([1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4])
+    const second = RITUALS.find(r => r.circle === 2)!
+    // Os três iniciais são de 1º círculo, mesmo numa ficha de NEX 25%.
+    expect(isRitualStepComplete(25, 'occultist', [second.id, R2, R3, R4, R5, R6, R7])).toBe(false)
+    // O espaço do NEX 25% aceita o 2º círculo; o do NEX 20%, não.
+    expect(isRitualStepComplete(25, 'occultist', [R1, R2, R3, R4, R5, R6, second.id])).toBe(true)
+    expect(isRitualStepComplete(25, 'occultist', [R1, R2, R3, R4, R5, second.id, R7])).toBe(false)
+    // O id que o livro não tem não conta como escolhido.
+    expect(isRitualStepComplete(5, 'occultist', [R1, R2, 'alquimia'])).toBe(false)
   })
 })
 
@@ -195,7 +214,7 @@ describe('escolha de elemento em rituais multi-elemento (F9 — Amaldiçoar Arma
   })
 
   it('isRitualStepComplete exige o elemento escolhido para Amaldiçoar Arma', () => {
-    const choices = ['amaldicoar-arma', 'r2', 'r3'] // 3 slots (NEX 5%), amaldicoar-arma no slot 0
+    const choices = ['amaldicoar-arma', R2, R3] // 3 slots (NEX 5%), amaldicoar-arma no slot 0
     // sem elemento escolhido → incompleto
     expect(isRitualStepComplete(5, 'occultist', choices)).toBe(false)
     expect(isRitualStepComplete(5, 'occultist', choices, {})).toBe(false)
@@ -215,7 +234,7 @@ describe('escolha de elemento em rituais multi-elemento (F9 — Amaldiçoar Arma
   })
 
   it('isRitualStepComplete permite Amaldiçoar Arma em 2 slots, uma por elemento (FAQ oficial)', () => {
-    const choices = ['amaldicoar-arma', 'amaldicoar-arma', 'r3'] // 2 instâncias + 1 ritual comum
+    const choices = ['amaldicoar-arma', 'amaldicoar-arma', R3] // 2 instâncias + 1 ritual comum
     // elementos diferentes nas 2 instâncias → completo
     expect(isRitualStepComplete(5, 'occultist', choices, { 0: 'blood', 1: 'death' })).toBe(true)
     // mesmo elemento nas 2 instâncias → duplicata real, incompleto
@@ -226,7 +245,7 @@ describe('escolha de elemento em rituais multi-elemento (F9 — Amaldiçoar Arma
 
   it('isRitualStepComplete ainda rejeita repetição de ritual de elemento único', () => {
     // singleElement não é multi-elemento: repetir o mesmo id continua proibido.
-    const choices = [singleElement.id, singleElement.id, 'r3']
+    const choices = [singleElement.id, singleElement.id, R3]
     expect(isRitualStepComplete(5, 'occultist', choices)).toBe(false)
   })
 })

@@ -91,6 +91,15 @@ export function getRitualSlotNex(slotIndex: number): number {
   return NEX_STEPS[slotIndex - 1]
 }
 
+/**
+ * O círculo mais alto que o espaço `slotIndex` do Ocultista aceita: "Você começa com três rituais de
+ * 1º círculo. Sempre que avança de NEX, aprende um ritual de qualquer círculo que possa lançar"
+ * (p. 32). Os três iniciais são de 1º círculo; os outros, até o círculo do NEX em que o espaço veio.
+ */
+export function getRitualSlotMaxCircle(slotIndex: number): OrdemRitualCircle {
+  return slotIndex < 3 ? 1 : getMaxRitualCircle(getRitualSlotNex(slotIndex))
+}
+
 export function getAvailableRituals(maxCircle: OrdemRitualCircle): OrdemRitual[] {
   return RITUALS.filter(r => r.circle <= maxCircle)
 }
@@ -119,7 +128,10 @@ export function isRitualStepComplete(
   for (let i = 0; i < active.length; i++) {
     const id = active[i] as string
     const ritual = getRitualById(id)
-    if (ritual && ritualNeedsElementChoice(ritual)) {
+    // O ritual que o livro não tem (M15) e o de círculo acima do que o espaço aceita (M14), que ficam
+    // guardados até a troca.
+    if (!ritual || ritual.circle > getRitualSlotMaxCircle(i)) return false
+    if (ritualNeedsElementChoice(ritual)) {
       const element = ritualElementChoices[i]
       if (!element) return false
       const instanceKey = `${id}::${element}`

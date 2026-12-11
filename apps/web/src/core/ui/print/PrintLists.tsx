@@ -76,9 +76,13 @@ const hasNote = (note: ReactNode) => note !== undefined && note !== null && note
 /** O espaço que não quebra: sem texto, a linha em branco teria só o recuo, e não caberia a letra de quem escreve. */
 const NO_BREAK_SPACE = '\u00A0'
 
-/** O grupo de linhas de um item: o filete embaixo, a zebra clara a cada dois e nada partido entre duas folhas. */
-const itemClass = (index: number) =>
-  cx('break-inside-avoid border-b border-print-line/60 last:border-b-0', index % 2 === 1 && 'bg-print-line/20')
+/**
+ * O grupo de linhas de um item: o filete embaixo, a zebra clara a cada dois e nada partido entre duas
+ * folhas. O último item fica sem o filete, porque a tabela acaba nele; a linha em branco (`blank`) fica
+ * sempre com ele, que é a linha do lápis: sem ele, a última em branco, fora da zebra, sumia.
+ */
+const itemClass = (index: number, blank = false) =>
+  cx('break-inside-avoid border-b border-print-line/60', !blank && 'last:border-b-0', index % 2 === 1 && 'bg-print-line/20')
 
 /** A célula, com o recuo do cabeçalho, pela linha de base, e o alinhamento e o jeito da coluna dela. */
 const cellClass = (column: PrintColumn | undefined) =>
@@ -140,7 +144,7 @@ export function PrintTable({ columns, rows, minRows = 0, dense = false, classNam
         )
       })}
       {Array.from({ length: blank }, (_, i) => (
-        <tbody key={`blank-${i}`} data-blank="" className={itemClass(rows.length + i)}>
+        <tbody key={`blank-${i}`} data-blank="" className={itemClass(rows.length + i, true)}>
           <tr>
             {columns.map((column, c) => (
               <td key={c} className={cellClass(column)}>

@@ -1,18 +1,15 @@
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import type { OrdemEquipment } from '@rpg/rules/systems/ordem/types/equipment'
 import type { OrdemElement } from '@rpg/rules/systems/ordem/types/ritual'
-import { getFavoriteEquipmentReduction, getFavoriteWeaponReduction } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import {
   areOpposingElements,
   canApplyCurse,
   curseAppliesTo,
   getAppliedCurseElement,
   getCurse,
-  getCurseCategoryDelta,
   getItemCurses,
 } from '@rpg/rules/systems/ordem/utils/curseUtils'
-import { isFavoriteEquipmentItem, isFavoriteWeaponItem, isUtilityBackpackItem } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
-import { getEffectiveModIds, getModification, modAppliesTo } from '@rpg/rules/systems/ordem/utils/modificationUtils'
+import { getModification, modAppliesTo } from '@rpg/rules/systems/ordem/utils/modificationUtils'
 import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 
 /**
@@ -69,17 +66,5 @@ export function getModIssues(draft: OrdemCharacterDraft, uid: string, item: Orde
   return issues
 }
 
-/**
- * A categoria do item sem o teto: o livro deixa o item passar de IV só quando as reduções o trazem
- * de volta a IV ou menos ("Categorias Acima de IV", p. 53). O motor põe o teto IV antes das reduções.
- */
-export function getUncappedCategory(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment): number {
-  const mods = getEffectiveModIds(draft.equipmentModifications[uid] ?? []).length
-  let category = item.category + mods + getCurseCategoryDelta(getItemCurses(draft, uid).length)
-  if (isUtilityBackpackItem(draft, uid)) category -= 1
-  if (isFavoriteEquipmentItem(draft, item)) category -= getFavoriteEquipmentReduction(draft)
-  if (isFavoriteWeaponItem(draft, item)) category -= getFavoriteWeaponReduction(draft)
-  return category
-}
-
+/** O aviso do cartão da unidade acima de IV (`getUnitsAboveCategoryCap`, no motor). */
 export const ABOVE_IV = 'Acima da categoria IV: o livro só deixa escolher o item se as reduções o trouxerem para IV ou menos (p. 53).'

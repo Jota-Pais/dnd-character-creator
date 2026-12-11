@@ -85,7 +85,7 @@ export function UnitCard({ unit, target, onRemove, onModify, onChoice, onPower }
             icon={<Sparkles size={18} strokeWidth={1.75} />}
             aria-label={`Modificar ${unit.label}`}
             onClick={() => onModify(unit.uid)}
-            data-pending-target={mark(target === `curses:${unit.uid}`)}
+            data-pending-target={mark(target === `curses:${unit.uid}` || target === `modify:${unit.uid}`)}
           >
             Modificar
           </Button>

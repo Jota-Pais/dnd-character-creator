@@ -22,7 +22,7 @@ import {
 import { ELEMENT_NAMES, getRitualById, getRitualSlotsCount, ritualNeedsElementChoice } from './ritualUtils'
 import {
   CATEGORY_ROMAN, getAccessorySkillSlots, getEffectiveCategoryCounts, getElementChoiceSlots, getEquipmentByInstance,
-  getInstanceLabel, getKitSlots, getLoadState,
+  getInstanceLabel, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
 } from './equipmentUtils'
 import { getCategoryLimit, getPatente } from './patenteUtils'
 import {
@@ -655,6 +655,9 @@ function equipmentPending(draft: OrdemCharacterDraft): CreatorPending[] {
   }
   const patente = patenteIssue(draft)
   if (patente) out.push(task('equipment', patente))
+  for (const uid of getUnitsAboveCategoryCap(draft)) {
+    out.push(task('equipment', `Tirar modificações ou maldições de ${getInstanceLabel(draft, uid)}: o item fica acima da categoria IV, e o livro só deixa escolher até a IV (p. 53)`))
+  }
   out.push(...cursePending(draft))
   for (const slot of getAccessorySkillSlots(draft)) {
     if (slot.skillId) continue

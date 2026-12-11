@@ -13,7 +13,7 @@ import {
   getItemCurses,
   isCursable,
 } from '@rpg/rules/systems/ordem/utils/curseUtils'
-import { getDraftInstanceCategory, getEquipmentByInstance, getInstanceLabel } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
+import { MAX_ITEM_CATEGORY, getEquipmentByInstance, getInstanceLabel, getUncappedInstanceCategory } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
 import {
   canApplyModification,
   countApplied,
@@ -26,7 +26,6 @@ import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { checkFit } from './equipmentFit'
 import { SECOND_APRIMORADO, toggleCurse, toggleModification, type DraftPatch } from './equipmentPatches'
 import { roman } from './equipmentText'
-import { getUncappedCategory } from './unitIssues'
 import { describeBreakdown } from './units'
 
 /** Uma modificação ou maldição na folha: marcar sempre pode ser desfeito, e o que não cabe diz por quê. */
@@ -60,9 +59,9 @@ export interface ModsSheetView {
  * O que trava marcar mais uma: passar da categoria IV (p. 53), das vagas da patente ou do dobro da
  * carga. Cabendo com custo (a sobrecarga), o aviso vai no motivo, sem travar.
  */
-function checkAdd(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment, patch: DraftPatch): Pick<ModsSheetItem, 'disabled' | 'reason'> {
+function checkAdd(draft: OrdemCharacterDraft, uid: string, patch: DraftPatch): Pick<ModsSheetItem, 'disabled' | 'reason'> {
   const next = { ...draft, ...patch }
-  if (getUncappedCategory(next, uid, item) > 4 && getUncappedCategory(draft, uid, item) <= 4) {
+  if (getUncappedInstanceCategory(next, uid) > MAX_ITEM_CATEGORY && getUncappedInstanceCategory(draft, uid) <= MAX_ITEM_CATEGORY) {
     return { disabled: true, reason: 'Passaria da categoria IV (p. 53).' }
   }
   const fit = checkFit(draft, next)
@@ -80,14 +79,14 @@ function modItems(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment)
       const rival = applied.map(getModification).find(other => other && (mod.excludes?.includes(other.id) || other.excludes?.includes(mod.id)))
       state = { disabled: true, reason: rival ? `Não combina com ${rival.name}.` : 'Não vale para esse item.' }
     } else if (count === 0) {
-      state = checkAdd(draft, uid, item, toggleModification(draft, uid, mod.id))
+      state = checkAdd(draft, uid, toggleModification(draft, uid, mod.id))
     }
     items.push({ value: mod.id, name: mod.name, line: mod.effect, checked: count > 0, ...state })
     if (mod.id === 'aprimorado' && (applied.includes('funcao-adicional') || count >= 2)) {
       let second: Pick<ModsSheetItem, 'disabled' | 'reason'> = {}
       if (count === 0) second = { disabled: true, reason: 'Marque o Aprimorado antes.' }
       else if (!applied.includes('funcao-adicional')) second = { reason: 'Sem a Função Adicional, a 2ª vez não vale.' }
-      else if (count === 1) second = checkAdd(draft, uid, item, toggleModification(draft, uid, SECOND_APRIMORADO))
+      else if (count === 1) second = checkAdd(draft, uid, toggleModification(draft, uid, SECOND_APRIMORADO))
       items.push({ value: SECOND_APRIMORADO, name: 'Aprimorado, 2ª vez', line: 'Para a perícia da Função Adicional (p. 64).', checked: count >= 2, ...second })
     }
   }
@@ -133,7 +132,7 @@ function curseItems(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipmen
         : 'Não vale para esse item.'
       return { ...base, disabled: true, reason }
     }
-    return { ...base, ...checkAdd(draft, uid, item, toggleCurse(draft, uid, id)) }
+    return { ...base, ...checkAdd(draft, uid, toggleCurse(draft, uid, id)) }
   })
 }
 
@@ -146,7 +145,7 @@ export function getModsSheetView(draft: OrdemCharacterDraft, uid: string): ModsS
   return {
     uid,
     label: getInstanceLabel(draft, uid),
-    category: `Categoria ${roman(getDraftInstanceCategory(draft, uid))}`,
+    category: `Categoria ${roman(getUncappedInstanceCategory(draft, uid))}`,
     breakdown: describeBreakdown(draft, uid, item),
     modifiable: isModifiable(item),
     mods: modItems(draft, uid, item),

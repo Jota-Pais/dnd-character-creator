@@ -203,6 +203,13 @@ function loadouts(): OrdemCharacterDraft[] {
       kitSkillChoices: { 'kit-pericia': 'medicine', utensilio: 'crime' },
       equipmentElementChoices: { 'amarras-elemento': 'energy' },
     }),
+    // Acima de IV com redução (p. 53): II do item e III de modificações, menos I da Mochila de Utilidades.
+    completeDraft({
+      class: 'specialist', nex: 15, patente: 'agente-elite', attributes: { agility: 2, strength: 2, intellect: 2, presence: 1, vigor: 2 },
+      equipmentChoices: ['protecao-pesada'],
+      equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] },
+      utilityBackpackItem: 'protecao-pesada',
+    }, { powers: ['utility-backpack'] }),
   ]
 }
 
@@ -339,6 +346,7 @@ export function incompleteDrafts(): Mutation[] {
     })],
     ['itens demais para a patente', mutate(combatant35, d => { d.equipmentChoices = ['revolver', 'pistola', 'protecao-leve'] })],
     ['item de categoria II na patente Recruta', mutate(combatant35, d => { d.equipmentChoices = ['fuzil-assalto'] })],
+    ['item acima da categoria IV', mutate(loadouts()[2], d => { d.utilityBackpackItem = null })],
     ['maldição na patente Operador', mutate(geared, d => { d.patente = 'operador' })],
     ['maldição em item desconhecido', mutate(geared, d => {
       d.equipmentChoices.push('canhao')

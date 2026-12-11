@@ -118,6 +118,7 @@ describe('a vista da etapa Equipamento e patente', () => {
       'carga acima do dobro': 'units',
       'itens demais para a patente': 'patente',
       'item de categoria II na patente Recruta': 'patente',
+      'item acima da categoria IV': 'modify:protecao-pesada',
       'maldição na patente Operador': 'patente',
       'maldição em item desconhecido': 'remove:canhao',
       'maldição desconhecida': 'curses:faca',

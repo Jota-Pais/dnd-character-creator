@@ -13,6 +13,7 @@ import {
   getLoadState,
   getMissingRitualComponentElements,
   getNonCumulativeSkillConflicts,
+  getUnitsAboveCategoryCap,
 } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
 import { getPatente } from '@rpg/rules/systems/ordem/utils/patenteUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
@@ -37,9 +38,9 @@ export interface EquipmentStepView {
   help: string | null
   /**
    * O primeiro item que falta, na ordem das pendências do motor (`equipmentPending`): a carga acima
-   * do dobro (`units`), a patente (`patente`), a unidade desconhecida com maldição (`remove:<unidade>`),
-   * a maldição que não vale (`curses:<unidade>`), a escolha da maldição, a perícia do acessório, o kit
-   * e o elemento do item.
+   * do dobro (`units`), a patente (`patente`), a unidade acima da categoria IV (`modify:<unidade>`), a
+   * unidade desconhecida com maldição (`remove:<unidade>`), a maldição que não vale (`curses:<unidade>`),
+   * a escolha da maldição, a perícia do acessório, o kit e o elemento do item.
    */
   firstPending: string | null
 }
@@ -49,6 +50,8 @@ const HELP = 'Cada arma mostra o ataque e o dano, e cada proteção a Defesa que
 export function getFirstPending(draft: OrdemCharacterDraft): string | null {
   if (getLoadState(draft).impossible) return 'units'
   if (!fitsPatenteSlots(getEffectiveCategoryCounts(draft), getPatente(draft.patente))) return 'patente'
+  const above = getUnitsAboveCategoryCap(draft)[0]
+  if (above) return `modify:${above}`
   if (getCursesBlockedByPatente(draft).length > 0) return 'patente'
   for (const uid of draft.equipmentChoices) {
     const curses = getItemCurses(draft, uid)

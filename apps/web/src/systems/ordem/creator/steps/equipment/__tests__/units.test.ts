@@ -96,15 +96,20 @@ describe('o cartão da unidade', () => {
     expect(excluded.warnings).toContain('Reforçada e Discreta não combinam no mesmo item.')
   })
 
-  it('acima de IV: o motor põe o teto, e o cartão avisa', () => {
-    const heavy = getUnitView(
-      recruit(['protecao-pesada'], { patente: 'agente-elite', equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] } }),
+  it('acima de IV: o cartão mostra a categoria sem teto e avisa; a redução que a traz a IV vale (p. 53)', () => {
+    const over = { patente: 'agente-elite' as const, equipmentModifications: { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] } }
+    const heavy = getUnitView(recruit(['protecao-pesada'], over), 'protecao-pesada', false)
+    expect(heavy.category).toBe('Categoria V')
+    expect(heavy.breakdown).toBe('II do item, +III de modificações')
+    expect(heavy.warnings).toContain(ABOVE_IV)
+    const backpack = getUnitView(
+      completeDraft({ class: 'specialist', nex: 15, equipmentChoices: ['protecao-pesada'], utilityBackpackItem: 'protecao-pesada', ...over }, { powers: ['utility-backpack'] }),
       'protecao-pesada',
       false,
     )
-    expect(heavy.category).toBe('Categoria IV')
-    expect(heavy.breakdown).toBe('II do item, +III de modificações, até IV')
-    expect(heavy.warnings).toContain(ABOVE_IV)
+    expect(backpack.category).toBe('Categoria IV')
+    expect(backpack.breakdown).toBe('II do item, +III de modificações, −I (Mochila de Utilidades)')
+    expect(backpack.warnings).not.toContain(ABOVE_IV)
   })
 
   it('a arma sem proficiência avisa a penalidade', () => {

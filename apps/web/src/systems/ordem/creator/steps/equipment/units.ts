@@ -20,18 +20,19 @@ import {
 } from '@rpg/rules/systems/ordem/utils/curseUtils'
 import {
   formatAccessorySkills,
-  getDraftInstanceCategory,
   getEquipmentByInstance,
   getInstanceLabel,
   getLoadState,
   getModifiedDefenseBonus,
   getModifiedSpaces,
+  getUncappedInstanceCategory,
   getWornVestimentas,
   hasProtectionProficiency,
   hasWeaponProficiency,
   isFavoriteEquipmentItem,
   isFavoriteWeaponItem,
   isUtilityBackpackItem,
+  MAX_ITEM_CATEGORY,
   MAX_WORN_VESTIMENTAS,
   OVERLOAD_DEFENSE_PENALTY,
 } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
@@ -39,7 +40,7 @@ import { getEffectiveModIds, getModification, isModifiable } from '@rpg/rules/sy
 import { getOrdemWeaponAttack } from '@rpg/rules/systems/ordem/utils/ordemWeaponUtils'
 import { itemFacts, itemKind, roman, signed, spacesLabel } from './equipmentText'
 import { describeUnitLosses } from './unitLosses'
-import { ABOVE_IV, getCurseIssues, getModIssues, getUncappedCategory } from './unitIssues'
+import { ABOVE_IV, getCurseIssues, getModIssues } from './unitIssues'
 import { getUnitChoices, type UnitChoiceView } from './unitChoiceViews'
 import { getUnitPowers, type UnitPowerView } from './unitPowers'
 
@@ -96,11 +97,8 @@ export function describeBreakdown(draft: OrdemCharacterDraft, uid: string, item:
   const parts = [`${roman(item.category)} do item`]
   if (mods > 0) parts.push(`+${roman(mods)} de ${mods === 1 ? 'modificação' : 'modificações'}`)
   if (delta > 0) parts.push(`+${roman(delta)} de ${curses === 1 ? 'maldição' : 'maldições'}`)
+  // Sem teto: as reduções valem sobre a soma, e o item acima de IV só fica se elas o trouxerem de volta (p. 53).
   let category = item.category + mods + delta
-  if (category > 4) {
-    parts.push('até IV')
-    category = 4
-  }
   // As reduções na ordem do motor, cada uma com o que tira de fato: a categoria não desce de 0.
   const reduce = (amount: number, source: string) => {
     const cut = Math.min(amount, category)
@@ -147,7 +145,7 @@ function describeWarnings(draft: OrdemCharacterDraft, uid: string, item: OrdemEq
   }
   if (getCursesBlockedByPatente(draft).includes(uid)) warnings.push('Item amaldiçoado só vai a Agente Especial ou acima (p. 144).')
   warnings.push(...getCurseIssues(draft, uid, item), ...getModIssues(draft, uid, item))
-  if (getUncappedCategory(draft, uid, item) > 4) warnings.push(ABOVE_IV)
+  if (getUncappedInstanceCategory(draft, uid) > MAX_ITEM_CATEGORY) warnings.push(ABOVE_IV)
   return warnings
 }
 
@@ -198,7 +196,7 @@ export function getUnitView(draft: OrdemCharacterDraft, uid: string, help: boole
     label: getInstanceLabel(draft, uid),
     known: true,
     kind: itemKind(item),
-    category: `Categoria ${roman(getDraftInstanceCategory(draft, uid))}`,
+    category: `Categoria ${roman(getUncappedInstanceCategory(draft, uid))}`,
     breakdown: describeBreakdown(draft, uid, item),
     spaces: spacesLabel(getModifiedSpaces({ ...draft, equipmentChoices: [uid] })),
     facts: [...itemFacts(item), ...(accessory ? [`Bônus: ${accessory}`] : [])],

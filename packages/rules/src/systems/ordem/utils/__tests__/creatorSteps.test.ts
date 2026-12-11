@@ -360,6 +360,14 @@ describe('o que falta em cada etapa', () => {
     expect(equipment(d => { d.equipmentChoices = ['fuzil-assalto'] })).toEqual([
       'Tirar 1 item de categoria II ou maior, ou subir a patente: Recruta não tem vaga de categoria II ou maior',
     ])
+    // M3: II do item e III de modificações, sem redução que o traga de volta a IV.
+    expect(equipment(d => {
+      d.patente = 'agente-elite'
+      d.equipmentChoices = ['protecao-pesada']
+      d.equipmentModifications = { 'protecao-pesada': ['antibombas', 'blindada', 'reforcada'] }
+    })).toEqual([
+      'Tirar modificações ou maldições de Proteção Pesada: o item fica acima da categoria IV, e o livro só deixa escolher até a IV (p. 53)',
+    ])
 
     const geared = completeDrafts().find(d => d.patente === 'oficial-operacoes')!
     const gear = (change: (d: OrdemCharacterDraft) => void) => getCreatorStepPending(edit(geared, change), 'equipment')

@@ -159,6 +159,28 @@ describe('isStepComplete — progression', () => {
     const invalidTrilha = makeDraft({ class: 'specialist', nex: 10, trilha: 'field-medic' })
     expect(isStepComplete(invalidTrilha, 'progression')).toBe(false)
   })
+
+  it('Mestre em Elemento: o Especialista em qualquer elemento abre o poder, e o elemento é o dele (p. 34, M6)', () => {
+    // NEX 45: 3 espaços de poder (15, 30, 45), 1 aumento (20), 1 grau (35: 3 + Int 2 = 5 perícias).
+    const base = makeDraft({
+      class: 'occultist', nex: 45, trilha: 'conduit',
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 },
+      attributeIncreaseChoices: ['intellect'],
+      skillGradeChoices: [['occultism', 'will', 'stealth', 'perception', 'investigation']],
+      powerChoices: ['element-specialist', 'create-seal', 'element-master'],
+      powerParams: { 'slot-0': ['blood'], 'slot-2': ['blood'] },
+    })
+    expect(isStepComplete(base, 'progression')).toBe(true)
+    // Outro elemento no Mestre: a escolha fica, e a etapa fica pendente até ele ser o do Especialista.
+    const other = { ...base, powerParams: { ...base.powerParams, 'slot-2': ['death'] } }
+    expect(isStepComplete(other, 'progression')).toBe(false)
+    expect(other.powerParams['slot-2']).toEqual(['death'])
+    // O Especialista que vem depois (no NEX 45%) não abre o Mestre do mesmo NEX.
+    const swapped = { ...base, powerChoices: ['create-seal', 'element-specialist', 'element-master'], powerParams: { 'slot-1': ['blood'], 'slot-2': ['blood'] } }
+    expect(isStepComplete(swapped, 'progression')).toBe(true)
+    const late = { ...base, powerChoices: ['create-seal', 'element-master', 'element-specialist'], powerParams: { 'slot-1': ['blood'], 'slot-2': ['blood'] } }
+    expect(isStepComplete(late, 'progression')).toBe(false)
+  })
 })
 
 describe('isStepComplete — paranormal', () => {

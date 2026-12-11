@@ -17,6 +17,7 @@ import {
   getSkillGradeCount,
   arePowerParamsComplete,
   areClassPowerChoicesValid,
+  getMismatchedPowerElements,
   isTrilhaChoiceValid,
   areBonusRitualSlotsComplete,
   isExpertChoiceComplete,
@@ -88,6 +89,8 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       // Poderes com escolha embutida (Treinamento em Perícia, Especialista/Mestre em Elemento)
       // precisam dos parâmetros preenchidos (F27).
       if (!arePowerParamsComplete(draft)) return false
+      // O Mestre em Elemento no elemento do Especialista em Elemento (p. 34).
+      if (getMismatchedPowerElements(draft).length > 0) return false
 
       return true
     }

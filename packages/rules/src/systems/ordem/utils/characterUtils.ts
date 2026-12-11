@@ -6,7 +6,7 @@ import type { OriginPowerEffects } from '../types/origin'
 import { getOrigin } from './originUtils'
 import { getOrdemClass, getFreeSkillChoiceCount } from './classUtils'
 import { getTrilhasByClass, getTrilha } from './trilhaUtils'
-import { getPowersByClass } from './powerUtils'
+import { getPower, getPowersByClass } from './powerUtils'
 import { getSkillName } from './skillUtils'
 import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
@@ -500,6 +500,50 @@ export function getChosenElementForPower(draft: OrdemCharacterDraft, powerId: st
   if (own) return own
   const granted = getExpansionGrantedClassPowers(draft).find(g => g.powerId === powerId && g.params.length > 0)
   return granted ? (granted.params[0] as OrdemElement) : null
+}
+
+/** O poder de que o pré-requisito herda o elemento ("Especialista em Elemento no elemento escolhido"), ou null. */
+function getElementTiePowerId(powerId: string): string | null {
+  const prereq = getPower(powerId)?.prereqs?.find(p => p.kind === 'classPower' && p.sameElementParam)
+  return prereq?.kind === 'classPower' ? prereq.powerId : null
+}
+
+/** Um poder de classe cujo elemento o pré-requisito prende ao de outro poder, e o elemento que ele tem de ter. */
+export type TiedPowerElement = {
+  /** "slot-N" ou "versatility". */
+  key: string
+  powerId: string
+  /** O poder de que ele herda o elemento (o Especialista em Elemento). */
+  fromPowerId: string
+  /** O elemento do outro, escolhido num poder anterior ao NEX deste. */
+  element: OrdemElement
+}
+
+/**
+ * O elemento que o pré-requisito prende a cada poder de classe da ficha: o Mestre em Elemento pede o
+ * "Especialista em Elemento no elemento escolhido" (p. 34), e o elemento dele é o do Especialista que
+ * veio antes. Fica de fora o poder sem o outro com elemento antes dele: aí, a pendência é a do outro
+ * (o elemento que falta) ou a do pré-requisito (o poder que falta).
+ */
+export function getTiedPowerElements(draft: OrdemCharacterDraft): TiedPowerElement[] {
+  return getActiveClassPowerChoices(draft).flatMap(({ key, powerId, acquisitionNex }) => {
+    const fromPowerId = getElementTiePowerId(powerId)
+    if (!fromPowerId) return []
+    const element = getPriorClassPowerChoices(draft, acquisitionNex).find(choice => choice.id === fromPowerId)?.params[0]
+    return element ? [{ key, powerId, fromPowerId, element: element as OrdemElement }] : []
+  })
+}
+
+/**
+ * Os poderes de classe com um elemento que não é o que o pré-requisito pede (o Mestre em Elemento
+ * noutro elemento que o do Especialista, M6 da sexta auditoria). A escolha fica guardada, e a etapa
+ * Trilha e poderes fica pendente até o elemento ser o do outro poder.
+ */
+export function getMismatchedPowerElements(draft: OrdemCharacterDraft): (TiedPowerElement & { chosen: string })[] {
+  return getTiedPowerElements(draft).flatMap(tie => {
+    const params = (draft.powerParams[tie.key] ?? []).filter(Boolean)
+    return params.length === 1 && params[0] !== tie.element ? [{ ...tie, chosen: params[0] }] : []
+  })
 }
 
 /** Todas as instâncias de poderes com parâmetro estão preenchidas? (valida o passo Progressão) */

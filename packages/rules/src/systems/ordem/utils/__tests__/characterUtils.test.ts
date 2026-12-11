@@ -47,6 +47,8 @@ import {
   getExpertSkillOptions,
   getExpertSkills,
   isExpertChoiceComplete,
+  getTiedPowerElements,
+  getMismatchedPowerElements,
 } from '../characterUtils'
 import {
   getSheetSkillBonuses,
@@ -1243,6 +1245,43 @@ describe('getClassPowerOptions (catálogo de um ponto de escolha)', () => {
     const draft = makeDraft({ class: 'combatant', nex: 30, powerChoices: ['heavy-blow'] })
     expect(getClassPowerOptions(draft, combatant, 1).filter(o => o.available).map(o => o.power.id))
       .toEqual(getAvailablePowerOptions(draft, combatant, 1).map(p => p.id))
+  })
+})
+
+describe('Mestre em Elemento: o elemento do Especialista (p. 34, M6 da sexta auditoria)', () => {
+  const occultist = getOrdemClass('occultist')!
+  const withSpecialist = (overrides: Partial<OrdemCharacterDraft> = {}) => makeDraft({
+    class: 'occultist', nex: 45,
+    powerChoices: ['element-specialist', 'create-seal'],
+    powerParams: { 'slot-0': ['blood'] },
+    ...overrides,
+  })
+
+  it('o espaço do NEX 45% oferece o Mestre a quem tem o Especialista, em qualquer elemento', () => {
+    expect(getAvailablePowerOptions(withSpecialist(), occultist, 2).map(p => p.id)).toContain('element-master')
+    expect(getClassPowerCatalog(withSpecialist(), occultist, 3).find(e => e.power.id === 'element-master')?.targetSlot).toBe(2)
+    // Sem o Especialista antes, o motivo é o pré-requisito.
+    const without = getClassPowerOptions(makeDraft({ class: 'occultist', nex: 45 }), occultist, 2).find(o => o.power.id === 'element-master')
+    expect(without?.reasons).toEqual(['Requer Especialista em Elemento no mesmo elemento'])
+    // A Versatilidade também o oferece.
+    const at50 = withSpecialist({ nex: 50, powerChoices: ['element-specialist', 'create-seal', 'guided-by-the-paranormal'] })
+    expect(getAvailablePowerOptions(at50, occultist).map(p => p.id)).toContain('element-master')
+  })
+
+  it('o elemento do Mestre fica preso ao do Especialista que veio antes', () => {
+    const master = (element: string) => withSpecialist({
+      powerChoices: ['element-specialist', 'create-seal', 'element-master'],
+      powerParams: { 'slot-0': ['blood'], 'slot-2': [element] },
+    })
+    expect(getTiedPowerElements(master('blood'))).toEqual([{ key: 'slot-2', powerId: 'element-master', fromPowerId: 'element-specialist', element: 'blood' }])
+    expect(getMismatchedPowerElements(master('blood'))).toEqual([])
+    expect(getMismatchedPowerElements(master('death'))).toEqual([
+      { key: 'slot-2', powerId: 'element-master', fromPowerId: 'element-specialist', element: 'blood', chosen: 'death' },
+    ])
+    // O Especialista sem elemento: a pendência é a dele, não a do Mestre.
+    const noElement = { ...master('death'), powerParams: { 'slot-2': ['death'] } }
+    expect(getTiedPowerElements(noElement)).toEqual([])
+    expect(getMismatchedPowerElements(noElement)).toEqual([])
   })
 })
 

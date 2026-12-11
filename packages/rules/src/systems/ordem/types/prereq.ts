@@ -13,6 +13,9 @@ import type { ParanormalElement } from './ritual'
  *   escolhido), não com o NEX final da ficha.
  * - `elementCount` ("Morte 2") exige já possuir N poderes paranormais daquele elemento
  *   ANTES da instância, em ordem cronológica de aquisição (p. 116).
+ * - `classPower` com `sameElementParam` ("Especialista em Elemento no elemento escolhido", p. 34)
+ *   pede o outro poder e, quando os dois já têm elemento, o mesmo elemento: o elemento se escolhe
+ *   depois do poder.
  */
 export type OrdemPowerPrereq =
   | { kind: 'attribute'; attribute: AttributeId; min: number }

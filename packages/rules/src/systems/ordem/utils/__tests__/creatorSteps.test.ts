@@ -393,7 +393,7 @@ describe('o que falta em cada etapa', () => {
     expect(paranormal({ powerId: 'telecinese' })).toEqual(['Trocar o poder paranormal desconhecido do Transcender do NEX 15%'])
     expect(paranormal({ powerId: 'resist-element' })).toEqual(['Escolher o elemento de Resistir a Elemento do Transcender do NEX 15%'])
     expect(paranormal({ powerId: 'precognition' })).toEqual([
-      'Trocar Precognição do Transcender do NEX 15%: requer Conhecimento 1 (você tem 0 poder(es) de Conhecimento antes deste)',
+      'Trocar Precognição do Transcender do NEX 15%: requer Conhecimento 1 (você tem 0 poderes de Conhecimento antes deste)',
     ])
     // A origem que dá o poder (Cultista Arrependido) e a Versatilidade também são fontes.
     const cultist = edit(completeDraft({ origin: 'repentant-cultist', nex: 5 }), d => { d.paranormalPowerChoices = {} })

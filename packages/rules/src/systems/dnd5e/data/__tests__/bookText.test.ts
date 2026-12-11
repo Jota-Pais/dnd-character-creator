@@ -250,6 +250,28 @@ describe('características de classe que seguem o inglês', () => {
 })
 
 /**
+ * Texto que a digitalização perdeu. A Ressurreição (pág. 278-279, linhas 26997-27029 do extrato)
+ * parava em "as penalidades são reduzidas em 1, até", com uma frase em inglês emendada que não é do
+ * livro (a resposta de um assistente), e sem o último parágrafo. Corrigida em docs/magias, de onde o
+ * spells.json sai pelo parse-spells.
+ */
+describe('texto digitalizado completo', () => {
+  const lines = Object.entries(DATA).flatMap(([path, mod]) => collectLines(path.replace('../', ''), mod.default))
+
+  it('a Ressurreição termina como no livro, com o último parágrafo', () => {
+    const text = (spellsData as { id: string; description: string }[]).find(s => s.id === 'resurrection')?.description ?? ''
+    expect(text).toContain('A cada vez que o alvo terminar um descanso longo, as penalidades são reduzidas em 1, até desaparecerem.')
+    expect(text).toContain('Conjurar essa magia para trazer de volta a vida uma criatura que tenha morrido a um ano ou mais tempo é extremamente desgastante para você.')
+    expect(text.trimEnd()).toMatch(/Até você terminar um descanso longo, você não pode conjurar magias novamente e terá desvantagem em todas as jogadas de ataque, testes de habilidade e testes de resistência\.$/)
+  })
+
+  it('nenhum texto dos dados traz a frase em inglês de um assistente', () => {
+    const found = lines.filter(l => /Normally I can help|I don't seem to have access|try again or ask me/.test(l.line))
+    expect(found.map(l => `${l.file} (${l.key}): ${l.line.slice(0, 100)}`)).toEqual([])
+  })
+})
+
+/**
  * Erros de ortografia e concordância que vieram do livro ou da digitalização e foram corrigidos
  * (decisão do usuário, 2026-10-26: não mudam regra). A digitalização em docs/ foi corrigida junto
  * quando os dados saem dela (spells.json ← docs/magias), mas copiar o trecho do extract de novo os

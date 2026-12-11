@@ -8717,7 +8717,9 @@ Essa magia neutraliza quaisquer venenos e cura doenças normais que afetavam a c
 
 Essa magia fecha todos os ferimentos mortais e restaura partes do corpo perdidas.
 
-## Voltar dos mortos é um calvário. O alvo sofre –4 de penalidade em todas as suas jogadas de ataque, testes de resistência e testes de habilidade. A cada vez que o alvo terminar um descanso longo, as penalidades são reduzidas em 1, atéNormally I can help with things like this, but I don't seem to have access to that content. You can try again or ask me for something else.
+## Voltar dos mortos é um calvário. O alvo sofre –4 de penalidade em todas as suas jogadas de ataque, testes de resistência e testes de habilidade. A cada vez que o alvo terminar um descanso longo, as penalidades são reduzidas em 1, até desaparecerem.
+
+Conjurar essa magia para trazer de volta a vida uma criatura que tenha morrido a um ano ou mais tempo é extremamente desgastante para você. Até você terminar um descanso longo, você não pode conjurar magias novamente e terá desvantagem em todas as jogadas de ataque, testes de habilidade e testes de resistência.
 
 id: true-resurrection
 name: Ressurreição Verdadeira

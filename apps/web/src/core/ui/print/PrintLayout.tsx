@@ -12,7 +12,9 @@ import { SystemEmblem, type EmblemId } from '../content/SystemEmblem'
  * do Ordem, em duas páginas, como a Ficha de Agente): o resto (`children`) começa na folha seguinte.
  * A reserva é uma altura mínima, sem quebra forçada: a página 1 que transborda (muitos ataques)
  * continua na folha do transbordo, e a quebra forçada empurraria a página 2 para uma terceira folha
- * quase em branco. São 270 mm, dentro dos 273 mm de altura útil do A4 com a margem do `@page`.
+ * quase em branco. São 270 mm, dentro dos 273 mm de altura útil do A4 com a margem do `@page`; por
+ * isso, com `firstPage`, nada vai acima dela: a margem do cabeçalho de fora somava 4 mm, passava da
+ * folha e empurrava a página 2 para baixo.
  */
 export function PrintLayout({ header, firstPage, children }: {
   header: ReactNode
@@ -23,7 +25,7 @@ export function PrintLayout({ header, firstPage, children }: {
   return (
     <article className="print-sheet mx-auto w-[794px] shrink-0 rounded-card bg-paper p-8 font-sans text-sheet-body text-print-ink shadow-pop">
       {firstPage === undefined && header}
-      <div className="mt-4 grid gap-3">
+      <div className={firstPage === undefined ? 'mt-4 grid gap-3' : 'grid gap-3'}>
         {firstPage !== undefined && (
           <div data-first-page="" className="print:min-h-[270mm]">
             {header}

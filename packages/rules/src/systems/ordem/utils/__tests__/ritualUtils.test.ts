@@ -104,6 +104,7 @@ describe('rituals.json — integridade dos dados extraídos do livro', () => {
       'eco-espiral': { resistance: 'Fortitude reduz à metade' },
       hemofagia: { resistance: 'Fortitude reduz à metade' },
       'invadir-mente': { duration: 'instantânea ou 1 dia', resistance: 'Vontade parcial ou nenhuma' },
+      luz: { resistance: 'Vontade anula (veja texto)' },
       'mergulho-mental': { resistance: 'Vontade parcial (veja texto)' },
       'miasma-entropico': { resistance: 'Fortitude parcial (veja texto)' },
       paradoxo: { resistance: 'Fortitude reduz à metade' },

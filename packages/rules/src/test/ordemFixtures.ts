@@ -5,7 +5,8 @@ import { SKILLS } from '../systems/ordem/utils/skillUtils'
 import {
   POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions, getAvailablePowerOptions, getAvailableTrilhaOptions,
   getBonusRitualSlots, getEligibleSkillGradeOptions, getExpertSkillOptions, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
-  getRequiredFreeSkillCount, getRequiredPowerSlots, getRequiredSkillGradeSlots, getTrainedSkills, getTrilhaGrantedRituals, hasExpertAbility,
+  getRequiredFreeSkillCount, getRequiredPowerSlots, getRequiredSkillGradeSlots, getSkillGradeCount, getTrainedSkills, getTrilhaGrantedRituals,
+  hasExpertAbility,
 } from '../systems/ordem/utils/characterUtils'
 import { getActiveParanormalSources, getAvailableExpansionPowers, getAvailableParanormalPowers, getLearnRitualSlots } from '../systems/ordem/utils/paranormalPowerUtils'
 import { RITUALS, getMaxRitualCircle, getRitualSlotsCount } from '../systems/ordem/utils/ritualUtils'
@@ -78,7 +79,7 @@ export function completeDraft(overrides: Partial<OrdemCharacterDraft>, fill: Fil
   // O Perito escolhe entre as treinadas, que os parâmetros do Treinamento em Perícia acabaram de mudar.
   if (hasExpertAbility(d) && d.expertSkillChoices.length === 0) d.expertSkillChoices = getExpertSkillOptions(d).slice(0, 2)
 
-  const gradeCount = cls.skillGradeCount + d.attributes.intellect
+  const gradeCount = getSkillGradeCount(d, cls)
   for (let i = 0; i < getRequiredSkillGradeSlots(d.nex); i++) {
     if (Array.isArray(d.skillGradeChoices[i])) continue
     d.skillGradeChoices[i] = getEligibleSkillGradeOptions(d).slice(0, gradeCount)

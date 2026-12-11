@@ -142,6 +142,11 @@ describe('a vista da etapa Perícias', () => {
     )
     expect(grade.counter).toEqual({ chosen: 3, total: 3 })
     expect(names(grade)).toEqual(['Acrobacia', 'Adestramento', 'Artes', 'Ciências', 'Fortitude', 'Investigação', 'Luta'])
+    // O Intelecto de agora, com o aumento do NEX 80% (decisão do dono de 2026-12-10), como no motor.
+    const raised = groupOf(getSkillsStepView(completeDraft({ class: 'combatant', nex: 80 }), false), 'grade:0')
+    expect(raised.description).toBe(
+      'Escolha 4 perícias treinadas para subir um grau, de treinado para veterano ou de veterano para expert (1 da classe e 3 do Intelecto).',
+    )
     expect(keys(getSkillsStepView(completeDraft({ class: 'combatant', nex: 70 }), false))).toEqual([
       'group:0', 'group:1', 'free', 'grade:0', 'grade:1',
     ])

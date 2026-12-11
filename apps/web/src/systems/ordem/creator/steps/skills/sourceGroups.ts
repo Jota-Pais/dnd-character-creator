@@ -2,11 +2,11 @@ import { joinPt } from '@rpg/rules/core/utils/text'
 import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/character'
 import type { OrdemClass } from '@rpg/rules/systems/ordem/types/class'
 import type { Origin } from '@rpg/rules/systems/ordem/types/origin'
-import { GM_SKILL_COUNT, describeFreeSkillCount } from '@rpg/rules/systems/ordem/utils/creatorSteps'
+import { GM_SKILL_COUNT, describeFreeSkillCount, describeSkillGradeCount } from '@rpg/rules/systems/ordem/utils/creatorSteps'
 import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
   getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getOriginSkills,
-  getPowerParamSlots, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGrade, getTrainedSkills, hasExpertAbility,
+  getPowerParamSlots, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGrade, getSkillGradeCount, getTrainedSkills, hasExpertAbility,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasVersatility } from '@rpg/rules/systems/ordem/utils/progressionUtils'
@@ -174,9 +174,8 @@ export function expertGroups(draft: OrdemCharacterDraft, cls: OrdemClass): Group
 
 /** Um Grau de Treinamento por NEX alcançado (35% e 70%): as treinadas sobem um grau. */
 export function gradeGroups(draft: OrdemCharacterDraft, cls: OrdemClass): GroupInput[] {
-  const intellect = draft.attributes.intellect
-  const count = cls.skillGradeCount + intellect
-  const from = `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
+  const count = getSkillGradeCount(draft, cls)
+  const from = describeSkillGradeCount(draft, cls)
   const trained = getTrainedSkills(draft)
   const eligible = getEligibleSkillGradeOptions(draft)
   return getReachedSkillGradeSlots(draft.nex).map((nex, index): GroupInput => {

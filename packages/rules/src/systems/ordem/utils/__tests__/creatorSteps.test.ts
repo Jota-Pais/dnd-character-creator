@@ -209,6 +209,12 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(combatant, d => { d.skillGradeChoices[0].push('piloting') }), 'skills')).toEqual([
       'Desmarcar 1 perícia do Grau de Treinamento do NEX 35%: são 3 (1 da classe e 2 do Intelecto)',
     ])
+    // O Intelecto de agora, com o aumento do NEX 80% (decisão do dono de 2026-12-10), vale nos dois graus.
+    const raised = completeDraft({ class: 'combatant', nex: 80 })
+    expect(raised.skillGradeChoices.map(slot => slot.length)).toEqual([4, 4])
+    expect(getCreatorStepPending(edit(raised, d => { d.skillGradeChoices[0].pop() }), 'skills')).toEqual([
+      'Escolher mais 1 perícia do Grau de Treinamento do NEX 35%',
+    ])
 
     const training = completeDraft({ class: 'specialist', nex: 15 }, { powers: ['skill-training'] })
     expect(getCreatorStepPending(edit(training, d => { d.powerParams['slot-0'] = [] }), 'skills')).toEqual([

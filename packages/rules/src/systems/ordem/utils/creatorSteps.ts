@@ -14,7 +14,7 @@ import {
 import {
   EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
   getFixedSkillOverlapWithOrigin, getGrantedRituals, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
-  getRequiredFreeSkillCount, getRequiredPowerSlots, hasExpertAbility, isTrilhaChoiceValid,
+  getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, hasExpertAbility, isTrilhaChoiceValid,
 } from './characterUtils'
 import {
   PARANORMAL_POWERS, getActiveParanormalSources, getLearnRitualSlots, getParanormalInstances, getSourceAcquisitionNex,
@@ -248,6 +248,12 @@ export function describeFreeSkillCount(draft: OrdemCharacterDraft, cls: OrdemCla
   return joinAnd(parts)
 }
 
+/** "1 da classe e 2 do Intelecto": de onde vem a quantidade de perícias de cada Grau de Treinamento (`getSkillGradeCount`). */
+export function describeSkillGradeCount(draft: OrdemCharacterDraft, cls: OrdemClass): string {
+  const intellect = getEffectiveAttributes(draft).intellect
+  return `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
+}
+
 /** O Perito do Especialista: 2 perícias treinadas, menos Luta e Pontaria (`isExpertChoiceComplete`). */
 function expertPending(draft: OrdemCharacterDraft): CreatorPending[] {
   if (!hasExpertAbility(draft)) return []
@@ -406,7 +412,7 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
     }
   }
 
-  const gradeCount = cls.skillGradeCount + draft.attributes.intellect
+  const gradeCount = getSkillGradeCount(draft, cls)
   getReachedSkillGradeSlots(draft.nex).forEach((nex, i) => {
     const slot = draft.skillGradeChoices[i]
     const where = `do Grau de Treinamento do NEX ${nex}%`
@@ -415,9 +421,7 @@ function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
     } else if (slot.length < gradeCount) {
       out.push(task('skills', `Escolher ${howMany(gradeCount - slot.length, slot.length, 'perícia', 'perícias')} ${where}`))
     } else if (slot.length > gradeCount) {
-      const intellect = draft.attributes.intellect
-      const count = `${cls.skillGradeCount} da classe${intellect !== 0 ? ` e ${intellect} do Intelecto` : ''}`
-      out.push(task('skills', `Desmarcar ${plural(slot.length - gradeCount, 'perícia', 'perícias')} ${where}: ${countIs(gradeCount)} (${count})`))
+      out.push(task('skills', `Desmarcar ${plural(slot.length - gradeCount, 'perícia', 'perícias')} ${where}: ${countIs(gradeCount)} (${describeSkillGradeCount(draft, cls)})`))
     }
   })
 

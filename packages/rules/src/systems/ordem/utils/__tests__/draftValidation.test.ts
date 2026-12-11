@@ -329,6 +329,20 @@ describe('isStepComplete — rituals', () => {
       'rituals',
     )).toBe(true)
   })
+
+  // M18 da sexta auditoria: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+  // Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124).
+  it('o Amaldiçoar Arma da Lâmina Maldita pede o elemento, da lista do ritual (M18)', () => {
+    // Ocultista NEX 10%: os quatro espaços com rituais de 1º círculo de um elemento só.
+    const lamina = (elements: OrdemCharacterDraft['ritualElementChoices']) => makeDraft({
+      class: 'occultist', nex: 10, trilha: 'paranormal-blade',
+      ritualChoices: ['armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia'],
+      ritualElementChoices: elements,
+    })
+    expect(isStepComplete(lamina({}), 'rituals')).toBe(false)
+    expect(isStepComplete(lamina({ 'granted:amaldicoar-arma': 'fear' }), 'rituals')).toBe(false)
+    expect(isStepComplete(lamina({ 'granted:amaldicoar-arma': 'death' }), 'rituals')).toBe(true)
+  })
 })
 
 describe('sanitizeImportedDraft — poderes paranormais', () => {

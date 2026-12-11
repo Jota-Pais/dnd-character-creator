@@ -243,6 +243,12 @@ describe('escolha de elemento em rituais multi-elemento (F9 — Amaldiçoar Arma
     expect(isRitualStepComplete(5, 'occultist', choices, { 0: 'blood' })).toBe(false)
   })
 
+  // M18 da sexta auditoria: "escolha um elemento entre Conhecimento, Energia, Morte e Sangue" (p. 124).
+  it('isRitualStepComplete recusa o elemento que o ritual não tem (M18)', () => {
+    expect(isRitualStepComplete(5, 'occultist', ['amaldicoar-arma', R2, R3], { 0: 'fear' })).toBe(false)
+    expect(isRitualStepComplete(5, 'occultist', ['amaldicoar-arma', R2, R3], { 0: 'knowledge' })).toBe(true)
+  })
+
   it('isRitualStepComplete ainda rejeita repetição de ritual de elemento único', () => {
     // singleElement não é multi-elemento: repetir o mesmo id continua proibido.
     const choices = [singleElement.id, singleElement.id, R3]

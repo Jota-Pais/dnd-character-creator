@@ -32,6 +32,7 @@ import {
   getGrantedRituals,
   getTrilhaGrantedRituals,
   getTrilhaRitualGrants,
+  getTrilhaRitualElementIssues,
   getOriginDefenseBonus,
   getOriginHpBonus,
   getOriginSanityBonus,
@@ -1088,6 +1089,14 @@ describe('getBonusRitualSlots (Graduado: Saber Ampliado + Grimório Ritualístic
     // Ritual de 2º círculo num slot travado no 1º é descartado.
     const foraDoCirculo = scholar(10, { bonusRitualChoices: { [key]: 'aprimorar-fisico' } })
     expect(getBonusRitualSlots(foraDoCirculo)[0].ritual).toBeNull()
+
+    // O elemento sai da lista do ritual (Amaldiçoar Arma, p. 124; M18 da sexta auditoria).
+    const semOElemento = scholar(10, {
+      bonusRitualChoices: { [key]: 'amaldicoar-arma' },
+      ritualElementChoices: { [bonusRitualElementKey(key)]: 'fear' },
+    })
+    expect(getBonusRitualSlots(semOElemento)[0]).toMatchObject({ element: 'fear', complete: false })
+    expect(areBonusRitualSlotsComplete(semOElemento)).toBe(false)
   })
 
   it('os rituais dos slots bônus entram em getGrantedRituals com a fonte', () => {
@@ -1721,6 +1730,20 @@ describe('getGrantedRituals — rituais aprendidos por feature de trilha', () =>
     const granted = getGrantedRituals(draft)
     expect(granted.map(g => g.ritual.id)).toEqual(['amaldicoar-arma'])
     expect(granted[0].source).toBe('Versatilidade')
+  })
+
+  // M18 da sexta auditoria: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+  // Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124). O da trilha não é exceção.
+  it('o Amaldiçoar Arma da trilha pede o elemento, da lista do ritual (M18)', () => {
+    const lamina = (elements: OrdemCharacterDraft['ritualElementChoices'] = {}, ritualChoices: (string | null)[] = []) =>
+      makeDraft({ class: 'occultist', trilha: 'paranormal-blade', nex: 10, ritualElementChoices: elements, ritualChoices })
+    expect(getTrilhaRitualElementIssues(lamina())).toEqual([
+      { ritual: expect.objectContaining({ id: 'amaldicoar-arma' }), source: 'Trilha Lâmina Paranormal', element: null },
+    ])
+    expect(getTrilhaRitualElementIssues(lamina({ 'granted:amaldicoar-arma': 'fear' })).map(issue => issue.element)).toEqual(['fear'])
+    expect(getTrilhaRitualElementIssues(lamina({ 'granted:amaldicoar-arma': 'death' }))).toEqual([])
+    // Quem já conhece o Amaldiçoar Arma não o aprende pela trilha: o elemento é o do espaço dele.
+    expect(getTrilhaRitualElementIssues(lamina({ 0: 'blood' }, ['amaldicoar-arma']))).toEqual([])
   })
 })
 

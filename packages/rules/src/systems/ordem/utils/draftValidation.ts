@@ -25,6 +25,7 @@ import {
   getInvalidOriginSkillPicks,
   isTrilhaChoiceValid,
   areBonusRitualSlotsComplete,
+  getTrilhaRitualElementIssues,
   isExpertChoiceComplete,
 } from './characterUtils'
 import { hasTrilha, hasVersatility } from './progressionUtils'
@@ -120,6 +121,8 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       if (!areLearnRitualSlotsComplete(draft)) return false
       // Slots bônus de trilha (Saber Ampliado / Grimório Ritualístico, do Graduado).
       if (!areBonusRitualSlotsComplete(draft)) return false
+      // O elemento do ritual que a trilha ensina, da lista dele (Amaldiçoar Arma da Lâmina Maldita, M18).
+      if (getTrilhaRitualElementIssues(draft).length > 0) return false
       if (draft.class !== 'occultist') return true
       return isRitualStepComplete(draft.nex, draft.class, draft.ritualChoices, draft.ritualElementChoices)
     }

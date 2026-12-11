@@ -9,7 +9,9 @@ import { getTrilhasByClass, getTrilha } from './trilhaUtils'
 import { getPower, getPowersByClass } from './powerUtils'
 import { SKILLS, getSkill, getSkillName } from './skillUtils'
 import { isAttributeId } from './attributeUtils'
-import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
+import {
+  RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey, grantedRitualElementKey, ritualNeedsElementChoice,
+} from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
 import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals, getSourceLabel } from './paranormalPowerUtils'
 import { getUnmetPrereqs, formatUnmetPrereqs, type PrereqContext } from './prereqUtils'
@@ -1013,6 +1015,22 @@ export function getTrilhaGrantedRituals(draft: OrdemCharacterDraft): GrantedRitu
     .map(({ ritual, source }) => ({ ritual, source }))
 }
 
+/** O ritual de mais de um elemento que a trilha ensina, sem o elemento ou com um que ele não tem. */
+export type TrilhaRitualElementIssue = { ritual: OrdemRitual; source: string; element: OrdemElement | null }
+
+/**
+ * O ritual de mais de um elemento que a trilha ensina (o Amaldiçoar Arma da Lâmina Maldita) pede o
+ * elemento, da lista dele: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+ * Energia, Morte e Sangue" (p. 124; M18 da sexta auditoria). Os que faltam ou não valem.
+ */
+export function getTrilhaRitualElementIssues(draft: OrdemCharacterDraft): TrilhaRitualElementIssue[] {
+  return getTrilhaGrantedRituals(draft).flatMap(({ ritual, source }) => {
+    if (!ritualNeedsElementChoice(ritual)) return []
+    const element = draft.ritualElementChoices[grantedRitualElementKey(ritual.id)] ?? null
+    return element && ritual.elements.includes(element) ? [] : [{ ritual, source, element }]
+  })
+}
+
 /**
  * TODOS os rituais concedidos fora dos slots do Ocultista: features de trilha + instâncias
  * válidas do poder paranormal Aprender Ritual (que também não contam no limite de escolhas do
@@ -1149,7 +1167,9 @@ function makeBonusSlot(
     : valid.elements.length > 1
       ? draft.ritualElementChoices[bonusRitualElementKey(key)] ?? null
       : valid.elements[0]
-  return { key, sourceLabel, featureName, circles, ritual: valid, element, repeatedBy: null, complete: Boolean(valid && element) }
+  // O elemento sai da lista do ritual (Amaldiçoar Arma, p. 124; M18).
+  const complete = Boolean(valid && element && valid.elements.includes(element))
+  return { key, sourceLabel, featureName, circles, ritual: valid, element, repeatedBy: null, complete }
 }
 
 /** Todos os slots de ritual bônus abertos estão preenchidos (com elemento, quando exigido)? */

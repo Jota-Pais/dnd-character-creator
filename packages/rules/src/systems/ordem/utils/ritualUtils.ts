@@ -133,7 +133,9 @@ export function isRitualStepComplete(
     if (!ritual || ritual.circle > getRitualSlotMaxCircle(i)) return false
     if (ritualNeedsElementChoice(ritual)) {
       const element = ritualElementChoices[i]
-      if (!element) return false
+      // O elemento sai da lista do ritual ("escolha um elemento entre Conhecimento, Energia, Morte e
+      // Sangue", Amaldiçoar Arma, p. 124; M18).
+      if (!element || !ritual.elements.includes(element)) return false
       const instanceKey = `${id}::${element}`
       if (seenInstances.has(instanceKey)) return false
       seenInstances.add(instanceKey)

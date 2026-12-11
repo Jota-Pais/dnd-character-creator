@@ -3,13 +3,15 @@ import type { OrdemCharacterDraft } from '@rpg/rules/systems/ordem/types/charact
 import type { OrdemElement, OrdemRitual, OrdemRitualCircle } from '@rpg/rules/systems/ordem/types/ritual'
 import { getRitualCost } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getRitualDt } from '@rpg/rules/systems/ordem/utils/curseUtils'
+import { splitRitualDescription } from '@rpg/rules/systems/ordem/utils/ritualText'
 import { ELEMENT_NAMES, RITUALS, getRitualById } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { firstSentence } from '../../../../../core/utils/firstSentence'
 
 /*
  * O que as etapas do Ordem dizem de cada ritual: a linha da lista, o resumo, o custo, a DT e o que a
- * folha do "Ler" mostra. O custo e a DT saem do motor (`getRitualCost`, `getRitualDt`); o resto, do
- * texto do ritual (rituals.json), sem conta. A Revisão também lê daqui.
+ * folha do "Ler" mostra. O custo e a DT saem do motor (`getRitualCost`, `getRitualDt`), e os parágrafos
+ * também (`splitRitualDescription`, os mesmos da ficha impressa); o resto, do texto do ritual
+ * (rituals.json), sem conta. A Revisão também lê daqui.
  */
 
 /** "1º círculo". */
@@ -51,11 +53,6 @@ export function describeRitualLine(ritual: OrdemRitual, elements: readonly Ordem
 /** O que o ritual faz, em uma frase: a primeira do texto do livro. O texto inteiro fica no "Ler". */
 export function summarizeRitual(ritual: OrdemRitual): string {
   return firstSentence(ritual.description)
-}
-
-/** O texto do livro em parágrafos: o efeito e, cada um no seu, o Discente e o Verdadeiro. */
-export function splitRitualText(description: string): string[] {
-  return description.split(/ (?=(?:Discente|Verdadeiro) \()/u).map(part => part.trim()).filter(Boolean)
 }
 
 /**
@@ -113,6 +110,6 @@ export function getRitualSheetView(draft: OrdemCharacterDraft, ritualId: string,
       ...(ritual.resistance ? [{ label: 'Resistência', value: dt ? `${ritual.resistance}, ${dt}` : ritual.resistance }] : []),
       { label: 'Custo', value: numbers.cost(ritual, element) },
     ],
-    paragraphs: splitRitualText(ritual.description),
+    paragraphs: splitRitualDescription(ritual.description).map(part => [part.label, part.text].filter(Boolean).join(' ')),
   }
 }

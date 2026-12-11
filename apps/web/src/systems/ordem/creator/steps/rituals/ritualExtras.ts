@@ -8,14 +8,18 @@ import { RITUALS_BY_CIRCLE, ritualElements, summarizeRitual } from './ritualText
 
 /** Um ritual que a trilha ensina: texto, e o elemento à escolha no de mais de um. */
 export interface GrantView {
+  /** O alvo do "Resolver agora": "granted:amaldicoar-arma". */
+  key: string
   ritual: OrdemRitual
   elements: OrdemElement[]
   cost: string
   /** Quem ensina: "Lâmina Maldita (Trilha Lâmina Paranormal)". */
   source: string
   summary: string
-  /** O elemento do Amaldiçoar Arma, que o motor não cobra (`granted:<id>`). */
+  /** O elemento do Amaldiçoar Arma (`granted:<id>`), que o motor cobra da lista do ritual (p. 124). */
   element: ElementChoiceView | null
+  /** O motor cobra o elemento: falta, ou o marcado o ritual não tem (M18). */
+  pending: boolean
 }
 
 export interface GrantsView {
@@ -28,14 +32,17 @@ export interface GrantsView {
 export function getGrantsView(ctx: SlotContext): GrantsView | null {
   const { draft } = ctx
   const items = getTrilhaGrants(draft).map(({ ritual, feature, source }): GrantView => {
-    const chosen = ritual.elements.length > 1 ? getGrantedRitualElement(ritual, draft.ritualElementChoices) ?? null : null
+    const multi = ritual.elements.length > 1
+    const chosen = multi ? getGrantedRitualElement(ritual, draft.ritualElementChoices) ?? null : null
     return {
+      key: grantedSlotKey(ritual.id),
       ritual,
       elements: ritualElements(ritual, chosen),
       cost: ctx.numbers.cost(ritual, chosen),
       source: `${feature} (${source})`,
       summary: summarizeRitual(ritual),
-      element: ritual.elements.length > 1 ? elementChoice(ctx, grantedSlotKey(ritual.id), ritual, chosen) : null,
+      element: multi ? elementChoice(ctx, grantedSlotKey(ritual.id), ritual, chosen) : null,
+      pending: multi && !(chosen && ritual.elements.includes(chosen)),
     }
   })
   const notes = getKnownGrantNotes(ctx)

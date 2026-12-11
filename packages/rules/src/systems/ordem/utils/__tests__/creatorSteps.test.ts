@@ -505,6 +505,27 @@ describe('o que falta em cada etapa', () => {
     ])
   })
 
+  // M18 da sexta auditoria: "Quando aprender este ritual, escolha um elemento entre Conhecimento,
+  // Energia, Morte e Sangue" (Amaldiçoar Arma, p. 124).
+  it('Rituais: o elemento do Amaldiçoar Arma vem da lista dele, também o da trilha (M18)', () => {
+    const blade = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    expect(getCreatorStepPending(edit(blade, d => { delete d.ritualElementChoices['granted:amaldicoar-arma'] }), 'rituals')).toEqual([
+      'Escolher o elemento de Amaldiçoar Arma (Lâmina Maldita)',
+    ])
+    expect(getCreatorStepPending(edit(blade, d => { d.ritualElementChoices['granted:amaldicoar-arma'] = 'fear' }), 'rituals')).toEqual([
+      'Trocar o elemento de Amaldiçoar Arma (Lâmina Maldita): o ritual não tem o elemento Medo',
+    ])
+    expect(getCreatorStepPending(edit(blade, d => {
+      d.ritualChoices[0] = 'amaldicoar-arma'
+      d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'fear' }
+    }), 'rituals')).toEqual(['Trocar o elemento de Amaldiçoar Arma no Ritual 1 do Ocultista: o ritual não tem o elemento Medo'])
+    const scholar = completeDraft({ class: 'occultist', nex: 10, trilha: 'scholar' })
+    expect(getCreatorStepPending(edit(scholar, d => {
+      d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma'
+      d.ritualElementChoices['bonus:scholar-10-base-0'] = 'fear'
+    }), 'rituals')).toEqual(['Trocar o elemento de Amaldiçoar Arma no Saber Ampliado: o ritual não tem o elemento Medo'])
+  })
+
   it('Equipamento e patente: a carga, as vagas, as maldições e as escolhas dos itens', () => {
     const combatant = completeDraft({ class: 'combatant', nex: 5 })
     const equipment = (change: (d: OrdemCharacterDraft) => void) => getCreatorStepPending(edit(combatant, change), 'equipment')

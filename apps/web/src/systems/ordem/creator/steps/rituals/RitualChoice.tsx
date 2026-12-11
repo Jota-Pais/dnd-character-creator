@@ -1,6 +1,7 @@
 import { BookOpen } from 'lucide-react'
 import type { OrdemElement } from '@rpg/rules/systems/ordem/types/ritual'
 import { IconButton } from '../../../../../core/ui/actions/IconButton'
+import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
 import { ChoiceGroup, type ChoiceItem } from '../../../../../core/ui/choice/ChoiceGroup'
 import { CollapsibleChoice } from '../../../../../core/ui/choice/CollapsibleChoice'
 import { SearchPicker, type SearchTexts } from '../../../../../core/ui/creator/SearchPicker'
@@ -84,16 +85,23 @@ export function ElementChoice({
   onPick,
   autoFocus = false,
   headingLevel = 5,
+  counter,
+  needsChange,
 }: {
   choice: ElementChoiceView
   onPick: (element: OrdemElement) => void
   autoFocus?: boolean
   headingLevel?: 4 | 5
+  /** O contador, quando a escolha vem fora de um espaço que já o tem (o elemento do ritual da trilha). */
+  counter?: ChoiceCounter
+  needsChange?: boolean
 }) {
   return (
     <ChoiceGroup
       title={choice.label}
       headingLevel={headingLevel}
+      counter={counter}
+      needsChange={needsChange}
       description={choice.description}
       kind="radio"
       layout="picks"

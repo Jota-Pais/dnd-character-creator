@@ -10,15 +10,19 @@ import type { FavoriteView, GrantView, GrantsView } from './ritualExtras'
 
 /**
  * Os rituais que a trilha ensina (DESIGN.md: o fixo é texto): o nome, a linha, de onde vem e o "Ler".
- * O Amaldiçoar Arma da Lâmina Maldita tem o elemento à escolha, que o motor não cobra: as pílulas vêm
- * sem contador.
+ * O Amaldiçoar Arma da Lâmina Maldita tem o elemento à escolha, que o motor cobra da lista do ritual
+ * ("escolha um elemento entre Conhecimento, Energia, Morte e Sangue", p. 124): as pílulas vêm com o
+ * contador, e o "Resolver agora" cai nelas.
  */
 export function GrantedRituals({
   grants,
+  target,
   onElement,
   onRead,
 }: {
   grants: GrantsView
+  /** O item que falta da etapa ("granted:<id>"), ou null. */
+  target: string | null
   onElement: (grant: GrantView, element: OrdemElement) => void
   onRead: ReadRitual
 }) {
@@ -48,7 +52,17 @@ export function GrantedRituals({
                   <BookOpen size={22} strokeWidth={1.75} />
                 </IconButton>
               </div>
-              {grant.element && <ElementChoice choice={grant.element} headingLevel={4} onPick={element => onElement(grant, element)} />}
+              {grant.element && (
+                <div data-pending-target={target === grant.key ? '' : undefined}>
+                  <ElementChoice
+                    choice={grant.element}
+                    headingLevel={4}
+                    counter={{ chosen: grant.element.picks.some(pick => pick.checked) ? 1 : 0, total: 1 }}
+                    needsChange={grant.element.picks.some(pick => pick.checked && pick.reason)}
+                    onPick={element => onElement(grant, element)}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>

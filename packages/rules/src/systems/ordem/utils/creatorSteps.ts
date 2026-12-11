@@ -2,7 +2,7 @@ import type { OrdemCharacterDraft, ParanormalSourceKey, WizardStep } from '../ty
 import { WIZARD_STEPS } from '../types/character'
 import type { OrdemClass } from '../types/class'
 import type { InvalidClassSkillPick, InvalidExpertPick, SkillGradeStep } from './characterUtils'
-import type { OrdemRitualCircle } from '../types/ritual'
+import type { OrdemElement, OrdemRitualCircle } from '../types/ritual'
 import type { AttributeId } from '../types/attribute'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
@@ -18,8 +18,8 @@ import {
   getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidAttributeIncreases, getInvalidClassSkillPicks,
   getInvalidExpertPicks,
   getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
-  getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, hasExpertAbility, isTrilhaChoiceValid,
-  SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
+  getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, getTrilhaRitualElementIssues,
+  getTrilhaRitualGrants, hasExpertAbility, isTrilhaChoiceValid, SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
 } from './characterUtils'
 import {
   PARANORMAL_POWERS, getActiveParanormalSources, getLearnRitualSlots, getParanormalInstances, getSourceAcquisitionNex,
@@ -611,6 +611,11 @@ function describeCircles(circles: OrdemRitualCircle[]): string {
   return `${joinOr(circles.map(c => `${c}º`))} círculo`
 }
 
+/** O elemento marcado que o ritual não tem: "escolha um elemento entre Conhecimento, Energia, Morte e Sangue" (p. 124, M18). */
+function wrongElementTask(name: string, where: string, element: OrdemElement): CreatorPending {
+  return task('rituals', `Trocar o elemento de ${name}${where}: o ritual não tem o elemento ${ELEMENT_NAMES[element]}`)
+}
+
 function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const out: CreatorPending[] = []
 
@@ -637,6 +642,8 @@ function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
       out.push(task('rituals', `Trocar o ritual desconhecido (${id}) no ${slot.featureName}`))
     } else if (chosen && !slot.ritual) {
       out.push(task('rituals', `Trocar ${chosen.name} no ${slot.featureName}: ali só entra ritual de ${describeCircles(slot.circles)}`))
+    } else if (slot.ritual && slot.element && !slot.ritual.elements.includes(slot.element)) {
+      out.push(wrongElementTask(slot.ritual.name, ` no ${slot.featureName}`, slot.element))
     } else if (slot.ritual && slot.repeatedBy) {
       // Cada ritual se conhece uma vez, e o de mais de um elemento uma vez por elemento (F32, M16).
       const name = slot.element && ritualNeedsElementChoice(slot.ritual) ? `${slot.ritual.name} de ${ELEMENT_NAMES[slot.element]}` : slot.ritual.name
@@ -656,6 +663,14 @@ function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   }
 
   if (draft.class === 'occultist') out.push(...occultistRitualsPending(draft))
+
+  // O elemento do ritual que a trilha ensina (o Amaldiçoar Arma da Lâmina Maldita, p. 124; M18).
+  const grants = getTrilhaRitualGrants(draft)
+  for (const { ritual, element } of getTrilhaRitualElementIssues(draft)) {
+    const feature = grants.find(grant => grant.ritual.id === ritual.id)?.feature.name
+    const name = feature ? `${ritual.name} (${feature})` : ritual.name
+    out.push(element ? wrongElementTask(name, '', element) : task('rituals', `Escolher o elemento de ${name}`))
+  }
   return out
 }
 
@@ -690,6 +705,10 @@ function occultistRitualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
       const element = draft.ritualElementChoices[index]
       if (!element) {
         out.push(task('rituals', `Escolher o elemento de ${name}`))
+        return
+      }
+      if (!ritual.elements.includes(element)) {
+        out.push(wrongElementTask(name, ` ${where}`, element))
         return
       }
       key = `${id}::${element}`

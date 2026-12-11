@@ -251,6 +251,7 @@ export function incompleteDrafts(): Mutation[] {
   const learn = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
   const resist = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } })
   const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
+  const blade = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
   const twoLearn = completeDraft({ class: 'combatant', nex: 45 }, {
     powers: ['transcend', undefined, 'transcend'],
     paranormal: { 'slot-0': { powerId: 'learn-ritual' }, 'slot-2': { powerId: 'learn-ritual' } },
@@ -387,6 +388,17 @@ export function incompleteDrafts(): Mutation[] {
     ['espaço bônus com ritual de outro espaço bônus', mutate(scholar, d => {
       d.bonusRitualChoices['scholar-40-base-0'] = d.bonusRitualChoices['scholar-10-base-0']
     })],
+    // O elemento do ritual, da lista dele (Amaldiçoar Arma, p. 124; M18 da sexta auditoria).
+    ['espaço bônus com elemento que o ritual não tem', mutate(scholar, d => {
+      d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma'
+      d.ritualElementChoices['bonus:scholar-10-base-0'] = 'fear'
+    })],
+    ['Ocultista com elemento que o ritual não tem', mutate(occultist55, d => {
+      d.ritualChoices[0] = 'amaldicoar-arma'
+      d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'fear' }
+    })],
+    ['Lâmina Maldita sem o elemento do Amaldiçoar Arma', mutate(blade, d => { delete d.ritualElementChoices['granted:amaldicoar-arma'] })],
+    ['Lâmina Maldita com elemento que o ritual não tem', mutate(blade, d => { d.ritualElementChoices['granted:amaldicoar-arma'] = 'fear' })],
     ['segundo Aprender Ritual com o ritual do primeiro', mutate(twoLearn, d => {
       d.paranormalPowerChoices['slot-0']!.ritualId = ritualOfCircle(2)
       d.paranormalPowerChoices['slot-2']!.ritualId = ritualOfCircle(2)

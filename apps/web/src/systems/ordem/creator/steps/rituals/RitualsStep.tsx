@@ -86,6 +86,7 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
       {view.grants && (
         <GrantedRituals
           grants={view.grants}
+          target={target}
           onRead={read}
           onElement={(grant, element) => apply(chooseElement(draft(), { kind: 'granted', ritualId: grant.ritual.id }, element))}
         />

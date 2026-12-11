@@ -119,12 +119,22 @@ describe('getRitualsStepView', () => {
     expect(v.firstPending).toBe(repeated.key)
   })
 
-  it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo do círculo e o elemento sem cobrança', () => {
-    const v = view(completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' }))
+  it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo do círculo e o elemento, que o motor cobra (M18)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+    const v = view(d)
     expect(v.grants!.items).toHaveLength(1)
-    expect(v.grants!.items[0]).toMatchObject({ source: 'Lâmina Maldita (Trilha Lâmina Paranormal)', cost: '1 PE' })
+    expect(v.grants!.items[0]).toMatchObject({ key: 'granted:amaldicoar-arma', source: 'Lâmina Maldita (Trilha Lâmina Paranormal)', cost: '1 PE', pending: false })
     expect(v.grants!.items[0].element!.picks).toHaveLength(4)
     expect(v.grants!.notes).toEqual([])
+    expect(v.firstPending).toBeNull()
+    // Sem o elemento, ou com um que o ritual não tem, o "Resolver agora" cai nele.
+    delete d.ritualElementChoices['granted:amaldicoar-arma']
+    expect(view(d).grants!.items[0].pending).toBe(true)
+    expect(view(d).firstPending).toBe('granted:amaldicoar-arma')
+    d.ritualElementChoices['granted:amaldicoar-arma'] = 'fear'
+    const wrong = view(d).grants!.items[0]
+    expect(wrong.element!.picks[0]).toMatchObject({ value: 'fear', checked: true, reason: 'Amaldiçoar Arma não tem o elemento Medo: escolha outro.' })
+    expect(wrong.pending).toBe(true)
   })
 
   it('a Lâmina Maldita de quem já conhece o Amaldiçoar Arma vira desconto, e a etapa diz isso (M24)', () => {

@@ -223,6 +223,22 @@ describe('divergências pt-BR × inglês que seguem o inglês', () => {
     expect(startingPacks('druid')).toEqual({ fixed: ['explorers-pack'], choices: [] })
     expect(startingPacks('paladin')).toEqual({ fixed: [], choices: [['priests-pack', 'explorers-pack']] })
   })
+  // Mais três trocas do equipamento inicial, que os dados já seguiam em inglês (pela decisão do dono
+  // sobre os pacotes, 2026-12-10):
+  // - Guerreiro (pág. 85, linha 7218): "(b) gibão de peles, arco longo e 20 flechas"; inglês: "(b)
+  //   leather armor, longbow, and 20 arrows" (o gibão de peles é a armadura média de outra CA);
+  // - Ladino (pág. 91, linha 7815): "(a) uma rapieira ou (b) uma espada longa"; inglês: "(a) a rapier
+  //   or (b) a shortsword" (o ladino não é proficiente com a espada longa, linha 7803);
+  // - Feiticeiro (pág. 78, linhas 6629-6636): o pt-BR omite "Two daggers".
+  it('o equipamento inicial do guerreiro, do ladino e do feiticeiro segue o inglês', () => {
+    const equipment = (classId: string) => CLASSES.find(c => c.id === classId)?.startingEquipment
+    const ids = (items: readonly EquipmentChoiceItem[]) =>
+      items.flatMap(item => (item.kind === 'specific' ? [`${item.id}×${item.quantity}`] : []))
+    const options = (classId: string, choice: number) => (equipment(classId)?.choices[choice]?.options ?? []).map(ids)
+    expect(options('fighter', 0)).toEqual([['chain-mail×1'], ['leather×1', 'longbow×1', 'arrows×1']])
+    expect(options('rogue', 0)).toEqual([['rapier×1'], ['shortsword×1']])
+    expect(ids(equipment('sorcerer')?.fixed ?? [])).toEqual(['dagger×2'])
+  })
 })
 
 describe('características de classe que seguem o inglês', () => {

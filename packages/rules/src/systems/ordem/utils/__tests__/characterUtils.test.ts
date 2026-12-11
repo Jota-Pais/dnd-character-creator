@@ -225,6 +225,16 @@ describe('getRequiredFreeSkillCount', () => {
     expect(trained.filter(s => s === 'willpower')).toHaveLength(1)
   })
 
+  // M2 da sexta auditoria: "Caso seu Intelecto aumente, você aprende uma perícia adicional para cada ponto" (p. 15).
+  it('o Aumento de Atributo no Intelecto dá uma perícia livre a mais; o de um NEX acima do da ficha, não', () => {
+    const combatant = getOrdemClass('combatant')!
+    const attributes = { agility: 1, strength: 1, intellect: 2, presence: 1, vigor: 2 }
+    const increased = makeDraft({ nex: 20, attributes, attributeIncreaseChoices: ['intellect'] })
+    expect(getRequiredFreeSkillCount(increased, combatant)).toBe(4) // 1 + Int 3
+    const dormant = makeDraft({ nex: 20, attributes, attributeIncreaseChoices: ['vigor', 'intellect'] })
+    expect(getRequiredFreeSkillCount(dormant, combatant)).toBe(3) // o aumento do NEX 50% ainda não vale
+  })
+
   it('origem sem colisão com as fixas não altera a contagem', () => {
     const occultist = getOrdemClass('occultist')!
     const draft = makeDraft({

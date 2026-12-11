@@ -98,11 +98,17 @@ export function getAvailableFreeSkillOptions(draft: OrdemCharacterDraft, cls: Or
   return allSkillIds.filter(id => !reserved.includes(id))
 }
 
+/**
+ * Quantas perícias livres a classe pede: as da classe, uma por ponto de Intelecto e uma por perícia
+ * fixa repetida. O Intelecto é o do NEX da ficha, com os Aumentos de Atributo: "Caso seu Intelecto
+ * aumente, você aprende uma perícia adicional para cada ponto" (p. 15). Os aumentos de item e de
+ * ritual ficam de fora, como o livro manda (Sagacidade, p. 147; Aprimorar Mente, p. 125).
+ */
 export function getRequiredFreeSkillCount(draft: OrdemCharacterDraft, cls: OrdemClass): number {
   // "Se receber uma perícia que já havia recebido pela origem, escolha outra" (pág. 25):
   // perícia repetida não acumula — cada FIXA da classe que colide com a origem vira +1 escolha livre.
   const overlap = getFixedSkillOverlapWithOrigin(draft, cls).length
-  return getFreeSkillChoiceCount(cls, draft.attributes.intellect) + overlap
+  return getFreeSkillChoiceCount(cls, getEffectiveAttributes(draft).intellect) + overlap
 }
 
 /** Perícias fixas da classe que a origem já forneceu (cada uma dá direito a "escolher outra"). */

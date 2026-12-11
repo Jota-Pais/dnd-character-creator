@@ -1,4 +1,5 @@
-import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { allClassEntries } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { formatUnmetPick, getProgressionChoiceBlocks } from '@rpg/rules/systems/dnd5e/utils/progressionOptions'
@@ -16,29 +17,31 @@ export function ProgressionSection({ sheet }: { sheet: PrintSheet }) {
   if (blocks.length === 0) return null
   const maneuverDc = getClassManeuverSaveDc(sheet.draft, sheet.finalScores)
   return (
-    <PrintSection title="Escolhas de Progressão" flow>
+    <PrintSection title="Escolhas de Progressão" flow columns>
       {blocks.map(({ entry, slots }) => {
         const firstManeuverSlot = slots.find(({ slot }) => isManeuverSlot(slot))?.slot
         return (
-          <div key={entry.classId} className="mt-1.5 first:mt-0">
+          <div key={entry.classId} className="space-y-2">
             {sheet.isMulticlass && <SheetSubheading>{getClass(entry.classId)?.name}</SheetSubheading>}
             {slots.map(({ slot, picks }) => (
-              <div key={slot.id} className="mt-1 grid gap-0.5">
+              <div key={slot.id} className="space-y-1.5">
                 <SheetLabel>
                   {slot.label}
                   {slot.cumulative ? ` (nv ${slot.level})` : ''}
                 </SheetLabel>
                 {maneuverDc && slot === firstManeuverSlot && <p className="font-semibold">{maneuverDc}</p>}
                 {picks.map(pick => (
-                  <PrintEntry key={pick.id} term={`${pick.name}.`}>
-                    {pick.text}
-                    {pick.unmet && (
-                      <>
-                        {' '}
-                        <strong className="font-semibold">{formatUnmetPick(pick.unmet)}</strong>
-                      </>
-                    )}
-                  </PrintEntry>
+                  <PrintFeature key={pick.id} name={pick.name} level={sheet.isMulticlass ? 4 : 3}>
+                    <p>
+                      {pick.text}
+                      {pick.unmet && (
+                        <>
+                          {' '}
+                          <strong className="font-semibold">{formatUnmetPick(pick.unmet)}</strong>
+                        </>
+                      )}
+                    </p>
+                  </PrintFeature>
                 ))}
               </div>
             ))}

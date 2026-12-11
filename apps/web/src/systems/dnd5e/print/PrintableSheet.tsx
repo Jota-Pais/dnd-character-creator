@@ -13,7 +13,6 @@ import { ProficienciesSection } from './sections/ProficienciesSection'
 import { RaceSpellsSection } from './sections/RaceSpellsSection'
 import { RaceTraitsSection } from './sections/RaceTraitsSection'
 import { BackgroundSection } from './sections/BackgroundSection'
-import { RoleplaySection } from './sections/RoleplaySection'
 import { FightingStylesSection } from './sections/FightingStylesSection'
 import { ProgressionSection } from './sections/ProgressionSection'
 import { ClassFeaturesSection } from './sections/ClassFeaturesSection'
@@ -51,7 +50,6 @@ export function PrintableSheet() {
       <RaceSpellsSection sheet={sheet} />
       <RaceTraitsSection sheet={sheet} />
       <BackgroundSection sheet={sheet} />
-      <RoleplaySection sheet={sheet} />
       <FightingStylesSection sheet={sheet} />
       <ProgressionSection sheet={sheet} />
       <ClassFeaturesSection sheet={sheet} />

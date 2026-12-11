@@ -1,4 +1,5 @@
 import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { getSheetFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import type { PrintSheet } from '../printSheet'
@@ -9,12 +10,11 @@ export function FightingStylesSection({ sheet }: { sheet: PrintSheet }) {
   if (styles.length === 0) return null
   return (
     <PrintSection title="Estilo de Luta">
-      <div className="grid gap-1">
+      <div className="space-y-2">
         {styles.map(({ classId, style }) => (
-          <p key={classId}>
-            {sheet.isMulticlass && <span className="text-print-muted">{getClass(classId)?.name}: </span>}
-            <strong className="font-semibold">{style.name}.</strong> {style.description}
-          </p>
+          <PrintFeature key={classId} name={style.name} meta={sheet.isMulticlass ? getClass(classId)?.name : undefined}>
+            <p>{style.description}</p>
+          </PrintFeature>
         ))}
       </div>
     </PrintSection>

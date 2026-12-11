@@ -10,7 +10,7 @@ const COLUMNS = [
   { label: 'Propriedades', align: 'text-left' },
 ] as const
 
-const CELL = 'py-0.5 pr-2 align-baseline tabular-nums last:pr-0'
+const CELL = 'py-0.5 pr-2 align-baseline tabular-nums first:pl-1 last:pr-1'
 
 /**
  * A tabela de ataques, no desenho da `PrintTable` do núcleo, com o que ela ainda não tem: a nota do
@@ -29,7 +29,7 @@ export function AttackTable({ attacks }: { attacks: readonly SheetAttack[] }) {
             <th
               key={column.label}
               scope="col"
-              className={cx('border-b border-print-line pr-2 pb-0.5 text-sheet-label font-semibold uppercase text-print-muted last:pr-0', column.align)}
+              className={cx('border-b border-print-ink py-0.5 pr-2 text-sheet-label font-semibold uppercase text-print-ink first:pl-1 last:pr-1', column.align)}
             >
               {column.label}
             </th>
@@ -37,7 +37,7 @@ export function AttackTable({ attacks }: { attacks: readonly SheetAttack[] }) {
         </tr>
       </thead>
       {attacks.map(attack => (
-        <tbody key={attack.key} className="break-inside-avoid border-b border-print-line last:border-b-0">
+        <tbody key={attack.key} className="break-inside-avoid border-b border-print-line/60 last:border-b-0 odd:bg-print-line/20">
           <tr>
             <td className={CELL}>
               {attack.attacksPerAction > 1 && <span className="font-semibold text-print-muted">{attack.attacksPerAction}× </span>}
@@ -51,7 +51,7 @@ export function AttackTable({ attacks }: { attacks: readonly SheetAttack[] }) {
           </tr>
           {attack.notes.length > 0 && (
             <tr>
-              <td colSpan={COLUMNS.length} className="pb-0.5 pl-3 text-sheet-small text-print-muted">
+              <td colSpan={COLUMNS.length} className="pr-1 pb-0.5 pl-4 text-sheet-small text-print-muted">
                 {attack.notes.join(' · ')}
               </td>
             </tr>

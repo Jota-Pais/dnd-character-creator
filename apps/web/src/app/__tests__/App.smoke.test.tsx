@@ -231,8 +231,9 @@ describe('App (smoke) — Ordem Paranormal', () => {
     useAppStore.getState().setActiveSystem('ordem')
     useOrdemStore.setState({ draft: seedConduitAt99(), view: 'print' })
     render(<App />)
-    expect(screen.getByText('Rituais')).toBeInTheDocument()
-    expect(screen.getByText('Canalizar o Medo')).toBeInTheDocument()
+    // A habilidade da trilha tem o mesmo nome: o ritual é o verbete da seção Rituais.
+    const rituals = screen.getByRole('heading', { level: 2, name: 'Rituais' }).closest('section')!
+    expect(within(rituals).getByRole('heading', { level: 3, name: 'Canalizar o Medo' })).toBeInTheDocument()
   })
 
   // Rituais Eficientes (Graduado NEX 65%) soma +5 na DT de todos os rituais (Fase 2).
@@ -255,7 +256,9 @@ describe('App (smoke) — Ordem Paranormal', () => {
     render(<App />)
     // Base: 10 + limite de PE (NEX 65% → 13) + Presença 3 = 26; +5 (Rituais Eficientes) = 31.
     expect(screen.getByText(/DT Base: 26/)).toBeInTheDocument()
-    expect(screen.getByText(/DT 31 \(Rituais Eficientes \+5\)/)).toBeInTheDocument()
+    // A DT é um dos fatos do verbete do ritual, com o porquê.
+    const rituals = screen.getByRole('heading', { level: 2, name: 'Rituais' }).closest('section')!
+    expect(rituals).toHaveTextContent('DT: 31 (Rituais Eficientes +5)')
   })
 
   // Presença Poderosa (Intuitivo NEX 40%) soma Presença ao limite de PE só pra conjurar rituais (Fase 2).

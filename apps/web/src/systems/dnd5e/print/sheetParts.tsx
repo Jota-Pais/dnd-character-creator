@@ -12,7 +12,7 @@ import { RuleText } from '../ui/RuleText'
  * ensina magias. Um cabeçalho de verdade (h3, sob o h2 da seção), no corpo da ficha em negrito.
  */
 export function SheetSubheading({ children }: { children: ReactNode }) {
-  return <h3 className="mt-1 font-sans text-sheet-body font-semibold text-print-ink first:mt-0">{children}</h3>
+  return <h3 className="mt-1 break-after-avoid font-sans text-sheet-body font-semibold text-print-ink first:mt-0">{children}</h3>
 }
 
 /**
@@ -23,12 +23,11 @@ export function SheetLabel({ children }: { children: ReactNode }) {
   return <p className="mt-1 text-sheet-label font-semibold uppercase text-print-muted first:mt-0">{children}</p>
 }
 
-/** O rótulo e o valor na mesma linha ("Armaduras: Leves, Médias"), com o rótulo na tinta de apoio. */
+/** O rótulo e o valor na mesma linha ("Armaduras: Leves, Médias"), com o rótulo em negrito, como os fatos da magia. */
 export function LabeledLine({ label, children }: { label: string; children: ReactNode }) {
   return (
     <p>
-      <span className="text-print-muted">{label}: </span>
-      {children}
+      <strong className="font-semibold">{label}:</strong> {children}
     </p>
   )
 }

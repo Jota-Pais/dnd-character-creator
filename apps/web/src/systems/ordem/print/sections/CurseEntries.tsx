@@ -4,6 +4,7 @@ import { getInstanceLabel } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
 import { getRitualById } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { resolveDtInText } from '@rpg/rules/systems/ordem/utils/sheetEffects'
 import { PrintEntry, PrintNote } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { PrintBlank } from '../../../../core/ui/print/PrintNumbers'
 import type { PrintableSheetView } from '../usePrintableSheetView'
 
@@ -28,9 +29,9 @@ export function CurseEntries({ view }: { view: PrintableSheetView }) {
           const detail = formatCurseChoiceDetail(curse, uid, draft.equipmentCurseChoices)
           const element = formatCurseElement(curse, uid, draft.equipmentCurseChoices)
           return (
-            <PrintEntry key={`${uid}-${curseId}`} term={`${curse.name} — ${getInstanceLabel(draft, uid)} (${element}${detail ? ` — ${detail}` : ''}).`}>
-              {resolveDtInText(draft, curse.effect)}
-            </PrintEntry>
+            <PrintFeature key={`${uid}-${curseId}`} name={`${curse.name} — ${getInstanceLabel(draft, uid)}`} meta={`${element}${detail ? ` — ${detail}` : ''}`}>
+              <p>{resolveDtInText(draft, curse.effect)}</p>
+            </PrintFeature>
           )
         }),
       )}
@@ -38,20 +39,22 @@ export function CurseEntries({ view }: { view: PrintableSheetView }) {
         const storedId = draft.equipmentCurseChoices[`${uid}:ritualistica`]
         const stored = storedId ? getRitualById(storedId) : undefined
         return (
-          <PrintEntry key={`ritualistic-${uid}`} term={`Arma Ritualística — ${getInstanceLabel(draft, uid)}.`}>
-            {stored ? (
-              <>
-                Ritual armazenado: <strong className="font-semibold">{stored.name}</strong> ({stored.circle}º Círculo — custo{' '}
-                {getRitualCost(draft, stored).cost} PE; descrição na seção Rituais).{' '}
-              </>
-            ) : (
-              <>
-                Ritual armazenado (a lápis): <PrintBlank size="long" />.{' '}
-              </>
-            )}
-            Ao acertar um ataque com a arma, descarregue o ritual armazenado como ação livre — o alvo (ou o centro da área) é o ser
-            atingido. Para armazenar outro, conjure-o na arma pagando os PE normais.
-          </PrintEntry>
+          <PrintFeature key={`ritualistic-${uid}`} name={`Arma Ritualística — ${getInstanceLabel(draft, uid)}`}>
+            <p>
+              {stored ? (
+                <>
+                  Ritual armazenado: <strong className="font-semibold">{stored.name}</strong> ({stored.circle}º Círculo — custo{' '}
+                  {getRitualCost(draft, stored).cost} PE; descrição na seção Rituais).{' '}
+                </>
+              ) : (
+                <>
+                  Ritual armazenado (a lápis): <PrintBlank size="long" />.{' '}
+                </>
+              )}
+              Ao acertar um ataque com a arma, descarregue o ritual armazenado como ação livre — o alvo (ou o centro da área) é o ser
+              atingido. Para armazenar outro, conjure-o na arma pagando os PE normais.
+            </p>
+          </PrintFeature>
         )
       })}
       {cursed.map(({ uid }) => {

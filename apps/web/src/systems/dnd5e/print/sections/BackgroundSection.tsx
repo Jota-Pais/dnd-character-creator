@@ -1,4 +1,5 @@
-import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getBackground } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import type { PrintSheet } from '../printSheet'
 
@@ -8,7 +9,9 @@ export function BackgroundSection({ sheet }: { sheet: PrintSheet }) {
   if (!background) return null
   return (
     <PrintSection title="Característica de Antecedente">
-      <PrintEntry term={`${background.feature.name}.`}>{background.feature.description}</PrintEntry>
+      <PrintFeature name={background.feature.name} meta={background.name}>
+        <p>{background.feature.description}</p>
+      </PrintFeature>
     </PrintSection>
   )
 }

@@ -6,7 +6,9 @@ import { getPeLimit } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 import {
   formatRitualElementLabel, getGrantedRitualElement, getRitualById, getRitualSlotsCount, getSlotRitualElement,
 } from '@rpg/rules/systems/ordem/utils/ritualUtils'
+import { splitRitualDescription } from '@rpg/rules/systems/ordem/utils/ritualText'
 import { PrintEntry, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintRuleEntry, PrintRuleParagraph } from '../../../../core/ui/print/PrintEntries'
 import type { PrintableSheetView } from '../usePrintableSheetView'
 
 /** Um ritual que o agente conhece: o do espaço do Ocultista ou o concedido (a trilha, o Aprender Ritual), com a fonte. */
@@ -37,28 +39,38 @@ function getKnownRituals(draft: OrdemCharacterDraft): KnownRitual[] {
   return [...chosen, ...granted]
 }
 
-/** Um ritual: o nome (com a estrela do predileto), o elemento, o círculo, o custo e a DT com o porquê, e o texto. */
+/**
+ * Um ritual, como no livro: o nome (com a estrela do predileto), o elemento e o círculo em itálico, os
+ * fatos com o rótulo (o custo e a DT com o porquê, no fim) e o texto em parágrafos, com as opções do
+ * efeito, o Discente e o Verdadeiro cada um no seu, o rótulo em negrito.
+ */
 function RitualEntry({ draft, known }: { draft: OrdemCharacterDraft; known: KnownRitual }) {
   const { ritual, element, source } = known
   const { cost, notes } = getRitualCost(draft, ritual, element)
   const { dt, notes: dtNotes } = getRitualDt(draft, ritual, element)
   const costNotes = notes.length > 0 ? ` (${notes.join(', ')})` : ''
   const dtReasons = dtNotes.length > 0 ? ` (${dtNotes.join(', ')})` : ''
-  const resistance = ritual.resistance ? `, ${ritual.resistance}` : ''
+  const kind = `${formatRitualElementLabel(ritual, element)}, ${ritual.circle}º círculo`
   return (
-    <div>
-      {/* O cabeçalho não fica sozinho no pé da folha, longe do texto. */}
-      <div className="break-after-avoid">
-        <PrintEntry
-          term={`${ritual.name}${draft.favoriteRitual === ritual.id ? ' ★' : ''}`}
-          meta={`(${formatRitualElementLabel(ritual, element)}, ${ritual.circle}º Círculo — custo ${cost} PE${costNotes}, DT ${dt}${dtReasons}) — ${ritual.execution}, ${ritual.range}, ${ritual.target}, ${ritual.duration}${resistance}`}
-        />
-      </div>
-      <p className="text-sheet-body text-print-ink">
-        {ritual.description}
-        {source && <em> (concedido pela {source})</em>}
-      </p>
-    </div>
+    <PrintRuleEntry
+      title={`${ritual.name}${draft.favoriteRitual === ritual.id ? ' ★' : ''}`}
+      subtitle={source ? `${kind} (concedido pela ${source})` : kind}
+      facts={[
+        { label: 'Execução', value: ritual.execution },
+        { label: 'Alcance', value: ritual.range },
+        { label: 'Alvo ou área', value: ritual.target },
+        { label: 'Duração', value: ritual.duration },
+        ...(ritual.resistance ? [{ label: 'Resistência', value: ritual.resistance }] : []),
+        { label: 'Custo', value: `${cost} PE${costNotes}` },
+        { label: 'DT', value: `${dt}${dtReasons}` },
+      ]}
+    >
+      {splitRitualDescription(ritual.description).map((part, i) => (
+        <PrintRuleParagraph key={i} label={part.label}>
+          {part.text}
+        </PrintRuleParagraph>
+      ))}
+    </PrintRuleEntry>
   )
 }
 
@@ -76,17 +88,15 @@ export function RitualsSection({ view }: { view: PrintableSheetView }) {
   const ritualPeLimit = getRitualPeLimit(draft)
   const aside = ritualPeLimit !== getEffectivePeLimit(draft) ? `DT Base: ${baseDt} · Limite PE p/ Ritual: ${ritualPeLimit}` : `DT Base: ${baseDt}`
   return (
-    <PrintSection title="Rituais" aside={aside} flow>
-      <div className="space-y-1.5">
-        {hasClassPower(draft, 'potent-ritual') && (
-          <PrintEntry term="Ritual Potente:">
-            {`some +${attributes.intellect} (Intelecto) nas rolagens de dano ou nos efeitos de cura dos seus rituais.`}
-          </PrintEntry>
-        )}
-        {rituals.map(known => (
-          <RitualEntry key={known.key} draft={draft} known={known} />
-        ))}
-      </div>
+    <PrintSection title="Rituais" aside={aside} flow columns>
+      {hasClassPower(draft, 'potent-ritual') && (
+        <PrintEntry term="Ritual Potente:">
+          {`some +${attributes.intellect} (Intelecto) nas rolagens de dano ou nos efeitos de cura dos seus rituais.`}
+        </PrintEntry>
+      )}
+      {rituals.map(known => (
+        <RitualEntry key={known.key} draft={draft} known={known} />
+      ))}
     </PrintSection>
   )
 }

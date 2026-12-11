@@ -1,4 +1,5 @@
 import { PrintEntry, PrintGrid, PrintNote, PrintSection } from '../print/PrintBlocks'
+import { PrintFeature, PrintRuleEntry, PrintRuleParagraph } from '../print/PrintEntries'
 import { PrintHeader, PrintLayout } from '../print/PrintLayout'
 import { PrintRow, PrintTable } from '../print/PrintLists'
 import { PrintBlank, PrintField, PrintStat, PrintTrack } from '../print/PrintNumbers'
@@ -56,9 +57,23 @@ export function PrintDemo() {
               rows={[['Machado Grande', '+5', '1d12 + 3 cortante'], ['Golpe desarmado', '+5', '4 concussão']]}
             />
           </PrintSection>
-          <PrintSection title="Personagem (preencha a lápis)" flow>
-            <PrintField label="Tendência" />
-            <PrintField label="Traços de personalidade" lines={1} />
+          <PrintSection title="Habilidades de Classe" flow columns>
+            <PrintFeature name="Fúria" meta="nível 1">
+              <p>No seu turno, como ação bônus, você pode entrar em fúria.</p>
+            </PrintFeature>
+            <PrintRuleEntry
+              title="Mãos Flamejantes"
+              subtitle="1º nível de evocação"
+              facts={[
+                { label: 'Tempo de Conjuração', value: '1 ação' },
+                { label: 'Alcance', value: 'Pessoal (cone de 4,5 metros)' },
+                { label: 'Componentes', value: 'V, S' },
+                { label: 'Duração', value: 'Instantânea' },
+              ]}
+            >
+              <PrintRuleParagraph>Cada criatura no cone faz um teste de resistência de Destreza.</PrintRuleParagraph>
+              <PrintRuleParagraph label="Em níveis superiores.">O dano aumenta em 1d6 para cada nível acima do 1º.</PrintRuleParagraph>
+            </PrintRuleEntry>
           </PrintSection>
         </PrintLayout>
       </div>

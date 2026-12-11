@@ -1,3 +1,4 @@
+import type { PrintFact } from '../../../core/ui/print/PrintEntries'
 import type { AbilityScore } from '@rpg/rules/systems/dnd5e/types/race'
 import type { ClassSpellcasting } from '@rpg/rules/systems/dnd5e/types/class'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
@@ -69,13 +70,52 @@ export function resourceLineParts(resource: SheetResource): ResourceLineParts {
   }
 }
 
-/** O nível e a escola da magia, com o ritual e a concentração: "1º nível de evocação · concentração". */
+/** O nível e a escola, como no livro: "Truque de evocação", "1º nível de adivinhação (ritual)". */
 export function describeSpellKind(spell: Spell): string {
-  return `${spell.level === 0 ? 'truque' : `${spell.level}º nível`} de ${spell.school}`
-    + `${spell.ritual ? ' (ritual)' : ''}${spell.concentration ? ' · concentração' : ''}`
+  const kind = spell.level === 0 ? `Truque de ${spell.school}` : `${spell.level}º nível de ${spell.school}`
+  return spell.ritual ? `${kind} (ritual)` : kind
 }
 
-/** O tempo de conjuração, o alcance, os componentes e a duração, numa linha. */
-export function describeSpellFacts(spell: Spell): string {
-  return [spell.castingTime, spell.range, spell.components, spell.duration].join(' · ')
+/** A primeira letra em maiúscula, como o livro escreve os fatos da magia ("Pessoal", "Instantânea"). */
+function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase('pt-BR') + text.slice(1)
+}
+
+/**
+ * Os fatos da magia, como no livro, um por linha: o tempo de conjuração, o alcance, os componentes e a
+ * duração, com a concentração na frente dela ("Concentração, até 1 minuto"). A duração que já começa
+ * pela concentração (a Velocidade, o Voo) não a repete.
+ */
+export function getSpellFacts(spell: Spell): PrintFact[] {
+  const duration = spell.concentration && !/^concentração/iu.test(spell.duration)
+    ? `Concentração, ${spell.duration}`
+    : capitalize(spell.duration)
+  return [
+    { label: 'Tempo de conjuração', value: capitalize(spell.castingTime) },
+    { label: 'Alcance', value: capitalize(spell.range) },
+    { label: 'Componentes', value: spell.components },
+    { label: 'Duração', value: duration },
+  ]
+}
+
+/** O texto da magia em partes: o efeito e, à parte, o "Em níveis superiores". */
+export interface SpellTextParts {
+  body: string
+  higherLevels: string | null
+}
+
+const HIGHER_LEVELS = '## Em níveis superiores'
+
+/**
+ * O texto da magia como o livro o diagrama: sem o título "Descrição", que o livro não tem, e com o "Em
+ * níveis superiores" à parte, para virar o rótulo do parágrafo dele. O parágrafo marcado como título
+ * por engano na digitalização (a linha inteira com "## ") volta a ser parágrafo. Nenhuma palavra muda.
+ */
+export function splitSpellText(description: string): SpellTextParts {
+  const lines = description.split('\n')
+  const at = lines.indexOf(HIGHER_LEVELS)
+  const asParagraph = (line: string) => (line.startsWith('## ') ? line.slice(3) : line)
+  const body = (at < 0 ? lines : lines.slice(0, at)).filter(line => line !== '## Descrição').map(asParagraph)
+  const higher = at < 0 ? [] : lines.slice(at + 1).filter(line => line.trim() !== '').map(asParagraph)
+  return { body: body.join('\n').trim(), higherLevels: higher.length > 0 ? higher.join(' ') : null }
 }

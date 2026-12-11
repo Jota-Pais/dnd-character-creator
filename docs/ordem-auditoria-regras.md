@@ -936,8 +936,9 @@ texto e dados, que servem também à `main`) e os do criador novo (as pendência
 e as telas).
 
 O princípio é o do D&D ("Proficiência repetida", no CLAUDE.md): a escolha que a regra invalida
-nunca é apagada em silêncio. Ela fica guardada e marcada, sem efeito na ficha, e a etapa dona dela
-fica pendente, com o motivo em português e o "Resolver agora" levando até ela.
+nunca é apagada em silêncio. Ela fica guardada e marcada, sem efeito na ficha (a exceção é a
+modificação de item, M19, que continua na conta até a troca), e a etapa dona dela fica pendente, com o
+motivo em português e o "Resolver agora" levando até ela.
 
 | Achado | O que mudou |
 |---|---|
@@ -1008,6 +1009,9 @@ Pontos em que a correção ficou com uma leitura, para o dono conferir:
 - **M35.** O Intelecto de agora conta os Aumentos de Atributo alcançados, e não o aumento de item e
   de ritual (a Sagacidade, p. 147, e o Aprimorar Mente, p. 125, dizem que o aumento deles não dá
   perícia).
+- **M19.** A modificação que não vale para o item, ou o par que não combina, continua na categoria e
+  nos efeitos até a troca, como antes; só a etapa Equipamento passou a pedir a troca. As outras
+  escolhas guardadas desta rodada ficam sem efeito.
 
 ### Decisões do dono (2026-12-10)
 

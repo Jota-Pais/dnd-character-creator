@@ -9,7 +9,7 @@ Fonte: Capítulo 1 (Criação de Personagem), livro básico pt-BR.
 | Agilidade | AGI | Acrobacia, Furtividade, Iniciativa, Crime, Pilotagem, Pontaria, Reflexos |
 | Força | FOR | Atletismo, Luta (+ dano corpo a corpo e de arremesso) |
 | Intelecto | INT | Atualidades, Ciências, Investigação, Medicina, Ocultismo, Profissão, Sobrevivência, Tática, Tecnologia |
-| Presença | PRE | Diplomacia, Enganação, Intimidação, Intuição, Percepção, Religião, Vontade (+ PE por NEX) |
+| Presença | PRE | Adestramento, Artes, Diplomacia, Enganação, Intimidação, Intuição, Percepção, Religião, Vontade (+ PE por NEX) |
 | Vigor | VIG | Fortitude (+ PV por NEX) |
 
 Valores: 1 = média humana. 2–3 = acima da média (atleta de elite, pesquisador renomado). 4–5 = extraordinário (medalhista olímpico, vencedor do Nobel). 0 = abaixo da média (criança, idoso frágil).

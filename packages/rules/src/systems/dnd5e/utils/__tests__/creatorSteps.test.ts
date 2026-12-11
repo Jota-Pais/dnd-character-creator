@@ -1,12 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { EMPTY_DRAFT, WIZARD_STEPS, type CharacterDraft } from '../../types/character'
 import { COMPLETE_DRAFT } from '../../../../test/fixtures'
-import { canPlayDraft, isStepComplete } from '../draftValidation'
+import { canPlayDraft, isStepComplete, sanitizeImportedDraft } from '../draftValidation'
 import {
   CREATOR_STEPS, CREATOR_STEP_AREAS, CREATOR_STEP_LABELS, getAreaPending, getCreatorMissingSteps, getCreatorPending,
   getCreatorStepPending, getCreatorSteps, getResumeStep, hasSpellChoices, isCreatorStepComplete, isCreatorStepDone, toCreatorStep,
+  type DraftArea,
 } from '../creatorSteps'
-import { ALERT, VARIANT_HUMAN_ALERT, corpus, draft, entry, expertiseCases, monkDruidDraft, paladin2 } from './draftCorpus'
+import {
+  ALERT, VARIANT_HUMAN_ALERT, bardSecretsDrafts, chosenCantripDrafts, corpus, draconicAncestorDrafts, draft, entry,
+  expertiseCases, magicInitiateDrafts, martialAdeptDrafts, monkDruidDraft, pactBoonDrafts, paladin2, peritoDruidDraft,
+  repeatedProficiencyDrafts, totemWarriorDrafts,
+} from './draftCorpus'
 import { clericDruidPreparing, clericPreparing, paladinPreparing } from './preparedCases'
 import { clericWithEquipment } from './equipmentCases'
 
@@ -43,6 +48,13 @@ describe('as etapas do criador', () => {
 
 describe('pendências × isStepComplete (cobertura)', () => {
   const drafts = corpus()
+
+  it('o leque tem fichas aprovadas e reprovadas em todas as áreas', () => {
+    for (const area of WIZARD_STEPS) {
+      expect(drafts.some(d => isStepComplete(d, area)), area).toBe(true)
+      expect(drafts.some(d => !isStepComplete(d, area)), area).toBe(true)
+    }
+  })
 
   it('cada área fica sem pendência exatamente quando o validador de hoje a aprova', () => {
     for (const [i, d] of drafts.entries()) {
@@ -89,6 +101,73 @@ describe('pendências × isStepComplete (cobertura)', () => {
   })
 })
 
+/**
+ * Os leques dos casos que já deram problema (draftCorpus): em cada área que o caso exercita, há ficha
+ * aprovada e reprovada, e a área fica sem pendência exatamente quando o validador a aprova.
+ */
+const CASE_FANS: [string, () => CharacterDraft[], readonly DraftArea[]][] = [
+  ['truque da raça e da subclasse', chosenCantripDrafts, ['race', 'class']],
+  ['perícia e ferramenta repetidas', repeatedProficiencyDrafts, ['race', 'class', 'improvements', 'background']],
+  ['Adepto Marcial', martialAdeptDrafts, ['improvements', 'race']],
+  ['Iniciado em Magia', magicInitiateDrafts, ['improvements', 'race']],
+  ['Ancestral Dracônico', draconicAncestorDrafts, ['class']],
+  ['Guerreiro Totêmico', totemWarriorDrafts, ['class']],
+  ['Dádiva do Pacto', pactBoonDrafts, ['class']],
+  ['bardos com Segredos Mágicos', bardSecretsDrafts, ['spells', 'class']],
+]
+
+for (const [name, make, areas] of CASE_FANS) {
+  describe(`pendências × isStepComplete — ${name}`, () => {
+    const drafts = make()
+
+    it('o leque tem as áreas do caso aprovadas e reprovadas', () => {
+      for (const area of areas) {
+        expect(drafts.some(d => isStepComplete(d, area)), area).toBe(true)
+        expect(drafts.some(d => !isStepComplete(d, area)), area).toBe(true)
+      }
+    })
+
+    it('cada área do caso fica sem pendência exatamente quando o validador a aprova', () => {
+      for (const [i, d] of drafts.entries()) {
+        for (const area of areas) {
+          const pending = getAreaPending(d, area)
+          expect(pending.length === 0, `${name} #${i} área ${area}: ${pending.map(p => p.text).join(' | ')}`)
+            .toBe(isStepComplete(d, area))
+        }
+      }
+    })
+  })
+}
+
+describe('os casos dos leques', () => {
+  it('bardos com Segredos Mágicos: dois reprovam a área Classe, pelos Segredos', () => {
+    expect(bardSecretsDrafts().filter(d => !isStepComplete(d, 'class'))).toHaveLength(2)
+  })
+
+  it('bardo 14 com Segredo truque e magias: a falta já desconta os Segredos', () => {
+    const short = bardSecretsDrafts().find(d => d.level === 14 && d.spellChoices.cantrips.length === 2 && d.spellChoices.spells.length === 14)!
+    expect(getAreaPending(short, 'spells')).toEqual([
+      { step: 'spells', text: 'Escolher mais 1 truque da classe Bardo' },
+      { step: 'spells', text: 'Escolher mais 1 magia da classe Bardo' },
+    ])
+  })
+
+  it('ficha antiga com o totem único: vira o Totem Espiritual, e as outras escolhas ficam pendentes', () => {
+    // Antes havia um slot só ("Espírito Totêmico", mesmo id) e o texto subia de degrau com o nível.
+    const old = sanitizeImportedDraft(JSON.parse(JSON.stringify(draft({
+      class: 'barbarian', level: 14,
+      classChoices: { ...COMPLETE_DRAFT.classChoices, subclass: 'totem-warrior', progressionChoices: { 'totem-warrior-totem-3': ['bear'] } },
+    }))))!
+    expect(old.classChoices.progressionChoices).toEqual({ 'totem-warrior-totem-3': ['bear'] })
+    expect(isStepComplete(old, 'class')).toBe(false)
+    expect(getAreaPending(old, 'class')).toEqual([
+      { step: 'class', text: 'Escolher 1 opção em Aspecto da Besta do Bárbaro (ganho no 6º nível)' },
+      { step: 'class', text: 'Escolher 1 opção em Sintonia Totêmica do Bárbaro (ganho no 14º nível)' },
+    ])
+    expect(isStepComplete({ ...old, level: 3 }, 'class')).toBe(true)
+  })
+})
+
 describe('o que falta em cada etapa', () => {
   it('ficha em branco: o primeiro passo de cada etapa, e nada em Perícias antes da classe', () => {
     expect(getCreatorPending(structuredClone(EMPTY_DRAFT))).toEqual([
@@ -114,6 +193,8 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(partial, 'abilities')).toEqual(['Escolher mais 1 atributo para o bônus de +1 da raça Meio-Elfo'])
     expect(getCreatorStepPending(partial, 'proficiencies')).toEqual(['Escolher mais 1 perícia da raça Meio-Elfo'])
     expect(getCreatorStepPending(draft({ race: 'elf' }), 'race')).toEqual(['Escolher a sub-raça de Elfo'])
+    // O Humano Padrão vale sem sub-raça (a Variante é regra opcional, p. 31): só o idioma adicional.
+    expect(getAreaPending(draft({ race: 'human' }), 'race')).toEqual([{ step: 'proficiencies', text: 'Escolher 1 idioma da raça Humano' }])
   })
 
   it('o truque da raça e o da subclasse vão a Magias', () => {
@@ -177,6 +258,21 @@ describe('o que falta em cada etapa', () => {
     ])
   })
 
+  // "Você só pode escolher um talento uma vez, a não ser que a descrição do talento diga o
+  // contrário" (p. 167, linhas 14890-14891): troca o espaço que veio depois.
+  it('o mesmo talento no Humano Variante e num Incremento, e entre as classes da multiclasse', () => {
+    const why = 'ele já está na ficha, e cada talento só se escolhe uma vez (p. 167)'
+    expect(getAreaPending(draft({ ...VARIANT_HUMAN_ALERT, level: 4, asiChoices: [ALERT] }), 'improvements'))
+      .toEqual([{ step: 'abilities', text: `Trocar o talento Alerta no Incremento do 4º nível: ${why}` }])
+    const multiclass = draft({ level: 8, asiChoices: [ALERT], additionalClasses: [entry({ classId: 'fighter', level: 4, asiChoices: [ALERT] })], multiclass: true })
+    expect(getAreaPending(multiclass, 'improvements'))
+      .toEqual([{ step: 'abilities', text: `Trocar o talento Alerta no Incremento do 4º nível (Guerreiro): ${why}` }])
+    // O talento racial sozinho e dois talentos diferentes não travam.
+    expect(getAreaPending(draft({ ...VARIANT_HUMAN_ALERT, level: 4, asiChoices: [{ kind: 'feat', featId: 'sortudo' }] }), 'improvements')).toEqual([])
+    // O espaço que o nível ainda não alcança (o bárbaro 4 tem um) não conta: a etapa não o mostra.
+    expect(getAreaPending(draft({ level: 4, asiChoices: [ALERT, ALERT] }), 'improvements')).toEqual([])
+  })
+
   it('perícia repetida: a tarefa diz o que trocar, de onde já vem e qual escolha troca', () => {
     const fighter = draft({
       class: 'fighter',
@@ -195,10 +291,78 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(entertainer, 'background')).toEqual([])
     expect(getCreatorStepPending(entertainer, 'proficiencies'))
       .toContain('Trocar Alaúde, que já vem da classe Bardo, por outro instrumento do antecedente Artista')
+    // A repetição trava a área da escolha que troca (p. 127): a do antecedente, não a da classe.
+    expect(isStepComplete(entertainer, 'class')).toBe(true)
+    expect(isStepComplete({ ...fighter, background: 'acolyte' }, 'class')).toBe(true)
+    expect(isStepComplete(fighter, 'class')).toBe(false)
+  })
+
+  it('perícia repetida em cada fonte: troca a escolha do passo posterior', () => {
+    // Meio-Orc (Intimidação fixa) com Intimidação escolhida no bárbaro.
+    const halfOrc = draft({ classChoices: { ...COMPLETE_DRAFT.classChoices, skills: ['intimidation', 'survival'] } })
+    expect(getAreaPending(halfOrc, 'class')).toEqual([
+      { step: 'proficiencies', text: 'Trocar Intimidação, que já vem da raça Meio-Orc, por outra perícia da classe Bárbaro' },
+    ])
+    // Na subclasse: Enganação da lista do bardo e de novo no Colégio do Conhecimento.
+    const lore = draft({
+      class: 'bard', level: 3,
+      classChoices: {
+        ...EMPTY_DRAFT.classChoices,
+        skills: ['acrobatics', 'deception', 'performance'], tools: ['lute', 'flute', 'drum'],
+        expertiseItems: ['acrobatics', 'deception'],
+        subclass: 'college-of-lore', subclassExtras: { skills: ['deception', 'arcana', 'history'] },
+      },
+    })
+    expect(getAreaPending(lore, 'class')).toEqual([
+      { step: 'proficiencies', text: 'Trocar Enganação, que já vem da classe Bardo, por outra perícia da classe Bardo (Colégio do Conhecimento)' },
+    ])
+    // Na classe da multiclasse: a Sobrevivência do bárbaro e a do patrulheiro adicional.
+    const ranger = draft({
+      class: 'barbarian', level: 3,
+      abilityScores: { STR: 15, DEX: 14, CON: 13, INT: 12, WIS: 13, CHA: 8 },
+      additionalClasses: [entry({ classId: 'ranger', level: 2, classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['survival'], fightingStyle: 'archery' } })],
+      multiclass: true,
+    })
+    expect(getAreaPending(ranger, 'class')).toEqual([
+      { step: 'proficiencies', text: 'Trocar Sobrevivência, que já vem da classe Bárbaro, por outra perícia da classe Patrulheiro' },
+    ])
+    // Na raça: o Meio-Elfo com Intuição, que o Acólito já dá.
+    const halfElf = draft({
+      race: 'half-elf',
+      raceChoices: { abilityBonuses: ['STR', 'DEX'], skills: ['insight', 'stealth'], languages: ['dwarvish'] },
+      background: 'acolyte',
+    })
+    expect(getAreaPending(halfElf, 'race')).toEqual([
+      { step: 'proficiencies', text: 'Trocar Intuição, que já vem do antecedente Acólito, por outra perícia da raça Meio-Elfo' },
+    ])
+    // No talento de um Incremento: o Perito com Atletismo, que o Marinheiro já dá.
+    const perito = draft({ level: 4, asiChoices: [{ kind: 'feat', featId: 'perito' }], featSelections: { perito: { skills: ['athletics', 'stealth', 'arcana'] } } })
+    expect(getAreaPending(perito, 'improvements')).toEqual([
+      { step: 'proficiencies', text: 'Trocar Atletismo, que já vem do antecedente Marinheiro, por outra perícia ou ferramenta do talento Perito' },
+    ])
+  })
+
+  it('o druida como classe adicional não dá o Kit de Herbalismo: o do Perito não repete (p. 164)', () => {
+    const perito = peritoDruidDraft(['herbalism-kit'])
+    expect(getAreaPending(perito, 'race')).toEqual([])
+    expect(isStepComplete(perito, 'race')).toBe(true)
+  })
+
+  it('ficha antiga com a perícia repetida carrega com a escolha no lugar e fica pendente', () => {
+    const old = sanitizeImportedDraft(JSON.parse(JSON.stringify(draft({
+      class: 'fighter',
+      classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['athletics', 'perception'], fightingStyle: 'defense' },
+    }))))!
+    expect(old.classChoices.skills).toEqual(['athletics', 'perception'])
+    expect(getCreatorMissingSteps(old)).toEqual(['proficiencies'])
+    expect(getCreatorStepPending(old, 'proficiencies')[0])
+      .toBe('Trocar Atletismo, que já vem do antecedente Marinheiro, por outra perícia da classe Guerreiro')
   })
 
   it('classe: Estilo de Luta, subclasse e escolhas de progressão, com o nível em que chegam', () => {
     expect(getCreatorStepPending(paladin2, 'class')).toEqual(['Escolher o Estilo de Luta do Paladino (ganho no 2º nível)'])
+    expect(getCreatorStepPending({ ...paladin2, classChoices: { ...paladin2.classChoices, fightingStyle: 'defense' } }, 'class')).toEqual([])
+    expect(getCreatorMissingSteps(paladin2)).toEqual(['class'])
     expect(getCreatorStepPending(draft({ level: 3 }), 'class')).toEqual(['Escolher o Caminho Primordial do Bárbaro (ganho no 3º nível)'])
     const wizard = draft({ class: 'wizard', level: 2, classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['arcana', 'history'] } })
     expect(getCreatorStepPending(wizard, 'class')).toEqual(['Escolher a Tradição Arcana do Mago (ganho no 2º nível)'])
@@ -217,6 +381,32 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(warlock, 'class')).toEqual(['Escolher 2 opções em Invocações Místicas do Bruxo (ganho no 2º nível)'])
   })
 
+  it('o Estilo de Luta na classe da multiclasse, pelo nível nela, e o repetido entre as classes', () => {
+    const ranger = draft({
+      class: 'barbarian', level: 3,
+      abilityScores: { STR: 15, DEX: 14, CON: 13, INT: 12, WIS: 13, CHA: 8 },
+      additionalClasses: [entry({ classId: 'ranger', level: 2, classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['stealth'] } })],
+      multiclass: true,
+    })
+    expect(getAreaPending(ranger, 'class')).toEqual([{ step: 'class', text: 'Escolher o Estilo de Luta do Patrulheiro (ganho no 2º nível)' }])
+    const twice = draft({
+      class: 'fighter', level: 3,
+      classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['acrobatics', 'history'], fightingStyle: 'defense' },
+      additionalClasses: [entry({ classId: 'paladin', level: 2, classChoices: { ...EMPTY_DRAFT.classChoices, fightingStyle: 'defense' } })],
+      multiclass: true,
+    })
+    expect(getAreaPending(twice, 'class')).toEqual([
+      { step: 'class', text: 'Trocar um dos Estilos de Luta Defesa: o mesmo estilo não vale duas vezes (p. 85)' },
+    ])
+  })
+
+  it('as perícias da classe: a falta e o excesso', () => {
+    const short = draft({ classChoices: { ...COMPLETE_DRAFT.classChoices, skills: ['animal-handling'] } })
+    expect(getAreaPending(short, 'class')).toEqual([{ step: 'proficiencies', text: 'Escolher mais 1 perícia da classe Bárbaro' }])
+    const excess = draft({ classChoices: { ...COMPLETE_DRAFT.classChoices, skills: ['animal-handling', 'nature', 'survival'] } })
+    expect(getAreaPending(excess, 'class')).toEqual([{ step: 'proficiencies', text: 'Desmarcar 1 perícia da classe Bárbaro: a classe dá 2' }])
+  })
+
   it('classe da multiclasse: as perícias e o instrumento dela vão a Perícias', () => {
     const bard = (tools: string[]) => draft({
       class: 'barbarian', level: 2,
@@ -227,6 +417,10 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(bard([]), 'class')).toEqual([])
     expect(getCreatorStepPending(bard([]), 'proficiencies')).toEqual(['Escolher 1 instrumento musical da classe Bardo'])
     expect(getCreatorStepPending(bard(['lute']), 'proficiencies')).toEqual([])
+    // A pendência é da área Classe (p. 164: o bardo adicional dá UM instrumento), e se resolve em Perícias.
+    expect(getAreaPending(bard([]), 'class')).toEqual([{ step: 'proficiencies', text: 'Escolher 1 instrumento musical da classe Bardo' }])
+    expect(isStepComplete(bard([]), 'class')).toBe(false)
+    expect(isStepComplete(bard(['lute']), 'class')).toBe(true)
   })
 
   it('antecedente: a ferramenta e os idiomas em Perícias, os itens em Equipamento', () => {
@@ -240,6 +434,11 @@ describe('o que falta em cada etapa', () => {
       'Escolher o item do antecedente Acólito: Símbolo Sagrado',
       'Escolher o item do antecedente Acólito: Livro de Preces ou Conta de Orações',
     ])
+    // O item à escolha é da área Antecedente, e se resolve em Equipamento.
+    expect(getAreaPending(draft({ background: 'charlatan' }), 'background'))
+      .toEqual([{ step: 'equipment', text: 'Escolher o item do antecedente Charlatão: Ferramentas de Trapaça' }])
+    const soldierDone = draft({ background: 'soldier', backgroundChoices: { tools: ['dice-set'], items: { 'gaming-set': 'bone-dice' } } })
+    expect(getAreaPending(soldierDone, 'background')).toEqual([])
   })
 
   it('magias da classe: truques e magias em tarefas separadas', () => {
@@ -253,6 +452,13 @@ describe('o que falta em cada etapa', () => {
     ])
     const partial = { ...ek, spellChoices: { cantrips: ['fire-bolt', 'light'], spells: ['shield', 'magic-missile'] } }
     expect(getCreatorStepPending(partial, 'spells')).toEqual(['Escolher mais 1 magia da classe Guerreiro (Cavaleiro Arcano)'])
+    // O Trapaceiro Arcano: as mãos mágicas vêm da característica (por isso o "mais"), e os outros
+    // dois truques são à escolha.
+    const at = draft({ class: 'rogue', level: 3, classChoices: { ...EMPTY_DRAFT.classChoices, subclass: 'arcane-trickster' } })
+    expect(getCreatorStepPending(at, 'spells')).toEqual([
+      'Escolher mais 2 truques da classe Ladino (Trapaceiro Arcano)',
+      'Escolher 3 magias da classe Ladino (Trapaceiro Arcano)',
+    ])
     const cleric = draft({ class: 'cleric', classChoices: { ...EMPTY_DRAFT.classChoices, skills: ['insight', 'medicine'], subclass: 'life-domain' } })
     expect(getCreatorStepPending(cleric, 'spells')).toEqual([
       'Escolher 3 truques da classe Clérigo',
@@ -357,6 +563,9 @@ describe('o que falta em cada etapa', () => {
     expect(pending(cases.bardRogueDoubled)).toEqual([
       'Trocar Acrobacia na Especialização da classe Ladino: a classe Bardo já dobra o bônus de Acrobacia, e ele só dobra uma vez (p. 175)',
     ])
+    expect(pending(cases.rogueTwice)).toEqual([
+      'Trocar Furtividade na Especialização da classe Ladino: a classe Ladino já dobra o bônus de Furtividade, e ele só dobra uma vez (p. 175)',
+    ])
     expect(pending(cases.rogueNotEligible))
       .toEqual(['Trocar Alaúde na Especialização da classe Ladino: ela vale para perícias e para as ferramentas de ladrão'])
     expect(pending(cases.bardThievesTools)).toEqual(['Trocar Ferramentas de Ladrão na Aptidão da classe Bardo: ela é só de perícias'])
@@ -368,6 +577,13 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(monkDruidDraft(['lute'], 'sailor'), 'proficiencies')).toEqual([])
     expect(getCreatorStepPending(monkDruidDraft(['herbalism-kit'], 'sailor'), 'proficiencies'))
       .toEqual(['Trocar Kit de Herbalismo da classe Monge: só valem ferramentas de artesão ou instrumentos musicais'])
+    expect(isStepComplete(monkDruidDraft(['lute'], 'sailor'), 'class')).toBe(true)
+    expect(isStepComplete(monkDruidDraft(['herbalism-kit'], 'sailor'), 'class')).toBe(false)
+    // Com o Eremita, o Kit de Herbalismo também já vem de outra fonte.
+    expect(getAreaPending(monkDruidDraft(['herbalism-kit'], 'hermit'), 'class')).toEqual([
+      { step: 'proficiencies', text: 'Trocar Kit de Herbalismo da classe Monge: só valem ferramentas de artesão ou instrumentos musicais' },
+      { step: 'proficiencies', text: 'Trocar Kit de Herbalismo, que já vem do antecedente Eremita, por outra ferramenta da classe Monge' },
+    ])
   })
 
   it('o pré-requisito de multiclasse fica na Revisão e não segura o jogo', () => {

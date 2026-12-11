@@ -3,7 +3,7 @@ import type { CharacterDraft } from '../../types/character'
 import { CLASSES, getClass } from '../classUtils'
 import { getEquipmentOptionAvailability, getUnavailableEquipmentChoices } from '../proficiencyUtils'
 import { isStepComplete, sanitizeImportedDraft } from '../draftValidation'
-import { getStepPendingReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { clericWithEquipment } from './equipmentCases'
 
 // "(a) uma maça ou (b) um martelo de guerra (se for proficiente)"; "(a) brunea, (b) armadura de couro
@@ -54,13 +54,13 @@ describe('o equipamento "se for proficiente" do clérigo (p. 64)', () => {
     const chosen = clericWithEquipment({ subclass: 'life-domain', weapon: 1, armor: 2 })
     expect(getUnavailableEquipmentChoices(chosen)).toEqual([{ choiceIndex: 0, reason: WARHAMMER }])
     expect(isStepComplete(chosen, 'equipment')).toBe(false)
-    expect(getStepPendingReasons(chosen, 'equipment')).toEqual([`Equipamento inicial: ${WARHAMMER} — escolha outra opção`])
+    expect(getAreaPending(chosen, 'equipment')).toEqual([{ step: 'equipment', text: `Trocar “Martelo de Guerra”: ${WARHAMMER}` }])
     // Nada apaga a escolha, nem a leitura do arquivo.
     expect(sanitizeImportedDraft(structuredClone(chosen))?.equipment.classResolutions[0]).toEqual({ optionIndex: 1, pickedIds: [] })
     const mace = clericWithEquipment({ subclass: 'life-domain', weapon: 0, armor: 2 })
     expect(getUnavailableEquipmentChoices(mace)).toEqual([])
     expect(isStepComplete(mace, 'equipment')).toBe(true)
-    expect(getStepPendingReasons(mace, 'equipment')).toEqual([])
+    expect(getAreaPending(mace, 'equipment')).toEqual([])
   })
 
   it('com o ouro inicial, o equipamento da classe não vale, e nada trava', () => {

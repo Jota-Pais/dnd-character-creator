@@ -17,7 +17,7 @@ import {
   formatSecretGroupSpellName,
   getCasterColumnHeadings,
 } from '../spellUtils'
-import { collectStepReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import { getBaseClassFeaturesUpToLevel, getClass, getExpertiseCount } from '../classUtils'
 import { isStepComplete } from '../draftValidation'
 import { getSecretSpellOptions } from '../progressionOptions'
@@ -167,7 +167,9 @@ describe('Segredos Mágicos ocupam vaga das conhecidas (p. 54)', () => {
     expect(overflow?.text).toContain('(fica 12 + 2 = 14)')
     // Decisão do usuário: o excesso não deixa concluir — a etapa Magias fica pendente com o motivo.
     expect(isStepComplete(draft, 'spells')).toBe(false)
-    expect(collectStepReasons(draft, 'spells')).toEqual([overflow?.text])
+    expect(getAreaPending(draft, 'spells')).toEqual([
+      { step: 'spells', text: 'Desmarcar 2 magias conhecidas da classe Bardo: são 16 com 2 Segredos Mágicos (p. 54), e o máximo é 14' },
+    ])
   })
 
   it('Segredo truque em ficha antiga com os 4 truques: aviso na coluna de truques', () => {
@@ -182,7 +184,9 @@ describe('Segredos Mágicos ocupam vaga das conhecidas (p. 54)', () => {
     expect(overflow).toMatchObject({ chosen: 5, max: 4, excess: 1, fromSecrets: 1 })
     expect(overflow?.text).toContain('desmarque um dos 4 escolhidos na etapa Magias')
     expect(isStepComplete(draft, 'spells')).toBe(false)
-    expect(collectStepReasons(draft, 'spells')).toEqual([overflow?.text])
+    expect(getAreaPending(draft, 'spells')).toEqual([
+      { step: 'spells', text: 'Desmarcar 1 truque da classe Bardo: são 5 com 1 Segredo Mágico, e o máximo é 4' },
+    ])
   })
 
   it('Segredo que repete uma magia já escolhida não ocupa duas vagas', () => {
@@ -236,10 +240,11 @@ describe('Segredos truque não passam da coluna Truques Conhecidos', () => {
     expect(getSecretSpellIssues('bard', 'college-of-valor', 18, sixCantripSecrets))
       .toEqual([{ kind: 'too-many-cantrips', cantrips: SIX_CANTRIPS, max: 4, excess: 2 }])
     expect(isStepComplete(draft, 'class')).toBe(false)
-    const reasons = collectStepReasons(draft, 'class')
-    expect(reasons).toHaveLength(1)
-    expect(reasons[0]).toContain('Bardo: 6 Segredos Mágicos são truques (Bordão Místico, Chama Sagrada, ')
-    expect(reasons[0]).toContain('a coluna Truques Conhecidos tem 4 — troque 2 por magia de 1º nível ou mais em Segredos Mágicos')
+    expect(getAreaPending(draft, 'class')).toEqual([{
+      step: 'class',
+      text: 'Trocar 2 dos truques em Segredos Mágicos do Bardo por magia de 1º nível ou mais: são 6 truques '
+        + '(Bordão Místico, Chama Sagrada, Raio de Fogo, Raio de Gelo, Rajada Mística e Orientação), e a coluna Truques Conhecidos tem 4',
+    }])
   })
 
   it('o aviso de excesso manda trocar o Segredo na etapa Classe, nunca "desmarque N dos 0"', () => {
@@ -266,7 +271,7 @@ describe('Segredos truque não passam da coluna Truques Conhecidos', () => {
     const ok = bardAt(18, { subclass: 'college-of-valor', cantrips: [], spells: [], progressionChoices: four })
     expect(getSecretCantripRoom('bard', 'college-of-valor', 18, four).used).toHaveLength(4)
     expect(isStepComplete(ok, 'class')).toBe(true)
-    expect(collectStepReasons(ok, 'class')).toEqual([])
+    expect(getAreaPending(ok, 'class')).toEqual([])
 
     const five = { ...four, 'bard-magical-secrets-18': ['eldritch-blast', 'counterspell'] }
     expect(isStepComplete({ ...ok, classChoices: bardClassChoices('college-of-valor', five) }, 'class')).toBe(false)
@@ -294,12 +299,12 @@ describe('Segredos truque não passam da coluna Truques Conhecidos', () => {
       multiclass: true,
     }
     expect(isStepComplete(draft, 'class')).toBe(false)
-    expect(collectStepReasons(draft, 'class')[0]).toContain('Bardo: 6 Segredos Mágicos são truques')
+    expect(getAreaPending(draft, 'class')[0].text).toContain('Trocar 2 dos truques em Segredos Mágicos do Bardo')
 
     const fixed = structuredClone(draft)
     fixed.additionalClasses[0].classChoices.progressionChoices['bard-magical-secrets-18'] = ['fireball', 'counterspell']
     expect(isStepComplete(fixed, 'class')).toBe(true)
-    expect(collectStepReasons(fixed, 'class')).toEqual([])
+    expect(getAreaPending(fixed, 'class')).toEqual([])
   })
 })
 
@@ -312,22 +317,22 @@ describe('Segredo acima do nível que o bardo conjura reprova a etapa Classe (pp
       { kind: 'above-level', slotLabel: 'Segredos Mágicos', spellId: 'meteor-swarm', spellLevel: 9, maxLevel: 5 },
     ])
     expect(isStepComplete(draft, 'class')).toBe(false)
-    expect(collectStepReasons(draft, 'class')).toEqual([
-      'Bardo: Desejo (9º) passa do 5º nível que você conjura — troque em Segredos Mágicos',
-      'Bardo: Chuva de Meteoros (9º) passa do 5º nível que você conjura — troque em Segredos Mágicos',
+    expect(getAreaPending(draft, 'class')).toEqual([
+      { step: 'class', text: 'Trocar Desejo (9º nível) em Segredos Mágicos do Bardo: você conjura até o 5º nível' },
+      { step: 'class', text: 'Trocar Chuva de Meteoros (9º nível) em Segredos Mágicos do Bardo: você conjura até o 5º nível' },
     ])
 
     const ok = bard10({ subclass: 'college-of-valor', cantrips: BARD_CANTRIPS, spells: BARD_SPELLS.slice(0, 12), progressionChoices: { 'bard-magical-secrets-10': ['fireball', 'cone-of-cold'] } })
     expect(isStepComplete(ok, 'class')).toBe(true)
-    expect(collectStepReasons(ok, 'class')).toEqual([])
+    expect(getAreaPending(ok, 'class')).toEqual([])
   })
 
   it('vale para os Adicionais do Conhecimento 6 (limite 3º)', () => {
     const progressionChoices = { 'lore-magical-secrets-6': ['revivify', 'cone-of-cold'] }
     const draft = bardAt(6, { subclass: 'college-of-lore', cantrips: [], spells: [], progressionChoices })
     expect(isStepComplete(draft, 'class')).toBe(false)
-    expect(collectStepReasons(draft, 'class')).toEqual([
-      'Bardo: Cone de Frio (5º) passa do 3º nível que você conjura — troque em Segredos Mágicos Adicionais',
+    expect(getAreaPending(draft, 'class')).toEqual([
+      { step: 'class', text: 'Trocar Cone de Frio (5º nível) em Segredos Mágicos Adicionais do Bardo: você conjura até o 3º nível' },
     ])
     expect(isStepComplete(bardAt(6, { subclass: 'college-of-lore', cantrips: [], spells: [], progressionChoices: { 'lore-magical-secrets-6': ['revivify', 'haste'] } }), 'class')).toBe(true)
   })
@@ -355,8 +360,8 @@ describe('Segredo acima do nível que o bardo conjura reprova a etapa Classe (pp
       }],
       multiclass: true,
     }
-    expect(collectStepReasons(draft, 'class')).toEqual([
-      'Bardo: Desejo (9º) passa do 5º nível que você conjura — troque em Segredos Mágicos',
+    expect(getAreaPending(draft, 'class')).toEqual([
+      { step: 'class', text: 'Trocar Desejo (9º nível) em Segredos Mágicos do Bardo: você conjura até o 5º nível' },
     ])
     expect(isStepComplete(draft, 'class')).toBe(false)
   })

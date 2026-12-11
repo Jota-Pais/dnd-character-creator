@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { isStepComplete } from '../draftValidation'
-import { collectStepReasons } from '../pendingReasons'
+import { getAreaPending } from '../creatorSteps'
 import {
   getCasterType,
   getSpellSlots,
@@ -534,10 +534,13 @@ describe('magias preparadas pelos atributos finais', () => {
     const lowered = withCantrips(clerigaAna(13))
     const [caster] = getCasterEntries(lowered)
     const overflow = getSpellChoiceOverflow(caster, getFinalAbilityScores(lowered))
+    expect(overflow).toMatchObject({ chosen: 6, max: 5, excess: 1 })
     expect(isStepComplete(lowered, 'spells')).toBe(false)
-    expect(collectStepReasons(lowered, 'spells')).toEqual([overflow?.text])
+    expect(getAreaPending(lowered, 'spells')).toEqual([
+      { step: 'spells', text: 'Desmarcar 1 magia preparada da classe Clérigo: são 6, e o máximo é 5' },
+    ])
     expect(isStepComplete(withCantrips(clerigaAna(15)), 'spells')).toBe(true)
-    expect(collectStepReasons(withCantrips(clerigaAna(15)), 'spells')).toEqual([])
+    expect(getAreaPending(withCantrips(clerigaAna(15)), 'spells')).toEqual([])
   })
 })
 

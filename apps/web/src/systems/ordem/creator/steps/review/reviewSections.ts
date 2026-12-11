@@ -127,7 +127,6 @@ function equipment(draft: OrdemCharacterDraft): StepAnswers {
   const load = getLoadState(draft)
   const items = draft.equipmentChoices.map(uid => getInstanceLabel(draft, uid))
   const notes: string[] = []
-  // A página é a impressa: o motor diz p. 55 da sobrecarga, que é a do extrato (a impressa é 53).
   if (load.overloaded) {
     notes.push(
       `Sobrecarregado: ${load.spaces} de ${load.capacity} espaços. Já descontado na ficha: −${OVERLOAD_DEFENSE_PENALTY} na Defesa, ` +

@@ -221,7 +221,7 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(raised, d => { d.classFreeSkillChoices.pop() }), 'skills')).toEqual([
       'Escolher mais 1 perícia livre da classe Combatente',
     ])
-    // A perícia fixa da classe que a origem já dá vira uma livre a mais (pág. 25).
+    // A perícia fixa da classe que a origem já dá vira uma livre a mais (p. 22).
     const cultist = completeDraft({ class: 'occultist', origin: 'repentant-cultist', nex: 5 })
     expect(getCreatorStepPending(edit(cultist, d => { d.classFreeSkillChoices.push('piloting') }), 'skills')).toEqual([
       'Desmarcar 1 perícia livre da classe Ocultista: são 6 (3 da classe, 2 do Intelecto e 1 da perícia fixa que a origem já dá)',

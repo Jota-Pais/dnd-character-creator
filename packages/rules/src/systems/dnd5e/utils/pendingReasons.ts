@@ -5,10 +5,12 @@ import type { AbilityScore } from '../types/race'
 import type { BackgroundChoice } from '../types/background'
 import { getRace, getSubrace, getAllChoices, requiresSubrace } from './raceUtils'
 import {
+  describeExpertiseLimit,
   getClass,
   getClassFightingStyleOptions,
   getClassToolChoices,
   getExpertiseCount,
+  getExpertiseFeatureName,
   isActiveCaster,
   FIGHTING_STYLES,
   SUBCLASS_LABEL,
@@ -62,8 +64,8 @@ import {
   describeMulticlassPrereq,
 } from './multiclassUtils'
 import {
-  formatRepeatedProficiency, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
-  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies,
+  formatRepeatedProficiency, formatStaleExpertise, getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies,
+  getFeatRepeatedProficiencies, getRaceRepeatedProficiencies, getStaleExpertise,
 } from './proficiencyUtils'
 import { isStepComplete, getMissingSteps } from './draftValidation'
 
@@ -258,9 +260,11 @@ function classEntryReasons(cls: GameClass, choices: ClassChoiceSelections, level
   }
 
   const expertiseMissing = getExpertiseCount(cls, level) - choices.expertiseItems.length
+  const feature = getExpertiseFeatureName(cls)
   if (expertiseMissing > 0) {
-    const feature = cls.id === 'bard' ? 'Aptidão' : 'Especialização'
     out.push(`${cls.name}: escolha mais ${plural(expertiseMissing, 'perícia', 'perícias')} para a ${feature} (bônus dobrado)`)
+  } else if (expertiseMissing < 0) {
+    out.push(`${cls.name}: ${plural(-expertiseMissing, 'perícia marcada', 'perícias marcadas')} a mais na ${feature} — ${describeExpertiseLimit(cls, level)}; desmarque o excesso`)
   }
 
   for (const slot of getProgressionSlotsUpToLevel(cls.id, choices.subclass, level, choices.progressionChoices)) {
@@ -301,14 +305,17 @@ function countWordMasc(n: number): string {
 
 /**
  * Perícias e ferramentas que uma classe escolheu e outra fonte já dá (getClassRepeatedProficiencies):
- * "Guerreiro: Atletismo já vem do antecedente Marinheiro — troque por outra perícia".
+ * "Guerreiro: Atletismo já vem do antecedente Marinheiro — troque por outra perícia". E a
+ * Especialização que deixou de valer (getStaleExpertise): "Ladino: Sem proficiência em Atletismo — …".
  */
 function classRepeatedReasons(draft: CharacterDraft, cls: GameClass, choices: ClassChoiceSelections): string[] {
   const subclass = choices.subclass ? cls.subclasses.find(s => s.id === choices.subclass) : undefined
-  return getClassRepeatedProficiencies(draft, cls.id).map(r => {
+  const repeated = getClassRepeatedProficiencies(draft, cls.id).map(r => {
     const fromSubclass = r.owner.kind === 'class' && r.owner.slot.part === 'subclass' && subclass
     return `${fromSubclass ? `${cls.name} (${subclass.name})` : cls.name}: ${formatRepeatedProficiency(r)}`
   })
+  const stale = getStaleExpertise(draft, cls.id).map(s => `${cls.name}: ${formatStaleExpertise(s)}`)
+  return [...repeated, ...stale]
 }
 
 function classReasons(draft: CharacterDraft): string[] {

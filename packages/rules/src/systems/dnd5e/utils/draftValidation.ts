@@ -33,7 +33,7 @@ import { isDamageTypeId } from './damageTypes'
 import { getManeuver } from './maneuverUtils'
 import {
   getBackgroundRepeatedProficiencies, getClassRepeatedProficiencies, getFeatRepeatedProficiencies,
-  getRaceRepeatedProficiencies,
+  getRaceRepeatedProficiencies, getStaleExpertise,
 } from './proficiencyUtils'
 import {
   getPrimaryLevel,
@@ -422,6 +422,9 @@ export function isStepComplete(draft: CharacterDraft, step: WizardStep): boolean
       // Perícia ou ferramenta escolhida numa classe que outra fonte já dá — o antecedente ou a
       // raça trocados depois, ficha antiga: troca-se por outra (p. 127). A escolha fica no draft.
       if (getClassRepeatedProficiencies(draft).length > 0) return false
+      // A Especialização que deixou de valer (sem a proficiência, já dobrada por outra fonte) fica
+      // marcada até o jogador trocar: o bônus só se multiplica uma vez (p. 175).
+      if (getStaleExpertise(draft).length > 0) return false
       // O truque da subclasse tem de ser da lista dela (o Acólito da Natureza: de druida).
       if (getInvalidSubclassCantrips(draft).length > 0) return false
       // O mesmo Estilo de Luta não vale duas vezes, nem vindo de classes diferentes (p. 85).

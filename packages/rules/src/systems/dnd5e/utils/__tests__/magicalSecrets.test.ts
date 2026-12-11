@@ -18,7 +18,7 @@ import {
   getCasterColumnHeadings,
 } from '../spellUtils'
 import { collectStepReasons } from '../pendingReasons'
-import { getBaseClassFeaturesUpToLevel } from '../classUtils'
+import { getBaseClassFeaturesUpToLevel, getClass, getExpertiseCount } from '../classUtils'
 import { isStepComplete } from '../draftValidation'
 import { getSecretSpellOptions } from '../progressionOptions'
 import { getFinalAbilityScores } from '../asiUtils'
@@ -42,13 +42,17 @@ type BardOpts = {
   progressionChoices: Record<string, string[]>
 }
 
-/** Escolhas da etapa Classe do bardo completas (perícias, instrumentos, Aptidão), exceto os Segredos. */
-function bardClassChoices(subclass: string, progressionChoices: Record<string, string[]>) {
+/**
+ * Escolhas da etapa Classe do bardo completas (perícias, instrumentos, Aptidão), exceto os Segredos.
+ * A Aptidão é de perícias que o bardo tem: as da classe e a Intuição do Acólito, o antecedente de
+ * `bardAt`, quantas o nível dá (p. 54).
+ */
+function bardClassChoices(subclass: string, progressionChoices: Record<string, string[]>, level = 10) {
   return {
     ...structuredClone(EMPTY_DRAFT.classChoices),
     skills: ['acrobatics', 'deception', 'performance'],
     tools: ['lute', 'flute', 'pan-flute'],
-    expertiseItems: ['acrobatics', 'deception', 'performance', 'persuasion'],
+    expertiseItems: ['acrobatics', 'deception', 'performance', 'insight'].slice(0, getExpertiseCount(getClass('bard')!, level)),
     subclass,
     subclassExtras: subclass === 'college-of-lore' ? { skills: ['arcana', 'history', 'nature'] } : {},
     progressionChoices,
@@ -60,8 +64,9 @@ function bardAt(level: number, opts: BardOpts): CharacterDraft {
     ...structuredClone(EMPTY_DRAFT),
     class: 'bard',
     level,
+    background: 'acolyte',
     abilityScores: { STR: 10, DEX: 14, CON: 12, INT: 10, WIS: 10, CHA: 16 },
-    classChoices: bardClassChoices(opts.subclass, opts.progressionChoices),
+    classChoices: bardClassChoices(opts.subclass, opts.progressionChoices, level),
     spellChoices: { cantrips: opts.cantrips, spells: opts.spells },
   }
 }
@@ -272,12 +277,16 @@ describe('Segredos truque não passam da coluna Truques Conhecidos', () => {
       ...structuredClone(EMPTY_DRAFT),
       class: 'fighter',
       level: 20,
+      background: 'acolyte',
       abilityScores: { STR: 14, DEX: 14, CON: 12, INT: 10, WIS: 10, CHA: 16 },
       classChoices: { ...structuredClone(EMPTY_DRAFT.classChoices), skills: ['athletics', 'perception'], fightingStyle: 'defense' },
       additionalClasses: [{
         classId: 'bard',
         level: 18,
-        classChoices: { ...bardClassChoices('college-of-valor', sixCantripSecrets), skills: ['performance'], tools: ['lute'] },
+        classChoices: {
+          ...bardClassChoices('college-of-valor', sixCantripSecrets, 18),
+          skills: ['performance'], tools: ['lute'], expertiseItems: ['performance', 'athletics', 'perception', 'insight'],
+        },
         spellChoices: { cantrips: [], spells: [] },
         asiChoices: [],
         hpRolls: [],
@@ -338,6 +347,7 @@ describe('Segredo acima do nível que o bardo conjura reprova a etapa Classe (pp
           ...bardClassChoices('college-of-lore', { 'lore-magical-secrets-6': ['revivify', 'haste'], 'bard-magical-secrets-10': ['fireball', 'wish'] }),
           skills: ['performance'],
           tools: ['lute'],
+          expertiseItems: ['performance', 'arcana', 'history', 'nature'],
         },
         spellChoices: { cantrips: [], spells: [] },
         asiChoices: [],
@@ -404,6 +414,7 @@ describe('Segredos nos níveis 14 e 18 e na multiclasse', () => {
           ...bardClassChoices('college-of-lore', { 'lore-magical-secrets-6': ['revivify', 'haste'], 'bard-magical-secrets-10': ['fire-bolt', 'fireball'] }),
           skills: ['performance'],
           tools: ['lute'],
+          expertiseItems: ['performance', 'arcana', 'history', 'nature'],
         },
         spellChoices: { cantrips: BARD_CANTRIPS.slice(0, 3), spells: POOL.slice(0, 13) },
         asiChoices: [],

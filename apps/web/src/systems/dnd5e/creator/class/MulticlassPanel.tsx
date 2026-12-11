@@ -10,7 +10,7 @@ import {
   describeMulticlassPrereq as describePrereq,
 } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { getFinalAbilityScores } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
-import { getClassSlotProficiencies } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import { getClassSlotProficiencies, getStaleExpertise } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { getFeatManeuvers, getTakenFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import type { GameClass } from '@rpg/rules/systems/dnd5e/types/class'
 import { ClassChoicePanel } from './ClassChoicePanel'
@@ -92,6 +92,7 @@ export function MulticlassPanel() {
                 level={entry.level}
                 multiclass
                 proficiencies={getClassSlotProficiencies(draft, entry.classId)}
+                staleExpertise={getStaleExpertise(draft, entry.classId)}
                 takenFightingStyles={getTakenFightingStyles(draft, entry.classId)}
                 takenManeuvers={getFeatManeuvers(draft)}
                 onChange={patch => updateAdditionalClassChoices(entry.classId, patch)}

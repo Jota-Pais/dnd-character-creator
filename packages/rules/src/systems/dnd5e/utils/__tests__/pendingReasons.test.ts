@@ -7,6 +7,7 @@ import { CLASSES } from '../classUtils'
 import { RACES } from '../raceUtils'
 import { BACKGROUNDS } from '../backgroundUtils'
 import { getSpellsByClass } from '../spellUtils'
+import { expertiseCases, expertiseDrafts } from './expertiseCases'
 
 function draft(over: Partial<CharacterDraft>): CharacterDraft {
   return { ...structuredClone(COMPLETE_DRAFT), ...over }
@@ -247,6 +248,27 @@ describe('getStepPendingReasons — demais regras', () => {
     expect(isStepComplete(perito, 'race')).toBe(true)
   })
 
+  it('a Especialização que sobra ou deixou de valer fica marcada, com o motivo', () => {
+    const cases = expertiseCases()
+    expect(getStepPendingReasons(cases.rogue, 'class')).toEqual([])
+    expect(getStepPendingReasons(cases.rogueNotProficient, 'class')).toEqual(['Ladino: Sem proficiência em Arcanismo — troque por outra'])
+    expect(getStepPendingReasons(cases.rogueExcess, 'class'))
+      .toEqual(['Ladino: 2 perícias marcadas a mais na Especialização — no 1º nível da classe, ela dá 2; desmarque o excesso'])
+    expect(getStepPendingReasons(cases.rogueTwice, 'class'))
+      .toEqual(['Ladino: Furtividade já tem o bônus dobrado pela classe Ladino — troque por outra'])
+    expect(getStepPendingReasons(cases.rogueNotEligible, 'class')).toEqual(['Ladino: Alaúde não entra na Especialização — troque por outra'])
+    expect(getStepPendingReasons(cases.bardTooEarly, 'class'))
+      .toEqual(['Bardo: 2 perícias marcadas a mais na Aptidão — ela só vem no 3º nível da classe; desmarque o excesso'])
+    expect(getStepPendingReasons(cases.bardThievesTools, 'class'))
+      .toEqual(['Bardo: Ferramentas de Ladrão não entram na Aptidão — troque por outra'])
+    expect(getStepPendingReasons(cases.clericRogueDoubled, 'class'))
+      .toEqual(['Ladino: Arcanismo já tem o bônus dobrado pela classe Clérigo (Domínio do Conhecimento) — troque por outra'])
+    expect(getStepPendingReasons(cases.bardRogueDoubled, 'class'))
+      .toEqual(['Ladino: Acrobacia já tem o bônus dobrado pela classe Bardo — troque por outra'])
+    expect(getStepPendingReasons(cases.barbarianWithExpertise, 'class'))
+      .toEqual(['Bárbaro: 1 perícia marcada a mais na Especialização — a classe não tem essa característica; desmarque o excesso'])
+  })
+
   it('raça, antecedente e talento: a mesma regra, cada um na sua etapa', () => {
     const halfElf = draft({
       race: 'half-elf',
@@ -386,7 +408,7 @@ function corpus(): CharacterDraft[] {
     }),
   )
   out.push(...bardSecretsDrafts(), ...pactBoonDrafts(), ...draconicAncestorDrafts(), ...totemWarriorDrafts(), ...martialAdeptDrafts(), ...magicInitiateDrafts())
-  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...chosenCantripDrafts())
+  out.push(...repeatedProficiencyDrafts(), ...repeatedFeatDrafts(), ...chosenCantripDrafts(), ...expertiseDrafts())
   return out
 }
 
@@ -780,7 +802,8 @@ function bardSecretsDrafts(): CharacterDraft[] {
     ...structuredClone(EMPTY_DRAFT.classChoices),
     skills: ['acrobatics', 'deception', 'performance'],
     tools: ['lute', 'flute', 'pan-flute'],
-    expertiseItems: ['acrobatics', 'deception', 'performance', 'persuasion'],
+    // A Aptidão é de perícias que o bardo tem: as da classe e a Intimidação do meio-orc.
+    expertiseItems: ['acrobatics', 'deception', 'performance', 'intimidation'],
     subclass: 'college-of-valor',
     progressionChoices,
   })

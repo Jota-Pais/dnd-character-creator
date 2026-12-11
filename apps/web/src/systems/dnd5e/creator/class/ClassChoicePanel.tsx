@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import type { GameClass, ClassChoiceSelections, ToolChoiceSource } from '@rpg/rules/systems/dnd5e/types/class'
 import {
   getSkillOptions,
+  describeExpertiseLimit,
   getExpertiseCount,
   getExpertiseOptions,
   resolveSkillOptions,
@@ -29,7 +30,8 @@ import {
   type InvalidCantrip,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
-import type { ClassSlotProficiencies } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import { formatStaleExpertise, type ClassSlotProficiencies, type StaleExpertise } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import { getSkillName, getToolName } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import type { TakenFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { MANEUVER_LIST_ID } from '@rpg/rules/systems/dnd5e/utils/maneuverUtils'
 import { RepeatedProficiencyNotes } from '../common/RepeatedProficiencyNotes'
@@ -63,6 +65,11 @@ type Props = {
    */
   proficiencies: ClassSlotProficiencies
   /**
+   * A Especialização desta classe que deixou de valer (sem a proficiência, já dobrada por outra
+   * fonte, fora do alcance da característica), de `getStaleExpertise`: fica marcada, com o aviso.
+   */
+  staleExpertise: StaleExpertise[]
+  /**
    * Estilos de Luta que outra fonte já tomou (outra classe da multiclasse, o Adicional do campeão),
    * de `getTakenFightingStyles`: o mesmo estilo não se escolhe duas vezes (p. 85).
    */
@@ -76,7 +83,7 @@ type Props = {
   multiclass?: boolean
 }
 
-export function ClassChoicePanel({ cls, choices, accent, level, onChange, proficiencies, takenFightingStyles, takenManeuvers = [], multiclass = false }: Props) {
+export function ClassChoicePanel({ cls, choices, accent, level, onChange, proficiencies, staleExpertise, takenFightingStyles, takenManeuvers = [], multiclass = false }: Props) {
   const skillOptions = getSkillOptions(cls)
   const excludedSkillSet = new Set(proficiencies.excludedBaseSkills)
   const excludedToolSet = new Set(proficiencies.excludedBaseTools)
@@ -88,23 +95,18 @@ export function ClassChoicePanel({ cls, choices, accent, level, onChange, profic
   // Estilo de Luta também pelo nível NESTA classe: o paladino 1 ainda não tem.
   const fightingStyleOptions = getClassFightingStyleOptions(cls, level)
 
-  // Especialização vale sobre proficiências que o personagem TEM: se a perícia sai, a escolha sai
-  // junto; se outra fonte passou a dobrá-la, também (o bônus só dobra uma vez); se o nível baixa,
-  // ficam só as das levas mais antigas. Vale igual para as classes da multiclasse, por isso mora
-  // aqui e não na etapa.
+  // Especialização vale sobre proficiências que o personagem TEM, e o bônus só dobra uma vez (p. 175).
+  // A escolha que deixou de valer (a perícia saiu, outra fonte passou a dobrá-la) e a que sobra (o
+  // nível baixou) ficam marcadas, com o aviso, até o jogador trocar: a etapa trava com o motivo
+  // (getStaleExpertise, pendingReasons). Antes, um efeito aqui as cortava em silêncio.
   const { grantedSkills, grantedTools, excludedExpertise } = proficiencies
-  useEffect(() => {
-    const items = choices.expertiseItems
-    const kept = items
-      .filter(id => grantedSkills.includes(id) || grantedTools.includes(id))
-      .filter(id => !excludedExpertise.includes(id))
-      .slice(0, expertiseCount)
-    if (kept.length !== items.length) onChange({ expertiseItems: kept })
-  }, [grantedSkills.join(','), grantedTools.join(','), excludedExpertise.join(','), expertiseCount]) // eslint-disable-line react-hooks/exhaustive-deps
+  const expertiseExcess = choices.expertiseItems.length - expertiseCount
+  const staleExpertiseNotes = Object.fromEntries(staleExpertise.map(stale => [stale.id, formatStaleExpertise(stale)]))
+  const expertiseToFix = staleExpertise.length > 0 || expertiseExcess > 0
 
   // Desmarcar não mexe na Especialização: ela vale para a perícia que o personagem tem de qualquer
-  // fonte, e quem a tira quando a perícia some de todas é o efeito acima. Assim, trocar a perícia
-  // repetida pelo antecedente (p. 127) não apaga a Especialização que continua valendo.
+  // fonte. Assim, trocar a perícia repetida pelo antecedente (p. 127) não apaga a Especialização que
+  // continua valendo; e, se a perícia some de todas, a Especialização fica marcada, com o aviso.
   // Escolha de 1 (a perícia da multiclasse, a ferramenta do monge) é rádio; a de N para no limite
   // (toggleChoice, decisão de 2026-10-26).
   function handleSkillToggle(skillId: string) {
@@ -300,46 +302,55 @@ export function ClassChoicePanel({ cls, choices, accent, level, onChange, profic
         />
       )}
 
-      {/* ── Especialização (Ladino, Bardo) — aparece após perícias escolhidas ── */}
-      {cls.expertise && expertiseCount > 0 && skillsFullyChosen && (
+      {/* ── Especialização (Ladino, Bardo) — aparece após perícias escolhidas, ou com escolha a trocar ── */}
+      {((cls.expertise && expertiseCount > 0 && skillsFullyChosen) || expertiseToFix) && (
         <ChoiceSection
           title={`Especialização (${choices.expertiseItems.length}/${expertiseCount})`}
           accent={accent}
           term="especializacao"
         >
           <p className="text-parchment-600 text-xs mb-2">
-            {cls.expertise.includesThievesTools
-              ? `Escolha ${expertiseCount} entre suas perícias e as ferramentas de ladrão para dobrar o bônus de proficiência.`
-              : `Escolha ${expertiseCount} perícias em que você é proficiente para dobrar o bônus de proficiência.`}
-            {describeExpertiseGrants(cls.expertise.grants, level)}
+            {expertiseCount === 0
+              ? `${capitalizeFirst(describeExpertiseLimit(cls, level))}: desmarque ${choices.expertiseItems.length === 1 ? 'a marcada' : 'as marcadas'}.`
+              : cls.expertise?.includesThievesTools
+                ? `Escolha ${expertiseCount} entre suas perícias e as ferramentas de ladrão para dobrar o bônus de proficiência.`
+                : `Escolha ${expertiseCount} perícias em que você é proficiente para dobrar o bônus de proficiência.`}
+            {cls.expertise && describeExpertiseGrants(cls.expertise.grants, level)}
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {getExpertiseOptions(
-              grantedSkills,
-              grantedTools,
-              cls.expertise.includesThievesTools,
-              excludedExpertise,
+            {expertiseChips(
+              getExpertiseOptions(grantedSkills, grantedTools, cls.expertise?.includesThievesTools ?? false, excludedExpertise),
+              choices.expertiseItems,
             ).map(opt => {
               const selected = choices.expertiseItems.includes(opt.id)
+              const stale = staleExpertiseNotes[opt.id]
               const disabled = !selected && isChoiceFull(choices.expertiseItems.length, expertiseCount)
               return (
                 <button
                   key={opt.id}
                   onClick={() => handleExpertiseToggle(opt.id)}
                   disabled={disabled}
+                  title={stale}
                   className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
                   style={{
                     backgroundColor: selected ? accent : disabled ? 'rgba(30, 20, 8, 0.4)' : 'rgba(40, 28, 12, 0.8)',
                     color: selected ? '#0a0704' : disabled ? '#4a3520' : '#c4a97a',
                     border: selected ? 'none' : `1px solid ${disabled ? 'rgba(60, 40, 20, 0.3)' : 'rgba(90, 62, 36, 0.5)'}`,
                     cursor: disabled ? 'not-allowed' : 'pointer',
+                    ...(stale ? REPEATED_CHIP_STYLE : {}),
                   }}
                 >
-                  {opt.name}
+                  {stale ? '⚠ ' : ''}{opt.name}
                 </button>
               )
             })}
           </div>
+          <RepeatedProficiencyNotes ids={[...new Set(choices.expertiseItems)]} notes={staleExpertiseNotes} />
+          {expertiseExcess > 0 && (
+            <p className="mt-2 text-xs text-red-400 font-semibold">
+              ⚠ {expertiseExcess} a mais: {describeExpertiseLimit(cls, level)} — desmarque o excesso
+            </p>
+          )}
         </ChoiceSection>
       )}
 
@@ -359,6 +370,22 @@ export function ClassChoicePanel({ cls, choices, accent, level, onChange, profic
 }
 
 /** " (2 no 1º nível + 2 no 6º nível)" — de onde vem o total, quando já chegou mais de uma leva. */
+/**
+ * Os chips do seletor de Especialização: as opções e, antes delas, o que está marcado e o seletor não
+ * oferece (sem a proficiência, já dobrada por outra fonte, fora do alcance): fica à vista, para
+ * desmarcar.
+ */
+function expertiseChips(options: { id: string; name: string }[], items: string[]): { id: string; name: string }[] {
+  const offered = new Set(options.map(opt => opt.id))
+  const marked = [...new Set(items)].filter(id => !offered.has(id))
+  const name = (id: string) => (SKILLS.some(skill => skill.id === id) ? getSkillName(id) : getToolName(id))
+  return [...marked.map(id => ({ id, name: name(id) })), ...options]
+}
+
+function capitalizeFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 function describeExpertiseGrants(grants: { level: number; count: number }[], level: number): string {
   const reached = grants.filter(grant => grant.level <= level)
   if (reached.length < 2) return ''

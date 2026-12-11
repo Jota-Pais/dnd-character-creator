@@ -43,8 +43,9 @@ describe('ClassStep: perícia repetida por outra fonte', () => {
   })
 
   // Especialização vale para qualquer perícia que o personagem tenha (p. 91): desmarcar a perícia
-  // repetida na lista da classe não a tira, porque o antecedente continua dando a proficiência.
-  it('Ladino: desmarcar a perícia repetida mantém a Especialização nela; sem outra fonte, ela sai', () => {
+  // repetida na lista da classe não a tira, porque o antecedente continua dando a proficiência. Sem
+  // outra fonte, ela deixa de valer, mas não some: fica marcada, com o aviso (decisão de 2026-12-10).
+  it('Ladino: desmarcar a perícia repetida mantém a Especialização nela; sem outra fonte, ela fica marcada, com o aviso', () => {
     const rogue = (background: string): CharacterDraft => ({
       ...structuredClone(EMPTY_DRAFT),
       race: 'human',
@@ -70,7 +71,59 @@ describe('ClassStep: perícia repetida por outra fonte', () => {
     // O primeiro chip é o da lista de perícias; o segundo, o do seletor de Especialização.
     fireEvent.click(acolyte.getAllByRole('button', { name: 'Atletismo' })[0])
     expect(skills()).toEqual(['stealth', 'acrobatics', 'deception'])
+    expect(expertise()).toEqual(['athletics', 'stealth'])
+    expect(acolyte.container.textContent).toContain('⚠ Sem proficiência em Atletismo — troque por outra')
+    fireEvent.click(acolyte.getByRole('button', { name: '⚠ Atletismo' }))
     expect(expertise()).toEqual(['stealth'])
+    expect(acolyte.container.textContent).not.toContain('Sem proficiência')
+  })
+
+  // A Especialização a mais (o nível baixou depois) também fica, com o aviso, para o jogador
+  // escolher qual desmarcar: antes o painel cortava as últimas em silêncio.
+  it('Ladino com 4 escolhas no 1º nível: ficam todas, com o aviso do excesso', () => {
+    useCharacterStore.setState({
+      draft: {
+        ...structuredClone(EMPTY_DRAFT),
+        race: 'human',
+        class: 'rogue',
+        classChoices: {
+          ...structuredClone(EMPTY_DRAFT.classChoices),
+          skills: ['athletics', 'stealth', 'acrobatics', 'deception'],
+          expertiseItems: ['athletics', 'stealth', 'acrobatics', 'deception'],
+        },
+        background: 'acolyte',
+      },
+    })
+    const { container, getAllByRole } = render(<ClassStep />)
+    const expertise = () => useCharacterStore.getState().draft.classChoices.expertiseItems
+    expect(expertise()).toEqual(['athletics', 'stealth', 'acrobatics', 'deception'])
+    expect(container.textContent).toContain('⚠ 2 a mais: no 1º nível da classe, ela dá 2 — desmarque o excesso')
+    // O primeiro chip é o da lista de perícias; o segundo, o do seletor de Especialização.
+    fireEvent.click(getAllByRole('button', { name: 'Atletismo' })[1])
+    expect(expertise()).toEqual(['stealth', 'acrobatics', 'deception'])
+    expect(container.textContent).toContain('⚠ 1 a mais')
+  })
+
+  it('Bardo 2 com a Aptidão marcada (vem no 3º): a escolha fica, e o painel diz para desmarcar', () => {
+    useCharacterStore.setState({
+      draft: {
+        ...structuredClone(EMPTY_DRAFT),
+        race: 'human',
+        class: 'bard',
+        level: 2,
+        classChoices: {
+          ...structuredClone(EMPTY_DRAFT.classChoices),
+          skills: ['acrobatics', 'history', 'performance'],
+          tools: ['lute', 'flute', 'drum'],
+          expertiseItems: ['acrobatics', 'history'],
+        },
+        background: 'sailor',
+      },
+    })
+    const { container } = render(<ClassStep />)
+    expect(useCharacterStore.getState().draft.classChoices.expertiseItems).toEqual(['acrobatics', 'history'])
+    expect(container.textContent).toContain('Ela só vem no 3º nível da classe: desmarque as marcadas.')
+    expect(container.textContent).toContain('⚠ 2 a mais: ela só vem no 3º nível da classe — desmarque o excesso')
   })
 
   it('sem repetição, nada a avisar', () => {

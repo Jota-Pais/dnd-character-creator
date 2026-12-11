@@ -14,7 +14,7 @@ import {
 import { getPrimaryLevel } from '@rpg/rules/systems/dnd5e/utils/multiclassUtils'
 import { getEntrySpellcasting, getCantripsNeeded } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
-import { getClassSlotProficiencies } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
+import { getClassSlotProficiencies, getStaleExpertise } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
 import { getToolName } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import { getFeatManeuvers, getTakenFightingStyles } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { ClassCard } from '../class/ClassCard'
@@ -248,6 +248,7 @@ export function ClassStep() {
               level={primaryLevel}
               onChange={updateClassChoices}
               proficiencies={proficiencies}
+              staleExpertise={getStaleExpertise(draft, draft.class ?? '')}
               takenFightingStyles={getTakenFightingStyles(draft, draft.class ?? '')}
               takenManeuvers={getFeatManeuvers(draft)}
             />

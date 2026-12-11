@@ -33,6 +33,11 @@ export function modAppliesTo(mod: OrdemModification, item: OrdemEquipment): bool
       return item.type === 'protection' && item.id === 'protecao-leve'
     case 'accessory':
       return item.type === 'accessory'
+    case 'accessory-skill-bonus':
+      // O Aprimorado muda "o bônus em perícia concedido pelo acessório", e a Função Adicional dá
+      // "+2 em uma perícia adicional" (p. 64): o Kit de Perícia não dá bônus em perícia, e as duas
+      // não fariam nada nele (M22 da sexta auditoria).
+      return item.type === 'accessory' && item.id !== 'kit-pericia'
   }
 }
 

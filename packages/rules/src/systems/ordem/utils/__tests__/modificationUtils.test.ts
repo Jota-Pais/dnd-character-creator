@@ -35,8 +35,20 @@ describe('modificationUtils', () => {
     expect(modAppliesTo(getModification('discreta-protecao')!, leve)).toBe(true)
     expect(modAppliesTo(getModification('reforcada')!, pesada)).toBe(true)
     expect(modAppliesTo(getModification('reforcada')!, leve)).toBe(true)
-    // acessório
-    expect(modAppliesTo(getModification('aprimorado')!, kit)).toBe(true)
+    // acessório: o Kit de Perícia não dá bônus em perícia, e o Aprimorado e a Função Adicional não
+    // valem nele (p. 64; M22 da sexta auditoria); a Discreto e a Instrumental, sim.
+    const utensilio = getEquipmentById('utensilio')!
+    expect(modAppliesTo(getModification('aprimorado')!, utensilio)).toBe(true)
+    expect(modAppliesTo(getModification('funcao-adicional')!, getEquipmentById('vestimenta')!)).toBe(true)
+    expect(modAppliesTo(getModification('aprimorado')!, kit)).toBe(false)
+    expect(modAppliesTo(getModification('funcao-adicional')!, kit)).toBe(false)
+    expect(modAppliesTo(getModification('discreto-acessorio')!, kit)).toBe(true)
+    expect(modAppliesTo(getModification('instrumental')!, kit)).toBe(true)
+    // O já aplicado no kit (uma ficha de antes) fica, e a etapa Equipamento pede a troca (M19).
+    expect(getModificationIssues(kit, ['funcao-adicional', 'aprimorado'])).toEqual([
+      { modId: 'funcao-adicional', issue: 'notApplicable' },
+      { modId: 'aprimorado', issue: 'notApplicable' },
+    ])
     expect(modAppliesTo(getModification('aprimorado')!, faca)).toBe(false)
   })
 

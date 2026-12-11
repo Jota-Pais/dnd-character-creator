@@ -13,7 +13,7 @@ import {
   getCurse, getCurseCategoryDelta, getItemCurses, getSheetAttributes, canApplyCurse, curseChoiceKey,
   getCursesBlockedByPatente,
 } from './curseUtils'
-import { hasClassPower, getFavoriteWeaponReduction, getFavoriteEquipmentReduction, getGrantedRituals, hasCarryCapacityIntellectBonus, getWorkToolBonus, hasTrilhaFeature } from './characterUtils'
+import { hasClassPower, getFavoriteWeaponReduction, getFavoriteEquipmentReduction, getGrantedRituals, getKnownRitualIds, hasCarryCapacityIntellectBonus, getWorkToolBonus, hasTrilhaFeature } from './characterUtils'
 import { getAffinityState } from './paranormalPowerUtils'
 import { SKILLS, getSkillName } from './skillUtils'
 
@@ -439,6 +439,20 @@ export function areCursesValid(draft: OrdemCharacterDraft): boolean {
   return true
 }
 
+/**
+ * O ritual guardado na arma Ritualística que a ficha não conhece (M21 da sexta auditoria). O livro o
+ * armazena "gastando os PE como se tivesse conjurado o ritual normalmente" (p. 145), e só se conjura
+ * o ritual que se conhece. Guardar um é opcional: a arma sem ritual não pede nada.
+ */
+export function getUnknownStoredRituals(draft: OrdemCharacterDraft): { uid: string; ritualId: string }[] {
+  const known = new Set(getKnownRitualIds(draft))
+  return draft.equipmentChoices.flatMap(uid => {
+    if (!getItemCurses(draft, uid).includes('ritualistica')) return []
+    const stored = draft.equipmentCurseChoices[curseChoiceKey(uid, 'ritualistica')]
+    return stored && !known.has(stored) ? [{ uid, ritualId: stored }] : []
+  })
+}
+
 /** As modificações que não valem em cada unidade escolhida (`getModificationIssues`; M19 da sexta auditoria). */
 export function getInvalidModifications(draft: OrdemCharacterDraft): { uid: string; item: OrdemEquipment; issues: ModificationIssue[] }[] {
   return draft.equipmentChoices.flatMap(uid => {
@@ -464,6 +478,9 @@ export function isEquipmentStepComplete(draft: OrdemCharacterDraft): boolean {
 
   // Maldições precisam ser válidas (alvo, oposição de elementos, parâmetros escolhidos).
   if (!areCursesValid(draft)) return false
+
+  // O ritual guardado na arma Ritualística é um que a ficha conhece (p. 145; M21).
+  if (getUnknownStoredRituals(draft).length > 0) return false
 
   // As modificações também: a que não vale para o item e as que não combinam (M19).
   if (getInvalidModifications(draft).length > 0) return false
@@ -558,6 +575,15 @@ export function getAccessorySkillOptions(): string[] {
 }
 
 /**
+ * A perícia escolhida no acessório vale? Só as da lista: o acessório dá o bônus numa perícia
+ * "(exceto Luta e Pontaria)" (p. 63; M21 da sexta auditoria). A que não vale fica escolhida, sem o
+ * bônus, e a etapa Equipamento pede a troca.
+ */
+export function isAccessorySkillAllowed(skillId: string): boolean {
+  return getAccessorySkillOptions().includes(skillId)
+}
+
+/**
  * Slots de escolha de perícia dos acessórios do loadout: um por Utensílio/Vestimenta, mais um
  * quando a unidade tem a modificação Função Adicional ("concede +2 a uma perícia adicional").
  *
@@ -621,7 +647,7 @@ export function getAccessorySkillBonuses(
   // Vestimentas além do limite de duas ficam inertes e não entram na ficha (p. 63).
   const inertes = new Set(getWornVestimentas(draft).inactive)
   return getAccessorySkillSlots(draft)
-    .filter((slot): slot is AccessorySkillSlot & { skillId: string } => Boolean(slot.skillId))
+    .filter((slot): slot is AccessorySkillSlot & { skillId: string } => Boolean(slot.skillId) && isAccessorySkillAllowed(slot.skillId as string))
     .filter(slot => !inertes.has(slot.uid))
     .map(slot => ({
       skillId: slot.skillId,
@@ -638,7 +664,7 @@ export function getAccessorySkillBonuses(
  */
 export function formatAccessorySkills(draft: OrdemCharacterDraft, uid: string): string {
   const bonuses = getAccessorySkillSlots(draft)
-    .filter(slot => slot.uid === uid && slot.skillId)
+    .filter(slot => slot.uid === uid && slot.skillId && isAccessorySkillAllowed(slot.skillId))
     .map(slot => `+${slot.value} ${getSkillName(slot.skillId as string)}`)
     .join(', ')
   if (!bonuses) return ''
@@ -647,9 +673,9 @@ export function formatAccessorySkills(draft: OrdemCharacterDraft, uid: string): 
   return inert ? `${bonuses} (inativo — só duas vestimentas por vez)` : bonuses
 }
 
-/** Todos os acessórios do loadout já têm a perícia escolhida? */
+/** Todos os acessórios do loadout já têm a perícia escolhida, e uma que vale (M21)? */
 export function areAccessorySkillChoicesComplete(draft: OrdemCharacterDraft): boolean {
-  return getAccessorySkillSlots(draft).every(slot => Boolean(slot.skillId))
+  return getAccessorySkillSlots(draft).every(slot => Boolean(slot.skillId) && isAccessorySkillAllowed(slot.skillId as string))
 }
 
 /**
@@ -771,7 +797,10 @@ export function getSkillsMissingKit(draft: OrdemCharacterDraft): string[] {
 
 /** Todos os kits do loadout já têm a perícia definida? */
 export function areKitChoicesComplete(draft: OrdemCharacterDraft): boolean {
-  return getKitSlots(draft).every(slot => Boolean(slot.skillId))
+  // "Existe um kit de perícia para cada perícia que exige este item" (p. 63): o de outra perícia não
+  // existe, e fica escolhido até a troca (como a perícia do acessório, M21).
+  const kits = getKitSkillOptions()
+  return getKitSlots(draft).every(slot => Boolean(slot.skillId) && kits.includes(slot.skillId as string))
 }
 
 /** Descrição do kit de uma unidade pra linha do inventário (ex.: "kit de medicina"). */

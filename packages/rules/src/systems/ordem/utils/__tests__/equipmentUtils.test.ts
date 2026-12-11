@@ -47,8 +47,10 @@ import {
   getUnitsAboveCategoryCap,
   getEquipmentDamageResistances,
   getInvalidModifications,
+  getUnknownStoredRituals,
   EQUIPMENTS,
 } from '../equipmentUtils'
+import { RITUALS } from '../ritualUtils'
 import { getPatente } from '../patenteUtils'
 import { SKILLS } from '../skillUtils'
 import { canApplyModification } from '../modificationUtils'
@@ -667,6 +669,43 @@ describe('hasProtectionProficiency', () => {
 
   it('itens gerais não exigem proficiência', () => {
     expect(hasItemProficiency(makeDraft({ class: 'occultist' }), getEquipmentById('corda')!)).toBe(true)
+  })
+})
+
+// M21 da sexta auditoria: o acessório não beneficia Luta nem Pontaria (p. 63), o kit é de uma perícia
+// que pede kit, e o ritual guardado na arma Ritualística é um que a ficha conhece (p. 145).
+describe('as escolhas dos itens que a regra invalida pedem a troca (M21)', () => {
+  it('a perícia do acessório: Luta e Pontaria ficam escolhidas, sem o bônus, e a etapa pende', () => {
+    const tool = (skill: string) => makeDraft({ class: 'combatant', equipmentChoices: ['utensilio'], accessorySkillChoices: { utensilio: [skill] } })
+    expect(isEquipmentStepComplete(tool('stealth'))).toBe(true)
+    expect(areAccessorySkillChoicesComplete(tool('fighting'))).toBe(false)
+    expect(isEquipmentStepComplete(tool('aim'))).toBe(false)
+    expect(isEquipmentStepComplete(tool('alquimia'))).toBe(false)
+    expect(getAccessorySkillBonuses(tool('fighting'))).toEqual([])
+    expect(formatAccessorySkills(tool('fighting'), 'utensilio')).toBe('')
+    expect(getAccessorySkillSlots(tool('fighting'))[0].skillId).toBe('fighting')
+  })
+
+  it('o kit de uma perícia que não pede kit', () => {
+    const kit = (skill: string) => makeDraft({ class: 'combatant', equipmentChoices: ['kit-pericia'], kitSkillChoices: { 'kit-pericia': skill } })
+    expect(areKitChoicesComplete(kit('medicine'))).toBe(true)
+    expect(areKitChoicesComplete(kit('fighting'))).toBe(false)
+    expect(isEquipmentStepComplete(kit('fighting'))).toBe(false)
+  })
+
+  it('o ritual guardado na arma Ritualística que a ficha não conhece', () => {
+    const [first, second, third, fourth] = RITUALS.filter(r => r.circle === 1).map(r => r.id)
+    const armed = (stored: string | null) => makeDraft({
+      class: 'occultist', nex: 5, patente: 'agente-especial', ritualChoices: [first, second, third],
+      equipmentChoices: ['faca'], equipmentCurses: { faca: ['ritualistica'] },
+      equipmentCurseChoices: stored ? { 'faca:ritualistica': stored } : {},
+    })
+    // Guardar um ritual é opcional.
+    expect(isEquipmentStepComplete(armed(null))).toBe(true)
+    expect(isEquipmentStepComplete(armed(second))).toBe(true)
+    expect(getUnknownStoredRituals(armed(fourth))).toEqual([{ uid: 'faca', ritualId: fourth }])
+    expect(isEquipmentStepComplete(armed(fourth))).toBe(false)
+    expect(getUnknownStoredRituals(armed('alquimia'))).toEqual([{ uid: 'faca', ritualId: 'alquimia' }])
   })
 })
 

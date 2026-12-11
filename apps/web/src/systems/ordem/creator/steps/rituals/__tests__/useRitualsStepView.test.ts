@@ -109,6 +109,16 @@ describe('getRitualsStepView', () => {
     expect(view(d).firstPending).toBe(v.bonus[0].slots[0].key)
   })
 
+  it('o espaço bônus com um ritual que o Ocultista já conhece pende, com quem o conhece (M16)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'scholar' })
+    d.bonusRitualChoices['scholar-10-base-0'] = d.ritualChoices[0]!
+    const v = view(d)
+    const repeated = v.bonus[0].slots[0]
+    expect(repeated.options.find(o => o.checked)).toMatchObject({ value: d.ritualChoices[0], reason: 'Já conhecido: Ritual 1 do Ocultista.' })
+    expect(repeated).toMatchObject({ pending: true, needsChange: true })
+    expect(v.firstPending).toBe(repeated.key)
+  })
+
   it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo do círculo e o elemento sem cobrança', () => {
     const v = view(completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' }))
     expect(v.grants!.items).toHaveLength(1)

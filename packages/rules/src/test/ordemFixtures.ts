@@ -246,6 +246,10 @@ export function incompleteDrafts(): Mutation[] {
   const learn = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
   const resist = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } })
   const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
+  const twoLearn = completeDraft({ class: 'combatant', nex: 45 }, {
+    powers: ['transcend', undefined, 'transcend'],
+    paranormal: { 'slot-0': { powerId: 'learn-ritual' }, 'slot-2': { powerId: 'learn-ritual' } },
+  })
   // Agilidade 3 + dois aumentos chega a 5; o Intelecto sobe no NEX 80%, como no preenchimento.
   const capped95 = completeDraft({
     class: 'combatant', nex: 95,
@@ -372,6 +376,16 @@ export function incompleteDrafts(): Mutation[] {
     ['espaço bônus vazio', mutate(scholar, d => { d.bonusRitualChoices = {} })],
     ['espaço bônus com ritual fora do círculo', mutate(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = ritualOfCircle(3) })],
     ['espaço bônus multi-elemento sem elemento', mutate(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma' })],
+    // O ritual que o livro não tem e o repetido, na ordem da etapa (M15 e M16 da sexta auditoria).
+    ['espaço bônus com ritual desconhecido', mutate(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'alquimia' })],
+    ['espaço bônus com ritual do Ocultista', mutate(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = d.ritualChoices[0]! })],
+    ['espaço bônus com ritual de outro espaço bônus', mutate(scholar, d => {
+      d.bonusRitualChoices['scholar-40-base-0'] = d.bonusRitualChoices['scholar-10-base-0']
+    })],
+    ['segundo Aprender Ritual com o ritual do primeiro', mutate(twoLearn, d => {
+      d.paranormalPowerChoices['slot-0']!.ritualId = ritualOfCircle(2)
+      d.paranormalPowerChoices['slot-2']!.ritualId = ritualOfCircle(2)
+    })],
     ['Ocultista sem rituais', mutate(occultist55, d => { d.ritualChoices = [] })],
     ['Ocultista com rituais pela metade', mutate(occultist55, d => { d.ritualChoices = d.ritualChoices.slice(0, 2) })],
     ['Ocultista com multi-elemento sem elemento', mutate(occultist55, d => { d.ritualChoices[0] = 'amaldicoar-arma' })],

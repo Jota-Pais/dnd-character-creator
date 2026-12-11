@@ -630,11 +630,19 @@ function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const missing = new Map<string, { featureName: string; circles: OrdemRitualCircle[]; count: number }>()
   for (const slot of getBonusRitualSlots(draft)) {
     if (slot.complete) continue
-    const chosen = draft.bonusRitualChoices[slot.key] ? getRitualById(draft.bonusRitualChoices[slot.key]) : undefined
-    if (slot.ritual) {
-      out.push(task('rituals', `Escolher o elemento de ${slot.ritual.name} no ${slot.featureName}`))
-    } else if (chosen) {
+    const id = draft.bonusRitualChoices[slot.key]
+    const chosen = id ? getRitualById(id) : undefined
+    if (id && !chosen) {
+      // O ritual que o livro não tem fica guardado até a troca (M15).
+      out.push(task('rituals', `Trocar o ritual desconhecido (${id}) no ${slot.featureName}`))
+    } else if (chosen && !slot.ritual) {
       out.push(task('rituals', `Trocar ${chosen.name} no ${slot.featureName}: ali só entra ritual de ${describeCircles(slot.circles)}`))
+    } else if (slot.ritual && slot.repeatedBy) {
+      // Cada ritual se conhece uma vez, e o de mais de um elemento uma vez por elemento (F32, M16).
+      const name = slot.element && ritualNeedsElementChoice(slot.ritual) ? `${slot.ritual.name} de ${ELEMENT_NAMES[slot.element]}` : slot.ritual.name
+      out.push(task('rituals', `Trocar ${name} no ${slot.featureName}: já conhecido pelo ${slot.repeatedBy}`))
+    } else if (slot.ritual) {
+      out.push(task('rituals', `Escolher o elemento de ${slot.ritual.name} no ${slot.featureName}`))
     } else {
       const key = `${slot.featureName}|${slot.circles.join()}`
       const entry = missing.get(key) ?? { featureName: slot.featureName, circles: slot.circles, count: 0 }

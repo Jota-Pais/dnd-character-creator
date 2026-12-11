@@ -453,6 +453,9 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(edit(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'alterar-memoria' }), 'rituals')).toEqual([
       'Trocar Alterar Memória no Saber Ampliado: ali só entra ritual de 1º círculo',
     ])
+    expect(getCreatorStepPending(edit(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = 'alquimia' }), 'rituals')).toEqual([
+      'Trocar o ritual desconhecido (alquimia) no Saber Ampliado',
+    ])
 
     const occultist = completeDraft({ class: 'occultist', nex: 55 })
     const rituals = (change: (d: OrdemCharacterDraft) => void) => getCreatorStepPending(edit(occultist, change), 'rituals')
@@ -464,6 +467,42 @@ describe('o que falta em cada etapa', () => {
       d.ritualChoices[1] = 'amaldicoar-arma'
       d.ritualElementChoices = { 0: 'blood', 1: 'blood' }
     })).toEqual(['Trocar um dos rituais Amaldiçoar Arma de Sangue: o mesmo ritual só vale uma vez por elemento'])
+  })
+
+  // M16 da sexta auditoria: cada ritual se conhece uma vez, e o de mais de um elemento uma vez por
+  // elemento (F32). Na ordem da etapa, quem repete quem veio antes é que troca.
+  it('Rituais: o ritual repetido no espaço bônus e no segundo Aprender Ritual pede a troca (M16)', () => {
+    const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
+    const [first] = scholar.ritualChoices
+    expect(getCreatorStepPending(edit(scholar, d => { d.bonusRitualChoices['scholar-10-base-0'] = first! }), 'rituals')).toEqual([
+      `Trocar ${RITUALS.find(r => r.id === first)!.name} no Saber Ampliado: já conhecido pelo Ritual 1 do Ocultista`,
+    ])
+    const grimoire = edit(scholar, d => { d.bonusRitualChoices['scholar-40-base-0'] = d.bonusRitualChoices['scholar-10-base-0'] })
+    expect(getCreatorStepPending(grimoire, 'rituals')).toEqual([
+      `Trocar ${RITUALS.find(r => r.id === scholar.bonusRitualChoices['scholar-10-base-0'])!.name} no Grimório Ritualístico: já conhecido pelo Saber Ampliado (Trilha Graduado)`,
+    ])
+    const curse = edit(scholar, d => {
+      d.ritualChoices[0] = 'amaldicoar-arma'
+      d.bonusRitualChoices['scholar-10-base-0'] = 'amaldicoar-arma'
+      d.ritualElementChoices = { ...d.ritualElementChoices, 0: 'death', 'bonus:scholar-10-base-0': 'death' }
+    })
+    expect(getCreatorStepPending(curse, 'rituals')).toEqual([
+      'Trocar Amaldiçoar Arma de Morte no Saber Ampliado: já conhecido pelo Ritual 1 do Ocultista',
+    ])
+
+    // O segundo Aprender Ritual confere contra o primeiro mesmo quando o primeiro não vale.
+    const twoLearn = completeDraft({ class: 'combatant', nex: 45 }, {
+      powers: ['transcend', undefined, 'transcend'],
+      paranormal: { 'slot-0': { powerId: 'learn-ritual' }, 'slot-2': { powerId: 'learn-ritual' } },
+    })
+    const repeated = edit(twoLearn, d => {
+      d.paranormalPowerChoices['slot-0']!.ritualId = ritualOfCircle(2)
+      d.paranormalPowerChoices['slot-2']!.ritualId = ritualOfCircle(2)
+    })
+    expect(getCreatorStepPending(repeated, 'rituals')).toEqual([
+      'Trocar o ritual do Aprender Ritual do Transcender do NEX 15%: ritual de 2º círculo — nesta escolha (NEX 15%) o máximo é o 1º',
+      'Trocar o ritual do Aprender Ritual do Transcender do NEX 45%: ritual já conhecido por outra fonte',
+    ])
   })
 
   it('Equipamento e patente: a carga, as vagas, as maldições e as escolhas dos itens', () => {

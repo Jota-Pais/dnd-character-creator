@@ -9,7 +9,7 @@ import {
   hasExpertAbility,
 } from '../systems/ordem/utils/characterUtils'
 import { getActiveParanormalSources, getAvailableExpansionPowers, getAvailableParanormalPowers, getLearnRitualSlots } from '../systems/ordem/utils/paranormalPowerUtils'
-import { RITUALS, getMaxRitualCircle, getRitualSlotNex, getRitualSlotsCount } from '../systems/ordem/utils/ritualUtils'
+import { RITUALS, getMaxRitualCircle, getRitualSlotNex, getRitualSlotsCount, grantedRitualElementKey } from '../systems/ordem/utils/ritualUtils'
 import { hasTrilha, hasVersatility } from '../systems/ordem/utils/progressionUtils'
 
 /**
@@ -144,6 +144,11 @@ function fillRituals(d: OrdemCharacterDraft): void {
   }
   for (const slot of getBonusRitualSlots(d)) {
     if (!d.bonusRitualChoices[slot.key]) d.bonusRitualChoices[slot.key] = take(4, slot.circles)
+  }
+  // O elemento do ritual de mais de um que a trilha ensina (o Amaldiçoar Arma da Lâmina Maldita, p. 124).
+  for (const { ritual } of getTrilhaGrantedRituals(d)) {
+    const key = grantedRitualElementKey(ritual.id)
+    if (ritual.elements.length > 1 && !d.ritualElementChoices[key]) d.ritualElementChoices[key] = ritual.elements[0]
   }
 }
 

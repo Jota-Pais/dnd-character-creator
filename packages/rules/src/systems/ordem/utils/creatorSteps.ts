@@ -45,8 +45,7 @@ import {
  * Cada pendência é uma tarefa no infinitivo ("Escolher mais 2 perícias livres da classe
  * Combatente"), como no D&D. Etapa completa é etapa sem pendência, e o "Concluir" só sai sem
  * nenhuma: a Revisão do Ordem não tem pendência própria. O teste prova, ficha a ficha de um leque
- * grande, que cada área fica sem pendência exatamente quando o validador de hoje a aprova; a única
- * diferença é o parâmetro de poder guardado acima do NEX (ver `activeParamSlots`).
+ * grande, que cada área fica sem pendência exatamente quando o validador de hoje a aprova.
  */
 
 /** As etapas do criador, na ordem: a do livro, com Atributos antes da Origem. */
@@ -308,19 +307,6 @@ function skillsPending(draft: OrdemCharacterDraft): CreatorPending[] {
 // ── Trilha e poderes (com os aumentos de atributo, os graus e o Treinamento em Perícia) ──
 
 /**
- * Os poderes com parâmetro que valem no NEX da ficha: os dos espaços alcançados e o da
- * Versatilidade a partir do NEX 50%. O de um espaço acima do NEX fica guardado, como as outras
- * escolhas dormentes ("só as fontes ativas são exigidas/aplicadas"), e não vira pendência — o
- * `arePowerParamsComplete` de hoje ainda o cobra (lista de correções da C5).
- */
-function activeParamSlots(draft: OrdemCharacterDraft): { key: string; powerId: string }[] {
-  const reached = getRequiredPowerSlots(draft.nex)
-  return getPowerParamSlots(draft).filter(slot => slot.key === 'versatility'
-    ? hasVersatility(draft.nex)
-    : Number(slot.key.slice('slot-'.length)) < reached)
-}
-
-/**
  * O parâmetro de um poder de classe (as 2 perícias do Treinamento em Perícia, o elemento do
  * Especialista e do Mestre em Elemento), como em `arePowerParamsComplete`: exatamente a conta.
  * `where`: o resto da frase depois do nome ("(NEX 45%)", "na Expansão de Conhecimento do…").
@@ -339,7 +325,8 @@ function paramTasks(step: CreatorStep, powerId: string, chosen: number, where: s
 }
 
 function paramPending(draft: OrdemCharacterDraft): CreatorPending[] {
-  return activeParamSlots(draft).flatMap(({ key, powerId }) => {
+  // Só os poderes do NEX da ficha: o de um espaço acima dele fica guardado, sem pendência (`getPowerParamSlots`).
+  return getPowerParamSlots(draft).flatMap(({ key, powerId }) => {
     const chosen = (draft.powerParams[key] ?? []).filter(Boolean).length
     // As perícias se escolhem em Perícias (decisão do dono de 2026-12-06); o elemento, na Trilha.
     const step = POWER_PARAM_SPECS[powerId].kind === 'skills' ? 'skills' : 'progression'

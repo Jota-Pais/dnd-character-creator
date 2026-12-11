@@ -6,10 +6,10 @@ import { GM_SKILL_COUNT, describeFreeSkillCount, describeSkillGradeCount } from 
 import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getAvailableChoiceGroupOptions, getAvailableFreeSkillOptions,
   getEligibleSkillGradeOptions, getExpertDie, getExpertSkillOptions, getOriginSkills,
-  getPowerParamSlots, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGrade, getSkillGradeCount, getTrainedSkills, hasExpertAbility,
+  getPowerParamSlots, getRequiredFreeSkillCount, getSkillGrade, getSkillGradeCount, getTrainedSkills, hasExpertAbility,
 } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
-import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasVersatility } from '@rpg/rules/systems/ordem/utils/progressionUtils'
+import { POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
 import { replaceAt } from './skillPatch'
 import { SKILL_IDS, describeGiven, type GroupInput } from './skillGroups'
@@ -219,16 +219,16 @@ function trainingOptions(draft: OrdemCharacterDraft): string[] {
   })
 }
 
-/** Um Treinamento em Perícia por poder escolhido num espaço alcançado ou na Versatilidade (NEX 50%). */
+/**
+ * Um Treinamento em Perícia por poder escolhido num espaço alcançado ou na Versatilidade (NEX 50%):
+ * o de um espaço acima do NEX fica guardado, e o motor não o lista (`getPowerParamSlots`).
+ */
 export function trainingGroups(draft: OrdemCharacterDraft): GroupInput[] {
-  const reached = getRequiredPowerSlots(draft.nex)
   return getPowerParamSlots(draft).flatMap(({ key, powerId }): GroupInput[] => {
     const spec = POWER_PARAM_SPECS[powerId]
     if (spec.kind !== 'skills') return []
     const versatility = key === 'versatility'
     const index = versatility ? -1 : Number(key.slice('slot-'.length))
-    // Como o motor: o poder de um espaço acima do NEX fica guardado e não é cobrado.
-    if (versatility ? !hasVersatility(draft.nex) : index >= reached) return []
     const nex = versatility ? VERSATILITY_NEX : POWER_SLOT_NEX[index]
     const power = getPower(powerId)
     const title = `${power?.name ?? powerId} ${versatility ? '(Versatilidade)' : `(NEX ${nex}%)`}`

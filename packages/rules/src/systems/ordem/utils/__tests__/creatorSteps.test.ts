@@ -104,18 +104,19 @@ describe('pendências × isStepComplete (cobertura)', () => {
   })
 })
 
-describe('a exceção: o parâmetro de poder guardado acima do NEX', () => {
-  it('não vira pendência; o validador de hoje ainda o cobra (lista de correções da C5)', () => {
-    // O espaço do NEX 30% ainda não chegou: o Treinamento em Perícia nele fica guardado, como as outras escolhas.
+describe('o poder guardado acima do NEX', () => {
+  // M4 da sexta auditoria: a escolha fica guardada, dormente, como as outras, e ninguém a cobra.
+  it('não vira pendência, e o validador também não o cobra', () => {
+    // O espaço do NEX 30% ainda não chegou: o Treinamento em Perícia nele fica guardado, sem perícias.
     const slot = edit(completeDraft({ class: 'combatant', nex: 15 }), d => { d.powerChoices[1] = 'skill-training' })
     expect(getAreaPending(slot, 'progression')).toEqual([])
-    expect(isStepComplete(slot, 'progression')).toBe(false)
+    expect(isStepComplete(slot, 'progression')).toBe(true)
     // A Versatilidade só chega no NEX 50%.
     const versatility = edit(completeDraft({ class: 'combatant', nex: 45 }), d => {
       d.versatilityChoice = { kind: 'power', powerId: 'skill-training' }
     })
     expect(getAreaPending(versatility, 'progression')).toEqual([])
-    expect(isStepComplete(versatility, 'progression')).toBe(false)
+    expect(isStepComplete(versatility, 'progression')).toBe(true)
   })
 })
 

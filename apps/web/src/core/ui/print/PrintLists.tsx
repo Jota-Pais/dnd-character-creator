@@ -62,7 +62,7 @@ export interface PrintColumn {
   cellClassName?: string
 }
 
-/** Uma linha com a nota do item, de ponta a ponta, embaixo dele: o que vale só numa situação (o Dano de Fúria). */
+/** O item com a nota dele, que vai embaixo, de ponta a ponta: o que vale só numa situação (o Dano de Fúria). */
 export interface PrintTableRow {
   cells: readonly ReactNode[]
   note?: ReactNode
@@ -91,7 +91,7 @@ const cellClass = (column: PrintColumn | undefined) =>
  * um grupo de linhas (`tbody`), com a nota dele embaixo, e não se parte entre duas folhas: a nota não
  * fica longe do item.
  *
- * Com `minRows`, a tabela tem pelo menos tantas linhas: as que faltam ficam em branco, com o filete,
+ * Com `minRows`, a tabela tem pelo menos tantas linhas: as que faltam ficam em branco, na mesma zebra,
  * para anotar na mesa. A `dense` tem a entrelinha justa, para uma página com muitas linhas caber na folha.
  */
 export function PrintTable({ columns, rows, minRows = 0, dense = false, className }: {

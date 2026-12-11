@@ -296,6 +296,22 @@ describe('o que falta em cada etapa', () => {
     expect(getCreatorStepPending(noElement, 'skills')).toEqual([])
   })
 
+  it('Atributos: o aumento que passaria de 5 e o que não é atributo pedem a troca (p. 26, M12)', () => {
+    const capped = completeDraft({
+      class: 'combatant', nex: 95,
+      attributes: { agility: 3, strength: 1, intellect: 2, presence: 1, vigor: 2 },
+      attributeIncreaseChoices: ['agility', 'agility', 'intellect', 'vigor'],
+    })
+    expect(getCreatorStepPending(capped, 'attributes')).toEqual([])
+    expect(getCreatorStepPending(edit(capped, d => { d.attributeIncreaseChoices[3] = 'agility' }), 'attributes')).toEqual([
+      'Trocar o atributo que aumenta no NEX 95%: Agilidade já está em 5, o teto dos aumentos',
+    ])
+    const combatant = completeDraft({ class: 'combatant', nex: 35 })
+    expect(getCreatorStepPending(edit(combatant, d => { d.attributeIncreaseChoices = ['sorte' as never] }), 'attributes')).toEqual([
+      'Trocar o atributo desconhecido (sorte) que aumenta no NEX 20%',
+    ])
+  })
+
   it('Trilha e poderes: a trilha, os poderes de classe e a Versatilidade', () => {
     const combatant = completeDraft({ class: 'combatant', nex: 35 })
     const progression = (change: (d: OrdemCharacterDraft) => void) => getCreatorStepPending(edit(combatant, change), 'progression')

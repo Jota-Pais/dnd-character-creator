@@ -243,6 +243,12 @@ export function incompleteDrafts(): Mutation[] {
   const learn = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
   const resist = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } })
   const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
+  // Agilidade 3 + dois aumentos chega a 5; o Intelecto sobe no NEX 80%, como no preenchimento.
+  const capped95 = completeDraft({
+    class: 'combatant', nex: 95,
+    attributes: { agility: 3, strength: 1, intellect: 2, presence: 1, vigor: 2 },
+    attributeIncreaseChoices: ['agility', 'agility', 'intellect', 'vigor'],
+  })
   const geared = loadouts()[1]
 
   const cases: Mutation[] = [
@@ -307,6 +313,9 @@ export function incompleteDrafts(): Mutation[] {
     ['poder de outra classe', mutate(combatant35, d => { d.powerChoices[0] = 'hacker' })],
     ['poder repetido', mutate(combatant35, d => { d.powerChoices = ['tireless', 'tireless'] })],
     ['sem o aumento de atributo', mutate(combatant35, d => { d.attributeIncreaseChoices = [] })],
+    // O +1 que passaria de 5 e o que não é atributo (p. 26, M12 da sexta auditoria).
+    ['aumento além de 5', mutate(capped95, d => { d.attributeIncreaseChoices[3] = 'agility' })],
+    ['aumento com atributo desconhecido', mutate(combatant35, d => { d.attributeIncreaseChoices = ['sorte' as never] })],
     ['sem a Versatilidade', mutate(specialist50, d => { d.versatilityChoice = null })],
     ['Versatilidade com poder já escolhido', mutate(specialist50, d => { d.versatilityChoice = { kind: 'power', powerId: d.powerChoices[0]! } })],
     ['Versatilidade com trilha de outra classe', mutate(specialist50, d => { d.versatilityChoice = { kind: 'trilha', trilhaId: 'warrior' } })],

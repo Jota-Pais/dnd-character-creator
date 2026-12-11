@@ -3,6 +3,7 @@ import { WIZARD_STEPS } from '../types/character'
 import type { OrdemClass } from '../types/class'
 import type { InvalidClassSkillPick, InvalidExpertPick, SkillGradeStep } from './characterUtils'
 import type { OrdemRitualCircle } from '../types/ritual'
+import type { AttributeId } from '../types/attribute'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
 import { getOrdemClass } from './classUtils'
@@ -10,11 +11,12 @@ import { getSkillName } from './skillUtils'
 import { CLASS_POWERS, getPower } from './powerUtils'
 import { getTrilha } from './trilhaUtils'
 import {
-  ATTRIBUTE_INCREASE_NEX, POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasTrilha, hasVersatility,
+  ATTRIBUTE_INCREASE_CAP, ATTRIBUTE_INCREASE_NEX, POWER_SLOT_NEX, VERSATILITY_NEX, getReachedSkillGradeSlots, hasTrilha, hasVersatility,
 } from './progressionUtils'
 import {
   EXPERT_FORBIDDEN_SKILLS, EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes,
-  getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidClassSkillPicks, getInvalidExpertPicks,
+  getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidAttributeIncreases, getInvalidClassSkillPicks,
+  getInvalidExpertPicks,
   getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, hasExpertAbility, isTrilhaChoiceValid,
   SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
@@ -457,9 +459,18 @@ function classPowerIssue(draft: OrdemCharacterDraft, cls: OrdemClass, powerId: s
 function progressionPending(draft: OrdemCharacterDraft): CreatorPending[] {
   const out: CreatorPending[] = []
   const increases = getRequiredAttributeIncreaseSlots(draft.nex)
+  const invalidIncreases = getInvalidAttributeIncreases(draft)
   for (let i = 0; i < increases; i++) {
+    const where = `que aumenta no NEX ${ATTRIBUTE_INCREASE_NEX[i]}%`
+    const invalid = invalidIncreases.find(item => item.index === i)
     if (!draft.attributeIncreaseChoices[i]) {
-      out.push(task('attributes', `Escolher o atributo que aumenta no NEX ${ATTRIBUTE_INCREASE_NEX[i]}%`))
+      out.push(task('attributes', `Escolher o atributo ${where}`))
+    } else if (invalid?.issue === 'unknown') {
+      out.push(task('attributes', `Trocar o atributo desconhecido (${invalid.attribute}) ${where}`))
+    } else if (invalid) {
+      // "Você não pode aumentar um atributo além de 5 desta forma" (p. 26, M12).
+      const name = getAttribute(invalid.attribute as AttributeId)?.name ?? invalid.attribute
+      out.push(task('attributes', `Trocar o atributo ${where}: ${name} já está em ${ATTRIBUTE_INCREASE_CAP}, o teto dos aumentos`))
     }
   }
 

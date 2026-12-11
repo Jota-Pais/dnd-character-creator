@@ -7,7 +7,7 @@ import type { AttributeId } from '../types/attribute'
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN, ATTRIBUTE_POINTS_TOTAL, getAttribute, getAttributeSum } from './attributeUtils'
 import { getOrigin } from './originUtils'
 import { getOrdemClass } from './classUtils'
-import { getSkillName } from './skillUtils'
+import { getSkill, getSkillName } from './skillUtils'
 import { CLASS_POWERS, getPower } from './powerUtils'
 import { getTrilha } from './trilhaUtils'
 import {
@@ -29,7 +29,8 @@ import {
 } from './ritualUtils'
 import {
   CATEGORY_ROMAN, getAccessorySkillSlots, getEffectiveCategoryCounts, getElementChoiceSlots, getEquipmentByInstance,
-  getInstanceLabel, getInvalidModifications, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
+  getInstanceLabel, getInvalidModifications, getKitSkillOptions, getKitSlots, getLoadState, getUnitsAboveCategoryCap,
+  getUnknownStoredRituals, isAccessorySkillAllowed,
 } from './equipmentUtils'
 import { getModification } from './modificationUtils'
 import { getCategoryLimit, getPatente } from './patenteUtils'
@@ -844,18 +845,34 @@ function equipmentPending(draft: OrdemCharacterDraft): CreatorPending[] {
     out.push(task('equipment', `Tirar modificações ou maldições de ${getInstanceLabel(draft, uid)}: o item fica acima da categoria IV, e o livro só deixa escolher até a IV (p. 53)`))
   }
   out.push(...cursePending(draft))
+  // O ritual guardado na arma Ritualística é um que a ficha conhece (p. 145; M21).
+  for (const { uid, ritualId } of getUnknownStoredRituals(draft)) {
+    const label = getInstanceLabel(draft, uid)
+    const ritual = getRitualById(ritualId)
+    out.push(task('equipment', ritual
+      ? `Trocar ${ritual.name} no ritual armazenado de ${label}: você não conhece esse ritual`
+      : `Trocar o ritual desconhecido (${ritualId}) no ritual armazenado de ${label}`))
+  }
   out.push(...modificationPending(draft))
   for (const slot of getAccessorySkillSlots(draft)) {
-    if (slot.skillId) continue
-    out.push(task('equipment', slot.index === 0
-      ? `Escolher a perícia de ${slot.label}`
-      : `Escolher a perícia da Função Adicional de ${slot.label}`))
+    const where = slot.index === 0 ? `de ${slot.label}` : `da Função Adicional de ${slot.label}`
+    if (!slot.skillId) out.push(task('equipment', `Escolher a perícia ${where}`))
+    // "Exceto Luta e Pontaria" (p. 63; M21).
+    else if (!getSkill(slot.skillId)) out.push(task('equipment', `Trocar a perícia desconhecida (${slot.skillId}) ${where}`))
+    else if (!isAccessorySkillAllowed(slot.skillId)) {
+      out.push(task('equipment', `Trocar ${getSkillName(slot.skillId)} na perícia ${where}: um acessório não beneficia Luta nem Pontaria (p. 63)`))
+    }
   }
+  const kits = getKitSkillOptions()
   for (const slot of getKitSlots(draft)) {
-    if (slot.skillId) continue
-    out.push(task('equipment', slot.kind === 'kit'
-      ? `Escolher a perícia do ${slot.label}`
-      : `Escolher o kit da modificação Instrumental de ${slot.label}`))
+    const where = slot.kind === 'kit' ? `na perícia do ${slot.label}` : `no kit da modificação Instrumental de ${slot.label}`
+    if (!slot.skillId) {
+      out.push(task('equipment', slot.kind === 'kit'
+        ? `Escolher a perícia do ${slot.label}`
+        : `Escolher o kit da modificação Instrumental de ${slot.label}`))
+    } else if (!getSkill(slot.skillId)) out.push(task('equipment', `Trocar a perícia desconhecida (${slot.skillId}) ${where}`))
+    // "Existe um kit de perícia para cada perícia que exige este item" (p. 63).
+    else if (!kits.includes(slot.skillId)) out.push(task('equipment', `Trocar ${getSkillName(slot.skillId)} ${where}: essa perícia não pede kit (p. 63)`))
   }
   for (const slot of getElementChoiceSlots(draft)) {
     if (slot.element) continue

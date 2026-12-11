@@ -447,6 +447,13 @@ export function incompleteDrafts(): Mutation[] {
       d.equipmentModifications['protecao-leve'] = ['reforcada', 'discreta-protecao']
     })],
     ['acessório sem perícia', mutate(geared, d => { d.accessorySkillChoices.utensilio = [] })],
+    // "Exceto Luta e Pontaria" (p. 63), o kit de uma perícia que o pede e o ritual da Ritualística (p. 145; M21).
+    ['acessório com Luta', mutate(geared, d => { d.accessorySkillChoices.utensilio = ['fighting'] })],
+    ['kit de perícia que não pede kit', mutate(geared, d => { d.kitSkillChoices['kit-pericia'] = 'fighting' })],
+    ['arma Ritualística com ritual que a ficha não conhece', mutate(geared, d => {
+      d.equipmentCurses.faca = ['ritualistica']
+      d.equipmentCurseChoices['faca:ritualistica'] = ritualOfCircle(1)
+    })],
     ['Função Adicional sem a segunda perícia', mutate(geared, d => { d.accessorySkillChoices.vestimenta = ['diplomacy'] })],
     ['kit sem perícia', mutate(geared, d => { delete d.kitSkillChoices['kit-pericia'] })],
     ['Instrumental sem o kit', mutate(geared, d => { delete d.kitSkillChoices.utensilio })],

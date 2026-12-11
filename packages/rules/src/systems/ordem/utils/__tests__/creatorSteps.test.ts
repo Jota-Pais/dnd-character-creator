@@ -580,6 +580,26 @@ describe('o que falta em cada etapa', () => {
       'Tirar a modificação Mira Laser de Faca #1: ela não vale para esse item',
     ])
     expect(gear(d => { d.equipmentModifications.faca = ['turbinada'] })).toEqual(['Remover a modificação desconhecida (turbinada) de Faca #1'])
+    // M21: a perícia do acessório (exceto Luta e Pontaria), o kit e o ritual guardado na arma Ritualística (p. 63 e 145).
+    expect(gear(d => {
+      d.accessorySkillChoices = { utensilio: ['fighting'], vestimenta: ['diplomacy', 'alquimia'] }
+    })).toEqual([
+      'Trocar Luta na perícia de Utensílio: um acessório não beneficia Luta nem Pontaria (p. 63)',
+      'Trocar a perícia desconhecida (alquimia) da Função Adicional de Vestimenta',
+    ])
+    expect(gear(d => { d.kitSkillChoices = { 'kit-pericia': 'fighting', utensilio: 'alquimia' } })).toEqual([
+      'Trocar a perícia desconhecida (alquimia) no kit da modificação Instrumental de Utensílio',
+      'Trocar Luta na perícia do Kit de Perícia: essa perícia não pede kit (p. 63)',
+    ])
+    const ritual = RITUALS.find(r => r.circle === 1)!
+    expect(gear(d => {
+      d.equipmentCurses.faca = ['ritualistica']
+      d.equipmentCurseChoices['faca:ritualistica'] = ritual.id
+    })).toEqual([`Trocar ${ritual.name} no ritual armazenado de Faca #1: você não conhece esse ritual`])
+    expect(gear(d => {
+      d.equipmentCurses.faca = ['ritualistica']
+      d.equipmentCurseChoices['faca:ritualistica'] = 'alquimia'
+    })).toEqual(['Trocar o ritual desconhecido (alquimia) no ritual armazenado de Faca #1'])
     expect(gear(d => {
       d.equipmentChoices.push('protecao-leve')
       d.equipmentModifications['protecao-leve'] = ['reforcada', 'discreta-protecao']

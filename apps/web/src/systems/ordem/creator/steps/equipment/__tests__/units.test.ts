@@ -77,7 +77,8 @@ describe('o cartão da unidade', () => {
     ])
     const occult = click(draft, 'faca', 'weaponSkill:faca', 'occultism')
     expect(occult.weaponSkillChoices).toEqual({ faca: 'occultism' })
-    expect(getUnitView(occult, 'faca', true).help).toMatch(/^Ataque: Ocultismo /)
+    // M25: o Ocultismo só vale com a arma amaldiçoada pelo ritual (p. 35); a linha da arma fica.
+    expect(getUnitView(occult, 'faca', true).help).toMatch(/^Ataque: Luta .+\. Com Amaldiçoar Arma: Ocultismo /)
     expect(click(occult, 'faca', 'weaponSkill:faca', 'auto').weaponSkillChoices).toEqual({})
 
     // Sem a Lâmina Maldita, a escolha guardada fica marcada, com o motivo; e sem ela, nada aparece.

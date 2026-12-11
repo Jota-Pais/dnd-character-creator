@@ -199,7 +199,7 @@ describe('a etapa Equipamento e patente', () => {
     expect(draft().equipmentCurseChoices).toEqual({})
   })
 
-  it('a Lâmina Maldita: a perícia de ataque troca para Ocultismo, e a Ajuda faz a conta com ela', async () => {
+  it('a Lâmina Maldita: a perícia de ataque troca para Ocultismo, e a Ajuda faz a conta das duas', async () => {
     open(completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade', equipmentChoices: ['faca'] }), { help: true })
     expect(screen.getByText(/^Ataque: Luta /)).toBeInTheDocument()
     await userEvent.click(section('Perícia de ataque'))
@@ -207,7 +207,7 @@ describe('a etapa Equipamento e patente', () => {
     await userEvent.click(within(group).getByRole('radio', { name: 'Ocultismo' }))
     expect(draft().weaponSkillChoices).toEqual({ faca: 'occultism' })
     expect(section('Perícia de ataque')).toHaveAccessibleName(/Ocultismo\s+feito$/)
-    expect(screen.getByText(/^Ataque: Ocultismo /)).toBeInTheDocument()
+    expect(screen.getByText(/^Ataque: Luta .+\. Com Amaldiçoar Arma: Ocultismo /)).toBeInTheDocument()
   })
 
   describe('o que falta: o data-pending-target marca um item só, e o "Resolver agora" o alcança', () => {

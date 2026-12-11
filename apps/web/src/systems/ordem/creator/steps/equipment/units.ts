@@ -37,7 +37,7 @@ import {
   OVERLOAD_DEFENSE_PENALTY,
 } from '@rpg/rules/systems/ordem/utils/equipmentUtils'
 import { getEffectiveModIds, getModification, isModifiable } from '@rpg/rules/systems/ordem/utils/modificationUtils'
-import { getOrdemWeaponAttack } from '@rpg/rules/systems/ordem/utils/ordemWeaponUtils'
+import { getOrdemWeaponAttack, type AttackSkillChoice } from '@rpg/rules/systems/ordem/utils/ordemWeaponUtils'
 import { itemFacts, itemKind, roman, signed, spacesLabel } from './equipmentText'
 import { describeUnitLosses } from './unitLosses'
 import { ABOVE_IV, getCurseIssues, getModIssues } from './unitIssues'
@@ -118,13 +118,21 @@ export function getProtectionDefense(draft: OrdemCharacterDraft, uid: string): n
   return getModifiedDefenseBonus(single) + (getLoadState(single).overloaded ? OVERLOAD_DEFENSE_PENALTY : 0)
 }
 
-/** O ataque da arma pela conta da ficha, numa linha: "Luta 2d20 +5 · dano 1d4+3 · crítico 19". */
+/**
+ * O ataque da arma pela conta da ficha, numa linha: "Ataque: Luta 2d20 +5 · dano 1d4+3 · crítico 19".
+ * Com a perícia de ataque da Lâmina Maldita, o Ocultismo vem depois, com a condição: ele só vale com a
+ * arma amaldiçoada pelo ritual (p. 35), e a linha da arma fica, como na ficha (M25).
+ */
 export function describeWeaponAttack(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment): string | null {
   if (item.type !== 'weapon') return null
-  const attack = getOrdemWeaponAttack(item, draft, draft.equipmentModifications[uid] ?? [], draft.equipmentCurses[uid] ?? [], getWeaponSkillOverride(draft, uid))
-  const penalty = attack.dicePenaltyNotes.length > 0 ? ` (${joinPt(attack.dicePenaltyNotes)})` : ''
-  const pool = formatDicePool({ dice: attack.rollDice, mode: attack.rollMode })
-  return `Ataque: ${attack.skill} ${pool} ${signed(attack.attackBonus)}${penalty} · dano ${attack.damage} · crítico ${attack.critical}`
+  const line = (skillOverride?: AttackSkillChoice) => {
+    const attack = getOrdemWeaponAttack(item, draft, draft.equipmentModifications[uid] ?? [], draft.equipmentCurses[uid] ?? [], skillOverride)
+    const penalty = attack.dicePenaltyNotes.length > 0 ? ` (${joinPt(attack.dicePenaltyNotes)})` : ''
+    const pool = formatDicePool({ dice: attack.rollDice, mode: attack.rollMode })
+    return `${attack.skill} ${pool} ${signed(attack.attackBonus)}${penalty} · dano ${attack.damage} · crítico ${attack.critical}`
+  }
+  const cursed = getWeaponSkillOverride(draft, uid)
+  return cursed ? `Ataque: ${line()}. Com Amaldiçoar Arma: ${line(cursed)}` : `Ataque: ${line()}`
 }
 
 function describeHelp(draft: OrdemCharacterDraft, uid: string, item: OrdemEquipment): string | null {

@@ -1,6 +1,6 @@
 # Jornadas medidas (redesenho, Fase A, passo A1)
 
-> Medido em 2026-11-26 no app de hoje, antes do redesenho. É a linha de base: as mesmas jornadas são medidas de novo na publicação (Fase D) e precisam melhorar. Plano em "Redesenho em curso" no CLAUDE.md.
+> Medido em 2026-11-26 no app de hoje, antes do redesenho. É a linha de base: as mesmas jornadas são medidas de novo na publicação (Fase D) e precisam melhorar. Plano em "Redesenho em curso" no CLAUDE.md. A medida no Grimório, na C8, está em `jornadas-grimorio.md`.
 
 ## Como medimos
 

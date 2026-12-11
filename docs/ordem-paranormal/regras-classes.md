@@ -6,11 +6,19 @@ Fonte: Capítulo 1 (Criação de Personagem), Tabelas 1.3/1.4/1.5, livro básico
 
 ## Dados iniciais — comparativo
 
-| Classe | PV inicial (NEX 5%) | PV por NEX seguinte | PE inicial | PE por NEX seguinte | SAN inicial | SAN por NEX seguinte | Perícias treinadas | Proficiências | Grau de Treinamento (NEX 35/70%) |
+| Classe | PV inicial (NEX 0%)¹ | PV por NEX seguinte | PE inicial | PE por NEX seguinte | SAN inicial | SAN por NEX seguinte | Perícias treinadas | Proficiências | Grau de Treinamento (NEX 35/70%) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Combatente | 20 + Vigor | +4 + Vigor | 2 + Presença | +2 + Presença | 12 | +3 | Luta OU Pontaria; Fortitude OU Reflexos; + (1 + Intelecto) à escolha | Armas simples, táticas; proteções leves | 1 + Intelecto perícias sobem de grau |
 | Especialista | 16 + Vigor | +3 + Vigor | 3 + Presença | +3 + Presença | 16 | +4 | (7 + Intelecto) à escolha | Armas simples; proteções leves | 5 + Intelecto perícias sobem de grau |
 | Ocultista | 12 + Vigor | +2 + Vigor | 4 + Presença | +4 + Presença | 20 | +5 | Ocultismo, Vontade; + (3 + Intelecto) à escolha | Armas simples | 3 + Intelecto perícias sobem de grau |
+
+¹ **Regra da mesa (F29 de `docs/playtest-feedback.md`, 2026-07-12; confirmada pelo dono em
+2026-12-10).** Os valores iniciais de PV, PE e SAN valem no NEX 0%, e cada novo NEX, **inclusive o
+0→5%**, soma o ganho por NEX: o ocultista de NEX 5% com Vigor 1 tem 12 + 1 = 13 PV no 0% e 13 + 2 + 1
+= 16 PV no 5%. O livro é outro: "Um personagem iniciante começa com NEX 5%" (p. 23), com os valores
+iniciais nele (o mesmo ocultista teria 13 PV), e os PV, PE e SAN sobem "quando atinge um novo nível
+de exposição". O NEX 0% do livro é uma regra opcional, com a classe Mundano (p. 171-172), que o app
+vai seguir mais adiante; até lá, vale o F29 (M41 de `docs/ordem-auditoria-regras.md`).
 
 Padrão notável, não intuitivo à primeira vista mas consistente com o resto do livro: o Ocultista tem o **maior** pool de Sanidade inicial e por NEX, não o menor — porque sua habilidade de classe e seus rituais interagem mais diretamente com o Outro Lado. O Combatente, mais "blindado" da exposição direta, tem o menor. **A fórmula de Grau de Treinamento também varia por classe** (1+Int / 5+Int / 3+Int) — não é um número fixo compartilhado como eu tinha registrado numa primeira leitura.
 

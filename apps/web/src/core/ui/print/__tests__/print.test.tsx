@@ -156,6 +156,51 @@ function TableSample() {
   )
 }
 
+/** Uma ficha em duas páginas, como a do Ordem: a página 1 numa folha reservada, com o cabeçalho dentro. */
+function TwoPageSample() {
+  return (
+    <PrintLayout
+      header={<PrintHeader name="Agente" emblem="sigil" system="Ordem Paranormal" />}
+      firstPage={
+        <PrintSection title="Perícias">
+          <PrintRow mark="filled" markLabel="treinado" label="Luta" value="+5" />
+        </PrintSection>
+      }
+    >
+      <PrintSection title="Inventário">
+        <PrintNote>Faca de combate</PrintNote>
+      </PrintSection>
+    </PrintLayout>
+  )
+}
+
+describe('a página 1 reservada', () => {
+  const sectionNamed = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('section')!
+
+  it('o cabeçalho e a página 1 ficam na folha reservada; o resto, depois dela', () => {
+    render(<TwoPageSample />)
+    const firstPage = screen.getByRole('heading', { level: 1, name: 'Agente' }).closest('[data-first-page]')
+    expect(firstPage).not.toBeNull()
+    expect(firstPage).toContainElement(sectionNamed('Perícias'))
+    expect(firstPage).not.toContainElement(sectionNamed('Inventário'))
+  })
+
+  it('sem página 1 reservada, nada reserva a folha', () => {
+    const { container } = render(<Sample />)
+    expect(container.querySelector('[data-first-page]')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Krusk' })).toBeInTheDocument()
+  })
+
+  it('não tem violação do axe', async () => {
+    const { container } = render(
+      <main>
+        <TwoPageSample />
+      </main>,
+    )
+    expect(await axeViolations(container)).toEqual([])
+  })
+})
+
 describe('a tabela da ficha', () => {
   /** As células de cada grupo de linhas do corpo (um item, com a nota, ou uma linha em branco), em texto. */
   const bodyGroups = (table: HTMLElement) =>

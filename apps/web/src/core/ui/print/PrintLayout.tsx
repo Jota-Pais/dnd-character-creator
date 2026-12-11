@@ -7,12 +7,31 @@ import { SystemEmblem, type EmblemId } from '../content/SystemEmblem'
  * com sombra; na impressão, o `@media print` do index.css (pela classe `print-sheet`) tira a sombra,
  * o raio e o recuo, e a margem da folha é a do `@page`. Os dois sistemas usam a mesma página: o que
  * muda é o emblema do cabeçalho.
+ *
+ * Com `firstPage`, a primeira página reserva a altura de uma folha, com o cabeçalho dentro (a ficha
+ * do Ordem, em duas páginas, como a Ficha de Agente): o resto (`children`) começa na folha seguinte.
+ * A reserva é uma altura mínima, sem quebra forçada: a página 1 que transborda (muitos ataques)
+ * continua na folha do transbordo, e a quebra forçada empurraria a página 2 para uma terceira folha
+ * quase em branco. São 270 mm, dentro dos 273 mm de altura útil do A4 com a margem do `@page`.
  */
-export function PrintLayout({ header, children }: { header: ReactNode; children: ReactNode }) {
+export function PrintLayout({ header, firstPage, children }: {
+  header: ReactNode
+  /** A primeira página, numa folha reservada, com o cabeçalho em cima. */
+  firstPage?: ReactNode
+  children: ReactNode
+}) {
   return (
     <article className="print-sheet mx-auto w-[794px] shrink-0 rounded-card bg-paper p-8 font-sans text-sheet-body text-print-ink shadow-pop">
-      {header}
-      <div className="mt-4 grid gap-3">{children}</div>
+      {firstPage === undefined && header}
+      <div className="mt-4 grid gap-3">
+        {firstPage !== undefined && (
+          <div data-first-page="" className="print:min-h-[270mm]">
+            {header}
+            <div className="mt-4 grid gap-3">{firstPage}</div>
+          </div>
+        )}
+        {children}
+      </div>
     </article>
   )
 }

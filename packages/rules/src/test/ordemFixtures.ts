@@ -46,6 +46,12 @@ export type Fill = {
  */
 export function completeDraft(overrides: Partial<OrdemCharacterDraft>, fill: Fill = {}): OrdemCharacterDraft {
   const d = ordemDraft({ name: 'Agente', attributes: { ...BALANCED }, origin: 'academic', class: 'combatant', ...overrides })
+
+  // Os aumentos de atributo vêm com os atributos, antes das perícias: o do Intelecto dá perícia (p. 15).
+  const increases = getRequiredAttributeIncreaseSlots(d.nex)
+  const order: (keyof OrdemAttributes)[] = ['strength', 'agility', 'intellect', 'vigor']
+  for (let i = d.attributeIncreaseChoices.length; i < increases; i++) d.attributeIncreaseChoices[i] = order[i % order.length]
+
   const origin = getOrigin(d.origin!)!
   if (origin.skillProficiencies.length === 0 && d.originGmSkillChoices.length === 0) d.originGmSkillChoices = ['stealth', 'perception']
 
@@ -57,10 +63,6 @@ export function completeDraft(overrides: Partial<OrdemCharacterDraft>, fill: Fil
     d.classFreeSkillChoices = getAvailableFreeSkillOptions(d, cls, ALL_SKILLS).slice(0, getRequiredFreeSkillCount(d, cls))
   }
   if (hasTrilha(d.nex) && !d.trilha) d.trilha = getAvailableTrilhaOptions(d, cls)[0].id
-
-  const increases = getRequiredAttributeIncreaseSlots(d.nex)
-  const order: (keyof OrdemAttributes)[] = ['strength', 'agility', 'intellect', 'vigor']
-  for (let i = d.attributeIncreaseChoices.length; i < increases; i++) d.attributeIncreaseChoices[i] = order[i % order.length]
 
   // Os poderes de classe, espaço a espaço: a disponibilidade de um depende dos anteriores.
   for (let i = 0; i < getRequiredPowerSlots(d.nex); i++) {

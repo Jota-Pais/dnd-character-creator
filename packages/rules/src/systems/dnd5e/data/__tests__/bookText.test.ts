@@ -255,7 +255,7 @@ describe('características de classe que seguem o inglês', () => {
  * livro (a resposta de um assistente), e sem o último parágrafo. Corrigida em docs/magias, de onde o
  * spells.json sai pelo parse-spells.
  */
-describe('texto digitalizado completo', () => {
+describe('texto digitalizado das magias', () => {
   const lines = Object.entries(DATA).flatMap(([path, mod]) => collectLines(path.replace('../', ''), mod.default))
 
   it('a Ressurreição termina como no livro, com o último parágrafo', () => {
@@ -268,6 +268,20 @@ describe('texto digitalizado completo', () => {
   it('nenhum texto dos dados traz a frase em inglês de um assistente', () => {
     const found = lines.filter(l => /Normally I can help|I don't seem to have access|try again or ask me/.test(l.line))
     expect(found.map(l => `${l.file} (${l.key}): ${l.line.slice(0, 100)}`)).toEqual([])
+  })
+
+  // Os títulos do texto de uma magia são só as duas seções: o RuleText desenha toda linha com
+  // "## " como título, em maiúsculas. A digitalização tinha marcado assim 30 parágrafos do livro
+  // (o Chicote de Espinhos, o Curar Ferimentos, a Ressurreição…), e o getHigherLevelsText tirava o
+  // "## " de cada um. As tabelas do Controlar o Clima têm título "### ", que não é seção.
+  it('o texto das magias só tem os títulos "## Descrição" e "## Em níveis superiores"', () => {
+    const SECTIONS = new Set(['## Descrição', '## Em níveis superiores'])
+    const found = (spellsData as { id: string; description: string }[]).flatMap(spell =>
+      spell.description.split('\n')
+        .filter(line => line.startsWith('## ') && !SECTIONS.has(line))
+        .map(line => `${spell.id}: ${line.slice(0, 80)}`),
+    )
+    expect(found).toEqual([])
   })
 })
 

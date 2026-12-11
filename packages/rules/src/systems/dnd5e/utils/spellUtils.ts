@@ -840,9 +840,9 @@ export function describeCastingAids(spellcasting: ClassSpellcasting): CastingAid
 export function getHigherLevelsText(spell: Pick<Spell, 'description'>): string | null {
   const heading = /^##\s*Em níveis superiores\s*$/im.exec(spell.description)
   if (!heading) return null
-  // A digitalização deixou alguns parágrafos da seção com o "## " do título: sai junto.
+  // A seção é a última do texto, e parágrafo nunca leva o "## " do título (bookText.test.ts).
   const text = spell.description.slice(heading.index + heading[0].length)
-    .split('\n').map(line => line.replace(/^#+\s*/, '').trim()).filter(Boolean).join(' ')
+    .split('\n').map(line => line.trim()).filter(Boolean).join(' ')
   return text || null
 }
 

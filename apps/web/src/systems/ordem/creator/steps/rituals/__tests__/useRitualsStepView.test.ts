@@ -119,6 +119,17 @@ describe('getRitualsStepView', () => {
     expect(v.firstPending).toBe(repeated.key)
   })
 
+  it('o Ritual Predileto que a ficha não conhece fica marcado, com o motivo, e pende (M17)', () => {
+    const d = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['favored-ritual'] })
+    expect(view(d).favorite).toMatchObject({ key: 'favorite', chosen: null, pending: false })
+    expect(view(d).firstPending).toBeNull()
+    d.favoriteRitual = ritualOfCircle(4)
+    const v = view(d)
+    expect(v.favorite!.options[0]).toMatchObject({ value: ritualOfCircle(4), checked: true, reason: 'Você não conhece mais este ritual: escolha outro.' })
+    expect(v.favorite!.pending).toBe(true)
+    expect(v.firstPending).toBe('favorite')
+  })
+
   it('a Lâmina Maldita ensina o Amaldiçoar Arma: texto, com o custo do círculo e o elemento, que o motor cobra (M18)', () => {
     const d = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
     const v = view(d)

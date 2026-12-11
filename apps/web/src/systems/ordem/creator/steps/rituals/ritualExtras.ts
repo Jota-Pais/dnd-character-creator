@@ -1,7 +1,7 @@
 import type { OrdemElement, OrdemRitual } from '@rpg/rules/systems/ordem/types/ritual'
-import { getGrantedRituals, getTrilhaRitualGrants, hasFavoredRitualPower } from '@rpg/rules/systems/ordem/utils/characterUtils'
+import { getInvalidFavoriteRitual, getKnownRitualIds, getTrilhaRitualGrants, hasFavoredRitualPower } from '@rpg/rules/systems/ordem/utils/characterUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
-import { getGrantedRitualElement, getRitualById, getRitualSlotsCount } from '@rpg/rules/systems/ordem/utils/ritualUtils'
+import { getGrantedRitualElement, getRitualById } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { grantedSlotKey, getTrilhaGrants } from './ritualHolders'
 import { UNKNOWN_RITUAL, elementChoice, toOption, type ElementChoiceView, type RitualOption, type SlotContext } from './ritualSlots'
 import { RITUALS_BY_CIRCLE, ritualElements, summarizeRitual } from './ritualText'
@@ -67,6 +67,8 @@ function getKnownGrantNotes(ctx: SlotContext): string[] {
 }
 
 export interface FavoriteView {
+  /** O alvo do "Resolver agora". */
+  key: 'favorite'
   /** O que o poder faz, pelo texto dele. */
   description: string
   options: RitualOption[]
@@ -74,17 +76,16 @@ export interface FavoriteView {
   summary: string | null
   /** Sem ritual conhecido ainda. */
   empty: string | null
+  /** O motor cobra a troca: o predileto marcado que a ficha não conhece (M17). O vazio não é cobrado. */
+  pending: boolean
 }
 
 /** O Ritual Predileto: um dos rituais que a ficha conhece, com o custo −1 PE. */
 export function getFavoriteView(ctx: SlotContext): FavoriteView | null {
   const { draft } = ctx
   if (!hasFavoredRitualPower(draft)) return null
-  const known = new Set<string>()
-  if (draft.class === 'occultist') {
-    for (const id of draft.ritualChoices.slice(0, getRitualSlotsCount(draft.nex))) if (id && getRitualById(id)) known.add(id)
-  }
-  for (const granted of getGrantedRituals(draft)) known.add(granted.ritual.id)
+  // Os que a ficha conhece, como o motor os conta ("Escolha um ritual que você conhece", p. 34).
+  const known = new Set(getKnownRitualIds(draft))
   const chosen = draft.favoriteRitual
   const spec = { key: 'favorite', id: chosen, element: null }
   // O predileto escolhe entre os que a ficha já conhece: o "já conhecido" dos espaços não vale aqui.
@@ -97,10 +98,12 @@ export function getFavoriteView(ctx: SlotContext): FavoriteView | null {
     options.unshift({ value: chosen, name: chosen, checked: true, ritual: null, elements: [], cost: null, dt: null, reason: UNKNOWN_RITUAL })
   }
   return {
+    key: 'favorite',
     description: getPower('favored-ritual')?.description ?? '',
     options,
     chosen,
     summary: chosen ? (getRitualById(chosen)?.name ?? chosen) : null,
     empty: known.size === 0 ? 'Escolha primeiro os rituais: o predileto é um dos que você conhece.' : null,
+    pending: getInvalidFavoriteRitual(draft) !== null,
   }
 }

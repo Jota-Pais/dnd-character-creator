@@ -73,15 +73,20 @@ export function GrantedRituals({
 
 /**
  * O Ritual Predileto: um dos rituais que a ficha conhece, que custa −1 PE. O texto do poder vem em
- * cima; o motor não cobra a escolha, mas o poder sem ela não faz nada, e o contador diz que falta.
+ * cima; o motor não cobra a escolha vazia, mas o poder sem ela não faz nada, e o contador diz que
+ * falta. O predileto que a ficha não conhece (o ritual trocado depois) o motor cobra (p. 34): o
+ * "Resolver agora" cai nele.
  */
 export function FavoriteRitual({
   favorite,
+  pendingTarget,
   queued,
   onPick,
   onRead,
 }: {
   favorite: FavoriteView
+  /** O item que falta da etapa. */
+  pendingTarget: boolean
   /** Um espaço de ritual que o motor cobra vem antes: o predileto espera a vez, fechado. */
   queued: boolean
   onPick: (ritualId: string) => void
@@ -99,6 +104,7 @@ export function FavoriteRitual({
           counter={{ chosen: favorite.chosen ? 1 : 0, total: 1 }}
           needsChange={favorite.options.some(option => option.checked && option.reason)}
           summary={favorite.summary ?? undefined}
+          pendingTarget={pendingTarget}
           queued={queued}
         >
           <RitualOptions label="Ritual predileto" options={favorite.options} onPick={onPick} onRead={onRead} />

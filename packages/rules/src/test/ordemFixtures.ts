@@ -252,6 +252,7 @@ export function incompleteDrafts(): Mutation[] {
   const resist = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } })
   const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
   const blade = completeDraft({ class: 'occultist', nex: 10, trilha: 'paranormal-blade' })
+  const favored = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['favored-ritual'] })
   const twoLearn = completeDraft({ class: 'combatant', nex: 45 }, {
     powers: ['transcend', undefined, 'transcend'],
     paranormal: { 'slot-0': { powerId: 'learn-ritual' }, 'slot-2': { powerId: 'learn-ritual' } },
@@ -399,6 +400,9 @@ export function incompleteDrafts(): Mutation[] {
     })],
     ['Lâmina Maldita sem o elemento do Amaldiçoar Arma', mutate(blade, d => { delete d.ritualElementChoices['granted:amaldicoar-arma'] })],
     ['Lâmina Maldita com elemento que o ritual não tem', mutate(blade, d => { d.ritualElementChoices['granted:amaldicoar-arma'] = 'fear' })],
+    // "Escolha um ritual que você conhece" (Ritual Predileto, p. 34; M17 da sexta auditoria).
+    ['Ritual Predileto que a ficha não conhece', mutate(favored, d => { d.favoriteRitual = ritualOfCircle(4) })],
+    ['Ritual Predileto desconhecido', mutate(favored, d => { d.favoriteRitual = 'alquimia' })],
     ['segundo Aprender Ritual com o ritual do primeiro', mutate(twoLearn, d => {
       d.paranormalPowerChoices['slot-0']!.ritualId = ritualOfCircle(2)
       d.paranormalPowerChoices['slot-2']!.ritualId = ritualOfCircle(2)

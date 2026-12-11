@@ -526,6 +526,19 @@ describe('o que falta em cada etapa', () => {
     }), 'rituals')).toEqual(['Trocar o elemento de Amaldiçoar Arma no Saber Ampliado: o ritual não tem o elemento Medo'])
   })
 
+  // M17 da sexta auditoria: "Escolha um ritual que você conhece" (Ritual Predileto, p. 34).
+  it('Rituais: o Ritual Predileto que a ficha não conhece pede a troca (M17)', () => {
+    const favored = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['favored-ritual'] })
+    const fourth = RITUALS.find(r => r.circle === 4)!
+    expect(getCreatorStepPending(edit(favored, d => { d.favoriteRitual = d.ritualChoices[0] }), 'rituals')).toEqual([])
+    expect(getCreatorStepPending(edit(favored, d => { d.favoriteRitual = fourth.id }), 'rituals')).toEqual([
+      `Trocar ${fourth.name} no Ritual Predileto: você não conhece esse ritual`,
+    ])
+    expect(getCreatorStepPending(edit(favored, d => { d.favoriteRitual = 'alquimia' }), 'rituals')).toEqual([
+      'Trocar o ritual desconhecido (alquimia) no Ritual Predileto',
+    ])
+  })
+
   it('Equipamento e patente: a carga, as vagas, as maldições e as escolhas dos itens', () => {
     const combatant = completeDraft({ class: 'combatant', nex: 5 })
     const equipment = (change: (d: OrdemCharacterDraft) => void) => getCreatorStepPending(edit(combatant, change), 'equipment')

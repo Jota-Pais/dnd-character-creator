@@ -18,7 +18,7 @@ import {
   getExpertSkillOptions, getFixedSkillOverlapWithOrigin, getGrantedRituals, getInvalidAttributeIncreases, getInvalidClassSkillPicks,
   getInvalidExpertPicks,
   getInvalidOriginSkillPicks, getMismatchedPowerElements, isOpenChoiceGroup, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
-  getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, getTrilhaRitualElementIssues,
+  getInvalidFavoriteRitual, getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, getSkillGradeSteps, getTrilhaRitualElementIssues,
   getTrilhaRitualGrants, hasExpertAbility, isTrilhaChoiceValid, SKILL_TRAINING_EXPERT_NEX, SKILL_TRAINING_VETERAN_NEX,
 } from './characterUtils'
 import {
@@ -670,6 +670,15 @@ function ritualsPending(draft: OrdemCharacterDraft): CreatorPending[] {
     const feature = grants.find(grant => grant.ritual.id === ritual.id)?.feature.name
     const name = feature ? `${ritual.name} (${feature})` : ritual.name
     out.push(element ? wrongElementTask(name, '', element) : task('rituals', `Escolher o elemento de ${name}`))
+  }
+
+  // O Ritual Predileto é um ritual que a ficha conhece ("Escolha um ritual que você conhece", p. 34; M17).
+  const favorite = getInvalidFavoriteRitual(draft)
+  if (favorite) {
+    const ritual = getRitualById(favorite)
+    out.push(task('rituals', ritual
+      ? `Trocar ${ritual.name} no Ritual Predileto: você não conhece esse ritual`
+      : `Trocar o ritual desconhecido (${favorite}) no Ritual Predileto`))
   }
   return out
 }

@@ -69,12 +69,14 @@ export function getRitualsStepView(draft: OrdemCharacterDraft, help: boolean): R
   const learnPower = getParanormalPower('learn-ritual')
   const slots = [...occultistSlots, ...learnSlots, ...bonus.flatMap(section => section.slots)]
   const grants = getGrantsView(ctx)
+  const favorite = getFavoriteView(ctx)
   // Na ordem em que o motor diz o que falta: o Aprender Ritual sem ritual (0), os espaços bônus (1),
-  // os do Ocultista (2), o elemento do ritual da trilha (3) e o que o motor cobra da instância do
-  // Aprender Ritual em Poderes paranormais (5).
+  // os do Ocultista (2), o elemento do ritual da trilha (3), o Ritual Predileto (4) e o que o motor
+  // cobra da instância do Aprender Ritual em Poderes paranormais (5).
   const candidates = [
     ...slots.map(slot => ({ key: slot.key, pending: slot.pending, order: slot.pendingOrder })),
     ...(grants?.items ?? []).map(grant => ({ key: grant.key, pending: grant.pending, order: 3 })),
+    ...(favorite ? [{ key: favorite.key, pending: favorite.pending, order: 4 }] : []),
   ]
   const first = candidates
     .map((candidate, index) => ({ candidate, index }))
@@ -92,7 +94,7 @@ export function getRitualsStepView(draft: OrdemCharacterDraft, help: boolean): R
       ? { text: learnPower ? firstSentence(learnPower.description) : '', slots: learnSlots, notes: learnNotes(draft) }
       : null,
     bonus,
-    favorite: getFavoriteView(ctx),
+    favorite,
     firstPending: first?.candidate.key ?? null,
   }
 }

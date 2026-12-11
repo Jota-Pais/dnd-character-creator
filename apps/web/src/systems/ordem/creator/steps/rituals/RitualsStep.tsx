@@ -118,7 +118,13 @@ export function RitualsStep({ help, pending }: StepBodyProps) {
         </StepSection>
       ))}
       {view.favorite && (
-        <FavoriteRitual favorite={view.favorite} queued={waiting} onRead={read} onPick={ritualId => apply(chooseFavorite(ritualId))} />
+        <FavoriteRitual
+          favorite={view.favorite}
+          pendingTarget={target === view.favorite.key}
+          queued={waiting && view.firstPending !== view.favorite.key}
+          onRead={read}
+          onPick={ritualId => apply(chooseFavorite(ritualId))}
+        />
       )}
       {reading && <RitualSheet ritualId={reading.ritualId} element={reading.element} onClose={() => setReading(null)} />}
       <ChangeDialog asking={asking} />

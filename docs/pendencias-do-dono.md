@@ -12,16 +12,18 @@ arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
 `C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
 respostas para o Claude Code.
 
-Atualizado em 2026-12-10, com as suas respostas da noite, a ficha impressa refeita, o pedido para
-publicar a `main` e o plano da C8.
+Atualizado em 2026-12-11, com os três pontos que a correção das regras do Ordem deixou para você
+(itens 2.2 a 2.4).
 
 ## Em andamento (não precisa responder)
 
 - **As regras do D&D** que você aprovou (Velocidade, o pacote em cinco classes, o martelo e a cota
   do clérigo, as preparadas e as correções pequenas) estão na `main` e no Grimório. Elas só chegam à
   turma com a publicação da `main` (item 3).
-- **As regras do Ordem** que você aprovou (M1 a M40, a Âncora Temporal e o F29 mantido)
-  entram no Grimório, porque o código delas mora no criador novo. Chegam à turma com o redesenho.
+- **As regras do Ordem** que você aprovou (M1 a M40, a Âncora Temporal e o F29 mantido) estão no
+  Grimório, fora a M23, que espera o item 2.2. Chegam à turma com o redesenho, e não com a
+  publicação da `main`: só as telas novas dizem o motivo de cada pendência nova. O que mudou está
+  em `docs/ordem-auditoria-regras.md`, na seção "Correções da sexta rodada".
 - **Já feito no Grimório:** o título da seção um passo maior que o da subseção; as mãos mágicas na
   Ajuda do mago, com o caso na lista pt-BR × inglês; as suas decisões de tela no DESIGN.md; e a
   duração das magias sem "Concentração, Concentração" na tela.
@@ -69,6 +71,47 @@ publicar a `main` e o plano da C8.
    *Recomendo: assim. É a única leitura em que a ficha de NEX 5% fica igual pelos dois caminhos.*
    O Mundano entra num passo próprio, depois das correções do Ordem.
 
+2. **M23, a Ritualística: que ritual cabe na arma.** O livro: "Você pode armazenar na arma um ritual
+   que tenha como alvo um ser ou que afete uma área [...] O alvo do ritual, ou o centro da área dele,
+   é o ser atingido" (p. 145). Hoje cabe qualquer ritual que a ficha conhece. O campo de alvo não
+   decide sozinho (15 rituais têm alvo "você"; outros dizem "veja texto", "varia" ou "1 ser ou
+   objeto", ou são uma emanação). A leitura do agente:
+   - cabe o ritual com alvo de um ou mais seres e o de área com centro (esfera, nuvem, explosão,
+     círculo);
+   - não cabe o de alvo "você", objeto ou arma, nem a emanação em volta de quem conjura;
+   - os de alvo "veja texto" e "varia" eu confiro um a um no livro.
+
+   O ritual guardado que deixar de caber fica marcado, e a etapa Equipamento pede a troca.
+
+   *Recomendo: a leitura do agente. É o que o livro diz, e o ritual de alvo "você" não teria em
+   quem cair quando a arma acerta.*
+
+3. **O ritual de Medo do NEX 99% que a ficha já conhece.** No NEX 99%, a trilha do ocultista ensina
+   um ritual de Medo (Canalizar o Medo, Medo Tangível, Conhecendo o Medo, Presença do Medo ou Lâmina
+   do Medo). Se a ficha já o aprendeu num espaço de ritual ou no Aprender Ritual, hoje a trilha não o
+   ensina de novo, sem desconto e sem aviso, e o espaço gasto nele não rende nada a mais. O livro só
+   fala desse caso na Lâmina Maldita (p. 35), e não nas trilhas do NEX 99% (p. 34).
+
+   *Recomendo: avisar, sem travar. A etapa Rituais diz que a trilha já ensina o ritual e sugere
+   trocar o do espaço, como o app já faz com a magia repetida no D&D. Travar seria criar uma regra
+   que o livro não tem.*
+
+4. **As leituras que a correção adotou** onde o livro deixa margem (detalhes na auditoria, em
+   "Leituras desta correção"):
+   - **M5 e M37:** o Amaldiçoar Arma conhecido por outra fonte vira o desconto da Lâmina Maldita,
+     mesmo aprendido depois do NEX 10%;
+   - **M6:** enquanto o Especialista em Elemento não tem elemento, o do Mestre fica livre;
+   - **M17:** o Ritual Predileto vazio continua sem cobrança, como no F24;
+   - **M19:** a modificação que não vale para o item continua na conta até a troca, que a etapa
+     Equipamento pede;
+   - **M22:** a Função Adicional não vale no Kit de Perícia;
+   - **M25:** o arremesso da arma amaldiçoada continua só com Pontaria, e a arma de fogo continua
+     aceitando o ataque por Ocultismo;
+   - **M35:** o Intelecto de agora não conta o aumento de item nem de ritual (Sagacidade, p. 147;
+     Aprimorar Mente, p. 125).
+
+   *Recomendo: aceitar. Cada uma segue o texto do livro até onde ele vai, e nenhuma cria regra.*
+
 ## 3. Publicar a `main`
 
 1. **As regras do D&D para a turma.** Estão na `main`, com teste, e no Grimório. Vão juntas:
@@ -81,7 +124,8 @@ publicar a `main` e o plano da C8.
      deixou de valer marcada, e o talento de um Incremento só no nível que chega nele;
    - correções pequenas: o texto da Ressurreição e do Sono, parágrafos de magia que saíam como
      título, o ordinal com "º" (saía o sinal de grau), o alcance das armas com vírgula e o carrinho
-     do método riqueza.
+     do método riqueza;
+   - uma correção num script de extração do Ordem, sem efeito no app.
 
    **O que a turma vai notar:** a ficha com uma dessas escolhas fora da regra fica pendente e perde
    o "Jogar" até ser completada. O caso mais comum deve ser o de clérigo, druida ou paladino com

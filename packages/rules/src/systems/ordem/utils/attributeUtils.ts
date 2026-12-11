@@ -8,6 +8,11 @@ export function getAttribute(id: AttributeId): Attribute | undefined {
   return ATTRIBUTES.find(a => a.id === id)
 }
 
+/** O valor é o id de um dos cinco atributos? (a ficha importada pode guardar outra coisa) */
+export function isAttributeId(value: unknown): value is AttributeId {
+  return ATTRIBUTES.some(attribute => attribute.id === value)
+}
+
 /** Todos começam em 1 (soma 5) + 4 pontos pra distribuir = soma final sempre 9, mesmo zerando um atributo (zerar "devolve" 1 ponto extra, então o total não muda). */
 export const ATTRIBUTE_POINTS_TOTAL = 9
 export const ATTRIBUTE_MAX = 3

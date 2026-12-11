@@ -8,6 +8,7 @@ import { getOrdemClass, getFreeSkillChoiceCount } from './classUtils'
 import { getTrilhasByClass, getTrilha } from './trilhaUtils'
 import { getPower, getPowersByClass } from './powerUtils'
 import { SKILLS, getSkill, getSkillName } from './skillUtils'
+import { isAttributeId } from './attributeUtils'
 import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
 import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
@@ -284,9 +285,30 @@ export function getEffectiveAttributesAtNex(draft: OrdemCharacterDraft, nex: num
   for (let i = 0; i < draft.attributeIncreaseChoices.length; i++) {
     if (getReachedAttributeIncreaseSlots(nex)[i] === undefined) break
     const attr = draft.attributeIncreaseChoices[i]
-    if (attr) effective[attr] = Math.min(ATTRIBUTE_INCREASE_CAP, effective[attr] + 1)
+    // O que não é atributo não soma (fica pendente, `getInvalidAttributeIncreases`).
+    if (isAttributeId(attr)) effective[attr] = Math.min(ATTRIBUTE_INCREASE_CAP, effective[attr] + 1)
   }
   return effective
+}
+
+/** Um Aumento de Atributo alcançado que não vale: o que não é atributo, ou o +1 que passaria de 5. */
+export type InvalidAttributeIncrease = { index: number; nex: number; attribute: string; issue: 'unknown' | 'aboveCap' }
+
+/**
+ * Os Aumentos de Atributo alcançados que não valem (M12 da sexta auditoria): "Você não pode aumentar
+ * um atributo além de 5 desta forma" (p. 26), contados na ordem do NEX, e o que a ficha guarda e não é
+ * atributo (um arquivo de outra versão). Os dois ficam guardados, sem somar, e a etapa fica pendente.
+ */
+export function getInvalidAttributeIncreases(draft: OrdemCharacterDraft): InvalidAttributeIncrease[] {
+  const values = { ...draft.attributes }
+  return getReachedAttributeIncreaseSlots(draft.nex).flatMap((nex, index): InvalidAttributeIncrease[] => {
+    const attr: unknown = draft.attributeIncreaseChoices[index]
+    if (!attr) return []
+    if (!isAttributeId(attr)) return [{ index, nex, attribute: String(attr), issue: 'unknown' }]
+    if (values[attr] + 1 > ATTRIBUTE_INCREASE_CAP) return [{ index, nex, attribute: attr, issue: 'aboveCap' }]
+    values[attr] += 1
+    return []
+  })
 }
 
 export function getRequiredPowerSlots(nex: number): number {

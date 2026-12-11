@@ -18,6 +18,7 @@ import {
   arePowerParamsComplete,
   getEffectiveAttributes,
   getEffectiveAttributesAtNex,
+  getInvalidAttributeIncreases,
   getSkillGradeCount,
   getSkillGrade,
   getSkillGradeSteps,
@@ -1162,6 +1163,25 @@ describe('getEffectiveAttributes', () => {
       attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'vigor'],
     })
     expect(getEffectiveAttributes(draft).vigor).toBe(5)
+  })
+
+  // M12 da sexta auditoria: "Você não pode aumentar um atributo além de 5 desta forma" (p. 26).
+  it('o +1 que passaria de 5 e o que não é atributo ficam guardados, sem somar, e não valem', () => {
+    const above = makeDraft({
+      nex: 99,
+      attributes: { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 3 },
+      attributeIncreaseChoices: ['vigor', 'vigor', 'vigor', 'agility'],
+    })
+    expect(getInvalidAttributeIncreases(above)).toEqual([{ index: 2, nex: 80, attribute: 'vigor', issue: 'aboveCap' }])
+    expect(getEffectiveAttributes(above)).toMatchObject({ vigor: 5, agility: 2 })
+    // No NEX 50%, os dois primeiros ainda cabem: o terceiro dorme.
+    expect(getInvalidAttributeIncreases({ ...above, nex: 50 })).toEqual([])
+
+    const unknown = makeDraft({ nex: 50, attributeIncreaseChoices: ['sorte', 'vigor'] as unknown as OrdemCharacterDraft['attributeIncreaseChoices'] })
+    expect(getInvalidAttributeIncreases(unknown)).toEqual([{ index: 0, nex: 20, attribute: 'sorte', issue: 'unknown' }])
+    const effective = getEffectiveAttributes(unknown)
+    expect(Object.keys(effective).sort()).toEqual(['agility', 'intellect', 'presence', 'strength', 'vigor'])
+    expect(effective.vigor).toBe(unknown.attributes.vigor + 1)
   })
 
   // M1 da sexta auditoria: "Em NEX 20%, e novamente em NEX 50%, 80% e 95%, aumente um atributo" (p. 26).

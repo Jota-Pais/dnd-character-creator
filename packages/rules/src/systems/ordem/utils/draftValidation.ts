@@ -16,6 +16,7 @@ import {
   getRequiredSkillGradeSlots,
   getSkillGradeCount,
   getSkillGradeSteps,
+  getInvalidAttributeIncreases,
   arePowerParamsComplete,
   areClassPowerChoicesValid,
   getMismatchedPowerElements,
@@ -84,6 +85,8 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
 
       const requiredAttrIncreases = getRequiredAttributeIncreaseSlots(draft.nex)
       if (!countFilled(draft.attributeIncreaseChoices, requiredAttrIncreases)) return false
+      // O aumento que passaria de 5 e o que não é atributo (p. 26).
+      if (getInvalidAttributeIncreases(draft).length > 0) return false
 
       const requiredGradeSlots = getRequiredSkillGradeSlots(draft.nex)
       const gradeSlotsFilled = draft.skillGradeChoices.slice(0, requiredGradeSlots)
@@ -151,7 +154,10 @@ export function sanitizeImportedDraft(parsed: unknown): OrdemCharacterDraft | nu
     expertSkillChoices: Array.isArray(p.expertSkillChoices) ? p.expertSkillChoices : [],
     trilha: typeof p.trilha === 'string' ? p.trilha : null,
     powerChoices: Array.isArray(p.powerChoices) ? p.powerChoices : [],
-    attributeIncreaseChoices: Array.isArray(p.attributeIncreaseChoices) ? p.attributeIncreaseChoices : [],
+    // Cada aumento é um texto ou nada: o texto que não é atributo fica, e a etapa pede a troca.
+    attributeIncreaseChoices: Array.isArray(p.attributeIncreaseChoices)
+      ? (p.attributeIncreaseChoices as unknown[]).map(value => (typeof value === 'string' ? value : null) as OrdemCharacterDraft['attributeIncreaseChoices'][number])
+      : [],
     skillGradeChoices: Array.isArray(p.skillGradeChoices) ? p.skillGradeChoices : [],
     versatilityChoice: p.versatilityChoice ?? null,
     ritualChoices: Array.isArray(p.ritualChoices) ? p.ritualChoices : [],

@@ -147,6 +147,15 @@ describe('isStepComplete — progression', () => {
     expect(isStepComplete(comAumento, 'progression')).toBe(true)
   })
 
+  it('o aumento de atributo que passaria de 5 ou que não é atributo reprova (p. 26, M12)', () => {
+    const base = { class: 'combatant' as const, nex: 20, trilha: 'annihilator', powerChoices: ['heavy-blow'] }
+    const capped = makeDraft({ ...base, attributes: { agility: 5, strength: 0, intellect: 1, presence: 1, vigor: 1 }, attributeIncreaseChoices: ['agility'] })
+    expect(isStepComplete(capped, 'progression')).toBe(false)
+    expect(isStepComplete({ ...capped, attributeIncreaseChoices: ['vigor'] }, 'progression')).toBe(true)
+    const unknown = makeDraft({ ...base, attributeIncreaseChoices: ['sorte'] as unknown as OrdemCharacterDraft['attributeIncreaseChoices'] })
+    expect(isStepComplete(unknown, 'progression')).toBe(false)
+  })
+
   it('NEX 35% exige grau de treinamento com a contagem certa da classe (Combatente: 1+Int)', () => {
     // NEX 35: 2 slots de poder (15,30), 1 aumento de atributo (20), 1 slot de grau (35, tamanho 1+Int).
     const base = {
@@ -265,6 +274,15 @@ describe('sanitizeImportedDraft', () => {
     expect(result?.name).toBe('Bianca')
     expect(result?.origin).toBe('investigator')
     expect(result?.classChoiceGroupPicks).toEqual([])
+  })
+
+  it('os aumentos de atributo: o texto fica, mesmo o que não é atributo; o resto vira vazio', () => {
+    const result = sanitizeImportedDraft({
+      name: 'Bianca',
+      attributes: { agility: 2, strength: 0, intellect: 3, presence: 3, vigor: 1 },
+      attributeIncreaseChoices: ['vigor', 'sorte', 3, null, { id: 'vigor' }],
+    })
+    expect(result?.attributeIncreaseChoices).toEqual(['vigor', 'sorte', null, null, null])
   })
 
   it('rejeita classe inválida (não é uma das 3 classes do livro)', () => {

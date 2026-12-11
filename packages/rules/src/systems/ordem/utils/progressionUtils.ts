@@ -17,6 +17,15 @@ export function getNexIndex(nex: number): number {
   return NEX_STEPS.indexOf(nex)
 }
 
+/**
+ * Quantos degraus de NEX a ficha subiu desde o 0% (F29), para os ganhos "por degrau" (PV, PE, SAN
+ * e os +1 por 5% de NEX): o índice do NEX na lista, nunca negativo. Um NEX fora da lista (ficha
+ * estragada) conta 0 degraus, em vez de tirar PV.
+ */
+export function getNexStepsReached(nex: number): number {
+  return Math.max(0, getNexIndex(nex))
+}
+
 export function isValidNex(nex: number): boolean {
   return NEX_STEPS.includes(nex)
 }

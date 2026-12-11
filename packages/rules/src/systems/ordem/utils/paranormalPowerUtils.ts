@@ -7,7 +7,7 @@ import { PARANORMAL_ELEMENTS } from '../types/ritual'
 import paranormalPowersData from '../data/paranormal-powers.json'
 import { CLASS_POWERS, getPower } from './powerUtils'
 import { ELEMENT_NAMES, getRitualById, getRitualSlotsCount, getSlotRitualElement, getGrantedRitualElement } from './ritualUtils'
-import { POWER_SLOT_NEX, VERSATILITY_NEX, getNexIndex, hasVersatility } from './progressionUtils'
+import { POWER_SLOT_NEX, VERSATILITY_NEX, getNexStepsReached, hasVersatility } from './progressionUtils'
 import {
   POWER_PARAM_SPECS,
   getEffectiveAttributes,
@@ -529,7 +529,7 @@ export function getParanormalEffects(draft: OrdemCharacterDraft): AggregatedPara
     defenseBonus: 0, resistanceTestsBonus: 0, hpBonus: 0, peBonus: 0, peLimitBonus: 0,
     threatMarginBonus: 0, critMultiplierBonus: 0, skillBonus: {}, elementResistances: {},
   }
-  const nexSteps = getNexIndex(draft.nex)
+  const nexSteps = getNexStepsReached(draft.nex)
   for (const instance of getParanormalInstances(draft)) {
     if (!instance.valid || !instance.power) continue
     const effects = instance.isAffinityCopy ? instance.power.affinityEffects : instance.power.effects

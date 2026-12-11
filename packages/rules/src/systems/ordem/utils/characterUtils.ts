@@ -9,7 +9,7 @@ import { getTrilhasByClass, getTrilha } from './trilhaUtils'
 import { getPowersByClass } from './powerUtils'
 import { getSkillName } from './skillUtils'
 import { RITUAL_COST, getRitualById, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
-import { getNexIndex, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
+import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
 import { getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
 import { getUnmetPrereqs, formatUnmetPrereqs, type PrereqContext } from './prereqUtils'
 import type { ClassPower } from '../types/power'
@@ -32,7 +32,7 @@ export function deriveStats(
   nex: number,
   protectionBonus = 0,
 ): DerivedStats {
-  const tiersBeyondFirst = Math.max(0, getNexIndex(nex))
+  const tiersBeyondFirst = getNexStepsReached(nex)
   return {
     hp: cls.hp.initialFlat + attributes.vigor + tiersBeyondFirst * (cls.hp.perNexFlat + attributes.vigor),
     pe: cls.pe.initialFlat + attributes.presence + tiersBeyondFirst * (cls.pe.perNexFlat + attributes.presence),
@@ -761,7 +761,7 @@ export function areBonusRitualSlotsComplete(draft: OrdemCharacterDraft): boolean
 export function getTrilhaHpBonus(draft: OrdemCharacterDraft): number {
   const perStep = getReachedTrilhaFeaturesWithSource(draft)
     .reduce((s, { feature }) => s + (feature.effects?.hpPerNexStep ?? 0), 0)
-  return perStep * getNexIndex(draft.nex)
+  return perStep * getNexStepsReached(draft.nex)
 }
 
 /** Soma dos bônus de DT de rituais concedidos por trilha (ex.: Rituais Eficientes +5). */
@@ -823,12 +823,12 @@ function oddNexStepsReached(nex: number): number {
 
 /** PV extra da origem (ex.: Calejado: +1 por degrau de NEX alcançado). */
 export function getOriginHpBonus(draft: OrdemCharacterDraft): number {
-  return (getOriginEffects(draft).hpPerNexStep ?? 0) * getNexIndex(draft.nex)
+  return (getOriginEffects(draft).hpPerNexStep ?? 0) * getNexStepsReached(draft.nex)
 }
 
 /** Sanidade extra da origem (ex.: Cicatrizes Psicológicas: +1 por degrau de NEX). */
 export function getOriginSanityBonus(draft: OrdemCharacterDraft): number {
-  return (getOriginEffects(draft).sanityPerNexStep ?? 0) * getNexIndex(draft.nex)
+  return (getOriginEffects(draft).sanityPerNexStep ?? 0) * getNexStepsReached(draft.nex)
 }
 
 /** PE extra da origem (ex.: Dedicação: +1 fixo e +1 por degrau ímpar de NEX). */

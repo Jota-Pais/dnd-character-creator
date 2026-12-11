@@ -534,6 +534,17 @@ describe('efeitos agregados na ficha', () => {
     expect(withPowers.hp - base.hp).toBe(20)
   })
 
+  // M7 da sexta auditoria: o NEX fora da lista (ficha estragada) conta 0 degraus, nunca tira PV.
+  it('Sangue de Ferro com NEX fora da lista não fica negativo', () => {
+    const draft = makeDraft({
+      class: 'combatant', nex: 17,
+      powerChoices: ['transcend'],
+      paranormalPowerChoices: { 'slot-0': { powerId: 'iron-blood' } },
+    })
+    expect(getParanormalInstances(draft)[0].valid).toBe(true)
+    expect(getParanormalEffects(draft).hpBonus).toBe(0)
+  })
+
   it('Potencial Aprimorado em NEX 30% dá +6 PE (exemplo do livro); afinidade dobra por diante', () => {
     const draft = makeDraft({
       class: 'combatant', nex: 30,

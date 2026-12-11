@@ -1317,6 +1317,14 @@ describe('efeitos do poder de origem (Grupo A) — stats base', () => {
     expect(getOriginSanityBonus(makeDraft({ origin: 'victim', nex: 10 }))).toBe(2)
   })
 
+  // M7 da sexta auditoria: o NEX fora da lista (ficha estragada) conta 0 degraus, como no deriveStats.
+  it('NEX fora da lista não deixa os ganhos por degrau negativos', () => {
+    expect(getOriginHpBonus(makeDraft({ origin: 'drifter', nex: 12 }))).toBe(0)
+    expect(getOriginSanityBonus(makeDraft({ origin: 'victim', nex: 12 }))).toBe(0)
+    expect(getTrilhaHpBonus(makeDraft({ class: 'combatant', trilha: 'shock-trooper', nex: 12 }))).toBe(0)
+    expect(deriveStats(getOrdemClass('combatant')!, { agility: 1, strength: 1, intellect: 1, presence: 1, vigor: 1 }, 12).hp).toBe(21)
+  })
+
   it('getOriginPeBonus: Dedicação (Universitário) = +1 fixo e +1 por degrau ímpar {15,25,...,95}', () => {
     expect(getOriginPeBonus(makeDraft({ origin: 'college-student', nex: 10 }))).toBe(1) // só o fixo (15% ainda não)
     expect(getOriginPeBonus(makeDraft({ origin: 'college-student', nex: 15 }))).toBe(2) // fixo + 15%

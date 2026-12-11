@@ -13,7 +13,7 @@ import {
 } from './progressionUtils'
 import {
   EXPERT_SKILL_COUNT, POWER_PARAM_SPECS, getBonusRitualSlots, getClassPowerOptions, getEffectiveAttributes, getExpertSkillOptions,
-  getFixedSkillOverlapWithOrigin, getGrantedRituals, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
+  getFixedSkillOverlapWithOrigin, getGrantedRituals, getMismatchedPowerElements, getPowerParamSlots, getRequiredAttributeIncreaseSlots,
   getRequiredFreeSkillCount, getRequiredPowerSlots, getSkillGradeCount, hasExpertAbility, isTrilhaChoiceValid,
 } from './characterUtils'
 import {
@@ -325,12 +325,21 @@ function paramTasks(step: CreatorStep, powerId: string, chosen: number, where: s
 }
 
 function paramPending(draft: OrdemCharacterDraft): CreatorPending[] {
+  const mismatched = getMismatchedPowerElements(draft)
   // Só os poderes do NEX da ficha: o de um espaço acima dele fica guardado, sem pendência (`getPowerParamSlots`).
   return getPowerParamSlots(draft).flatMap(({ key, powerId }) => {
     const chosen = (draft.powerParams[key] ?? []).filter(Boolean).length
     // As perícias se escolhem em Perícias (decisão do dono de 2026-12-06); o elemento, na Trilha.
     const step = POWER_PARAM_SPECS[powerId].kind === 'skills' ? 'skills' : 'progression'
-    return paramTasks(step, powerId, chosen, powerPlace(key))
+    const tasks = paramTasks(step, powerId, chosen, powerPlace(key))
+    // O Mestre em Elemento noutro elemento que o do Especialista ("no elemento escolhido", p. 34).
+    const tie = mismatched.find(item => item.key === key)
+    if (tie) {
+      const name = getPower(powerId)?.name ?? powerId
+      const from = getPower(tie.fromPowerId)?.name ?? tie.fromPowerId
+      tasks.push(task('progression', `Trocar o elemento do ${name} ${powerPlace(key)}: o pré-requisito pede o do seu ${from}, ${ELEMENT_NAMES[tie.element] ?? tie.element}`))
+    }
+    return tasks
   })
 }
 

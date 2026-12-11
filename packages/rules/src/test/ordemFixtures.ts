@@ -158,6 +158,8 @@ export function completeDrafts(): OrdemCharacterDraft[] {
     // Os poderes com escolha: o Treinamento em Perícia, o Especialista em Elemento e o Transcender.
     completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training', 'skill-training'] }),
     completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist'] }),
+    // O Mestre em Elemento no elemento do Especialista (p. 34).
+    completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] }),
     completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } }),
     completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } }),
     expansionDraft(),
@@ -232,6 +234,7 @@ export function incompleteDrafts(): Mutation[] {
   const amnesiac = completeDraft({ origin: 'amnesiac', class: 'combatant', nex: 5 })
   const training = completeDraft({ class: 'specialist', nex: 30 }, { powers: ['skill-training'] })
   const elementSpec = completeDraft({ class: 'occultist', nex: 15 }, { powers: ['element-specialist'] })
+  const elementMaster = completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] })
   const learn = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'learn-ritual' } } })
   const resist = completeDraft({ class: 'combatant', nex: 15 }, { powers: ['transcend'], paranormal: { 'slot-0': { powerId: 'resist-element', element: 'death' } } })
   const scholar = completeDraft({ class: 'occultist', nex: 55, trilha: 'scholar' })
@@ -291,11 +294,8 @@ export function incompleteDrafts(): Mutation[] {
     ['Treinamento com uma perícia', mutate(training, d => { d.powerParams['slot-0'] = d.powerParams['slot-0'].slice(0, 1) })],
     ['Treinamento com três perícias', mutate(training, d => { d.powerParams['slot-0'] = [...d.powerParams['slot-0'], 'piloting'] })],
     ['Especialista em Elemento sem elemento', mutate(elementSpec, d => { d.powerParams['slot-0'] = [] })],
-    // O motor recusa o Mestre em Elemento em todo espaço de poder de classe (lista de correções da C5).
-    ['Mestre em Elemento', mutate(completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist'] }), d => {
-      d.powerChoices[2] = 'element-master'
-      d.powerParams['slot-2'] = [...d.powerParams['slot-0']]
-    })],
+    // "Especialista em Elemento no elemento escolhido" (p. 34): o Mestre num elemento que o Especialista não tem.
+    ['Mestre em Elemento com outro elemento', mutate(elementMaster, d => { d.powerParams['slot-2'] = ['death'] })],
     ['Versatilidade com Treinamento sem perícias', mutate(specialist50, d => { d.versatilityChoice = { kind: 'power', powerId: 'skill-training' } })],
     // Poderes paranormais
     ['sem elemento de afinidade', mutate(specialist50, d => { d.affinityElement = null })],

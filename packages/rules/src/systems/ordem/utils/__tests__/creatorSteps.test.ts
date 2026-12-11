@@ -261,6 +261,22 @@ describe('o que falta em cada etapa', () => {
       'Trocar o poder Artista Marcial da Versatilidade: já escolhido em outro poder (não é repetível)',
     ])
     expect(versatility({ kind: 'trilha', trilhaId: 'warrior' })).toEqual(['Trocar a trilha Guerreiro da Versatilidade: ela é do Combatente'])
+
+    // O Mestre em Elemento vem do Especialista em qualquer elemento, e o elemento dele é o do Especialista (p. 34, M6).
+    const master = completeDraft({ class: 'occultist', nex: 45 }, { powers: ['element-specialist', undefined, 'element-master'] })
+    expect(getCreatorStepPending(master, 'progression')).toEqual([])
+    expect(getCreatorStepPending(edit(master, d => { d.powerParams['slot-2'] = ['death'] }), 'progression')).toEqual([
+      'Trocar o elemento do Mestre em Elemento (NEX 45%): o pré-requisito pede o do seu Especialista em Elemento, Sangue',
+    ])
+    // O Especialista sem elemento: só a pendência dele.
+    expect(getCreatorStepPending(edit(master, d => { d.powerParams['slot-0'] = []; d.powerParams['slot-2'] = ['death'] }), 'progression')).toEqual([
+      'Escolher o elemento do Especialista em Elemento (NEX 15%)',
+    ])
+    // O Especialista que chega no mesmo NEX não abre o Mestre.
+    expect(getCreatorStepPending(edit(master, d => {
+      d.powerChoices = [d.powerChoices[1], 'element-master', 'element-specialist']
+      d.powerParams = { 'slot-1': ['blood'], 'slot-2': ['blood'] }
+    }), 'progression')).toEqual(['Trocar o poder Mestre em Elemento (NEX 30%): requer Especialista em Elemento no mesmo elemento; requer NEX 45% (esta escolha é feita em NEX 30%)'])
   })
 
   it('Poderes paranormais: a afinidade, o poder de cada fonte e a Expansão de Conhecimento', () => {

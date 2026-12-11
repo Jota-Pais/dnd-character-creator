@@ -1,13 +1,14 @@
 import { joinPt } from '@rpg/rules/core/utils/text'
 import type { OrdemCharacterDraft, ParanormalSourceKey } from '@rpg/rules/systems/ordem/types/character'
 import type { OrdemClass } from '@rpg/rules/systems/ordem/types/class'
-import { POWER_PARAM_SPECS, getClassPowerOptions } from '@rpg/rules/systems/ordem/utils/characterUtils'
+import { POWER_PARAM_SPECS, getClassPowerOptions, getTiedPowerElements } from '@rpg/rules/systems/ordem/utils/characterUtils'
+import { ELEMENT_NAMES } from '@rpg/rules/systems/ordem/utils/ritualUtils'
 import { getParanormalPower } from '@rpg/rules/systems/ordem/utils/paranormalPowerUtils'
 import { getPower } from '@rpg/rules/systems/ordem/utils/powerUtils'
 import { POWER_SLOT_NEX, VERSATILITY_NEX } from '@rpg/rules/systems/ordem/utils/progressionUtils'
 import { getSkillName } from '@rpg/rules/systems/ordem/utils/skillUtils'
 import type { ChoiceCounter } from '../../../../../core/ui/choice/choiceCounter'
-import { elementChoice, type ElementChoiceView } from '../common/elementChoice'
+import { elementChoice, tieElementChoice, type ElementChoiceView } from '../common/elementChoice'
 import {
   elementHelp, elementName, elsewhereNote, ofClasses, powerOption, sentence, type PowerOptionView,
 } from '../common/powerOption'
@@ -116,9 +117,14 @@ export function powerSlotView(draft: OrdemCharacterDraft, cls: OrdemClass, slot:
   const issue = !powerId ? null : own ? (own.available ? null : sentence(own.reasons)) : strayReason(powerId, cls)
   const params = (draft.powerParams[key] ?? []).filter(Boolean)
   const spec = powerId ? POWER_PARAM_SPECS[powerId] : undefined
-  const element = known && spec?.kind === 'element'
+  const free = known && spec?.kind === 'element'
     ? elementChoice('Elemento', params, help ? elementHelp(draft, known.id) : null)
     : null
+  // O Mestre em Elemento fica no elemento do Especialista que veio antes (p. 34).
+  const tie = free ? getTiedPowerElements(draft).find(item => item.key === key) : undefined
+  const element = free && tie
+    ? tieElementChoice(free, tie.element, `O pré-requisito pede o elemento do seu ${getPower(tie.fromPowerId)?.name ?? tie.fromPowerId}: ${ELEMENT_NAMES[tie.element] ?? tie.element}.`)
+    : free
   const chosen: ChosenPowerView | null = known
     ? { id: known.id, name: known.name, text: known.description, prerequisite: known.prerequisite, issue, element, elsewhere: elsewhereNote(known.id, params) }
     : null
@@ -136,9 +142,9 @@ export function powerSlotView(draft: OrdemCharacterDraft, cls: OrdemClass, slot:
     options,
     chosen,
     counter: { chosen: (powerId ? 1 : 0) + elementCount, total: element ? 2 : 1 },
-    needsChange: issue !== null,
+    needsChange: issue !== null || Boolean(element?.needsChange),
     summary,
-    pending: !powerId ? 'pick' : issue ? 'issue' : element && elementCount !== 1 ? 'element' : null,
+    pending: !powerId ? 'pick' : issue ? 'issue' : element && (elementCount !== 1 || element.needsChange) ? 'element' : null,
     help: help ? slotHelp(cls, nex) : null,
   }
 }

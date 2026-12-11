@@ -12,6 +12,10 @@ export interface ElementItemView {
   /** null: o valor guardado não é elemento nenhum (a ficha antiga, o arquivo mexido). */
   element: OrdemElement | null
   checked: boolean
+  /** Fora do que o pré-requisito deixa (o Mestre em Elemento noutro elemento que o do Especialista). */
+  disabled?: boolean
+  /** Por que não vale: no bloqueado e no marcado que precisa trocar. */
+  reason?: string
 }
 
 /** A escolha de um elemento (o do Especialista em Elemento, o do Resistir a Elemento, o da afinidade). */
@@ -21,6 +25,8 @@ export interface ElementChoiceView {
   items: ElementItemView[]
   /** Com a Ajuda ligada, o critério e a conta, com os números da ficha. */
   help: string | null
+  /** O marcado não vale (o pré-requisito pede outro elemento): o contador diz "trocar". */
+  needsChange?: boolean
 }
 
 const ELEMENT_ORDER: OrdemElement[] = [...PARANORMAL_ELEMENTS, 'fear']
@@ -42,6 +48,20 @@ export function elementChoice(title: string, chosen: readonly string[], help: st
     checked: values.includes(value),
   }))
   return { title, counter: { chosen: values.length, total: 1 }, items, help }
+}
+
+/**
+ * A escolha presa ao elemento de outro poder: o Mestre em Elemento pede o "Especialista em Elemento
+ * no elemento escolhido" (p. 34). Só o elemento dele fica livre; os outros se bloqueiam com o motivo,
+ * e o marcado noutro elemento (a ficha antiga, o Especialista trocado depois) fica marcado, com o
+ * motivo, até a troca.
+ */
+export function tieElementChoice(choice: ElementChoiceView, required: OrdemElement, reason: string): ElementChoiceView {
+  const items = choice.items.map(item => {
+    if (item.value === required) return item
+    return item.checked ? { ...item, reason } : { ...item, disabled: true, reason }
+  })
+  return { ...choice, items, needsChange: items.some(item => item.checked && item.value !== required) }
 }
 
 /**

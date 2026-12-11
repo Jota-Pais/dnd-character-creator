@@ -474,7 +474,7 @@ Só o que explica uma mudança se mexe, uma vez. Nada fica animando parado.
 - **Tempos:** o retorno pequeno leva ~100 ms; a folha e a etapa, de 200 a 300 ms. Nada passa de 400 ms, fora o selo. A saída é mais curta que a entrada, e nada é linear.
 - **Só `transform` e `opacity`.** A barra cresce por `scaleX`, a partir da esquerda. O anel do marcador é um pseudo-elemento que cresce e some.
 - **Tudo dentro de `prefers-reduced-motion: no-preference`** (no Tailwind, `motion-safe:`). Com movimento reduzido, fica só o estado final.
-- **Nada em laço.** A marca d'água que gira sai na C8.
+- **Nada em laço.** Nada fica animando parado. A marca d'água que girava saiu na limpeza (C8).
 
 ## Iconography
 
@@ -882,19 +882,15 @@ O lint e os testes cobram estas regras.
    - cor fora dos tokens;
    - a classe `font-title`.
 
-   A ficha impressa segue as mesmas regras (desde a C7, `systems/<sistema>/print` está travada), com as cores `paper`/`print-*` e as letras `sheet-*`.
+   A ficha impressa segue as mesmas regras, com as cores `paper`/`print-*` e as letras `sheet-*`.
 3. **`max-lines` de 300** nos `.tsx`.
-4. **Travas por pasta.** Cada regra vale para a pasta assim que ela termina de migrar, e para o site todo na limpeza (C8).
-   - A lista das pastas migradas é o `apps/web/ui-locks.json` (`folders`), com os arquivos de antes que ainda moram nelas (`legacy`). Arquivo de antes que migra ou sai deixa a lista junto, e o teste cobra.
-   - O ESLint (`uiLock`, no `eslint.config.js`) cobra o controle cru, o `style` e o tamanho. O bloco da trava repete as regras da camada da pasta, porque no flat config ele substitui o da camada.
-   - O `app/__tests__/uiLocks.test.ts` cobra o emoji, a cor fora dos tokens (classe, hex, `rgb()` ou token antigo por `var()`), as fontes, o título sem fonte declarada e o trecho `sr-only` que começa com pontuação.
+4. **A trava vale para o site todo**, sem exceção, desde a limpeza (C8). Durante a construção, ela valia por pasta, à medida que cada uma migrava.
+   - O ESLint cobra o controle cru, o `style` e o tamanho no bloco da camada de cada pasta do `eslint.config.js`. Um bloco à parte substituiria as regras de import da camada, porque no flat config a regra de um bloco substitui a do outro. A sonda do motor (`boundary.test.ts`) confere as duas coisas em cada camada.
+   - O `app/__tests__/uiLocks.test.ts` cobra, em todo o `apps/web/src`, o emoji, a cor fora dos tokens (classe, hex, `rgb()` ou token antigo por `var()`), as fontes de antes e o trecho `sr-only` que começa com pontuação. As famílias de cor de antes (`gold` e `parchment`) contam como conhecidas, para a classe que sobrar ser recusada: ela não gera CSS nem dá erro.
 5. **O teste olha o estado, não o estilo:** o papel, o nome acessível, os `aria-*` e os `data-*`.
 
-## Durante a construção
+## A base
 
-- **Os tokens novos convivem com os antigos** até a C8, que tira os antigos: `gold-*`, `parchment-*`, `surface-base`, `surface-raised`, `font-fantasy` e a Lora. O código novo ou migrado usa só os novos.
-- **A base de antes fica em parte.** Desde a C3, o `body` é o do Grimório (o `canvas`, o `ink` e a Inter), também nas telas antigas. O `h1`, o `h2` e o `h3` têm a Cinzel até a C8, porque as telas antigas ainda contam com ela. Por isso:
-  - o componente novo declara a fonte do que mostra (`font-sans` ou `font-title`), também nos títulos;
-  - a página nova pinta o próprio fundo (`bg-canvas`), pela casca (`AppShell`).
-- **A área segura é da casca.** O `body` soma a das telas antigas; com a casca na tela (`data-app-shell`), quem soma são as barras e a `Page`, e o `body` não.
+- **O `body` é o do Grimório:** o `canvas`, o `ink` e a Inter. O título herda a Inter; a Cormorant só entra pelo `font-title`, nos componentes de `core/ui`. Os tokens e as fontes de antes (a Cinzel e a Lora) saíram na limpeza (C8).
+- **A área segura é da casca.** Com a casca na tela (`data-app-shell`), quem soma a área segura são as barras e a `Page`. O `body` só soma na tela sem a casca, a da impressão.
 - **As etapas da construção** estão em `docs/ux/README.md` (Fase C).

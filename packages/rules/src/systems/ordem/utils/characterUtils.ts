@@ -8,9 +8,9 @@ import { getOrdemClass, getFreeSkillChoiceCount } from './classUtils'
 import { getTrilhasByClass, getTrilha } from './trilhaUtils'
 import { getPowersByClass } from './powerUtils'
 import { getSkillName } from './skillUtils'
-import { RITUAL_COST, getRitualById, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
+import { RITUAL_COST, getRitualById, getRitualSlotsCount, RITUAL_CIRCLE_NEX, bonusRitualElementKey } from './ritualUtils'
 import { getNexStepsReached, getReachedPowerSlots, getReachedAttributeIncreaseSlots, getReachedSkillGradeSlots, ATTRIBUTE_INCREASE_CAP, POWER_SLOT_NEX, TRILHA_FEATURE_NEX, VERSATILITY_NEX, NEX_STEPS, getPeLimit, hasVersatility } from './progressionUtils'
-import { getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
+import { getActiveParanormalSources, getExpansionGrantedClassPowers, getParanormalEffects, getParanormalLearnedRituals } from './paranormalPowerUtils'
 import { getUnmetPrereqs, formatUnmetPrereqs, type PrereqContext } from './prereqUtils'
 import type { ClassPower } from '../types/power'
 
@@ -545,8 +545,9 @@ export function hasTrilhaFeature(draft: OrdemCharacterDraft, trilhaId: string, n
 
 /**
  * Tem a habilidade Lâmina Maldita (trilha Lâmina Paranormal, NEX 10%)? Também vale quando
- * a Versatilidade concedeu o 1º poder dessa trilha. Efeitos: Amaldiçoar Arma custa −1 PE
- * se já o conhece, e os ataques com a arma amaldiçoada podem usar Ocultismo.
+ * a Versatilidade concedeu o 1º poder dessa trilha. Efeitos: ensina o Amaldiçoar Arma, ou o deixa
+ * 1 PE mais barato a quem já o conhece (`getTrilhaRitualGrants`), e os ataques com a arma
+ * amaldiçoada podem usar Ocultismo.
  */
 export function hasLaminaMaldita(draft: OrdemCharacterDraft): boolean {
   return hasTrilhaFeature(draft, 'paranormal-blade', TRILHA_FEATURE_NEX[0])
@@ -588,9 +589,9 @@ export function getWeaponSkillOverride(draft: OrdemCharacterDraft, uid: string):
 
 /**
  * Custo final de conjuração de um ritual conhecido, com as reduções determinísticas:
- * Ritual Predileto (−1 PE no ritual escolhido), Lâmina Maldita (−1 PE no Amaldiçoar Arma) e
- * Tatuagem Ritualística (−1 PE em ritual de alcance pessoal que mira só você). Acumulam
- * (texto do Ritual Predileto); nunca abaixo de 0.
+ * Ritual Predileto (−1 PE no ritual escolhido), Lâmina Maldita (−1 PE no Amaldiçoar Arma de quem
+ * já o conhecia, `getTrilhaRitualGrants`) e Tatuagem Ritualística (−1 PE em ritual de alcance
+ * pessoal que mira só você). Acumulam (texto do Ritual Predileto); nunca abaixo de 0.
  *
  * `ritualElement` é o elemento já resolvido da INSTÂNCIA (ver `getSlotRitualElement`/
  * `getGrantedRitualElement`) — necessário pra rituais multi-elemento, que podem ser conhecidos
@@ -603,9 +604,12 @@ export function getRitualCost(draft: OrdemCharacterDraft, ritual: OrdemRitual, r
     cost -= 1
     notes.push('predileto −1')
   }
-  if (ritual.id === 'amaldicoar-arma' && hasLaminaMaldita(draft)) {
-    cost -= 1
-    notes.push('Lâmina Maldita −1')
+  // Lâmina Maldita: "Se já o conhece, seu custo é reduzido em –1 PE" (p. 35). Quem o aprende pela
+  // trilha paga o custo do círculo.
+  for (const grant of getTrilhaRitualGrants(draft)) {
+    if (grant.ritual.id !== ritual.id || grant.costReduction <= 0) continue
+    cost -= grant.costReduction
+    notes.push(`${grant.feature.name} −${grant.costReduction}`)
   }
   // Mestre em Elemento: −1 PE nos rituais do elemento escolhido (multi-elemento usa o elemento da instância).
   const masterElement = getChosenElementForPower(draft, 'element-master')
@@ -674,15 +678,44 @@ export type ReachedTrilhaFeature = {
   acquisitionNex: number
 }
 
+/** Uma característica de trilha que ensina um ritual ("Você aprende o ritual X"), e o que ela faz na ficha. */
+export type TrilhaRitualGrant = {
+  ritual: OrdemRitual
+  feature: TrilhaFeature
+  /** Rótulo da fonte (ex.: "Trilha Lâmina Paranormal" ou "Versatilidade"). */
+  source: string
+  /**
+   * A ficha já conhece o ritual por outra fonte (`knowsRitualOutsideTrilha`), em qualquer elemento:
+   * a característica não o ensina de novo.
+   */
+  knownElsewhere: boolean
+  /** O desconto em PE que a característica dá a quem já o conhecia (a Lâmina Maldita, p. 35); 0 sem ele. */
+  costReduction: number
+}
+
 /**
- * Rituais que o personagem aprende automaticamente por features de trilha ("Você aprende o
- * ritual X"), derivados do NEX + trilha escolhida — e da Versatilidade (NEX 50%), quando ela
- * concede a 1ª feature de outra trilha (ex.: Lâmina Maldita → Amaldiçoar Arma). São bônus:
- * NÃO contam no limite de rituais conhecidos. A lista é deduplicada por id e omite os rituais
- * que o jogador já escolheu manualmente em `ritualChoices` (para não listar o mesmo duas vezes).
+ * A ficha conhece o ritual fora das características de trilha, em qualquer elemento? Os espaços
+ * abertos do Ocultista, o Aprender Ritual das fontes paranormais ativas (o ritual escolhido nele;
+ * o que mais falte no poder é pendência dele) e os espaços bônus de trilha.
  */
-export function getTrilhaGrantedRituals(draft: OrdemCharacterDraft): GrantedRitual[] {
-  const result: GrantedRitual[] = []
+function knowsRitualOutsideTrilha(draft: OrdemCharacterDraft, ritualId: string): boolean {
+  if (draft.class === 'occultist' && draft.ritualChoices.slice(0, getRitualSlotsCount(draft.nex)).includes(ritualId)) return true
+  for (const key of getActiveParanormalSources(draft)) {
+    const choice = draft.paranormalPowerChoices[key]
+    if (choice?.powerId === 'learn-ritual' && choice.ritualId === ritualId) return true
+  }
+  return getBonusRitualSlots(draft).some(slot => slot.ritual?.id === ritualId)
+}
+
+/**
+ * Os rituais que as características de trilha alcançadas ensinam, os da trilha e o da 1ª
+ * característica de outra trilha que a Versatilidade (NEX 50%) deu, um por ritual. O que a ficha já
+ * conhece por outra fonte não é ensinado de novo: a Lâmina Maldita o deixa 1 PE mais barato ("Se já
+ * o conhece, seu custo é reduzido em –1 PE", p. 35), em qualquer elemento (decisão do dono de
+ * 2026-12-10, M37 da sexta auditoria).
+ */
+export function getTrilhaRitualGrants(draft: OrdemCharacterDraft): TrilhaRitualGrant[] {
+  const result: TrilhaRitualGrant[] = []
   const seen = new Set<string>()
   for (const { feature, source } of getReachedTrilhaFeaturesWithSource(draft)) {
     const ritualId = feature.grantsRitual
@@ -690,10 +723,21 @@ export function getTrilhaGrantedRituals(draft: OrdemCharacterDraft): GrantedRitu
     const ritual = getRitualById(ritualId)
     if (!ritual) continue
     seen.add(ritualId)
-    result.push({ ritual, source })
+    const knownElsewhere = knowsRitualOutsideTrilha(draft, ritualId)
+    result.push({ ritual, feature, source, knownElsewhere, costReduction: knownElsewhere ? feature.knownRitualCostReduction ?? 0 : 0 })
   }
-  const chosen = new Set(draft.ritualChoices.filter((id): id is string => Boolean(id)))
-  return result.filter(g => !chosen.has(g.ritual.id))
+  return result
+}
+
+/**
+ * Rituais que o personagem aprende automaticamente por características de trilha
+ * (`getTrilhaRitualGrants`), sem os que a ficha já conhece por outra fonte. São bônus: NÃO contam
+ * no limite de rituais conhecidos.
+ */
+export function getTrilhaGrantedRituals(draft: OrdemCharacterDraft): GrantedRitual[] {
+  return getTrilhaRitualGrants(draft)
+    .filter(grant => !grant.knownElsewhere)
+    .map(({ ritual, source }) => ({ ritual, source }))
 }
 
 /**

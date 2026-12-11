@@ -24,6 +24,8 @@ import {
   getTrilhaOptions,
   getVersatilityTrilhaOptions,
   getGrantedRituals,
+  getTrilhaGrantedRituals,
+  getTrilhaRitualGrants,
   getOriginDefenseBonus,
   getOriginHpBonus,
   getOriginSanityBonus,
@@ -272,15 +274,37 @@ describe('personalização da ficha (F24) — Ritual Predileto e Lâmina Maldita
     expect(getRitualCost(draft, ritual3).cost).toBe(5)
   })
 
-  it('Lâmina Maldita: Amaldiçoar Arma custa −1 PE; acumulando com predileto chega a 0 (piso)', () => {
-    const lamina = makeDraft({ trilha: 'paranormal-blade', nex: 10 })
+  // M5 e M37 da sexta auditoria: "Você aprende o ritual Amaldiçoar Arma. Se já o conhece, seu custo
+  // é reduzido em –1 PE" (p. 35), em qualquer elemento (decisão do dono de 2026-12-10).
+  it('Lâmina Maldita: quem aprende o Amaldiçoar Arma pela trilha paga o custo do círculo', () => {
+    const lamina = makeDraft({ class: 'occultist', trilha: 'paranormal-blade', nex: 10 })
     expect(hasLaminaMaldita(lamina)).toBe(true)
-    expect(getRitualCost(lamina, amaldicoarArma).cost).toBe(0) // 1 − 1
-    const dupla = makeDraft({
-      trilha: 'paranormal-blade', nex: 15,
-      powerChoices: ['favored-ritual'], favoriteRitual: 'amaldicoar-arma',
+    expect(getTrilhaGrantedRituals(lamina).map(g => g.ritual.id)).toEqual(['amaldicoar-arma'])
+    expect(getRitualCost(lamina, amaldicoarArma, 'blood')).toEqual({ cost: 1, notes: [] })
+    // O ritual guardado num espaço acima do NEX não conta como conhecido.
+    const dormant = { ...lamina, ritualChoices: [null, null, null, null, 'amaldicoar-arma'] }
+    expect(getTrilhaGrantedRituals(dormant).map(g => g.ritual.id)).toEqual(['amaldicoar-arma'])
+    expect(getRitualCost(dormant, amaldicoarArma, 'blood').cost).toBe(1)
+  })
+
+  it('Lâmina Maldita: quem já conhecia o Amaldiçoar Arma, em qualquer elemento, paga −1 PE, e a trilha não o ensina de novo', () => {
+    const known = makeDraft({
+      class: 'occultist', trilha: 'paranormal-blade', nex: 10,
+      ritualChoices: ['amaldicoar-arma'], ritualElementChoices: { 0: 'knowledge', 'granted:amaldicoar-arma': 'blood' },
     })
-    expect(getRitualCost(dupla, amaldicoarArma)).toEqual({ cost: 0, notes: ['predileto −1', 'Lâmina Maldita −1'] })
+    expect(getTrilhaGrantedRituals(known)).toEqual([])
+    expect(getTrilhaRitualGrants(known)).toMatchObject([{ ritual: { id: 'amaldicoar-arma' }, knownElsewhere: true, costReduction: 1 }])
+    expect(getRitualCost(known, amaldicoarArma, 'knowledge')).toEqual({ cost: 0, notes: ['Lâmina Maldita −1'] })
+    // Pelo Aprender Ritual também.
+    const learned = makeDraft({
+      class: 'occultist', trilha: 'paranormal-blade', nex: 15, powerChoices: ['transcend'],
+      paranormalPowerChoices: { 'slot-0': { powerId: 'learn-ritual', ritualId: 'amaldicoar-arma', ritualElement: 'death' } },
+    })
+    expect(getTrilhaGrantedRituals(learned)).toEqual([])
+    expect(getRitualCost(learned, amaldicoarArma, 'death')).toEqual({ cost: 0, notes: ['Lâmina Maldita −1'] })
+    // Acumula com o predileto; nunca abaixo de 0.
+    const dupla = { ...known, nex: 15, powerChoices: ['favored-ritual'], favoriteRitual: 'amaldicoar-arma' }
+    expect(getRitualCost(dupla, amaldicoarArma, 'knowledge')).toEqual({ cost: 0, notes: ['predileto −1', 'Lâmina Maldita −1'] })
     // Outra trilha não reduz.
     expect(getRitualCost(makeDraft({ trilha: 'graduado', nex: 10 }), amaldicoarArma).cost).toBe(1)
   })

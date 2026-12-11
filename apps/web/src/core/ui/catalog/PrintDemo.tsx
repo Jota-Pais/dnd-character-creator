@@ -1,4 +1,4 @@
-import { PrintEntry, PrintGrid, PrintNote, PrintSection } from '../print/PrintBlocks'
+import { PrintAlert, PrintEntry, PrintGrid, PrintLabel, PrintNote, PrintSection, PrintSubheading } from '../print/PrintBlocks'
 import { PrintFeature, PrintRuleEntry, PrintRuleParagraph } from '../print/PrintEntries'
 import { PrintHeader, PrintLayout } from '../print/PrintLayout'
 import { PrintRow, PrintTable } from '../print/PrintLists'
@@ -63,6 +63,20 @@ export function PrintDemo() {
                 ]}
               />
             </PrintSection>
+            <PrintGrid cols={2}>
+              <PrintSection title="Proficiências & Idiomas">
+                <PrintEntry term="Armaduras:">leves, médias, escudos</PrintEntry>
+                <PrintEntry term="Idiomas:">Comum, Orc</PrintEntry>
+                <PrintAlert>
+                  <strong className="font-semibold">Sem proficiência: Cota de Malha.</strong> Desvantagem em testes de Força ou Destreza.
+                </PrintAlert>
+              </PrintSection>
+              <PrintSection title="Escolhas de Progressão">
+                <PrintSubheading>Guerreiro</PrintSubheading>
+                <PrintLabel>Manobras (nv 3)</PrintLabel>
+                <p>Ataque Preciso, Riposta, Aparar</p>
+              </PrintSection>
+            </PrintGrid>
             <PrintSection title="Habilidades de Classe" flow columns>
               <PrintFeature name="Fúria" meta="nível 1">
                 <p>No seu turno, como ação bônus, você pode entrar em fúria.</p>

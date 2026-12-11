@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintAlert, PrintEntry, PrintSection, PrintSubheading } from '../../../../core/ui/print/PrintBlocks'
 import { PrintTrack } from '../../../../core/ui/print/PrintNumbers'
 import { ABILITY_LABELS } from '@rpg/rules/systems/dnd5e/utils/abilityScoreUtils'
 import {
@@ -8,7 +8,6 @@ import {
   type CasterEntry, type FeatSpellBlock,
 } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import type { Spell } from '@rpg/rules/systems/dnd5e/types/spell'
-import { LabeledLine, SheetAlert, SheetSubheading } from '../sheetParts'
 import { describeSpellRefresh, groupSpellNamesByLevel } from '../printText'
 import type { PrintSheet } from '../printSheet'
 
@@ -26,25 +25,25 @@ export function SpellsSection({ sheet }: { sheet: PrintSheet }) {
   return (
     <PrintSection title="Magias">
       {slots.length > 0 && (
-        <LabeledLine label="Espaços (marque os gastos, recuperam em descanso longo)">
+        <PrintEntry term="Espaços (marque os gastos, recuperam em descanso longo):">
           {slots.map((slot, i) => (
             <Fragment key={slot.level}>
               {i > 0 && ' · '}
               {slot.level}º: <PrintTrack count={slot.count} label={`Espaços de ${slot.level}º nível`} />
             </Fragment>
           ))}
-        </LabeledLine>
+        </PrintEntry>
       )}
       {pact && (
-        <LabeledLine label="Magia de Pacto">
+        <PrintEntry term="Magia de Pacto:">
           {pact.slotLevel}º: <PrintTrack count={pact.slots} label={`Espaços de Pacto de ${pact.slotLevel}º nível`} />
           {' '}(recupera em descanso curto)
-        </LabeledLine>
+        </PrintEntry>
       )}
       {getRepeatedSpells(draft).map(repeated => (
-        <SheetAlert key={repeated.spellId}>
+        <PrintAlert key={repeated.spellId}>
           <strong className="font-semibold">{formatRepeatedSpell(repeated)}</strong>
-        </SheetAlert>
+        </PrintAlert>
       ))}
       {casters.map(caster => (
         <CasterSpells key={caster.cls.id} sheet={sheet} caster={caster} />
@@ -73,24 +72,24 @@ function CasterSpells({ sheet, caster }: { sheet: PrintSheet; caster: CasterEntr
   const refresh = describeSpellRefresh(casting.spellcasting, entry.level, finalScores)
   return (
     <div className="mt-1.5">
-      {isMulticlass && <SheetSubheading>{casting.label}</SheetSubheading>}
-      {isMulticlass ? <p>{refresh}</p> : <LabeledLine label={casting.label}>{refresh}</LabeledLine>}
+      {isMulticlass && <PrintSubheading>{casting.label}</PrintSubheading>}
+      {isMulticlass ? <p>{refresh}</p> : <PrintEntry term={`${casting.label}:`}>{refresh}</PrintEntry>}
       {getSpellChoiceOverflows(caster, finalScores).map(overflow => (
-        <SheetAlert key={overflow.text}>
+        <PrintAlert key={overflow.text}>
           <strong className="font-semibold">{overflow.text}</strong>
-        </SheetAlert>
+        </PrintAlert>
       ))}
       {headings.hasCantrips && (
-        <LabeledLine label={`${headings.cantrips}, sempre disponíveis`}>{cantrips.join(', ') || '—'}</LabeledLine>
+        <PrintEntry term={`${headings.cantrips}, sempre disponíveis:`}>{cantrips.join(', ') || '—'}</PrintEntry>
       )}
       {headings.hasSpells && <p className="text-print-muted">{headings.spells}:</p>}
       {groupSpellNamesByLevel(spells).map(({ level, names }) => (
-        <LabeledLine key={level} label={`${level}º nível`}>{names.join(', ')}</LabeledLine>
+        <PrintEntry key={level} term={`${level}º nível:`}>{names.join(', ')}</PrintEntry>
       ))}
       {secretGroups.map(group => (
-        <LabeledLine key={group.title} label={group.title}>
+        <PrintEntry key={group.title} term={`${group.title}:`}>
           {group.spells.map(spell => formatSecretGroupSpellName(group, spell)).join(', ')}
-        </LabeledLine>
+        </PrintEntry>
       ))}
     </div>
   )
@@ -104,17 +103,17 @@ function CasterSpells({ sheet, caster }: { sheet: PrintSheet; caster: CasterEntr
 function FeatSpells({ block }: { block: FeatSpellBlock }) {
   return (
     <div className="mt-1.5">
-      <SheetSubheading>{block.label}</SheetSubheading>
+      <PrintSubheading>{block.label}</PrintSubheading>
       <p>
         CD: <strong className="font-semibold">{block.saveDc}</strong>
         {' · '}Ataque: <strong className="font-semibold">{block.attackBonus}</strong>
         {' · '}Atributo: {ABILITY_LABELS[block.ability].short}
       </p>
       {block.cantrips.length > 0 && (
-        <LabeledLine label="Truques, sempre disponíveis">{block.cantrips.map(spell => spell.name).join(', ')}</LabeledLine>
+        <PrintEntry term="Truques, sempre disponíveis:">{block.cantrips.map(spell => spell.name).join(', ')}</PrintEntry>
       )}
       {block.spells.length > 0 && (
-        <LabeledLine label={block.spellsTitle}>{block.spells.map(spell => spell.name).join(', ')}</LabeledLine>
+        <PrintEntry term={`${block.spellsTitle}:`}>{block.spells.map(spell => spell.name).join(', ')}</PrintEntry>
       )}
     </div>
   )

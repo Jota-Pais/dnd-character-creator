@@ -1,10 +1,9 @@
-import { PrintNote, PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintAlert, PrintEntry, PrintNote, PrintSection } from '../../../../core/ui/print/PrintBlocks'
 import { getToolName } from '@rpg/rules/systems/dnd5e/utils/backgroundUtils'
 import {
   getAllGrantedTools, getLanguageLabels, EXOTIC_LANGUAGE_NOTE, getExpertiseTools, getArmorProficiencyLabels,
   getWeaponProficiencyLabels, getUnproficientArmor, getUnproficientTools, formatUnproficientTool,
 } from '@rpg/rules/systems/dnd5e/utils/proficiencyUtils'
-import { LabeledLine, SheetAlert } from '../sheetParts'
 import type { PrintSheet } from '../printSheet'
 
 /**
@@ -22,20 +21,20 @@ export function ProficienciesSection({ sheet }: { sheet: PrintSheet }) {
   const unproficientArmor = getUnproficientArmor(draft)
   return (
     <PrintSection title="Proficiências & Idiomas">
-      {armor.length > 0 && <LabeledLine label="Armaduras">{armor.join(', ')}</LabeledLine>}
-      {weapons.length > 0 && <LabeledLine label="Armas">{weapons.join(', ')}</LabeledLine>}
+      {armor.length > 0 && <PrintEntry term="Armaduras:">{armor.join(', ')}</PrintEntry>}
+      {weapons.length > 0 && <PrintEntry term="Armas:">{weapons.join(', ')}</PrintEntry>}
       {tools.length > 0 && (
-        <LabeledLine label="Ferramentas">
+        <PrintEntry term="Ferramentas:">
           {tools.map(tool => `${getToolName(tool)}${expertiseTools.includes(tool) ? ' (bônus dobrado)' : ''}`).join(', ')}
-        </LabeledLine>
+        </PrintEntry>
       )}
-      <LabeledLine label="Idiomas">{languages.join(', ') || '—'}</LabeledLine>
+      <PrintEntry term="Idiomas:">{languages.join(', ') || '—'}</PrintEntry>
       {hasExoticNote && <PrintNote>{EXOTIC_LANGUAGE_NOTE}</PrintNote>}
       {unproficientArmor.length > 0 && (
-        <SheetAlert>
+        <PrintAlert>
           <strong className="font-semibold">Sem proficiência: {unproficientArmor.map(item => item.name).join(', ')}.</strong>{' '}
           Desvantagem em testes, resistências e ataques de Força ou Destreza; não conjura magias.
-        </SheetAlert>
+        </PrintAlert>
       )}
       {getUnproficientTools(draft).map(item => (
         <p key={item.itemId} className="mt-0.5">{formatUnproficientTool(item)}</p>

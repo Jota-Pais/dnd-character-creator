@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { lazy } from 'react'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import { axeViolations } from '../../../../test/axe'
-import { PrintEntry, PrintGrid, PrintNote, PrintSection } from '../PrintBlocks'
+import { PrintAlert, PrintEntry, PrintGrid, PrintLabel, PrintNote, PrintSection, PrintSubheading } from '../PrintBlocks'
 import { PrintFeature, PrintRuleEntry, PrintRuleParagraph } from '../PrintEntries'
 import { PrintHeader, PrintLayout } from '../PrintLayout'
 import { PrintRow, PrintTable } from '../PrintLists'
@@ -155,6 +155,55 @@ function TableSample() {
     />
   )
 }
+
+/** Os blocos dentro de uma seção, como a ficha do D&D os monta: o "rótulo: valor", o aviso, o título do bloco e a legenda. */
+function BlockSample() {
+  return (
+    <PrintLayout header={<PrintHeader name="Lyra" emblem="d20" system="D&D 5e" />}>
+      <PrintSection title="Magias">
+        <PrintEntry term="Idiomas:">Comum, Élfico</PrintEntry>
+        <PrintAlert>
+          <strong className="font-semibold">Mãos Mágicas está em duas listas.</strong>
+        </PrintAlert>
+        <PrintSubheading>Bardo</PrintSubheading>
+        <PrintLabel>Manobras (nv 3)</PrintLabel>
+      </PrintSection>
+    </PrintLayout>
+  )
+}
+
+describe('os blocos dentro da seção', () => {
+  it('o "rótulo: valor" tem o rótulo em negrito e o valor na mesma linha', () => {
+    render(<BlockSample />)
+    const label = screen.getByText('Idiomas:')
+    expect(label.tagName).toBe('STRONG')
+    expect(label.parentElement).toHaveTextContent(/^Idiomas: Comum, Élfico$/)
+  })
+
+  it('o título do bloco é um degrau abaixo do da seção; a legenda não é título', () => {
+    render(<BlockSample />)
+    const section = screen.getByRole('heading', { level: 2, name: 'Magias' }).closest('section')!
+    expect(within(section).getByRole('heading', { level: 3, name: 'Bardo' })).toBeInTheDocument()
+    expect(within(section).getByText('Manobras (nv 3)').tagName).toBe('P')
+    expect(screen.queryByRole('heading', { name: 'Manobras (nv 3)' })).toBeNull()
+  })
+
+  it('o aviso vai na folha como texto, sem a região viva do aviso da tela', () => {
+    render(<BlockSample />)
+    expect(screen.getByText('Mãos Mágicas está em duas listas.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('não tem violação do axe', async () => {
+    const { container } = render(
+      <main>
+        <BlockSample />
+      </main>,
+    )
+    expect(await axeViolations(container)).toEqual([])
+  })
+})
 
 /** Uma ficha em duas páginas, como a do Ordem: a página 1 numa folha reservada, com o cabeçalho dentro. */
 function TwoPageSample() {

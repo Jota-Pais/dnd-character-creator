@@ -1,7 +1,7 @@
 import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
 import { PrintRuleEntry, PrintRuleParagraph } from '../../../../core/ui/print/PrintEntries'
 import { listKnownSpells } from '@rpg/rules/systems/dnd5e/utils/sheetModel'
-import { SheetRuleText } from '../sheetParts'
+import { SheetRuleText } from '../SheetRuleText'
 import { describeSpellKind, getSpellFacts, splitSpellText } from '../printText'
 import type { PrintSheet } from '../printSheet'
 

@@ -3,7 +3,7 @@ import { PrintFeature } from '../../../../core/ui/print/PrintEntries'
 import { getCharacterFeats } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { getFeatManeuverBlock } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
 import { REPEATED_FEAT_MANEUVER_NOTE } from '@rpg/rules/systems/dnd5e/utils/maneuverUtils'
-import { LabeledLine, SheetRuleText } from '../sheetParts'
+import { SheetRuleText } from '../SheetRuleText'
 import type { PrintSheet } from '../printSheet'
 
 /**
@@ -22,7 +22,7 @@ export function FeatsSection({ sheet }: { sheet: PrintSheet }) {
           <PrintFeature key={feat.id} name={feat.name} meta={origin}>
             <SheetRuleText text={feat.description} />
             {chosen && (
-              <LabeledLine label={chosenLabel ?? 'Escolha'}>{chosen}</LabeledLine>
+              <PrintEntry term={`${chosenLabel ?? 'Escolha'}:`}>{chosen}</PrintEntry>
             )}
             {maneuvers && (
               <div className="mt-0.5 grid gap-0.5 pl-2">

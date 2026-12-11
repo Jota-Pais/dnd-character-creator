@@ -1,10 +1,9 @@
-import { PrintSection } from '../../../../core/ui/print/PrintBlocks'
+import { PrintSection, PrintSubheading } from '../../../../core/ui/print/PrintBlocks'
 import { PrintBlank, PrintTrack } from '../../../../core/ui/print/PrintNumbers'
 import {
   groupResourcesBySource, resourceGroupsNeedLabels, resourceSourceLabel, type SheetResource,
 } from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
 import { getSheetResources } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import { SheetSubheading } from '../sheetParts'
 import { resourceLineParts } from '../printText'
 import type { PrintSheet } from '../printSheet'
 
@@ -21,7 +20,7 @@ export function ResourcesSection({ sheet }: { sheet: PrintSheet }) {
     <PrintSection title="Recursos">
       {groups.map(({ source, resources }) => (
         <div key={`${source.kind}-${source.id}`}>
-          {labeled && <SheetSubheading>{resourceSourceLabel(source)}</SheetSubheading>}
+          {labeled && <PrintSubheading>{resourceSourceLabel(source)}</PrintSubheading>}
           {resources.map(resource => (
             <ResourceLine key={resource.id} resource={resource} />
           ))}

@@ -3,6 +3,7 @@ import { CLASSES } from '../../utils/classUtils'
 import { stripInlineBold } from '../../utils/ruleText'
 import { getSheetAttacks } from '../../utils/attackUtils'
 import { EMPTY_DRAFT, type CharacterDraft } from '../../types/character'
+import type { EquipmentChoiceItem } from '../../types/equipment'
 import weaponsData from '../weapons.json'
 import spellsData from '../spells.json'
 import spellMechanicsData from '../spell-mechanics.json'
@@ -11,6 +12,7 @@ import invocationsData from '../eldritch-invocations.json'
 import racesData from '../races.json'
 import activeEffectsData from '../active-effects.json'
 import combatActionsData from '../combat-actions.json'
+import equipmentPacksData from '../equipment-packs.json'
 
 /**
  * A digitalização do PHB vem de um PDF que usa Wingdings para os marcadores de lista: o extrator
@@ -187,6 +189,39 @@ describe('divergências pt-BR × inglês que seguem o inglês', () => {
     const text = halfOrc?.traits.find(t => t.name === 'Ataques Selvagens')?.description
     expect(text).toContain('Em um acerto crítico com um ataque corpo-a-corpo com arma')
     expect(text).not.toMatch(/crítico com (?:uma )?arma corpo-a-corpo/)
+  })
+  // O pacote do equipamento inicial (decisão do dono de 2026-12-10). O Pacote de Aventureiro do pt-BR
+  // (12 po, pág. 153, linhas 13778-13781: pé de cabra, martelo, pítons) é o "dungeoneer's pack", e o
+  // Pacote de Explorador (10 po, linhas 13789-13792: saco de dormir, kit de refeição), o "explorer's
+  // pack". Nas cinco classes, o pt-BR diz o outro:
+  // - Bárbaro (pág. 48, linha 3642): "Um pacote de aventureiro"; inglês: "An explorer's pack";
+  // - Bruxo (pág. 58, linhas 4505-4506): "de estudioso ou (b) um pacote de explorador"; inglês: "a
+  //   scholar's pack or (b) a dungeoneer's pack";
+  // - Clérigo (pág. 64, linhas 5240-5241): "de sacerdote ou (b) um pacote de aventureiro"; inglês: "a
+  //   priest's pack or (b) an explorer's pack";
+  // - Druida (pág. 73, linhas 6051-6054): "Armadura de couro, um pacote de aventureiro e um foco
+  //   druídico", e uma escolha "(a) um pacote de estudioso ou (b) um pacote de explorador" que o
+  //   inglês não tem; inglês: "Leather armor, an explorer's pack, and a druidic focus", um pacote só;
+  // - Paladino (pág. 110, linhas 9793-9794): "de sacerdote ou (b) um pacote de aventureiro"; inglês:
+  //   "a priest's pack or (b) an explorer's pack".
+  it('os pacotes do equipamento inicial do bárbaro, bruxo, clérigo, druida e paladino (o pt-BR troca o de aventureiro e o de explorador)', () => {
+    const packs = (items: readonly EquipmentChoiceItem[]) =>
+      items.flatMap(item => (item.kind === 'specific' && item.itemType === 'pack' ? [item.id] : []))
+    const startingPacks = (classId: string) => {
+      const equipment = CLASSES.find(c => c.id === classId)?.startingEquipment
+      return {
+        fixed: packs(equipment?.fixed ?? []),
+        choices: (equipment?.choices ?? []).map(choice => choice.options.flatMap(packs)).filter(ids => ids.length > 0),
+      }
+    }
+    const pack = (id: string) => (equipmentPacksData as { id: string; name: string; cost: number }[]).find(p => p.id === id)
+    expect(pack('dungeoneers-pack')).toMatchObject({ name: 'Pacote de Aventureiro', cost: 1200 })
+    expect(pack('explorers-pack')).toMatchObject({ name: 'Pacote de Explorador', cost: 1000 })
+    expect(startingPacks('barbarian')).toEqual({ fixed: ['explorers-pack'], choices: [] })
+    expect(startingPacks('warlock')).toEqual({ fixed: [], choices: [['scholars-pack', 'dungeoneers-pack']] })
+    expect(startingPacks('cleric')).toEqual({ fixed: [], choices: [['priests-pack', 'explorers-pack']] })
+    expect(startingPacks('druid')).toEqual({ fixed: ['explorers-pack'], choices: [] })
+    expect(startingPacks('paladin')).toEqual({ fixed: [], choices: [['priests-pack', 'explorers-pack']] })
   })
 })
 

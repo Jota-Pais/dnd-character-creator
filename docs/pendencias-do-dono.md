@@ -12,11 +12,17 @@ arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
 `C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
 respostas para o Claude Code.
 
-Atualizado em 2026-12-11, com os três pontos que a correção das regras do Ordem deixou para você
-(itens 2.2 a 2.4).
+Atualizado em 2026-12-11, depois da C8: a ficha impressa refeita e o plano da C8 saíram da lista, e
+entrou um ponto do jogo que a medição das jornadas achou (item 1).
 
 ## Em andamento (não precisa responder)
 
+- **A C7 e a C8.** Tomei o seu "ok pode continuar" como o ok à ficha impressa refeita e ao plano da
+  C8. A C8 acabou em 2026-12-11, e o que ela fez está em `docs/ux/README.md`, na linha dela. Para
+  você, mudam o "Carregando…", na letra nova, e, no jogo, o total dos dados, na letra dos números e
+  com o sinal de menos de verdade. Na ficha impressa, a última linha em branco das tabelas voltou a
+  aparecer, e a do Ordem começa no topo da folha, como a do D&D. Se a C7 ainda tinha ajuste, é só
+  dizer.
 - **As regras do D&D** que você aprovou (Velocidade, o pacote em cinco classes, o martelo e a cota
   do clérigo, as preparadas e as correções pequenas) estão na `main` e no Grimório. Elas só chegam à
   turma com a publicação da `main` (item 3).
@@ -28,35 +34,27 @@ Atualizado em 2026-12-11, com os três pontos que a correção das regras do Ord
   Ajuda do mago, com o caso na lista pt-BR × inglês; as suas decisões de tela no DESIGN.md; e a
   duração das magias sem "Concentração, Concentração" na tela.
 
-## 1. A ficha impressa (C7), refeita
+## 1. O jogo
 
-1. **Conferir os PDFs novos**, na pasta `grimorio-c6-notas\impressao-ajuste` (as imagens também
-   estão na página). É o portão para a C8. O que mudou, sem mudar a estrutura:
-   - saiu o "Personagem (preencha a lápis)";
-   - as magias e os rituais viraram verbetes, como no livro: o nome em destaque, uma linha em
-     itálico, cada característica com rótulo e o texto em parágrafos, com "Em níveis superiores",
-     "Discente" e "Verdadeiro" à parte;
-   - o texto longo vai em duas colunas, os títulos de seção usam a fonte dos títulos, em versalete,
-     e as tabelas ganharam cabeçalho e linhas alternadas;
-   - o Agente Ocultista passou de 4 para 5 folhas, com os 25 rituais.
+1. **Os chips do topo do jogo saem da tela.** No topo do jogo, a faixa com a Inspiração, os efeitos
+   ligados, as condições, o "+ condição" e o "Descanso" fica numa linha só, que rola de lado. Com a
+   ficha em fúria e Caída, ela passa da largura da tela, a 390 e a 360 px:
+   - com o topo inteiro, o "Descanso" fica logo depois da borda, fora da vista;
+   - com o topo encolhido, em que a CA entra na faixa, o "+ condição" fica cortado e o "Descanso" sai
+     inteiro da tela.
 
-   Tudo continua em tinta preta e cinza, para sair bem em qualquer impressora. Se quiser um toque de
-   cor nos títulos, é só dizer.
+   Para descansar ou pôr outra condição, é preciso deslizar a faixa de lado, e a única pista de que
+   há mais é o botão cortado na borda. O protótipo que você testou quebrava a faixa em duas linhas;
+   na construção do jogo (C6), ela ficou numa linha que rola, para o topo não crescer. As fotos estão
+   na página, e a medição, em `docs/ux/jornadas-grimorio.md`. As saídas:
+   - quebrar em duas linhas, como no protótipo: nada sai da tela, e com muitas condições o topo ganha
+     uma linha (uns 50 px);
+   - prender o "+ condição" e o "Descanso" no fim, à vista, e só as condições e os efeitos rolam de
+     lado, num espaço menor;
+   - deixar como está.
 
-2. **O plano da C8, a limpeza.** Vem junto com a C7, para poupar uma volta. Para você, quase nada
-   muda à vista: só o "Carregando…" e o título dentro do texto de algumas regras ainda usam a letra
-   antiga, e passam à nova. Por dentro:
-   - sai o visual antigo (as fontes Cinzel e Lora, a paleta antiga, a marca d'água e o resto do
-     tema de antes), e o app fica menor para baixar e para guardar sem internet;
-   - as travas do padrão valem para o app todo (hoje quatro pastas ficam de fora);
-   - sai o código sem uso que as etapas anotaram, e as peças da ficha impressa que ficaram locais
-     sobem ao núcleo;
-   - o CLAUDE.md, o README e os documentos de `docs/` passam a descrever o app novo.
-
-   Conferência: os quatro portões, fotos de antes e depois do que muda à vista, o tamanho do app e
-   uma folha impressa de cada sistema. Se a C7 tiver ajuste, a C8 começa depois dele.
-
-   *Recomendo: aprovar. É a etapa que deixa o app inteiro num padrão só antes da publicação.*
+   *Recomendo: quebrar em duas linhas. Nada some da tela, e é o que você testou no protótipo. A
+   pesquisa marcou o botão que só se descobre por acaso como algo a evitar.*
 
 ## 2. Regras do Ordem
 

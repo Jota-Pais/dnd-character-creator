@@ -9,7 +9,7 @@ import {
   getSpellSources, formatRepeatedSpell,
 } from '../spellUtils'
 import { getFinalAbilityScores } from '../asiUtils'
-import { formatResourceLine } from '../classResourceUtils'
+import { describeResource } from '../classResourceUtils'
 
 // Talento Iniciado em Magia (p. 170): classe → 2 truques → 1 magia de 1º nível da lista dela,
 // conjurada com o atributo daquela classe; a magia de 1º, uma vez por descanso longo.
@@ -133,7 +133,10 @@ describe('Iniciado em Magia — na ficha', () => {
     const d = barbarian(WIZARD_PICKS)
     const r = getSheetResources(d, getFinalAbilityScores(d)).find(x => x.id === 'magic-initiate-spell')!
     expect(r).toMatchObject({ name: 'Sono', uses: 1, recharge: 'long', source: { kind: 'feat', id: FEAT } })
-    expect(formatResourceLine(r)).toBe('Sono — 1 uso ○ (recupera em descanso longo; conjurada pelo talento, no menor nível possível)')
+    expect(describeResource(r)).toEqual({
+      name: 'Sono', quantity: '1 uso', track: { kind: 'circles', count: 1 },
+      recharge: 'recupera em descanso longo', notes: ['conjurada pelo talento, no menor nível possível'],
+    })
   })
 
   it('sem a magia escolhida, o recurso fica com o nome genérico', () => {

@@ -4,7 +4,6 @@ import { COMPLETE_DRAFT } from '@rpg/rules/test/fixtures'
 import { getClass } from '@rpg/rules/systems/dnd5e/utils/classUtils'
 import { getFinalAbilityScores } from '@rpg/rules/systems/dnd5e/utils/asiUtils'
 import { getSheetResources } from '@rpg/rules/systems/dnd5e/utils/sheetEffects'
-import { formatResourceLine } from '@rpg/rules/systems/dnd5e/utils/classResourceUtils'
 import { SPELLS, getSpell } from '@rpg/rules/systems/dnd5e/utils/spellUtils'
 import {
   describeSpellRefresh, groupSpellNamesByLevel, resourceLineParts, describeSpellKind, getSpellFacts, splitSpellText, type ResourceLineParts,
@@ -27,7 +26,7 @@ describe('describeSpellRefresh: quantas magias a classe tem a cada descanso', ()
 })
 
 describe('resourceLineParts: a linha do recurso em pedaços', () => {
-  /** Os pedaços juntos, com as bolinhas e o branco em texto, como o motor escreve a linha inteira. */
+  /** Os pedaços juntos, com as bolinhas e o branco em texto: a linha inteira, como se lê na ficha. */
   function joined({ head, body, track, tail }: ResourceLineParts): string {
     const marks = track?.kind === 'circles'
       ? ` ${Array.from({ length: track.count }, () => '○').join(' ')}`
@@ -52,13 +51,41 @@ describe('resourceLineParts: a linha do recurso em pedaços', () => {
     classChoices: { ...structuredClone(EMPTY_DRAFT.classChoices), skills: ['acrobatics', 'stealth'], subclass: 'open-hand' },
   }
 
-  it('juntos, dizem o mesmo que a linha do motor (formatResourceLine), em toda ficha de exemplo', () => {
-    const drafts = [COMPLETE_DRAFT, KRUSK_ARCANO, LYRA, ZARIEL, PALADIN, MONK]
-    const resources = drafts.flatMap(draft => getSheetResources(draft, getFinalAbilityScores(draft)))
-    expect(resources.map(resource => resource.name)).toEqual(expect.arrayContaining(['Fúria', 'Inspiração de Bardo', 'Cura pelas Mãos', 'Pontos de Chi', 'Integridade Corporal']))
-    for (const resource of resources) {
-      expect(joined(resourceLineParts(resource)), resource.name).toBe(formatResourceLine(resource))
-    }
+  it('juntos, dão a linha inteira de cada recurso, em toda ficha de exemplo', () => {
+    const lines = (draft: CharacterDraft) =>
+      getSheetResources(draft, getFinalAbilityScores(draft)).map(resource => joined(resourceLineParts(resource)))
+    expect(lines(COMPLETE_DRAFT)).toEqual([
+      'Fúria — 2 usos ○ ○ (recupera em descanso longo)',
+      'Dano de Fúria — +2',
+      'Resistência Implacável — 1 uso ○ (recupera em descanso longo)',
+    ])
+    expect(lines(KRUSK_ARCANO)).toEqual([
+      'Fúria — 2 usos ○ ○ (recupera em descanso longo)',
+      'Dano de Fúria — +2',
+      'Recuperação Arcana — até 1 nível de espaço · 1 uso ○ (uma vez por dia; ao terminar um descanso curto; nenhum espaço de 6º nível ou superior)',
+      'Resistência Implacável — 1 uso ○ (recupera em descanso longo)',
+    ])
+    expect(lines(LYRA)).toEqual([
+      'Inspiração de Bardo d8 — 3 usos ○ ○ ○ (recupera em descanso curto ou longo)',
+      'Canção de Descanso d6',
+    ])
+    expect(lines(ZARIEL)).toEqual([
+      'Retomar o Fôlego 1d10+5 — 1 uso ○ (recupera em descanso curto ou longo)',
+      'Surto de Ação — 1 uso ○ (recupera em descanso curto ou longo; no máximo uma vez por turno)',
+      'Dados de Superioridade d8 — 4 dados ○ ○ ○ ○ (recupera em descanso curto ou longo)',
+      'Curar Ferimentos — 1 uso ○ (recupera em descanso longo; conjurada pelo talento, no menor nível possível)',
+    ])
+    expect(lines(PALADIN)).toEqual([
+      'Sentido Divino — 1 uso ○ (recupera em descanso longo)',
+      'Cura pelas Mãos — 25 PV, ___ restantes (recupera em descanso longo)',
+      'Resistência Implacável — 1 uso ○ (recupera em descanso longo)',
+    ])
+    expect(lines(MONK)).toEqual([
+      'Artes Marciais d8',
+      'Pontos de Chi — 14 pontos, ___ restantes (recupera em descanso curto ou longo)',
+      'Integridade Corporal — cura 42 PV · 1 uso ○ (recupera em descanso longo)',
+      'Resistência Implacável — 1 uso ○ (recupera em descanso longo)',
+    ])
   })
 
   it('o poço de PV e o grande demais para bolinhas pedem o branco do que sobrou', () => {

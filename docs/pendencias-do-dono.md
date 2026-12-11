@@ -7,103 +7,40 @@ Cada item traz a minha recomendação. Para seguir a recomendação, basta respo
 alguma coisa só onde discordar. O que for respondido sai daqui e vai para onde mora: o CLAUDE.md, o
 DESIGN.md ou os dados, cada um no seu commit.
 
-A mesma lista está numa página onde você responde com um toque e vê as imagens a aprovar. É o
+A mesma lista pode ir para uma página onde você responde com um toque e vê as imagens a aprovar. É o
 arquivo `grimorio-c6-notas\pagina-pendencias\index.html`, na pasta do projeto em
 `C:\Users\jotap\.claude\projects\`, que abre direto no navegador. O botão "Copiar respostas" leva as
-respostas para o Claude Code. Pendência nova entra nos dois lugares.
+respostas para o Claude Code.
 
-Atualizado em 2026-12-10.
+Atualizado em 2026-12-10, com as suas respostas da noite.
 
-## A ficha impressa (C7)
+## Em andamento (não precisa responder)
 
-1. **Conferir os PDFs.** É o portão para a C8: nada cortado no pé das folhas e nenhuma folha a mais.
-   Os PDFs estão em
-   `C:\Users\jotap\.claude\projects\C--Users-jotap-Projetos-pessoais-dnd-character-creator\grimorio-c6-notas\`,
-   nas pastas `impressao-depois` e `impressao-antes`. As folhas, antes → depois: Krusk 3 → 2, Krusk
-   Arcano 5 → 5, Agente Ocultista 4 → 4 e Agente Combatente 2 → 2.
-2. **As descrições das magias em folha nova.** Na ficha do D&D, elas começam sempre numa folha nova,
-   como na ficha de antes (`break-before-page` em `SpellDescriptionsSection.tsx`). No Krusk Arcano,
-   isso deixa a folha 3 com poucas linhas. *Recomendo: manter, porque quem não quer as descrições na
-   mesa imprime só as primeiras folhas.*
+- **A ficha impressa (C7), refeita.** Você pediu:
+  - só a parte técnica: sai o "Personagem (preencha a lápis)";
+  - um visual com hierarquia, como no livro, nas fichas dos dois sistemas: a magia e o ritual com o
+    nome como título e cada característica com rótulo, as seções que se acham de relance, sem mudar a
+    estrutura;
+  - as descrições das magias continuam começando numa folha nova.
 
-## 1. Telas do Grimório: o jogo do D&D (C6)
+  Os PDFs novos voltam para você conferir. É o portão para a C8.
+- **As regras do D&D** que você aprovou (Velocidade, o pacote em cinco classes, o martelo e a cota
+  do clérigo, as preparadas e as correções pequenas) entram na `main`. Elas só chegam à turma quando
+  você autorizar a publicação da `main`.
+- **As regras do Ordem** que você aprovou (M1 a M40, a Âncora Temporal e o F29 mantido)
+  entram no Grimório, porque o código delas mora no criador novo. Chegam à turma com o redesenho.
+- **Já feito no Grimório:** o título da subseção um pouco menor; as mãos mágicas na Ajuda do mago,
+  com o caso na lista pt-BR × inglês; e as suas decisões de tela no DESIGN.md.
 
-1. **Ordem dos blocos da receita de uma jogada.** Hoje é assim: O que rolar → Vantagem e
-   desvantagem → Neste turno → De onde vem → dados do app → "Acertou? Role o dano". *Recomendo:
-   manter.*
-2. **O dano aparece duas vezes.** Ele está no "O que rolar" e de novo no botão do fim, porque a
-   rolagem leva a folha até o fim. *Recomendo: manter.*
-3. **A folha depois do "Atacar".** Ela fica aberta, para você rolar e abrir o dano; no protótipo, ela
-   fechava. *Recomendo: aberta.*
-4. **Fonte dos números da receita.** Hoje é a Inter. Usar a fonte dos títulos (a Cormorant) pede
-   uma peça nova no núcleo. *Recomendo: Inter.*
-5. **Títulos de seção e de subseção.** Hoje têm o mesmo visual (o `Section` de nível 2 e o de nível
-   3). *Recomendo: a subseção um pouco menor, para a hierarquia aparecer.*
+## 1. Regras do Ordem
 
-## 2. Regras do D&D (entram pela `main`)
+1. **O NEX 0% com o Mundano, junto com o F29.** Você manteve o F29 (o NEX 5% com um degrau a mais
+   de PV, PE e SAN) e escolheu a regra opcional do livro para o NEX 0% (o Mundano, p. 171-172). As
+   duas fecham assim:
+   - no NEX 0%, o agente é um Mundano (o ocultista com Vigor 1: 9 PV);
+   - no NEX 5%, ele soma o que a regra opcional lista para a classe (no ocultista, +4 PV), o que dá
+     os valores iniciais da classe (13), e mais o degrau do F29 (16);
+   - do NEX 5% em diante, nada muda em relação a hoje.
 
-1. **Velocidade** (pág. 289, linhas 28214-28217). A ação a mais da magia é "Ataque (um ataque com
-   arma, apenas)", mas os dados (o `extraTurnAction` em `active-effects.json`) não guardam esse
-   limite. Hoje o app diz só que ela "pode ser outra ação Atacar". *Recomendo: pôr o limite nos
-   dados.*
-2. **O pacote do equipamento inicial em cinco classes**: Bárbaro p. 48, Bruxo p. 58, Clérigo p. 64,
-   Druida p. 73 e Paladino p. 110. Os dados seguem o inglês e o pt-BR diz outro pacote. Isso não
-   está na lista "pt-BR × inglês" do CLAUDE.md nem no `bookText.test.ts`. *Recomendo: seguir o
-   inglês e registrar o caso na lista, com o teste.* Uma correção do que eu tinha dito: o "pacote
-   de aventureiro" existe, sim, na lista de equipamento.
-3. **O martelo de guerra e a cota de malha do clérigo** (p. 64). O livro os oferece "se for
-   proficiente". *Recomendo: oferecer só a quem tem a proficiência.*
-4. **Quantas magias preparadas a ficha cobra.** O motor cobra pelo menos 1; o livro diz um número
-   certo, o modificador + o nível (mínimo 1). *Recomendo: cobrar o número do livro.*
-5. **A Construção Rápida do mago** (p. 95). O pt-BR omite as mãos mágicas entre os truques
-   sugeridos. *Recomendo: seguir o inglês e registrar o caso na lista "pt-BR × inglês".*
-6. **Correções pequenas, sem regra a decidir** (só precisam do seu ok para entrar na `main`):
-   - o `addPurchasedItem` do criador altera o item que já está no carrinho em vez de criar outro;
-   - o alcance da arma sai com ponto ("1.5/4.5 m") no `formatWeaponProperty`;
-   - o truque da raça e o da subclasse aceitam qualquer valor, e o da subclasse fica fora do
-     `getSpellSources` (o aviso de magia repetida não o vê);
-   - o `getOwnedFeats` conta, na ficha importada, o talento de um espaço que o nível ainda não
-     alcançou;
-   - no texto do Sono, "Essa magia põem" (o certo é "põe"); e a página da proficiência repetida é a
-     127, não a 125;
-   - o criador antigo da `main` apaga a Especialização sem avisar;
-   - **o texto da Ressurreição** (p. 278-279) está cortado em "…reduzidas em 1, até" e emenda uma
-     frase em inglês que não é do livro, no `spells.json` e em `docs/magias/regras-magias.md`. Falta
-     o último parágrafo, e o erro aparece na aba Regras do jogo e na ficha impressa. A correção vem do
-     extrato do livro;
-   - nove magias têm um parágrafo marcado como título ("##"), que sai em versalete: Chicote de
-     Espinhos (p. 226), Curar Ferimentos (p. 236), Detectar Pensamentos (p. 239), Espirro Ácido
-     (p. 245), Golpe Constritor (p. 249), Luz do Dia (p. 255), Mover Terra (p. 260), Similaridade
-     (p. 282) e Tsunami (p. 288);
-   - no bloco da classe da ficha, o nível sai com o sinal de grau ("Bárbaro 2°"), e no cabeçalho com
-     o ordinal ("2º").
-
-## 3. Regras do Ordem (entram pela `main`)
-
-1. **M34 a M41**, em `docs/ordem-auditoria-regras.md` (sexta rodada, "Para o dono decidir").
-   Responder "ok" aceita todas as recomendações. Da M34 à M36, a recomendação é a leitura que a
-   auditoria já traz. As outras:
-   - **M37** (Lâmina Maldita com o Amaldiçoar Arma de outro elemento). *Recomendo: ganha o desconto,
-     porque conhecer em qualquer elemento já é "já o conhece".* O livro não trata do caso.
-   - **M38** (as perícias da Expansão de Conhecimento). *Recomendo: vão para a etapa Perícias.* É de
-     tela e entra no branch.
-   - **M39** (a Proteção Elemental e o Medo). *Recomendo: o Medo fica de fora.* O livro não traz
-     dano de Medo, então a resistência não faria nada.
-   - **M40** (a explicação do atributo 0). *Recomendo: fica na Ajuda.*
-   - **M41**, a de mais peso, em duas partes:
-     - **O NEX 5%.** Pelo livro (p. 23), o agente de NEX 5% tem os valores iniciais da classe: o
-       ocultista com Vigor 1 tem 13 PV, pelos dois caminhos (o normal e a regra opcional do NEX 0%).
-       Com o F29, ele ganha um degrau a mais de PV, PE e SAN e chega a 16. *Recomendo: seguir o
-       livro.*
-     - **O NEX 0%.** *Recomendo: a regra opcional do livro, com a classe Mundano (p. 171-172), num
-       passo próprio na `main`; até lá, fica como está.* Se o F29 ficar, o NEX 0% fica como está.
-2. **M1 a M33**, na mesma rodada ("Problemas encontrados"): são correções para a `main` e só esperam
-   o seu ok.
-3. **A Âncora Temporal** (p. 124): no `rituals.json`, a descrição termina com "DESCRIÇÃO DOS
-   RITUAIS", o título de seção do livro colado no texto. Aparece na ficha impressa. É correção, sem
-   regra a decidir.
-
-## 4. Para ver quando puder
-
-- **As fotos da C3** (a casca, a marca, a tela de entrar e Personagens), que você ainda não viu:
-  `C:\Users\jotap\.claude\projects\C--Users-jotap-Projetos-pessoais-dnd-character-creator\grimorio-c6-notas\fotos-c3`.
+   *Recomendo: assim. É a única leitura em que a ficha de NEX 5% fica igual pelos dois caminhos.*
+   O Mundano entra num passo próprio, depois das correções do Ordem.

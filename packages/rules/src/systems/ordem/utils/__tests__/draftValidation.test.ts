@@ -343,6 +343,17 @@ describe('isStepComplete — rituals', () => {
     expect(isStepComplete(lamina({ 'granted:amaldicoar-arma': 'fear' }), 'rituals')).toBe(false)
     expect(isStepComplete(lamina({ 'granted:amaldicoar-arma': 'death' }), 'rituals')).toBe(true)
   })
+
+  // M17 da sexta auditoria: "Escolha um ritual que você conhece" (Ritual Predileto, p. 34).
+  it('o Ritual Predileto que a ficha não conhece reprova a etapa (M17)', () => {
+    const favored = (favoriteRitual: string | null) => makeDraft({
+      class: 'occultist', nex: 15, powerChoices: ['favored-ritual'], favoriteRitual,
+      ritualChoices: ['armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia', 'arma-atroz'],
+    })
+    expect(isStepComplete(favored('cicatrizacao'), 'rituals')).toBe(true)
+    expect(isStepComplete(favored(null), 'rituals')).toBe(true)
+    expect(isStepComplete(favored('decadencia'), 'rituals')).toBe(false)
+  })
 })
 
 describe('sanitizeImportedDraft — poderes paranormais', () => {

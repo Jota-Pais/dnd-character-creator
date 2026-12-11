@@ -33,6 +33,8 @@ import {
   getTrilhaGrantedRituals,
   getTrilhaRitualGrants,
   getTrilhaRitualElementIssues,
+  getKnownRitualIds,
+  getInvalidFavoriteRitual,
   getOriginDefenseBonus,
   getOriginHpBonus,
   getOriginSanityBonus,
@@ -1744,6 +1746,35 @@ describe('getGrantedRituals — rituais aprendidos por feature de trilha', () =>
     expect(getTrilhaRitualElementIssues(lamina({ 'granted:amaldicoar-arma': 'death' }))).toEqual([])
     // Quem já conhece o Amaldiçoar Arma não o aprende pela trilha: o elemento é o do espaço dele.
     expect(getTrilhaRitualElementIssues(lamina({ 0: 'blood' }, ['amaldicoar-arma']))).toEqual([])
+  })
+})
+
+// M17 da sexta auditoria: "Escolha um ritual que você conhece. Você reduz em –1 PE o custo do
+// ritual" (Ritual Predileto, p. 34).
+describe('o Ritual Predileto é um ritual que a ficha conhece (M17)', () => {
+  const favored = (overrides: Partial<OrdemCharacterDraft>) => makeDraft({
+    class: 'occultist', nex: 15, trilha: 'paranormal-blade', powerChoices: ['favored-ritual'],
+    ritualChoices: ['armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia', 'arma-atroz'],
+    ...overrides,
+  })
+
+  it('os rituais conhecidos: os dos espaços do Ocultista e os concedidos, cada um uma vez', () => {
+    expect(getKnownRitualIds(favored({}))).toEqual([
+      'armadura-de-sangue', 'cicatrizacao', 'cineraria', 'amaldicoar-tecnologia', 'arma-atroz', 'amaldicoar-arma',
+    ])
+    // O espaço dormente (acima do NEX) e o id que o livro não tem não contam.
+    expect(getKnownRitualIds(favored({ nex: 10, trilha: null, ritualChoices: ['alquimia', 'cicatrizacao', 'cineraria', 'arma-atroz', 'armadura-de-sangue'] })))
+      .toEqual(['cicatrizacao', 'cineraria', 'arma-atroz'])
+  })
+
+  it('o predileto que a ficha não conhece fica guardado e é apontado; sem o poder, dorme', () => {
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'cicatrizacao' }))).toBeNull()
+    // O ritual que a trilha ensina também é conhecido.
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'amaldicoar-arma' }))).toBeNull()
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'decadencia' }))).toBe('decadencia')
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'alquimia' }))).toBe('alquimia')
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: null }))).toBeNull()
+    expect(getInvalidFavoriteRitual(favored({ favoriteRitual: 'decadencia', powerChoices: ['tireless'] }))).toBeNull()
   })
 })
 

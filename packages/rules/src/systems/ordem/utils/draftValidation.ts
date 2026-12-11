@@ -26,6 +26,7 @@ import {
   isTrilhaChoiceValid,
   areBonusRitualSlotsComplete,
   getTrilhaRitualElementIssues,
+  getInvalidFavoriteRitual,
   isExpertChoiceComplete,
 } from './characterUtils'
 import { hasTrilha, hasVersatility } from './progressionUtils'
@@ -123,6 +124,8 @@ export function isStepComplete(draft: OrdemCharacterDraft, step: WizardStep): bo
       if (!areBonusRitualSlotsComplete(draft)) return false
       // O elemento do ritual que a trilha ensina, da lista dele (Amaldiçoar Arma da Lâmina Maldita, M18).
       if (getTrilhaRitualElementIssues(draft).length > 0) return false
+      // O Ritual Predileto é um ritual que a ficha conhece (p. 34, M17).
+      if (getInvalidFavoriteRitual(draft)) return false
       if (draft.class !== 'occultist') return true
       return isRitualStepComplete(draft.nex, draft.class, draft.ritualChoices, draft.ritualElementChoices)
     }

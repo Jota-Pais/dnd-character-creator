@@ -1048,6 +1048,28 @@ export function getGrantedRituals(draft: OrdemCharacterDraft): GrantedRitual[] {
   return [...getTrilhaGrantedRituals(draft), ...learned, ...bonus]
 }
 
+/**
+ * Os rituais que a ficha conhece, cada um uma vez: os dos espaços abertos do Ocultista (os do livro)
+ * e os concedidos (`getGrantedRituals`: a trilha, o Aprender Ritual, os espaços bônus).
+ */
+export function getKnownRitualIds(draft: OrdemCharacterDraft): string[] {
+  const chosen = draft.class === 'occultist'
+    ? draft.ritualChoices.slice(0, getRitualSlotsCount(draft.nex)).filter((id): id is string => Boolean(id && getRitualById(id)))
+    : []
+  return [...new Set([...chosen, ...getGrantedRituals(draft).map(granted => granted.ritual.id)])]
+}
+
+/**
+ * O Ritual Predileto marcado que a ficha não conhece: "Escolha um ritual que você conhece" (p. 34;
+ * M17 da sexta auditoria). O ritual trocado depois e o id que o livro não tem ficam guardados, sem
+ * efeito, até a troca. Sem o poder, a escolha dorme.
+ */
+export function getInvalidFavoriteRitual(draft: OrdemCharacterDraft): string | null {
+  const id = draft.favoriteRitual
+  if (!id || !hasFavoredRitualPower(draft)) return null
+  return getKnownRitualIds(draft).includes(id) ? null : id
+}
+
 // ── Slots de ritual bônus de trilha (Saber Ampliado / Grimório Ritualístico) ────
 
 export type BonusRitualSlot = {

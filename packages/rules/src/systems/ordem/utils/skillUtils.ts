@@ -16,8 +16,3 @@ export function getSkillKitName(id: string): string {
   const kit = getSkill(id)?.kit
   return kit ? `Kit de ${kit.name}` : ''
 }
-
-/** Em que usos da perícia o kit é exigido (ex.: "nos usos arrombar e sabotar"). */
-export function getSkillKitScope(id: string): string {
-  return getSkill(id)?.kit?.scope ?? ''
-}
